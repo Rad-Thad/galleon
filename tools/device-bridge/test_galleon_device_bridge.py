@@ -571,6 +571,9 @@ class DarkScreenTests(unittest.TestCase):
         self.state = Path(self.tmp.name) / "deck-screen-idle.state"
         self.state_dir = Path(self.tmp.name) / "state"
         self.marker = self.state_dir / bridge.SCREEN_MARKER
+        # A fake /sys/class/drm, so the host's own screens never count.
+        self.drm = Path(self.tmp.name) / "drm"
+        self.drm.mkdir()
         self.cfg = dict(bridge.DEFAULTS, DARK_SCREEN="1", SCREEN_IDLE_STATE_FILE=str(self.state),
                         STATE_DIR=str(self.state_dir))
         self.logged: list[str] = []
@@ -581,7 +584,13 @@ class DarkScreenTests(unittest.TestCase):
 
     def dark(self, runner, which=lambda name: "/usr/bin/" + name) -> bridge.DarkScreen:
         return bridge.DarkScreen(self.cfg, self.logged.append, runner=runner, which=which,
-                                 clock=lambda: self.now[0])
+                                 clock=lambda: self.now[0], drm_root=self.drm)
+
+    def connector(self, name: str, status: str = "connected", dpms: str = "On") -> None:
+        """A connector in the fake drm tree, as the kernel shows it."""
+        (self.drm / name).mkdir(exist_ok=True)
+        (self.drm / name / "status").write_text(status + "\n")
+        (self.drm / name / "dpms").write_text(dpms + "\n")
 
     def test_off_makes_no_calls(self):
         runner = RecordingRunner()
@@ -679,6 +688,135 @@ class DarkScreenTests(unittest.TestCase):
             self.state.unlink()
             dark.tick()
             self.assertEqual(len(runner.calls), 6, "the daemon's file going away leaves it awake")
+
+    def test_steam_lighting_the_tv_is_put_back_within_the_rate_limit(self):
+        # Steam lights the TV when it launches the app and when it returns to
+        # the library; the daemon's file does not change, so only the kernel's
+        # DPMS state shows it (deck.screen-dark, 2026-12-02).
+        runner = RecordingRunner()
+        self.state.write_text("awake\n")
+        self.connector("card1-eDP-1", dpms="On")
+        self.connector("card1-DP-1", dpms="Off")
+        minimum = int(self.cfg["DARK_SCREEN_MIN_REASSERT_SECONDS"])
+        self.assertLessEqual(minimum, 2)
+        with self.dark(runner) as dark:
+            self.now[0] += 5
+            dark.tick()
+            self.assertEqual(len(runner.calls), 2, "a dark TV and a lit internal panel ask nothing")
+            self.connector("card1-DP-1", dpms="On")
+            self.now[0] += 1
+            dark.tick()
+            self.assertEqual(runner.values(), ["1"] * 4, "put back at the next look, not after 60 s")
+            # Lit again just after (the return to the library): put back no
+            # sooner than the rate limit allows.
+            self.connector("card1-DP-1", dpms="Off")
+            self.now[0] += minimum - 1
+            dark.tick()
+            self.connector("card1-DP-1", dpms="On")
+            dark.tick()
+            self.assertEqual(len(runner.calls), 4)
+            self.now[0] += 1
+            dark.tick()
+            self.assertEqual(runner.values(), ["1"] * 6)
+            self.connector("card1-DP-1", dpms="Off")
+            for _ in range(as_seconds(self.cfg) - 1):
+                self.now[0] += 1
+                dark.tick()
+            self.assertEqual(len(runner.calls), 6, "a dark TV is not asked again before the timer")
+        self.assertEqual(runner.values(), ["1"] * 6 + ["0", "0"])
+        self.assertEqual(sum("lit; put back to sleep" in line for line in self.logged), 1, "the first one only")
+        self.assertIn("dark screen: put back to sleep 2 time(s) after the screen was lit", self.logged)
+
+    def test_a_screen_that_will_not_sleep_is_asked_at_the_rate_limit_then_left_to_the_timer(self):
+        runner = RecordingRunner()
+        self.state.write_text("awake\n")
+        self.connector("card1-HDMI-A-1", dpms="On")
+        minimum = int(self.cfg["DARK_SCREEN_MIN_REASSERT_SECONDS"])
+        with self.dark(runner) as dark:
+            asked = []
+            for _ in range(minimum * bridge.LIT_RESLEEP_TRIES * 3):
+                self.now[0] += 1
+                before = len(runner.calls)
+                dark.tick()
+                if len(runner.calls) > before:
+                    asked.append(self.now[0])
+            self.assertEqual(len(asked), bridge.LIT_RESLEEP_TRIES)
+            self.assertTrue(all(b - a >= minimum for a, b in zip(asked, asked[1:])), asked)
+            self.assertEqual(sum("dark screen:" in line for line in self.logged), 3,
+                             "asleep, the first re-sleep, and giving up: no line a second")
+            self.assertIn("left to the timer", self.logged[-1])
+            # The timer still asks.
+            self.now[0] = asked[-1] + as_seconds(self.cfg)
+            dark.tick()
+            self.assertEqual(len(runner.calls), 2 + 2 * (bridge.LIT_RESLEEP_TRIES + 1))
+            # Once it reads Off, a lit screen is put back again.
+            self.connector("card1-HDMI-A-1", dpms="Off")
+            self.now[0] += 1
+            dark.tick()
+            self.connector("card1-HDMI-A-1", dpms="On")
+            self.now[0] += minimum
+            calls = len(runner.calls)
+            dark.tick()
+            self.assertEqual(len(runner.calls), calls + 2)
+
+    def test_a_lit_screen_is_left_alone_once_handing_back_begins_or_when_not_active(self):
+        self.connector("card1-DP-1", dpms="On")
+        runner = StopOnFirstWake()
+        dark = self.dark(runner).__enter__()
+        with self.assertRaises(bridge.StopRequested):
+            dark.release()
+        self.assertTrue(dark.handing_back)
+        self.assertFalse(dark.released)
+        for _ in range(5):
+            self.now[0] += 10
+            dark.tick()
+        self.assertEqual(runner.values(), ["1", "1", "0"], "handing back: never put back to sleep")
+        dark.release()
+        self.assertTrue(dark.released)
+        calls = len(runner.calls)
+        self.now[0] += 10
+        dark.tick()
+        self.assertEqual(len(runner.calls), calls, "released: nothing")
+        # Not active: the dark screen is off, or gamescopectl is missing.
+        self.cfg["DARK_SCREEN"] = "0"
+        runner = RecordingRunner()
+        with self.dark(runner) as dark:
+            self.now[0] += 10
+            dark.tick()
+        self.cfg["DARK_SCREEN"] = "1"
+        with self.dark(runner, which=lambda name: None) as dark:
+            self.now[0] += 10
+            dark.tick()
+        self.assertEqual(runner.calls, [])
+
+    def test_input_wakes_a_lit_screen_first_and_it_stays_awake(self):
+        runner = RecordingRunner()
+        with self.dark(runner) as dark:
+            self.connector("card1-DP-1", dpms="On")
+            dark.wake()
+            self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+            for _ in range(5):
+                self.now[0] += 10
+                dark.tick()
+        self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+
+    def test_a_disconnected_or_internal_screen_is_not_watched(self):
+        # Undocked on the charger: only the internal panel is connected, and
+        # it is left to the daemon and the timer (DarkScreen._lit).
+        runner = RecordingRunner()
+        self.state.write_text("awake\n")
+        self.connector("card1-DP-1", status="disconnected", dpms="On")
+        self.connector("card1-HDMI-A-1", status="disconnected", dpms="On")
+        self.connector("card1-eDP-1", dpms="On")
+        with self.dark(runner) as dark:
+            for _ in range(as_seconds(self.cfg) - 1):
+                self.now[0] += 1
+                dark.tick()
+            self.assertEqual(len(runner.calls), 2)
+            self.now[0] += 1
+            dark.tick()
+            self.assertEqual(len(runner.calls), 4, "the timer as before")
+        self.assertFalse(any("lit" in line for line in self.logged))
 
     def test_the_marker_lasts_as_long_as_the_dark_screen(self):
         runner = RecordingRunner()

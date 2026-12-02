@@ -34,8 +34,13 @@ PROFILE=auto
 #ABORT_ON_INPUT=0
 #QUIET_SECONDS=<seconds>
 #INPUT_HIDRAW=0
-# The screen is kept asleep during a run (1) and handed back after.
+# The screen is kept asleep during a run (1) and handed back after. It is put
+# back to sleep at the latest every DARK_SCREEN_REASSERT_SECONDS, and a connected
+# external screen the kernel reports lit (Steam lights it on a launch and on a
+# return to the library) at most every DARK_SCREEN_MIN_REASSERT_SECONDS.
 #DARK_SCREEN=0
+#DARK_SCREEN_REASSERT_SECONDS=60
+#DARK_SCREEN_MIN_REASSERT_SECONDS=2
 
 # Hard limit for run.sh is BUDGET_SECONDS + GRACE_SECONDS.
 BUDGET_SECONDS=1800

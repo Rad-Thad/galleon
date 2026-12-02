@@ -507,8 +507,10 @@ serve_prompt() {
 # run says so (GALLEON_SCREEN_DARK), and whether it is asleep is read here,
 # from the kernel's DPMS state of each connected external connector, never
 # taken on the bridge's word. It is looked at on every wait while the app
-# runs; the owner's screen-idle daemon can light it for a moment before the
-# bridge puts it back to sleep, so a share of the looks must find it dark.
+# runs. Steam lights the screen when it launches the app and when it returns
+# to the library, and the owner's screen-idle daemon can light it after its
+# own sleep; the bridge reads the same DPMS state and puts it back to sleep
+# within about 2 s, so a share of the looks must find it dark.
 SCREEN_DARK_PERCENT_MIN=90
 SCREEN_WAKE_WAIT_SECONDS=${GALLEON_SCREEN_WAKE_WAIT_SECONDS:-20}
 # How long the sound's restore waits for a sink that has gone (audio.py).
