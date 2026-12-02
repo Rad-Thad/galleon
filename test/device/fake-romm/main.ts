@@ -11,9 +11,16 @@
  * JSON `{ baseUrl, pid }`, by rename so a reader never sees half of it; the
  * pid is what run.sh records and signals, never a match on command lines.
  * SIGTERM or SIGINT closes the server and exits 0.
+ *
+ * It is the AppImage's Electron, whose executable is named `galleon`, and
+ * the bridge and run.sh take a process of that exact name for Galleon in use
+ * and skip the run. So it names itself `FAKE_ROMM_TITLE`, which on Linux
+ * becomes its process name (`comm`, cut to 15 characters).
  */
 import { renameSync, writeFileSync } from 'node:fs'
 import { startFakeRomm } from './server.ts'
+
+export const FAKE_ROMM_TITLE = 'galleon-fakeromm'
 
 export interface Options {
   token: string
@@ -44,6 +51,7 @@ export function parseArgs(argv: readonly string[], env: NodeJS.ProcessEnv): Opti
 }
 
 async function main(): Promise<void> {
+  process.title = FAKE_ROMM_TITLE
   const options = parseArgs(process.argv.slice(2), process.env)
   const server = await startFakeRomm(options)
   const stop = (): void => {

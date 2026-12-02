@@ -8,15 +8,22 @@ import { fileURLToPath } from 'node:url'
 import {
   acceptanceTitle,
   analyse,
-  ingestedShas,
+  deviceOf,
+  LEGACY_DEVICE,
+  ingestedReports,
+  ingestedRuns,
   issuesToOpen,
+  passedOn,
   progressLines,
   readBranch,
   regressionTitle,
   render,
   reportsIn,
+  runOf,
   reportTitle,
   setPasses,
+  statusPath,
+  statusesOf,
   type IndexEntry,
   type Summary
 } from './device-results.mjs'
@@ -116,7 +123,7 @@ const allPass = [
 describe('device-results: the rules', () => {
   test('a feature flips when every check it names and both safety checks pass', () => {
     const a = analyse(input([[1, summary('complete', allPass)]]))
-    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1) }])
+    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1), run: SHA(1) }])
     assert.deepEqual(a.changes, [{ id: 'M9-01', passes: true }])
     assert.deepEqual(progressLines(a), [
       `DEVICE-RESULTS ${SHA(1)} complete`,
@@ -191,6 +198,8 @@ describe('device-results: the rules', () => {
       {
         id: 'M9-06',
         sha: SHA(1),
+        run: SHA(1),
+        device: 'nova',
         checks: [{ id: 'report.bundle', result: 'fail', reason: 'sanitiser:logs/app.log' }]
       }
     ])
@@ -210,7 +219,14 @@ describe('device-results: the rules', () => {
     const a = analyse(input([[1, summary('complete', checks)]]))
     assert.deepEqual(a.flips, [])
     assert.deepEqual(a.safety, [
-      { sha: SHA(1), id: 'safety.audio-muted', result: 'fail', reason: 'volume changed' }
+      {
+        sha: SHA(1),
+        run: SHA(1),
+        id: 'safety.audio-muted',
+        result: 'fail',
+        reason: 'volume changed',
+        device: 'nova'
+      }
     ])
     const text = render(a)
     assert.match(text, /SAFETY FAILURES/)
@@ -243,7 +259,7 @@ describe('device-results: the rules', () => {
         [3, summary('partial', failing('second'))]
       ])
     )
-    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1) }])
+    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1), run: SHA(1) }])
     assert.deepEqual(
       a.reverts.map((r) => [r.id, r.sha]),
       [['M9-01', SHA(2)]]
@@ -279,7 +295,7 @@ describe('device-results: the rules', () => {
 
   test('only results PROGRESS.md has not recorded are new; they are compared with the run before', () => {
     const progress = `- DEVICE-RESULTS ${SHA(1)} complete\n`
-    assert.deepEqual([...ingestedShas(progress)], [SHA(1)])
+    assert.deepEqual([...ingestedRuns(progress)], [SHA(1)])
     const before = [...SAFE, { id: 'x.one', result: 'pass' }, { id: 'x.two', result: 'fail' }]
     const now = [...SAFE, { id: 'x.one', result: 'fail' }, { id: 'x.two', result: 'pass' }]
     const a = analyse(
@@ -306,15 +322,817 @@ describe('device-results: the rules', () => {
     )
   })
 
-  test('problem reports newer than the last ingested result, sessions not yet ingested', () => {
+  test('a run is compared only with earlier runs of the same device', () => {
+    const passing = [...SAFE, { id: 'x.one', result: 'pass' }]
+    const failing = [...SAFE, { id: 'x.one', result: 'fail' }]
+    const on = (profile: string) => ({ device: { profile, machine: 'x86_64' } })
+    // Oldest first: a legacy run (no device: the Nova), a Nova run, the Deck's
+    // first run, then a Nova run and a Deck run that both fail.
+    const a = analyse(
+      input(
+        [
+          [1, summary('complete', passing)],
+          [2, summary('complete', passing)],
+          [3, summary('complete', failing)],
+          [4, summary('complete', failing)],
+          [5, summary('partial', failing)]
+        ],
+        {
+          bridges: new Map([
+            [SHA(2), on('nova')],
+            [SHA(3), on('deck')],
+            [SHA(4), on('nova')],
+            [SHA(5), on('deck')]
+          ])
+        }
+      )
+    )
+    assert.deepEqual(
+      a.fresh.map((r) => [r.sha, r.device]),
+      [
+        [SHA(1), 'nova'],
+        [SHA(2), 'nova'],
+        [SHA(3), 'deck'],
+        [SHA(4), 'nova'],
+        [SHA(5), 'deck']
+      ]
+    )
+    // The Deck's first failure is a baseline, and its second has nothing
+    // passing before it on the Deck; the Nova's is a regression of the Nova's.
+    assert.deepEqual(
+      a.regressions.map((r) => [r.id, r.sha, r.device]),
+      [['x.one', SHA(4), 'nova']]
+    )
+    const text = render(a)
+    assert.match(text, new RegExp(`${SHA(3).slice(0, 7)} complete on deck`))
+    assert.match(text, new RegExp(`${SHA(1).slice(0, 7)} complete on nova`))
+    assert.match(text, /x\.one fail on aaaaaaa \(nova\)/)
+  })
+
+  test('a Deck run that passed before and fails now is a regression of the Deck', () => {
+    const passing = [...SAFE, { id: 'x.one', result: 'pass' }]
+    const failing = [...SAFE, { id: 'x.one', result: 'fail' }]
+    const deck = { device: { profile: 'deck' } }
+    const a = analyse(
+      input(
+        [
+          [1, summary('complete', passing)],
+          [2, summary('complete', passing)],
+          [3, summary('complete', failing)]
+        ],
+        {
+          bridges: new Map([
+            [SHA(1), deck],
+            [SHA(3), deck]
+          ])
+        }
+      )
+    )
+    assert.deepEqual(
+      a.regressions.map((r) => [r.sha, r.device]),
+      [[SHA(3), 'deck']],
+      'compared with the Deck pass, past the Nova run in between'
+    )
+    const index = input([]).index
+    const b = analyse({
+      ...input([]),
+      index: [
+        { sha: SHA(3), status: 'complete', finishedAt: '2026-10-03T10:00:00Z', ...deck },
+        { sha: SHA(2), status: 'complete', finishedAt: '2026-10-02T10:00:00Z' },
+        { sha: SHA(1), status: 'complete', finishedAt: '2026-10-01T10:00:00Z', ...deck },
+        ...index
+      ],
+      // A Deck run's results are published under its own key.
+      summaries: new Map([
+        [`${SHA(1)}@deck`, summary('complete', passing)],
+        [SHA(2), summary('complete', failing)],
+        [`${SHA(3)}@deck`, { ...summary('complete', failing) }]
+      ])
+    })
+    assert.deepEqual(
+      b.regressions.map((r) => [r.sha, r.device]),
+      [[SHA(3), 'deck']],
+      'the index entry names the device when bridge.json is gone'
+    )
+  })
+
+  test('a run is known by its commit and its device, so each device keeps its own', () => {
+    const deck = { device: { profile: 'deck', machine: 'x86_64' } }
+    const nova = { device: { profile: 'nova', machine: 'aarch64' } }
+    assert.equal(runOf({ sha: SHA(1) }), SHA(1))
+    assert.equal(runOf({ sha: SHA(1), ...nova }), SHA(1))
+    assert.equal(runOf({ sha: SHA(1), ...deck }), `${SHA(1)}@deck`)
+    assert.equal(
+      runOf({ sha: SHA(1), path: `results/${SHA(1)}@deck/summary.json` }),
+      `${SHA(1)}@deck`
+    )
+    assert.equal(
+      runOf({ sha: SHA(1), ...deck, path: `results/${SHA(2)}@deck/summary.json` }),
+      `${SHA(1)}@deck`,
+      'a path naming another commit is not taken'
+    )
+    assert.deepEqual(
+      [
+        ...ingestedRuns(
+          `- DEVICE-RESULTS ${SHA(1)}@deck complete\n- DEVICE-RESULTS ${SHA(2)} partial`
+        )
+      ],
+      [`${SHA(1)}@deck`, SHA(2)]
+    )
+
+    // The Deck tested the nightly and a session ingested it; the Nova then
+    // tests the same nightly at acceptance.
+    const checks = [...SAFE, { id: 'storage.sdcard', result: 'pass' }]
+    const sdcard = {
+      id: 'M1-10',
+      verification: 'device',
+      acceptance: ['Device check `storage.sdcard`: the card.'],
+      passes: false
+    }
+    const a = analyse({
+      features: [sdcard],
+      index: [
+        { sha: SHA(1), status: 'complete', finishedAt: '2026-12-03T10:00:00Z', ...nova },
+        { sha: SHA(1), status: 'complete', finishedAt: '2026-12-02T10:00:00Z', ...deck }
+      ],
+      summaries: new Map([
+        [SHA(1), summary('complete', checks)],
+        [`${SHA(1)}@deck`, summary('complete', [...SAFE, { id: 'storage.sdcard', result: 'fail' }])]
+      ]),
+      bridges: new Map([
+        [SHA(1), nova],
+        [`${SHA(1)}@deck`, deck]
+      ]),
+      progress: `- DEVICE-RESULTS ${SHA(1)}@deck complete\n`,
+      now: '2026-12-03T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      a.fresh.map((r) => [r.run, r.device]),
+      [[SHA(1), 'nova']],
+      "the Nova's run is new although the Deck's of the same commit was ingested"
+    )
+    assert.deepEqual(a.flips, [{ id: 'M1-10', sha: SHA(1), run: SHA(1) }])
+    assert.deepEqual(progressLines(a), [
+      `DEVICE-RESULTS ${SHA(1)} complete`,
+      `PASSES M1-10 device:${SHA(1)}`
+    ])
+  })
+
+  test('an armadaOS-only check flips and reverts a feature only from a Nova run', () => {
+    const controllers = {
+      id: 'M3-08',
+      verification: 'device',
+      acceptance: ['Device check `controllers.listed`: the pads.'],
+      passes: false
+    }
+    const sdcard = {
+      id: 'M1-10',
+      verification: 'device',
+      acceptance: ['Device check `storage.sdcard`: the card.'],
+      passes: true
+    }
+    const mixed = {
+      id: 'M1-16',
+      verification: 'device',
+      acceptance: ['Device check `x.one` and device check `power.read`: both.'],
+      passes: false
+    }
+    const deckRun = [
+      ...SAFE,
+      { id: 'controllers.listed', result: 'pass' },
+      { id: 'storage.sdcard', result: 'fail' },
+      { id: 'x.one', result: 'pass' },
+      { id: 'power.read', result: 'pass' }
+    ]
+    const deck = {
+      sha: SHA(1),
+      status: 'complete',
+      finishedAt: '2026-12-02T10:00:00Z',
+      device: { profile: 'deck' }
+    }
+    const fromDeck = analyse({
+      features: [controllers, sdcard, mixed],
+      index: [deck],
+      summaries: new Map([[`${SHA(1)}@deck`, summary('complete', deckRun)]]),
+      progress: '',
+      now: '2026-12-02T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      [fromDeck.flips, fromDeck.reverts, fromDeck.changes],
+      [[], [], []],
+      'a Deck run neither flips controllers.listed nor reverts storage.sdcard'
+    )
+
+    const novaRun = deckRun.map((c) => (c.id === 'storage.sdcard' ? { ...c, result: 'pass' } : c))
+    const fromNova = analyse({
+      features: [controllers, sdcard, mixed],
+      index: [
+        {
+          sha: SHA(2),
+          status: 'complete',
+          finishedAt: '2026-12-03T10:00:00Z',
+          device: { profile: 'nova' }
+        },
+        deck
+      ],
+      summaries: new Map([
+        [`${SHA(1)}@deck`, summary('complete', deckRun)],
+        [SHA(2), summary('complete', novaRun)]
+      ]),
+      progress: `- DEVICE-RESULTS ${SHA(1)}@deck complete`,
+      now: '2026-12-03T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      fromNova.flips.map((f) => f.id),
+      ['M3-08', 'M1-16']
+    )
+    const novaFails = novaRun.map((c) => (c.id === 'storage.sdcard' ? { ...c, result: 'fail' } : c))
+    const reverted = analyse({
+      features: [sdcard],
+      index: [{ sha: SHA(2), status: 'complete', finishedAt: '2026-12-03T10:00:00Z' }],
+      summaries: new Map([[SHA(2), summary('complete', novaFails)]]),
+      progress: '',
+      now: '2026-12-03T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      reverted.reverts.map((r) => r.id),
+      ['M1-10'],
+      'a Nova run, here a legacy one with no device, reverts it'
+    )
+  })
+
+  test('the device comes from summary.json, bridge.json, the index entry, else the Nova', () => {
+    const deck = { device: { profile: 'deck' } }
+    const nova = { device: { profile: 'nova' } }
+    assert.equal(deviceOf({ sha: SHA(1) }, null, deck), 'deck')
+    assert.equal(deviceOf({ sha: SHA(1), ...deck }, nova, null), 'nova', "summary.json's first")
+    assert.equal(deviceOf({ sha: SHA(1), ...nova }, deck, nova), 'deck', "summary.json's first")
+    assert.equal(deviceOf({ sha: SHA(1), ...nova }, {}, deck), 'deck', "then bridge.json's")
+    assert.equal(deviceOf({ sha: SHA(1), ...deck }, {}, {}), 'deck', "then the index entry's")
+    assert.equal(
+      deviceOf({ sha: SHA(1) }, { device: { profile: 'deck', model: 'x' } }, null),
+      'deck'
+    )
+    assert.equal(
+      deviceOf({ sha: SHA(1) }, { device: { model: 'Retroid Pocket Nova' } }, {}),
+      'nova'
+    )
+    assert.equal(deviceOf({ sha: SHA(1) }, null, { device: { profile: '' } }), LEGACY_DEVICE)
+    assert.equal(LEGACY_DEVICE, 'nova')
+  })
+
+  test('the bridge line names the device its status came from', () => {
+    const a = analyse(
+      input([], {
+        status: { lastSeen: '2026-10-09T10:00:00Z', bridgeVersion: 2, device: { profile: 'deck' } }
+      })
+    )
+    assert.match(render(a), /version 2 \(device: deck\)/)
+    assert.deepEqual(
+      a.seen.map((s) => s.device),
+      ['deck']
+    )
+  })
+
+  // M9-03, from here to the fixture branches: a run on one device is never
+  // judged by another device's results.
+  const oneCheck = {
+    id: 'M1-05',
+    verification: 'device',
+    acceptance: ['Device check `x.one`: on any device.'],
+    passes: true
+  }
+  const passing = [...SAFE, { id: 'x.one', result: 'pass' }]
+  const failing = [...SAFE, { id: 'x.one', result: 'fail' }]
+  type Run = [key: string, device: 'nova' | 'deck' | null, checks: typeof passing]
+  /** Runs oldest first, each published under its run key with the device in bridge.json. */
+  function analyseRuns(list: Run[], progress = '', feature = oneCheck) {
+    const index: IndexEntry[] = list
+      .map(([key, device], i) => ({
+        sha: key.slice(0, 40),
+        status: 'complete',
+        finishedAt: `2026-12-0${i + 1}T10:00:00Z`,
+        ...(device === null ? {} : { device: { profile: device } })
+      }))
+      .toReversed()
+    return analyse({
+      features: [feature],
+      index,
+      summaries: new Map(list.map(([key, , checks]) => [key, summary('complete', checks)])),
+      bridges: new Map(
+        list.flatMap(([key, device]) =>
+          device === null ? [] : [[key, { device: { profile: device } }]]
+        )
+      ),
+      progress,
+      now: '2026-12-09T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+  }
+
+  test('a Deck run failing a check the last Nova run passed reports no regression and reverts no feature', () => {
+    // The Nova made M1-05 pass; the Deck then fails its device-neutral check.
+    const nova = SHA(1)
+    const deck = `${SHA(2)}@deck`
+    const progress = `- DEVICE-RESULTS ${nova} complete\n- PASSES M1-05 device:${nova}\n`
+    const a = analyseRuns(
+      [
+        [nova, 'nova', passing],
+        [deck, 'deck', failing]
+      ],
+      progress
+    )
+    assert.deepEqual(a.regressions, [])
+    assert.deepEqual(a.reverts, [])
+    assert.deepEqual(a.changes, [])
+    assert.deepEqual(issuesToOpen(a, []), [])
+
+    // Nor when the Deck keeps failing it, nor when no PASSES line says which
+    // device made it pass (a pass from before there were two is the Nova's).
+    for (const lines of [progress, `- DEVICE-RESULTS ${nova} complete\n`]) {
+      const again = analyseRuns(
+        [
+          [nova, 'nova', passing],
+          [`${SHA(2)}@deck`, 'deck', failing],
+          [`${SHA(3)}@deck`, 'deck', failing]
+        ],
+        lines
+      )
+      assert.deepEqual([again.regressions, again.reverts, again.changes], [[], [], []], lines)
+    }
+  })
+
+  test('a Deck run failing a check the previous Deck run passed reports the regression and reverts the feature', () => {
+    const progress = `- DEVICE-RESULTS ${SHA(1)} complete\n- PASSES M1-05 device:${SHA(1)}\n`
+    const a = analyseRuns(
+      [
+        [SHA(1), 'nova', passing],
+        [`${SHA(2)}@deck`, 'deck', passing],
+        [SHA(3), 'nova', passing],
+        [`${SHA(4)}@deck`, 'deck', failing]
+      ],
+      progress
+    )
+    assert.deepEqual(
+      a.regressions.map((r) => [r.id, r.sha, r.device]),
+      [['x.one', SHA(4), 'deck']]
+    )
+    assert.deepEqual(
+      a.reverts.map((r) => [r.id, r.run]),
+      [['M1-05', `${SHA(4)}@deck`]]
+    )
+    assert.deepEqual(a.changes, [{ id: 'M1-05', passes: false }])
+    assert.deepEqual(
+      issuesToOpen(a, []).map((i) => i.title),
+      [regressionTitle('M1-05')]
+    )
+  })
+
+  test('a feature reverts on any failure of the device that made it pass, and not of the other', () => {
+    // The Deck made M1-05 pass. A Deck run without the check, then one failing
+    // it: the Deck's own pass is undone, as a Nova's always was.
+    const deckPass = `- DEVICE-RESULTS ${SHA(1)}@deck complete\n- PASSES M1-05 device:${SHA(1)}@deck\n`
+    const own = analyseRuns(
+      [
+        [`${SHA(1)}@deck`, 'deck', passing],
+        [`${SHA(2)}@deck`, 'deck', [...SAFE]],
+        [`${SHA(3)}@deck`, 'deck', failing]
+      ],
+      deckPass
+    )
+    assert.deepEqual(
+      own.reverts.map((r) => r.run),
+      [`${SHA(3)}@deck`]
+    )
+    // The Nova, which never passed it, failing it at acceptance is a difference
+    // between the devices.
+    const nova = analyseRuns(
+      [
+        [`${SHA(1)}@deck`, 'deck', passing],
+        [SHA(2), 'nova', failing]
+      ],
+      deckPass
+    )
+    assert.deepEqual([nova.regressions, nova.reverts, nova.changes], [[], [], []])
+    // A pass the Deck makes within this ingestion is the Deck's too.
+    const fresh = analyseRuns(
+      [
+        [`${SHA(1)}@deck`, 'deck', passing],
+        [SHA(2), 'nova', failing]
+      ],
+      '',
+      { ...oneCheck, passes: false }
+    )
+    assert.deepEqual(
+      fresh.flips.map((f) => f.run),
+      [`${SHA(1)}@deck`]
+    )
+    assert.deepEqual([fresh.reverts, fresh.changes], [[], [{ id: 'M1-05', passes: true }]])
+  })
+
+  test('a feature reverted on one device and passed again on another names the new passer, across ingestions', () => {
+    // The Nova made M1-05 pass. In one ingestion the Nova fails the check it
+    // passed before (a revert), and a later Deck run passes it (a flip): the
+    // feature ends where it started, and its PASSES line names the Deck.
+    let progress = `- DEVICE-RESULTS ${SHA(1)} complete\n- PASSES M1-05 device:${SHA(1)}\n`
+    const runs: Run[] = [
+      [SHA(1), 'nova', passing],
+      [SHA(2), 'nova', failing],
+      [`${SHA(3)}@deck`, 'deck', passing]
+    ]
+    const first = analyseRuns(runs, progress)
+    assert.deepEqual(
+      [first.reverts.map((r) => r.run), first.flips.map((f) => f.run), first.changes],
+      [[SHA(2)], [`${SHA(3)}@deck`], []]
+    )
+    assert.deepEqual(
+      progressLines(first).filter((l) => l.startsWith('PASSES')),
+      [`PASSES M1-05 device:${SHA(3)}@deck`]
+    )
+    progress += progressLines(first)
+      .map((l) => `- ${l}\n`)
+      .join('')
+    assert.equal(passedOn(progress).get('M1-05'), 'deck')
+    // Next ingestion: the Nova fails it again. The Nova last decided it as a
+    // fail and the Deck made it pass, so it is a difference between devices.
+    const second = analyseRuns([...runs, [SHA(4), 'nova', failing]], progress)
+    assert.deepEqual([second.reverts, second.changes], [[], []])
+    assert.deepEqual(issuesToOpen(second, []), [])
+    // A flip that a later revert in the same ingestion undid writes no line.
+    const undone = analyseRuns(
+      [
+        [SHA(1), 'nova', passing],
+        [SHA(2), 'nova', failing],
+        [`${SHA(3)}@deck`, 'deck', passing],
+        [`${SHA(4)}@deck`, 'deck', failing]
+      ],
+      `- DEVICE-RESULTS ${SHA(1)} complete\n- PASSES M1-05 device:${SHA(1)}\n`
+    )
+    assert.deepEqual(undone.changes, [{ id: 'M1-05', passes: false }])
+    assert.deepEqual(
+      progressLines(undone).filter((l) => l.startsWith('PASSES')),
+      []
+    )
+  })
+
+  test('the first Deck run is reported as a new baseline', () => {
+    const a = analyseRuns([
+      [SHA(1), null, passing],
+      [`${SHA(2)}@deck`, 'deck', failing],
+      [`${SHA(3)}@deck`, 'deck', failing],
+      [SHA(4), 'nova', passing]
+    ])
+    assert.deepEqual(a.baselines, [
+      { sha: SHA(1), run: SHA(1), device: 'nova' },
+      { sha: SHA(2), run: `${SHA(2)}@deck`, device: 'deck' }
+    ])
+    // Each fresh run's line, and whether a baseline line follows it.
+    const lines = render(a).split('\n')
+    const nextLine = (finished: string) =>
+      lines[lines.findIndex((line) => line.endsWith(finished)) + 1]
+    assert.equal(
+      nextLine('complete on deck 2026-12-02T10:00:00Z'),
+      "    new baseline: the first counting run on deck, compared with no other device's"
+    )
+    assert.match(nextLine('complete on nova 2026-12-01T10:00:00Z'), /new baseline: .* on nova,/)
+    assert.doesNotMatch(nextLine('complete on deck 2026-12-03T10:00:00Z'), /new baseline/)
+    assert.doesNotMatch(nextLine('complete on nova 2026-12-04T10:00:00Z'), /new baseline/)
+  })
+
+  test('a check is compared with the last Deck run that decided it, past one that skipped or left it out', () => {
+    // The Nova made M1-05 pass; the Deck passed x.one, then skipped it or
+    // left it out, then fails it.
+    const progress = `- DEVICE-RESULTS ${SHA(1)} complete\n- PASSES M1-05 device:${SHA(1)}\n`
+    for (const between of [
+      [...SAFE, { id: 'x.one', result: 'skip', reason: 'not-ready' }],
+      [...SAFE]
+    ]) {
+      const a = analyseRuns(
+        [
+          [SHA(1), 'nova', passing],
+          [`${SHA(2)}@deck`, 'deck', passing],
+          [`${SHA(3)}@deck`, 'deck', between],
+          [`${SHA(4)}@deck`, 'deck', failing]
+        ],
+        progress
+      )
+      assert.deepEqual(
+        a.regressions.map((r) => [r.id, r.sha, r.device]),
+        [['x.one', SHA(4), 'deck']]
+      )
+      assert.deepEqual(
+        a.reverts.map((r) => [r.id, r.run, r.device]),
+        [['M1-05', `${SHA(4)}@deck`, 'deck']]
+      )
+      assert.deepEqual(a.changes, [{ id: 'M1-05', passes: false }])
+      // A pass after the skip is no new pass, since the Deck passed it last.
+      const back = analyseRuns(
+        [
+          [`${SHA(2)}@deck`, 'deck', passing],
+          [`${SHA(3)}@deck`, 'deck', between],
+          [`${SHA(4)}@deck`, 'deck', passing]
+        ],
+        `- DEVICE-RESULTS ${SHA(2)}@deck complete\n- DEVICE-RESULTS ${SHA(3)}@deck complete\n`
+      )
+      assert.deepEqual(back.newPasses, [])
+    }
+    // The check decided last as a failure, with a skip after it: no regression.
+    const a = analyseRuns([
+      [`${SHA(2)}@deck`, 'deck', passing],
+      [`${SHA(3)}@deck`, 'deck', failing],
+      [`${SHA(4)}@deck`, 'deck', [...SAFE, { id: 'x.one', result: 'skip' }]],
+      [`${SHA(5)}@deck`, 'deck', failing]
+    ])
+    assert.deepEqual(
+      a.regressions.map((r) => r.sha),
+      [SHA(3)]
+    )
+  })
+
+  test('a run recorded as skipped and replaced by a counting run of the same commit is new again', () => {
+    const deck = { device: { profile: 'deck' } }
+    const progress = [
+      `- DEVICE-RESULTS ${SHA(1)}@deck complete`,
+      `- PASSES M1-05 device:${SHA(1)}@deck`,
+      `- DEVICE-RESULTS ${SHA(2)}@deck skipped`
+    ].join('\n')
+    const ingest = (status: string, checks: typeof passing) =>
+      analyse({
+        features: [oneCheck],
+        index: [
+          { sha: SHA(2), status, finishedAt: '2026-12-02T12:00:00Z', ...deck },
+          { sha: SHA(1), status: 'complete', finishedAt: '2026-12-01T10:00:00Z', ...deck }
+        ],
+        summaries: new Map([
+          [`${SHA(1)}@deck`, summary('complete', passing)],
+          [`${SHA(2)}@deck`, summary(status, checks)]
+        ]),
+        bridges: new Map([
+          [`${SHA(1)}@deck`, deck],
+          [`${SHA(2)}@deck`, deck]
+        ]),
+        progress,
+        now: '2026-12-02T13:00:00Z',
+        readyIsAncestor: () => true
+      })
+    // Still the skip that was recorded: nothing new.
+    assert.deepEqual(ingest('skipped', []).fresh, [])
+    // The bridge ran the commit again and published a complete run over it.
+    const a = ingest('complete', failing)
+    assert.deepEqual(
+      a.fresh.map((r) => [r.run, r.status]),
+      [[`${SHA(2)}@deck`, 'complete']]
+    )
+    assert.deepEqual(
+      a.regressions.map((r) => [r.id, r.sha, r.device]),
+      [['x.one', SHA(2), 'deck']]
+    )
+    assert.deepEqual(
+      a.reverts.map((r) => r.id),
+      ['M1-05']
+    )
+    assert.deepEqual(progressLines(a), [`DEVICE-RESULTS ${SHA(2)}@deck complete`])
+    // Once that line is recorded too, it is not new a third time.
+    const recorded = analyse({
+      ...input([]),
+      features: [oneCheck],
+      index: [{ sha: SHA(2), status: 'complete', finishedAt: '2026-12-02T12:00:00Z', ...deck }],
+      summaries: new Map([[`${SHA(2)}@deck`, summary('complete', failing)]]),
+      progress: `${progress}\n- DEVICE-RESULTS ${SHA(2)}@deck complete`
+    })
+    assert.deepEqual(recorded.fresh, [])
+    // A run is not new again under a status a line recorded, nor under any
+    // status when its line names none.
+    for (const line of [`DEVICE-RESULTS ${SHA(2)}@deck complete`, `DEVICE-RESULTS ${SHA(2)}@deck`])
+      assert.deepEqual(
+        analyse({
+          ...input([]),
+          index: [{ sha: SHA(2), status: 'complete', ...deck }],
+          summaries: new Map([[`${SHA(2)}@deck`, summary('complete', failing)]]),
+          progress: line
+        }).fresh,
+        [],
+        line
+      )
+  })
+
+  test('a run recorded as skipped and replaced by an error run is new again, its safety failure reported', () => {
+    const deck = { device: { profile: 'deck' } }
+    const key = `${SHA(2)}@deck`
+    const unsafe = [
+      { id: 'safety.owner-state', result: 'fail', reason: 'shortcuts.vdf changed' },
+      { id: 'safety.server-readonly', result: 'pass' }
+    ]
+    const at = (progress: string, status: string, checks: { id: string; result: string }[]) =>
+      analyse({
+        ...input([]),
+        features: [oneCheck],
+        index: [{ sha: SHA(2), status, finishedAt: '2026-12-02T12:00:00Z', ...deck }],
+        summaries: new Map([[key, summary(status, checks)]]),
+        bridges: new Map([[key, deck]]),
+        progress
+      })
+    const skipped = `- DEVICE-RESULTS ${key} skipped`
+    const a = at(skipped, 'error', unsafe)
+    assert.deepEqual(
+      a.fresh.map((r) => [r.run, r.status]),
+      [[key, 'error']]
+    )
+    assert.deepEqual(
+      a.safety.map((s) => [s.id, s.result, s.run, s.device]),
+      [['safety.owner-state', 'fail', key, 'deck']]
+    )
+    assert.deepEqual(
+      issuesToOpen(a, []).map((i) => i.title),
+      [regressionTitle('safety.owner-state')]
+    )
+    assert.deepEqual(progressLines(a), [`DEVICE-RESULTS ${key} error`])
+    // Once the error is recorded, it is not new again, however often it is read.
+    const both = `${skipped}\n- DEVICE-RESULTS ${key} error`
+    assert.deepEqual(at(both, 'error', unsafe).fresh, [])
+    // skipped then withheld, and error then complete, are new again as well.
+    assert.deepEqual(
+      at(skipped, 'withheld', unsafe).fresh.map((r) => r.status),
+      ['withheld']
+    )
+    assert.deepEqual(
+      at(both, 'complete', passing).fresh.map((r) => r.status),
+      ['complete']
+    )
+    assert.deepEqual(at(`${both}\n- DEVICE-RESULTS ${key} complete`, 'complete', passing).fresh, [])
+    // An entry whose status no line could record is never new again.
+    assert.deepEqual(at(skipped, '', unsafe).fresh, [])
+  })
+
+  test('--summary and the issues name the device of each safety failure, revert and new pass', () => {
+    const progress = `- DEVICE-RESULTS ${SHA(1)}@deck complete\n- PASSES M1-05 device:${SHA(1)}@deck\n`
+    const unsafe = [
+      { id: 'safety.owner-state', result: 'fail', reason: 'moved' },
+      { id: 'safety.server-readonly', result: 'pass' },
+      { id: 'x.one', result: 'fail' },
+      { id: 'x.two', result: 'pass' }
+    ]
+    const a = analyseRuns(
+      [
+        [`${SHA(1)}@deck`, 'deck', passing],
+        [`${SHA(2)}@deck`, 'deck', unsafe]
+      ],
+      progress
+    )
+    const text = render(a)
+    const short = SHA(2).slice(0, 7)
+    assert.match(text, new RegExp(`safety\\.owner-state fail on ${short} \\(deck\\): moved`))
+    assert.match(text, new RegExp(`-> M1-05 goes back to false \\(${short} on deck\\)`))
+    assert.match(text, new RegExp(`\\n  x\\.two on ${short} \\(deck\\)\\n`))
+    const bodies = new Map(issuesToOpen(a, []).map((i) => [i.title, i.body]))
+    assert.match(
+      bodies.get(regressionTitle('M1-05')) ?? '',
+      new RegExp(`fails on ${SHA(2)} \\(device: deck\\):`)
+    )
+    assert.match(
+      bodies.get(regressionTitle('safety.owner-state')) ?? '',
+      new RegExp(`device run for ${SHA(2)} \\(device: deck\\): moved`)
+    )
+  })
+
+  test("a report is opened once by its DEVICE-REPORT line, whatever the other device's clock", () => {
+    // The Deck's run finished at 12:00 and was ingested; the Nova's bridge
+    // then published a report it collected at 11:00.
+    const contents = new Map([
+      ['20261202T110000Z', [{ name: 'galleon-report-a', files: ['versions.json'], versions: {} }]]
+    ])
+    const at = (progress: string) =>
+      analyse({
+        ...input([]),
+        index: [
+          {
+            sha: SHA(1),
+            status: 'complete',
+            finishedAt: '2026-12-02T12:00:00Z',
+            device: { profile: 'deck' }
+          }
+        ],
+        summaries: new Map([[`${SHA(1)}@deck`, summary('complete', SAFE)]]),
+        progress,
+        reports: ['20261202T110000Z'],
+        reportContents: contents
+      })
+    const first = at(`- DEVICE-RESULTS ${SHA(1)}@deck complete`)
+    assert.deepEqual(first.reports, ['20261202T110000Z'])
+    assert.deepEqual(
+      issuesToOpen(first, []).map((i) => i.title),
+      [reportTitle('20261202T110000Z', 'galleon-report-a')]
+    )
+    assert.ok(progressLines(first).includes('DEVICE-REPORT 20261202T110000Z/galleon-report-a'))
+    const later = at(
+      `- DEVICE-RESULTS ${SHA(1)}@deck complete\n- DEVICE-REPORT 20261202T110000Z/galleon-report-a`
+    )
+    assert.deepEqual([later.reports, later.problemReports], [[], []])
+  })
+
+  test('a DEVICE-REPORT line names its report whether quoted in backticks or ending a sentence', () => {
+    const id = '20261202T110000Z/galleon-report-a'
+    for (const line of [
+      `- DEVICE-REPORT ${id}`,
+      `- \`DEVICE-REPORT ${id}\``,
+      `- \`DEVICE-REPORT ${id}\`;`,
+      `- DEVICE-REPORT ${id};`,
+      `- DEVICE-REPORT ${id}.`,
+      `- DEVICE-REPORT \`${id}\`, opened as a bug`,
+      `(DEVICE-REPORT ${id})`
+    ]) {
+      assert.deepEqual([...ingestedReports(line)], [id], line)
+      const contents = new Map([
+        ['20261202T110000Z', [{ name: 'galleon-report-a', files: ['versions.json'], versions: {} }]]
+      ])
+      const a = analyse({
+        ...input([]),
+        progress: line,
+        reports: ['20261202T110000Z'],
+        reportContents: contents
+      })
+      assert.deepEqual([a.reports, a.problemReports], [[], []], line)
+    }
+    assert.deepEqual([...ingestedReports('DEVICE-REPORT 20261202T110000Z')], ['20261202T110000Z'])
+  })
+
+  test('--summary names the bridge last seen on each device', () => {
+    const a = analyse({
+      ...input([]),
+      index: [
+        {
+          sha: SHA(2),
+          status: 'complete',
+          finishedAt: '2026-10-09T08:00:00Z',
+          device: { profile: 'deck' }
+        },
+        { sha: SHA(1), status: 'complete', finishedAt: '2026-10-01T10:00:00Z' }
+      ],
+      summaries: new Map([
+        [`${SHA(2)}@deck`, summary('complete', SAFE)],
+        [SHA(1), summary('complete', SAFE)]
+      ]),
+      statuses: statusesOf([
+        [
+          'bridge/status.json',
+          { bridgeVersion: 1, lastSeen: '2026-10-02T12:00:00Z', lastSkip: 'on battery' }
+        ],
+        [
+          'bridge/status@deck.json',
+          {
+            bridgeVersion: 2,
+            lastSeen: '2026-10-09T11:00:00Z',
+            lastSkip: 'busy: steam app 1 running',
+            device: { profile: 'deck' }
+          }
+        ]
+      ])
+    })
+    assert.deepEqual(
+      a.seen.map((s) => [s.device, s.lastSeen, s.version, s.lastSkip]),
+      [
+        ['nova', '2026-10-02T12:00:00Z', 1, 'on battery'],
+        ['deck', '2026-10-09T11:00:00Z', 2, 'busy: steam app 1 running']
+      ]
+    )
+    assert.equal(a.bridge?.device, 'deck', 'the newest sighting of any device')
+    const text = render(a)
+    assert.match(
+      text,
+      /Bridge: last seen 168\.0 h ago \(2026-10-02T12:00:00Z\), version 1, last skip: on battery \(device: nova\)\nBridge: last seen 1\.0 h ago \(2026-10-09T11:00:00Z\), version 2, last skip: busy: steam app 1 running \(device: deck\)$/
+    )
+  })
+
+  test('each bridge publishes its status under its device, and an old shared one is read by the device it names', () => {
+    assert.equal(statusPath('nova'), 'bridge/status.json')
+    assert.equal(statusPath('deck'), 'bridge/status@deck.json')
+    const statuses = statusesOf([
+      ['bridge/status.json', { lastSeen: '2026-10-09T09:00:00Z', device: { profile: 'deck' } }],
+      ['bridge/status@deck.json', { lastSeen: '2026-10-09T10:00:00Z' }],
+      ['bridge/other.json', { lastSeen: '2026-10-09T11:00:00Z' }],
+      ['bridge/status@generic.json', null]
+    ])
+    assert.deepEqual([...statuses.keys()], ['deck'])
+    assert.equal(statuses.get('deck')?.lastSeen, '2026-10-09T10:00:00Z', 'the newer one wins')
+    assert.deepEqual(
+      [...statusesOf([['bridge/status.json', { lastSeen: '2026-10-09T09:00:00Z' }]]).keys()],
+      ['nova']
+    )
+  })
+
+  test('problem reports no DEVICE-REPORT line names, sessions not yet ingested', () => {
     const a = analyse(
       input([[1, summary('complete', SAFE)]], {
-        progress: `DEVICE-RESULTS ${SHA(1)} complete\n- ACCEPTANCE-RESULTS 2026-09-30`,
-        reports: ['20261001T095959Z', '20261001T100001Z'],
+        progress: `DEVICE-RESULTS ${SHA(1)} complete\n- ACCEPTANCE-RESULTS 2026-09-30\n- DEVICE-REPORT 20261001T090000Z/r`,
+        reports: ['20261001T100001Z', '20261001T095959Z', '20261001T090000Z'],
         acceptance: ['2026-10-01', '2026-09-30', '2026-09-29']
       })
     )
-    assert.deepEqual(a.reports, ['20261001T100001Z'])
+    assert.deepEqual(a.reports, ['20261001T095959Z', '20261001T100001Z'])
     assert.deepEqual(a.acceptance, ['2026-09-29', '2026-10-01'])
     assert.deepEqual(analyse(input([], { reports: ['20200101T000000Z'] })).reports, [
       '20200101T000000Z'
@@ -366,7 +1184,7 @@ describe('device-results: the rules', () => {
     ])
     const a = analyse(
       input([[1, summary('complete', SAFE)]], {
-        progress: `DEVICE-RESULTS ${SHA(1)} complete`,
+        progress: `DEVICE-RESULTS ${SHA(1)} complete\n- DEVICE-REPORT 20261001T095959Z/old`,
         reports: ['20261001T095959Z', '20261001T100001Z'],
         reportContents: contents
       })
@@ -378,7 +1196,7 @@ describe('device-results: the rules', () => {
         [reportTitle('20261001T100001Z', 'galleon-report-a'), ['bug', 'device-report']],
         [reportTitle('20261001T100001Z', 'galleon-report-b'), ['bug', 'device-report']]
       ],
-      'a report older than the last ingested result was seen before'
+      'a report PROGRESS.md records was opened before'
     )
     assert.match(issues[0].body, /reports\/20261001T100001Z\/galleon-report-a\//)
     assert.match(issues[0].body, /galleon: "0\.20\.0 '''injected"/)
@@ -778,6 +1596,46 @@ describe('device-results: fixture branches', () => {
       { name: null, files: ['report.json'], versions: null }
     ])
     assert.deepEqual(branch.acceptance, [])
+  })
+
+  test('readBranch reads a run published under its device beside the Nova run of that commit', () => {
+    const { dir, shas } = repository(['ready'])
+    git(dir, 'checkout', '-q', 'device-results')
+    const key = `${shas.ready}@deck`
+    write(dir, `results/${key}/summary.json`, JSON.stringify(summary('partial', allPass)))
+    write(dir, `results/${key}/bridge.json`, JSON.stringify({ device: { profile: 'deck' } }))
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-q', '-m', 'deck')
+    git(dir, 'checkout', '-q', 'main')
+    const branch = readBranch(dir, 'device-results')
+    assert.equal(branch.summaries.get(shas.ready)?.status, 'complete')
+    assert.equal(branch.summaries.get(key)?.status, 'partial')
+    assert.deepEqual(branch.bridges.get(key), { device: { profile: 'deck' } })
+  })
+
+  test('readBranch reads the bridge status of each device, and --summary prints each', () => {
+    const { dir } = repository(['ready'])
+    git(dir, 'checkout', '-q', 'device-results')
+    write(
+      dir,
+      'bridge/status@deck.json',
+      JSON.stringify({ bridgeVersion: 2, lastSeen: '2026-10-09T11:00:00Z', lastSkip: 'busy' })
+    )
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-q', '-m', 'deck status')
+    git(dir, 'checkout', '-q', 'main')
+    const branch = readBranch(dir, 'device-results')
+    assert.deepEqual(
+      [...branch.statuses].map(([device, s]) => [device, s.bridgeVersion]),
+      [
+        ['nova', 1],
+        ['deck', 2]
+      ]
+    )
+    const summarised = run(dir, '--summary')
+    assert.equal(summarised.status, 0, summarised.stderr)
+    assert.match(summarised.stdout, /^Bridge: .*version 1 \(device: nova\)$/m)
+    assert.match(summarised.stdout, /^Bridge: .*version 2, last skip: busy \(device: deck\)$/m)
   })
 
   test('with no device-results branch it says so and succeeds', () => {

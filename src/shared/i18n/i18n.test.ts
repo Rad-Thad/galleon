@@ -109,6 +109,25 @@ test('Report a problem says where the zip goes and that nothing has to be sent',
   }
 })
 
+test('Report a problem ties the pickup to the device tests, not a night or the charger', () => {
+  // A test device runs its tests whenever it is idle (ADR 0011, ADR 0012), so
+  // the report is collected at its next run, whatever the hour or the power.
+  const timing = {
+    en: { tests: 'device tests', not: /night|charg/i },
+    fr: { tests: 'tests d’appareil', not: /nuit|charge/i },
+    de: { tests: 'Gerätetests', not: /Nacht|lädt|Lade/i },
+    es: { tests: 'pruebas de dispositivo', not: /noche|carg/i }
+  }
+  for (const [language, catalog] of Object.entries({ en, ...CATALOGUES })) {
+    const { tests, not } = timing[language as keyof typeof timing]
+    for (const key of ['system.reportExplainer', 'system.reportWritten'] as const) {
+      const phrase = catalog[key]
+      assert.ok(phrase.includes(tests), `${language} ${key}: ${phrase}`)
+      assert.doesNotMatch(phrase, not, `${language} ${key}: ${phrase}`)
+    }
+  }
+})
+
 test('the plural form follows the language rather than a comparison with one', () => {
   // French keeps the singular for zero; German and Spanish do not. Anything
   // written as `count === 1 ? … : …` is wrong in one of these three.

@@ -1,18 +1,21 @@
 #!/bin/sh
-# Installs the Galleon device bridge for the current user on armadaOS.
+# Installs the Galleon device bridge for the current user on the test device (the
+# Steam Deck, or the Retroid Pocket Nova on armadaOS).
 #
 #   sh install.sh --repo <owner>/<repo>   first install: files, config, deploy key, timer
+#   sh install.sh ... --no-enable         the same, with the timer left off until
+#                                         `systemctl --user enable --now galleon-device-bridge.timer`
 #   sh install.sh                         reinstall the files, keep config and key
 #   sh install.sh --update                used by the bridge itself: replace the files,
 #                                         check the new copy starts, else restore the old
 #   sh install.sh --uninstall [--purge]   stop the timer and remove the files
 #                                         (--purge also removes config, key and state)
 #
-# Writes only under ~/.local and ~/.config: /usr is read-only on armadaOS and nothing
-# here needs root.
+# Writes only under ~/.local and ~/.config: the system folders are read-only on both
+# devices and nothing here needs root.
 set -eu
 
-src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+src=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 lib="$HOME/.local/lib/galleon-device-bridge"
 bin="$HOME/.local/bin"
 units="$HOME/.config/systemd/user"
@@ -23,12 +26,14 @@ github_key='github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqK
 mode=install
 repo=
 purge=
+enable=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --repo) repo=${2:?--repo needs <owner>/<repo>}; shift 2 ;;
     --update) mode=update; shift ;;
     --uninstall) mode=uninstall; shift ;;
     --purge) purge=1; shift ;;
+    --no-enable) enable=; shift ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -87,14 +92,28 @@ printf '%s\n' "$github_key" > "$conf/known_hosts"
 chmod 600 "$conf/redact"
 
 systemctl --user daemon-reload
-systemctl --user enable --now galleon-device-bridge.timer
+if [ -n "$enable" ]; then
+  systemctl --user enable --now galleon-device-bridge.timer
+  timer='The hourly timer is on.'
+else
+  timer='The timer is off; turn it on with: systemctl --user enable --now galleon-device-bridge.timer'
+fi
+
+# The key's title names the device, so the owner can tell the keys apart.
+profile=$("$bin/galleon-device-bridge" profile 2>/dev/null || echo device)
+case "$profile" in
+  deck) device=Deck ;;
+  nova) device=Nova ;;
+  *) device=$profile ;;
+esac
 
 cat <<EOF
-Installed. Register $conf/deploy_key.pub as a deploy key WITH WRITE ACCESS,
+Installed. $timer
+Register $conf/deploy_key.pub as a deploy key WITH WRITE ACCESS,
 from a machine where gh is signed in as the repository owner:
 
   gh repo deploy-key add <copy of deploy_key.pub> --repo <owner>/<repo> --allow-write \
-    --title "Galleon device bridge (Nova)"
+    --title "Galleon device bridge ($device)"
 
 Public key: $(cat "$conf/deploy_key.pub")
 

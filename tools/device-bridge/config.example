@@ -5,11 +5,37 @@
 REPO=Rad-Thad/galleon
 RELEASE_TAG=nightly
 
-# Local time window for unattended runs ("run --now" ignores it).
-WINDOW=01:00-07:00
+# The device's defaults: deck, nova or generic, or auto to detect them (Valve
+# hardware or a Deck OS is deck; an ARM device is nova).
+PROFILE=auto
+
+# The keys below are set by the profile (PROFILE_DEFAULTS in galleon_device_bridge.py)
+# and by the machine. Uncomment one only to override it on this device.
+#
+# The AppImage to test: auto picks the one built for this machine.
+#ASSET_APPIMAGE=auto
+# Local time window for unattended runs ("run --now" ignores it); equal ends mean
+# any hour.
+#WINDOW=HH:MM-HH:MM
 # Run only on the charger, and only above this battery level.
-REQUIRE_AC=1
-MIN_BATTERY=40
+#REQUIRE_AC=1
+#MIN_BATTERY=<percent>
+# Exact process names that mean someone is playing (matched against /proc/*/comm,
+# never against command lines). An idle Galleon is recognised separately, and so
+# are the bridge's own test shortcuts among Steam's titles with FOREGROUND_CHECK.
+#BUSY_PROCESSES=<names separated by spaces>
+# Steam titles told apart by AppId, the bridge's own test shortcuts not busy (1),
+# or any Steam title busy (0).
+#FOREGROUND_CHECK=0
+# Game Mode's systemd user unit; a * matches any instance of it.
+#SESSION_UNIT=gamescope-session-plus@<instance>.service
+# Input from a person stops a run (1), and none may come for QUIET_SECONDS before
+# one starts; INPUT_HIDRAW also reads the Deck controller's own reports.
+#ABORT_ON_INPUT=0
+#QUIET_SECONDS=<seconds>
+#INPUT_HIDRAW=0
+# The screen is kept asleep during a run (1) and handed back after.
+#DARK_SCREEN=0
 
 # Hard limit for run.sh is BUDGET_SECONDS + GRACE_SECONDS.
 BUDGET_SECONDS=1800
@@ -19,11 +45,6 @@ MIN_FREE_MB=3072
 # Test folders kept on the device, and result folders kept on the branch.
 KEEP_RUNS=3
 KEEP_PUBLISHED=60
-
-# Exact process names that mean someone is playing (matched against /proc/*/comm,
-# never against command lines). An idle Galleon is recognised separately.
-BUSY_PROCESSES=reaper galleon rommix es-de retroarch duckstation-qt DuckStation armsx2 ARMSX2 pcsx2-qt dolphin-emu ppsspp PPSSPPSDL PPSSPPQt flycast melonDS
-SESSION_UNIT=gamescope-session-plus@steam.service
 
 # 0 = stage results locally and do not push (for trying the bridge out).
 PUBLISH=1
