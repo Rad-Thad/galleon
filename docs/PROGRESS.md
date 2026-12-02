@@ -4341,7 +4341,7 @@ Lines the tooling reads (exact forms):
 ## 2026-12-02 02:04 UTC session local (interactive)
 
 - Device results: none new; the Deck bridge is not installed yet, and this PR is what it installs.
-- Worked on: M9-01 (the device bridge on the Steam Deck) and M9-03 (results compared per device), as the owner's decisions of 2026-12-01 and ADR 0012 set them. The feature entries come from the decisions PR; this branch is rebased on it.
+- Worked on: M9-01 (the device bridge on the Steam Deck) and M9-03 (results compared per device), as the owner's decisions of 2026-12-01 and ADR 0012 set them. The feature entries come from the decisions PR; this branch branches from bda021d and is rebased on that PR once it has merged.
 - Result: PR (this one).
   - `tools/device-bridge/galleon_device_bridge.py`, bridge 2 (`VERSION.json` 2, contract 1; `minBridge` stays 1, so a bridge-1 Nova still runs this bundle and updates itself after a clean run):
     - Device profiles `deck`, `nova`, `generic`, detected (`PROFILE=auto`) from the machine, the DMI vendor and the OS id; defaults, then the profile's, then the config file. The Nova profile changes nothing.
@@ -4356,7 +4356,7 @@ Lines the tooling reads (exact forms):
 - Evidence: `python3 -m unittest discover -s tools/device-bridge`: 71 tests OK (profiles, assets, the session glob, the foreground rule, the dark screen, input decoding and the watcher over FIFOs, Deck hidraw reports, quiet, `run_bundle` stopping on input, on time and handing the screen back, `test_build` not publishing an aborted run). Bundle helpers: `test_audio`, `test_session` new cases. `device-bundle.test.ts`: three `deck.screen-dark` tests and the fake's process name. `device-results.test.ts`: four per-device tests.
 - Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
-- Device / acceptance: READY-FOR-DEVICE M9-01. M9-01 stays false until a Deck run shows `harness.run` and `deck.screen-dark` passing. M9-03 (ci) is done: its acceptance is met by the tests above.
+- Device / acceptance: READY-FOR-DEVICE M9-01. M9-01 stays false until a Deck run shows `harness.run` and `deck.screen-dark` passing. M9-03 (ci) is not done: feature reverts still look at any device's run (Notes).
 - Next: install the bridge on the Deck from this branch (`--no-enable`), `watch-input`, one attended `PUBLISH=0` run, then the timer.
 - Notes: the touchscreen is not watched (not readable by the desktop user; accepted in ADR 0012). Feature reverts still look at any device's run, as ADR 0011 counts device-neutral checks from either device; only the regression comparison is per device.
 
@@ -4373,3 +4373,27 @@ Lines the tooling reads (exact forms):
 - Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: as in the previous entry; M9-01 waits for a Deck run.
+
+## 2026-12-02 06:01 UTC session local (interactive)
+
+- Device results: none new.
+- Worked on: the second review of this PR (M9-01, M9-03).
+- Result: PR (this one), a third commit.
+  - Corrections to the first entry above, made in it: it said this branch was rebased on the decisions PR, and it was not (it branched from bda021d, which has no M9 entries in `docs/features.json`); it called M9-03 done while its Notes said reverts still looked at any device's run. The decisions PR has since merged on `main` as e82bb06, and this commit goes onto it by a rebase, so `READY-FOR-DEVICE M9-01` and M9-03 name features `docs/features.json` holds.
+  - `scripts/agent/device-results.mjs`: a passing feature goes back to false on a failing check only when the same device passed that check in its run before, or when that device's run made the feature pass (its `PASSES <id> device:<run>` line; a pass with no such line is the Nova's, as every pass so far is). A Deck run failing a check the Nova passed is a difference between the devices: no regression and no revert. A device's first counting run is listed in `baselines`, and `--summary` prints `new baseline` under it.
+  - Each device's bridge is seen on its own. The bridge publishes its status at `bridge/status.json` for the Nova, as bridge 1 did, and at `bridge/status@<profile>.json` for any other device (`status_path`). `readBranch` reads every such file. `--summary` prints one `Bridge: last seen ...` line per device, ending `(device: <profile>)`, from that device's status and newest result.
+  - The Report a problem dialog says the report is picked up the next time this device runs its device tests, with no night or charger named, in all four catalogues (`system.reportExplainer`, `system.reportWritten`).
+  - TESTING.md: the audio paragraph now says a gone sink is restored only onto a default sink with the recorded node name. A new paragraph describes `deck.screen-dark`, including its threshold (at least 90% of the looks dark) and its skip reasons. The `device-results` layout lists the per-device status files. The bridge README says the same.
+- Evidence:
+  - `device-results.test.ts`: 41 pass, among them "a Deck run failing a check the last Nova run passed reports no regression and reverts no feature", "a Deck run failing a check the previous Deck run passed reports the regression and reverts the feature", "a feature reverts on any failure of the device that made it pass, and not of the other", "the first Deck run is reported as a new baseline", "--summary names the bridge last seen on each device", and a fixture branch with `bridge/status@deck.json`.
+  - `i18n.test.ts`: "Report a problem ties the pickup to the device tests, not a night or the charger".
+  - `python3 -m unittest discover -s tools/device-bridge`: 84 OK, among them `PublishedNamesTests`, the sanitiser test. A stopped run and a finished one with a named input device leave the name in `bridge.log` and nowhere on the published branch. Each profile's status lands at its own path.
+  - `scripts/device-bundle.test.ts`, which this branch changes (the fake RomM's process name and three `deck.screen-dark` tests): run on the Mac with two stand-ins outside the repo on `PATH`, a GNU-style `tar --create` (macOS's BSD tar has no `--sort`, `--mtime` or `--owner`) and a `timeout` (macOS has none; run.sh uses it). This branch: 67 of 72 pass, all four new tests among them. The base commit bda021d with the same stand-ins: 63 of 68. The same five fail on both, each on Linux-only ground (`/proc/<pid>/stat`, a fake RomM started on Electron, `--cleanup` stopping by `/proc`). The process-name test reads `/proc/<pid>/comm` only on Linux, so that part runs in CI only.
+  - The armadaOS-only list: `ARMADA_ONLY_CHECKS` equals the 19 ids of TESTING.md's `### armadaOS-only checks` on `main`. Now that the section is here, the features-check test comparing them requires it rather than skipping without it.
+  - Also run: `features-check --base origin/main`, format, lint, typecheck and shellcheck green; `test_audio` and `test_session` OK.
+  - On this Mac, `check.sh` cannot reach "all green", and CI on Linux is the gate. In the unit-test step, `scripts/device-bundle.test.ts` needs GNU tar and `timeout` (above), 39 of 270 tests in eleven files this branch does not change fail on the base commit bda021d exactly as on this branch (`packaging/rommix-launcher.test.ts` and ten under `src/main/`, such as `librarymove`, `emulators`, `stocklibrary` and `core-socket/server`), and `src/main/core-socket/{peercred,service}.test.ts` and `scripts/device-bundle-stops.test.ts` hang. `test_launch` and `test_fakeromm` need Linux, and `test_launched` fails 7 of 15 on the base commit as on this branch (it reads the boot id and a process's start through `/proc`). `test:install` fails on BSD `chmod --`. Of these files this branch changes only `scripts/device-bundle.test.ts`.
+- Evaluator: see the PR.
+- CI wall time: recorded in the next entry (this entry rides the PR).
+- Device / acceptance: READY-FOR-DEVICE M9-01 (as above). M9-03 (ci): its four acceptance lines are met by the tests above.
+- Next: CI on Linux for the whole gate, then install the bridge on the Deck.
+- Notes: features-check also refuses a flip through an armadaOS-only check from a run that is not the Nova's (ADR 0011). The existing features-check tests are unchanged; only tests were added. One choice differs from the design brief, which says the audio restore falls back to the current default sink, and the owner has not yet been asked about it: `audio.py` uses the default sink only when it has the recorded node name, and otherwise keeps the record and fails. The reason: with the TV asleep the default sink is the Deck's speakers, and the brief's fallback would give them the TV's volume and delete the record, so the TV's sink would come back still muted by the run. Kept narrow until the owner decides.

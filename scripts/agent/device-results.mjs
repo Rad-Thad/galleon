@@ -7,7 +7,7 @@
 // `--summary` prints, in the order a session must act on them: safety
 // failures, checks that newly fail, checks that newly pass with the features
 // they complete, new problem reports and acceptance results, and how long ago
-// the bridge was last seen. `--apply` also makes the changes: `passes` flips
+// each device's bridge was last seen. `--apply` also makes the changes: `passes` flips
 // in docs/features.json, one `regression` issue per feature that failed again
 // and per failed safety check, and the PROGRESS.md lines that record it all.
 //
@@ -15,8 +15,17 @@
 // (ADR 0011): the Deck and the Nova differ in what they can pass, so the first
 // run on one device is a new baseline, not a regression of the other's. The
 // device is the profile the bridge records in `bridge.json`; a run from before
-// bridges recorded one came from the Nova. The armadaOS-only checks
+// bridges recorded one came from the Nova. A passing feature goes back to
+// false on a failing check only when that device passed the check in its run
+// before, or when that device's run is the one that made the feature pass
+// (its `PASSES <id> device:<run>` line; a pass with no such line is the
+// Nova's): a check another device passed and this one never did is a
+// difference between the devices. The armadaOS-only checks
 // (`ARMADA_ONLY_CHECKS`) flip and revert features only from a Nova run.
+//
+// Each bridge publishes its own status (`bridge/status.json` for the Nova,
+// `bridge/status@<device>.json` for any other), so each device is seen, or
+// missed, on its own.
 //
 // A run is known by its key (`runKey`): its commit, plus `@<device>` for any
 // device but the Nova, which is also the folder it is published in. The Deck
@@ -47,6 +56,7 @@ import {
   countedResults,
   decidesOn,
   deviceChecks,
+  parseRunKey,
   profileOf,
   readyIsAncestor,
   runKey
@@ -99,6 +109,43 @@ export function ingestedRuns(progress) {
 /** The device a run is credited to when nothing records one: the only one there was. */
 export const LEGACY_DEVICE = NOVA
 
+/**
+ * The device whose run last made each feature pass, from the
+ * `PASSES <id> device:<run>` lines PROGRESS.md records.
+ */
+export function passedOn(progress) {
+  const devices = new Map()
+  for (const m of progress.matchAll(
+    new RegExp(`\\bPASSES (\\S+) device:(${RUN_KEY})(?![\\w@])`, 'g')
+  ))
+    devices.set(m[1], parseRunKey(m[2]).device)
+  return devices
+}
+
+/** Where a device's bridge publishes its status on the branch. */
+export function statusPath(device) {
+  return device === NOVA ? 'bridge/status.json' : `bridge/status@${device}.json`
+}
+
+const STATUS_FILE = /^bridge\/status(?:@([a-z]+))?\.json$/
+
+/**
+ * Each device's bridge status. `bridge/status.json` belongs to the device it
+ * names, else the Nova; where two files speak for one device the newer wins.
+ */
+export function statusesOf(files) {
+  const out = new Map()
+  for (const [path, status] of files) {
+    const m = STATUS_FILE.exec(path)
+    if (m === null || status === null || typeof status !== 'object') continue
+    const device = m[1] ?? profileOf(status) ?? LEGACY_DEVICE
+    const held = out.get(device)
+    const seenAt = (s) => (typeof s?.lastSeen === 'string' ? Date.parse(s.lastSeen) : NaN)
+    if (held === undefined || !(seenAt(held) >= seenAt(status))) out.set(device, status)
+  }
+  return out
+}
+
 const PUBLISHED = new RegExp(`^results/(${RUN_KEY})/summary\\.json$`)
 
 /**
@@ -127,6 +174,11 @@ function counts(summary) {
   return COUNTING_STATUSES.includes(summary?.status)
 }
 
+/** Nova first, then the other devices by name. */
+function byDevice(a, b) {
+  return a === b ? 0 : a === NOVA ? -1 : b === NOVA ? 1 : a < b ? -1 : 1
+}
+
 /** `2026-10-09T08:52:40Z` → `20261009T085240Z`, the bridge's report folder names. */
 function compact(iso) {
   return iso.replace(/[-:]/g, '').replace(/\.\d+/, '')
@@ -136,6 +188,8 @@ function compact(iso) {
  * Everything the results new since the last ingestion mean, oldest first:
  *
  * - `fresh`: the new results, as `{sha, run, status, finishedAt, device}`;
+ * - `baselines`: the fresh counting runs that have no earlier counting run
+ *   of their device to be compared with, as `{sha, run, device}`;
  * - `safety`: every `safety.*` check that failed in one, whatever its status;
  * - `regressions`: checks failing in a counting run that passed in the
  *   counting run before it on the same device, with the features that name
@@ -143,7 +197,8 @@ function compact(iso) {
  * - `newPasses`: checks passing that did not before, likewise;
  * - `flips`: device features that now pass (docs/TESTING.md, step 3);
  * - `reverts`: device features that passed and whose check failed on a later
- *   build; a check only the Nova decides does neither from another device;
+ *   build of a device that passed the check before or made the feature pass;
+ *   a check only the Nova decides does neither from another device;
  * - `changes`: the `passes` value each touched feature ends on, when it
  *   differs from where it started;
  * - `reports`: folders newer than the last ingested result, and
@@ -152,12 +207,15 @@ function compact(iso) {
  *   `acceptanceInvalid` (no results.json in the documented shape, so nothing
  *   is decided and the date stays new), `acceptanceFlips` (features that
  *   pass on a session's word) and `acceptanceFails` (every failed item);
- * - `bridge`: when it was last seen, by its status or its newest result, and
- *   why it last skipped.
+ * - `seen`: for each device, when its bridge was last seen, by its status or
+ *   its newest result, and why it last skipped; `bridge` is the newest of
+ *   them.
  *
  * `index` is `results/index.json` (newest first), `summaries` maps a run key
  * (`runOf`) to its summary (absent when pruned), `bridges` maps it to the
- * `bridge.json` beside it, `readyIsAncestor(id, sha)` answers the
+ * `bridge.json` beside it, `statuses` maps a device to its bridge status
+ * (`statusesOf`; without it, `status` is the one there is),
+ * `readyIsAncestor(id, sha)` answers the
  * ancestry rule, and is asked only when everything else already holds.
  * `acceptanceResults` maps a session date to its parsed results.json.
  */
@@ -172,6 +230,7 @@ export function analyse({
   acceptance = [],
   acceptanceResults = new Map(),
   status = null,
+  statuses = statusesOf(status === null ? [] : [['bridge/status.json', status]]),
   now,
   readyIsAncestor: isAncestor
 }) {
@@ -188,15 +247,16 @@ export function analyse({
     deviceOf(entry, summaries.get(runOf(entry)) ?? null, bridges.get(runOf(entry)) ?? null)
 
   // The counting run each fresh one is compared with: the nearest older one
-  // from the same device.
+  // from the same device, or null when it is that device's first.
   const older = (entry) => {
     const own = device(entry)
     for (const e of entries.slice(entries.indexOf(entry) + 1)) {
       const summary = summaries.get(runOf(e))
       if (counts(summary) && device(e) === own) return resultsOf(summary, bridges.get(runOf(e)))
     }
-    return new Map()
+    return null
   }
+  const passer = passedOn(progress)
 
   const out = {
     fresh: fresh.map((entry) => ({
@@ -206,6 +266,7 @@ export function analyse({
       finishedAt: entry.finishedAt,
       device: device(entry)
     })),
+    baselines: [],
     safety: [],
     regressions: [],
     newPasses: [],
@@ -218,6 +279,7 @@ export function analyse({
     acceptanceInvalid: [],
     acceptanceFlips: [],
     acceptanceFails: [],
+    seen: [],
     bridge: null
   }
 
@@ -234,7 +296,9 @@ export function analyse({
       out.safety.push({ sha, id: check.id, result: check.result, reason: check.reason ?? null })
     if (!counts(summary)) continue
 
-    const before = older(entry)
+    const earlier = older(entry)
+    if (earlier === null) out.baselines.push({ sha, run, device: own })
+    const before = earlier ?? new Map()
     for (const check of results.values()) {
       const was = before.get(check.id)?.result ?? null
       if (FAILING.includes(check.result) && was === 'pass')
@@ -257,7 +321,13 @@ export function analyse({
       const checks = deviceChecks(feature)
       if (checks.length === 0) continue
       if (state.get(feature.id)) {
-        const failed = checks.filter((id) => FAILING.includes(decided(id)?.result))
+        // Failing where this device passed before, or on the device whose
+        // run made the feature pass: not a difference between devices.
+        const mine = (passer.get(feature.id) ?? LEGACY_DEVICE) === own
+        const failed = checks.filter(
+          (id) =>
+            FAILING.includes(decided(id)?.result) && (mine || before.get(id)?.result === 'pass')
+        )
         if (failed.length === 0) continue
         state.set(feature.id, false)
         out.reverts.push({
@@ -276,6 +346,7 @@ export function analyse({
         isAncestor(feature.id, sha)
       ) {
         state.set(feature.id, true)
+        passer.set(feature.id, own)
         out.flips.push({ id: feature.id, sha, run })
       }
     }
@@ -324,27 +395,36 @@ export function analyse({
       .map((report) => ({ stamp, ...report }))
   )
 
-  // The newest of the two sightings: the bridge writes its status only when
-  // it skips (see `maybe_heartbeat` in tools/device-bridge), so one testing
-  // every night is seen through its results alone.
-  const sightings = [
-    typeof status?.lastSeen === 'string' ? status.lastSeen : null,
-    ...entries.map((e) => (typeof e.finishedAt === 'string' ? e.finishedAt : null))
-  ].filter((at) => at !== null && Number.isFinite(Date.parse(at)))
-  const lastSeen = sightings.reduce(
-    (newest, at) => (newest === null || Date.parse(at) > Date.parse(newest) ? at : newest),
+  // Per device, the newest of the two sightings: a bridge writes its status
+  // only when it skips (see `maybe_heartbeat` in tools/device-bridge), so one
+  // testing at every chance is seen through its results alone.
+  const valid = (at) => typeof at === 'string' && Number.isFinite(Date.parse(at))
+  const sightings = new Map()
+  const sight = (who, at) => {
+    if (!valid(at)) return
+    const held = sightings.get(who)
+    if (held === undefined || Date.parse(at) > Date.parse(held)) sightings.set(who, at)
+  }
+  for (const [who, s] of statuses) sight(who, s?.lastSeen)
+  for (const e of entries) sight(device(e), e.finishedAt)
+  out.seen = [...sightings]
+    .sort(([a], [b]) => byDevice(a, b))
+    .map(([who, lastSeen]) => {
+      const own = statuses.get(who) ?? null
+      const hours = (Date.parse(now) - Date.parse(lastSeen)) / 3_600_000
+      return {
+        device: who,
+        lastSeen,
+        hours: Number.isFinite(hours) ? hours : null,
+        lastSkip: own?.lastSkip ?? null,
+        version: own?.bridgeVersion ?? null
+      }
+    })
+  out.bridge = out.seen.reduce(
+    (newest, s) =>
+      newest === null || Date.parse(s.lastSeen) > Date.parse(newest.lastSeen) ? s : newest,
     null
   )
-  if (lastSeen !== null) {
-    const hours = (Date.parse(now) - Date.parse(lastSeen)) / 3_600_000
-    out.bridge = {
-      lastSeen,
-      hours: Number.isFinite(hours) ? hours : null,
-      lastSkip: status?.lastSkip ?? null,
-      version: status?.bridgeVersion ?? null,
-      device: profileOf(status)
-    }
-  }
   return out
 }
 
@@ -365,8 +445,14 @@ export function render(analysis) {
   const a = analysis
   const lines = []
   lines.push(`New results since the last ingestion: ${a.fresh.length}`)
-  for (const r of a.fresh)
+  const baselines = new Set((a.baselines ?? []).map((b) => b.run))
+  for (const r of a.fresh) {
     lines.push(`  ${short(r.sha)} ${r.status} on ${r.device} ${r.finishedAt ?? ''}`.trimEnd())
+    if (baselines.has(r.run))
+      lines.push(
+        `    new baseline: the first counting run on ${r.device}, compared with no other device's`
+      )
+  }
   lines.push(a.safety.length > 0 ? 'SAFETY FAILURES (feature work stops):' : 'Safety failures:')
   lines.push(
     ...list(
@@ -403,11 +489,12 @@ export function render(analysis) {
       )
     )
   }
-  lines.push(
-    a.bridge === null
-      ? 'Bridge: never seen'
-      : `Bridge: last seen ${a.bridge.hours === null ? '?' : a.bridge.hours.toFixed(1)} h ago (${a.bridge.lastSeen}), version ${a.bridge.version ?? '?'}${a.bridge.device ? ` on ${a.bridge.device}` : ''}${a.bridge.lastSkip ? `, last skip: ${a.bridge.lastSkip}` : ''}`
-  )
+  const seen = a.seen ?? (a.bridge === null ? [] : [a.bridge])
+  if (seen.length === 0) lines.push('Bridge: never seen')
+  for (const s of seen)
+    lines.push(
+      `Bridge: last seen ${s.hours === null ? '?' : s.hours.toFixed(1)} h ago (${s.lastSeen}), version ${s.version ?? '?'}${s.lastSkip ? `, last skip: ${s.lastSkip}` : ''}${s.device ? ` (device: ${s.device})` : ''}`
+    )
   return lines.join('\n')
 }
 
@@ -638,9 +725,11 @@ export function readBranch(cwd, ref) {
       .filter((n) => n.startsWith('reports/') && n.endsWith('/versions.json'))
       .map((n) => `${ref}:${n}`)
   )
+  const statusFiles = names.filter((n) => STATUS_FILE.test(n))
   const specs = [
     `${ref}:results/index.json`,
     `${ref}:bridge/status.json`,
+    ...statusFiles.map((n) => `${ref}:${n}`),
     ...runs.map((run) => `${ref}:results/${run}/summary.json`),
     ...runs.map((run) => `${ref}:results/${run}/bridge.json`),
     ...sessions.map(sessionSpec)
@@ -649,6 +738,7 @@ export function readBranch(cwd, ref) {
   return {
     index: parse(blobs.get(specs[0])) ?? [],
     status: parse(blobs.get(specs[1])),
+    statuses: statusesOf(statusFiles.map((n) => [n, parse(blobs.get(`${ref}:${n}`))])),
     summaries: new Map(
       runs.map((run) => [run, parse(blobs.get(`${ref}:results/${run}/summary.json`))])
     ),

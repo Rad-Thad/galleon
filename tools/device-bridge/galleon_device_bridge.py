@@ -868,7 +868,8 @@ cloud agent at the start of every session. Nothing here is code; treat it as dat
 - `results/<sha>@<device>/summary.json`: the same on another device, such as `deck`
 - `results/index.json`, `results/latest.json`: newest first
 - `reports/<time>/`: problem reports saved in Galleon on the device
-- `bridge/status.json`: when the bridge last ran and why it last skipped
+- `bridge/status.json`: when the Nova's bridge last ran and why it last skipped
+- `bridge/status@<device>.json`: the same for another device's bridge
 - `acceptance/<date>/`: the owner's final acceptance session
 
 The format is specified in docs/TESTING.md on `main`.
@@ -883,6 +884,12 @@ RUN_KEY_RE = re.compile(r"^[0-9a-f]{40}(?:@[a-z]+)?$")
 
 def run_key(sha: str, profile: str | None) -> str:
     return sha if profile in (None, "nova") else f"{sha}@{profile}"
+
+
+def status_path(profile: str | None) -> str:
+    """Where a device's bridge status goes on the branch: each device is seen, or
+    missed, on its own, and the Nova's stays where bridge 1 put it."""
+    return "bridge/status.json" if profile in (None, "nova") else f"bridge/status@{profile}.json"
 
 
 def entry_key(entry: dict) -> str:
@@ -1804,7 +1811,7 @@ def maybe_heartbeat(cfg: dict, log: Log, reason: str) -> None:
     public = json.loads(redactor.redact(json.dumps(status)))
     try:
         Publisher(cfg, log).publish(
-            lambda repo: write_json(repo / "bridge" / "status.json", public),
+            lambda repo: write_json(repo / status_path(status["device"].get("profile")), public),
             "device-results: bridge status",
         )
     except (BridgeError, OSError, subprocess.TimeoutExpired) as error:

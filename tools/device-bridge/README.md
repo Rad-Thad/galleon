@@ -96,7 +96,7 @@ If `doctor` says the sign-in cannot be imported (stock RomMix's credentials are 
 6. Sanitises `RESULTS_DIR` into a staging folder (below), adds `bridge.json` (with `"device": {"profile", "machine"}`, which the index entry carries too, so runs are compared per device), and pushes the run's folder plus `results/index.json` and `results/latest.json` to `device-results`. The folder is `results/<sha>/` on the Nova, as bridge 1 wrote it, and `results/<sha>@<profile>/` on any other device (`results/<sha>@deck/`), so the Deck's and the Nova's runs of the same nightly both stay; the index has one entry per commit and device. Only then is the commit recorded as tested.
 7. Publishes any new problem reports the owner saved in Galleon (Settings -> System -> Report a problem) under `reports/<time>/`.
 8. Keeps the newest `KEEP_RUNS` (3) test folders and the newest `KEEP_PUBLISHED` (60) result folders on the branch.
-9. Once a day at most, even when it did not test anything, writes `bridge/status.json`: when it last ran, the last commit tested, and how often each skip reason happened.
+9. Once a day at most, even when it did not test anything, writes its status: when it last ran, the last commit tested, and how often each skip reason happened. The Nova's bridge writes `bridge/status.json`, and any other device's writes `bridge/status@<profile>.json` (the Deck's is `bridge/status@deck.json`), so each device is seen, or missed, on its own.
 
 ## The dark screen and the input watch (the Deck)
 

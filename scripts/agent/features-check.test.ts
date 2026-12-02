@@ -140,11 +140,10 @@ describe('device flips from two devices', () => {
     )
   })
 
-  test("the armadaOS-only list is TESTING.md's, once TESTING.md has one", (t) => {
+  test("the armadaOS-only list is TESTING.md's", () => {
     const testing = readFileSync(join(root, 'docs', 'TESTING.md'), 'utf8')
     const section = /^### armadaOS-only checks\n([\s\S]*?)(?=^#)/m.exec(testing)?.[1]
-    // The decisions pull request adds the section; until it is merged there is nothing to compare.
-    if (section === undefined) return t.skip('TESTING.md has no armadaOS-only list yet')
+    assert.ok(section !== undefined, 'TESTING.md has an armadaOS-only checks section')
     const listed = section
       .split('\n')
       .filter((line) => line.startsWith('- '))

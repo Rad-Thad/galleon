@@ -1188,5 +1188,113 @@ class TestBuildTests(unittest.TestCase):
         self.assertEqual(heartbeat.call_args.args[2], "someone used the device")
 
 
+class PublishedNamesTests(unittest.TestCase):
+    """Input device names reach the bridge's own log on the device and nothing it publishes."""
+
+    NAME = "Somebodys Own Pad Mk2"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.repo = base / "repo"
+        self.sha = "d" * 40
+        self.cfg = dict(bridge.DEFAULTS, TEST_ROOT=str(base / "tests"), STATE_DIR=str(base / "state"),
+                        ASSET_APPIMAGE="Galleon-x86_64.AppImage", PROFILE="deck", MACHINE="x86_64",
+                        ABORT_ON_INPUT="1", INPUT_HIDRAW="0", QUIET_SECONDS="0", DARK_SCREEN="0",
+                        PUBLISH="1", HEARTBEAT_HOURS="0", COLLECT_REPORTS="0")
+        test_dir = base / "tests" / self.sha
+        test_dir.mkdir(parents=True)
+        appimage = test_dir / self.cfg["ASSET_APPIMAGE"]
+        appimage.write_bytes(b"app")
+        bundle = test_dir / self.cfg["ASSET_BUNDLE"]
+        with tarfile.open(bundle, "w:gz") as tar:
+            for name, data in (("run.sh", b"exit 0\n"), ("bundle.json", b'{"contract": 1, "minBridge": 1}')):
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        sums = "".join(f"{bridge.sha256_file(p)}  {p.name}\n" for p in (appimage, bundle))
+        self.build = {"sha": self.sha, "assets": {self.cfg["ASSET_SUMS"]: "sums"}}
+        name = self.NAME
+
+        class Watcher:
+            """The real watcher's habit: it logs each device it watches and each press by name."""
+
+            def __init__(self, cfg, log=None):
+                self.log = log
+                self.last_name = ""
+
+            def rescan(self):
+                self.log(f"input: watching event5 ({name})")
+
+            def counts(self):
+                return {"readable": 1, "hidraw": 0, "ignored": 0, "unreadable": 0}
+
+            def close(self):
+                pass
+
+        publisher = mock.MagicMock()
+        publisher.return_value.publish.side_effect = lambda write, message: write(self.repo)
+        for patch in (
+            mock.patch.object(bridge, "http_get", return_value=sums.encode()),
+            mock.patch.object(bridge, "current_busy", return_value=[]),
+            mock.patch.object(bridge, "InputWatcher", Watcher),
+            mock.patch.object(bridge, "Publisher", publisher),
+            mock.patch.object(bridge, "discover_literals", return_value=[]),
+            mock.patch.object(bridge, "maybe_self_update"),
+            mock.patch("sys.stdout", io.StringIO()),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.log = bridge.Log(Path(self.cfg["STATE_DIR"]))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_with(self, outcome: dict, write_results) -> None:
+        def run_bundle(cfg, test_dir, appimage, results, log, watcher=None, dark=None):
+            watcher.last_name = self.NAME
+            watcher.log(f"input: button on {self.NAME}")
+            write_results(results)
+            return outcome
+
+        with mock.patch.object(bridge, "run_bundle", side_effect=run_bundle):
+            bridge.test_build(None, self.cfg, self.log, self.build, {})
+
+    def published(self) -> dict[str, str]:
+        return {p.relative_to(self.repo).as_posix(): p.read_text(encoding="utf-8")
+                for p in self.repo.rglob("*") if p.is_file()}
+
+    def test_a_stopped_run_and_a_finished_one_publish_no_device_name(self):
+        def stopped(results: Path) -> None:
+            (results / "logs" / "run-sh.log").write_text("stopping\n")
+
+        def finished(results: Path) -> None:
+            (results / "summary.json").write_text(json.dumps({"status": "complete", "checks": []}))
+            (results / "logs" / "run-sh.log").write_text("done\n")
+
+        self.run_with({"exitCode": 20, "timedOut": False, "abortedByInput": True, "seconds": 3}, stopped)
+        self.run_with({"exitCode": 0, "timedOut": False, "abortedByInput": False, "seconds": 3}, finished)
+
+        self.assertIn(self.NAME, (Path(self.cfg["STATE_DIR"]) / "bridge.log").read_text())
+        files = self.published()
+        # Both runs reached the branch: the stop as a status, the finished run in full.
+        self.assertIn("bridge/status@deck.json", files)
+        self.assertIn(f"results/{self.sha}@deck/summary.json", files)
+        self.assertIn(f"results/{self.sha}@deck/bridge.json", files)
+        self.assertIn(f"results/{self.sha}@deck/logs/run-sh.log", files)
+        status = json.loads(files["bridge/status@deck.json"])
+        self.assertEqual(status["lastSkip"], "aborted-by-user")
+        for path, text in files.items():
+            self.assertNotIn(self.NAME, text, path)
+
+    def test_each_device_publishes_its_status_on_its_own(self):
+        for profile, path in (("deck", "bridge/status@deck.json"), ("nova", "bridge/status.json"),
+                              ("generic", "bridge/status@generic.json")):
+            self.assertEqual(bridge.status_path(profile), path)
+            bridge.maybe_heartbeat(dict(self.cfg, PROFILE=profile), self.log, "busy")
+            self.assertIn(path, self.published())
+        self.assertEqual(bridge.status_path(None), "bridge/status.json")
+
+
 if __name__ == "__main__":
     unittest.main()
