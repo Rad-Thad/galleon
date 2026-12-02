@@ -4492,7 +4492,7 @@ Lines the tooling reads (exact forms):
 - Next: #411. The likely cause is the check, not Electron: the row's time left is a whole second rounded up (`sampleRate`), the check compares it as a plain number, and at 84 MB/s only about 2.5 s remain at the readings, where the rounding alone is over 20%. CI's harness rounded to nearest, so it never showed. Once #411's fix has a passing Deck run, the Electron update can come back through Dependabot.
 - Notes: none.
 
-## 2026-12-02 23:45 UTC session cse_0178hDCBnv9SeeVVycaadpaU (routine run)
+## 2026-12-02 23:40 UTC session cse_0178hDCBnv9SeeVVycaadpaU (routine run)
 
 - Device results:
   - DEVICE-RESULTS 28a80267abba6cfe554e976ce8ecefcd4109aa8c@deck complete
