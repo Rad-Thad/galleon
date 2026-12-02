@@ -194,7 +194,7 @@
   "drives": [
     {
       "path": "~/galleon-device-tests/79ef69b013215027475389ceeab789aedfaa1b8e~",
-      "freeBytes": 417008631808,
+      "freeBytes": 417081606144,
       "totalBytes": 510405902336,
       "volume": {
         "mountPoint": "/var/home",
@@ -205,7 +205,7 @@
   ],
   "power": {
     "cpuGovernor": "powersave",
-    "cpuCurKHz": 2197597,
+    "cpuCurKHz": 2145847,
     "cpuMaxKHz": 3501250,
     "gpuGovernor": "unknown",
     "gpuCurHz": null,

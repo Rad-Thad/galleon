@@ -4,15 +4,15 @@
   "version": "0.20.0",
   "status": "complete",
   "reason": null,
-  "startedAt": "2026-12-02T20:41:19Z",
-  "finishedAt": "2026-12-02T20:43:37Z",
+  "startedAt": "2026-12-02T20:47:26Z",
+  "finishedAt": "2026-12-02T20:49:42Z",
   "device": {},
   "power": {},
   "safety": {
     "serverWritesAttempted": 0,
     "deviceIdOnSaveRequests": 0,
     "ownerStateChanged": [],
-    "romsDownloadedBytes": 246980237,
+    "romsDownloadedBytes": 297318949,
     "romsLeft": 0
   },
   "checks": [
@@ -36,7 +36,7 @@
         "measuredFrom": "process",
         "profileObserved": "unknown",
         "cpuGovernor": "powersave",
-        "startupMs": 7552
+        "startupMs": 7521
       },
       "thresholds": {
         "startupMs": 4000
@@ -81,8 +81,8 @@
       "result": "pass",
       "metrics": {
         "serverVersion": "5.2.0",
-        "heartbeatMs": 47,
-        "meMs": 15
+        "heartbeatMs": 45,
+        "meMs": 16
       },
       "thresholds": {},
       "reason": null,
@@ -94,7 +94,7 @@
       "metrics": {
         "platform": "snes",
         "bytes": 262144,
-        "downloadMs": 174,
+        "downloadMs": 291,
         "progressEvents": 3,
         "hashAlgorithm": "md5"
       },
@@ -120,7 +120,7 @@
       "result": "pass",
       "metrics": {
         "files": 11,
-        "bundle": "reports/2026-12-02T20-41-59Z.zip"
+        "bundle": "reports/2026-12-02T20-48-05Z.zip"
       },
       "thresholds": {},
       "reason": null,
@@ -193,7 +193,7 @@
         "testShortcuts": 2,
         "steamFilesUnreadable": 0,
         "shortcutListsUnreadable": 0,
-        "listMs": 148
+        "listMs": 141
       },
       "thresholds": {
         "steamFilesUnreadable": 0,
@@ -221,18 +221,17 @@
     },
     {
       "id": "download.progress",
-      "result": "pass",
+      "result": "fail",
       "metrics": {
         "platform": "psp",
         "bytes": 524484608,
         "firstByteMs": 201,
-        "measuredBps": 65837991,
-        "shownBps": 66780463,
-        "shownSecondsLeft": 5,
-        "speedOffPct": 1.4,
-        "timeLeftOffPct": 18.5,
-        "cancelMs": 102,
-        "receivedBytes": 246718093
+        "measuredBps": 83602688,
+        "shownBps": 83436186,
+        "shownSecondsLeft": 3,
+        "speedOffPct": 0.8,
+        "timeLeftOffPct": 23.9,
+        "receivedBytes": 297056805
       },
       "thresholds": {
         "minBytes": 524288000,
@@ -240,7 +239,7 @@
         "settleMs": 3000,
         "tolerancePct": 20
       },
-      "reason": null,
+      "reason": "time-left-off",
       "evidence": []
     },
     {
@@ -250,7 +249,7 @@
         "scheme": "http",
         "importedScheme": "http",
         "attempts": 2,
-        "probeMs": 58
+        "probeMs": 67
       },
       "thresholds": {},
       "reason": null,
@@ -265,7 +264,7 @@
         "fileMode": "600",
         "backend": "file",
         "tokenKind": "client",
-        "restartMs": 23
+        "restartMs": 20
       },
       "thresholds": {},
       "reason": null,
@@ -279,7 +278,7 @@
         "viewer": "success",
         "tones": 1018,
         "dominant": 0.18,
-        "drawnMs": 1169
+        "drawnMs": 1253
       },
       "thresholds": {
         "minTones": 8,
@@ -317,7 +316,7 @@
         "addFailed": 0,
         "duplicated": 0,
         "notUpdated": 0,
-        "roundtripMs": 15
+        "roundtripMs": 17
       },
       "thresholds": {
         "notExact": 0,
@@ -428,7 +427,7 @@
       "result": "pass",
       "metrics": {
         "started": 1,
-        "startMs": 1639,
+        "startMs": 1481,
         "prompt": "none",
         "targetEnded": 1,
         "galleonSurvived": 1
@@ -442,8 +441,8 @@
       "result": "pass",
       "metrics": {
         "bytes": 32768,
-        "uploadMs": 69,
-        "downloadMs": 8
+        "uploadMs": 66,
+        "downloadMs": 9
       },
       "thresholds": {},
       "reason": null,

@@ -28,7 +28,7 @@
       "id": "deck.screen-dark",
       "metrics": {
         "darkPercent": 100,
-        "samples": 140,
+        "samples": 138,
         "woken": "yes"
       },
       "reason": null,
@@ -67,7 +67,7 @@
         "cpuGovernor": "powersave",
         "measuredFrom": "process",
         "profileObserved": "unknown",
-        "startupMs": 7552
+        "startupMs": 7521
       },
       "reason": "over-threshold",
       "result": "fail",
@@ -111,8 +111,8 @@
       "evidence": [],
       "id": "server.heartbeat",
       "metrics": {
-        "heartbeatMs": 47,
-        "meMs": 15,
+        "heartbeatMs": 45,
+        "meMs": 16,
         "serverVersion": "5.2.0"
       },
       "reason": null,
@@ -124,7 +124,7 @@
       "id": "download.small",
       "metrics": {
         "bytes": 262144,
-        "downloadMs": 174,
+        "downloadMs": 291,
         "hashAlgorithm": "md5",
         "platform": "snes",
         "progressEvents": 3
@@ -162,7 +162,7 @@
       ],
       "id": "report.bundle",
       "metrics": {
-        "bundle": "reports/2026-12-02T20-41-59Z.zip",
+        "bundle": "reports/2026-12-02T20-48-05Z.zip",
         "files": 11
       },
       "reason": null,
@@ -217,7 +217,7 @@
       "evidence": [],
       "id": "steam.list",
       "metrics": {
-        "listMs": 148,
+        "listMs": 141,
         "shortcutListsUnreadable": 0,
         "shortcuts": 0,
         "shortcutsWithCover": 0,
@@ -255,18 +255,17 @@
       "id": "download.progress",
       "metrics": {
         "bytes": 524484608,
-        "cancelMs": 102,
         "firstByteMs": 201,
-        "measuredBps": 65837991,
+        "measuredBps": 83602688,
         "platform": "psp",
-        "receivedBytes": 246718093,
-        "shownBps": 66780463,
-        "shownSecondsLeft": 5,
-        "speedOffPct": 1.4,
-        "timeLeftOffPct": 18.5
+        "receivedBytes": 297056805,
+        "shownBps": 83436186,
+        "shownSecondsLeft": 3,
+        "speedOffPct": 0.8,
+        "timeLeftOffPct": 23.9
       },
-      "reason": null,
-      "result": "pass",
+      "reason": "time-left-off",
+      "result": "fail",
       "thresholds": {
         "maxBytes": 419430400,
         "minBytes": 524288000,
@@ -280,7 +279,7 @@
       "metrics": {
         "attempts": 2,
         "importedScheme": "http",
-        "probeMs": 58,
+        "probeMs": 67,
         "scheme": "http"
       },
       "reason": null,
@@ -295,7 +294,7 @@
         "fileMode": "600",
         "folderMode": "700",
         "keyringAvailable": "no",
-        "restartMs": 23,
+        "restartMs": 20,
         "tokenKind": "client"
       },
       "reason": null,
@@ -309,7 +308,7 @@
       "id": "manual.open",
       "metrics": {
         "dominant": 0.18,
-        "drawnMs": 1169,
+        "drawnMs": 1253,
         "platform": "dc",
         "tones": 1018,
         "viewer": "success"
@@ -348,7 +347,7 @@
         "notExact": 0,
         "notUpdated": 0,
         "othersChanged": 0,
-        "roundtripMs": 15
+        "roundtripMs": 17
       },
       "reason": null,
       "result": "pass",
@@ -460,7 +459,7 @@
       "metrics": {
         "galleonSurvived": 1,
         "prompt": "none",
-        "startMs": 1639,
+        "startMs": 1481,
         "started": 1,
         "targetEnded": 1
       },
@@ -473,8 +472,8 @@
       "id": "saves.fake-server",
       "metrics": {
         "bytes": 32768,
-        "downloadMs": 8,
-        "uploadMs": 69
+        "downloadMs": 9,
+        "uploadMs": 66
       },
       "reason": null,
       "result": "pass",
@@ -517,7 +516,7 @@
     }
   ],
   "device": {},
-  "finishedAt": "2026-12-02T20:43:41Z",
+  "finishedAt": "2026-12-02T20:49:46Z",
   "notes": [
     "harness checks: harness.run and safety.owner-state; the app's follow once it has started",
     "sign-in: bridge-readonly-token",
@@ -530,13 +529,13 @@
   "safety": {
     "deviceIdOnSaveRequests": 0,
     "ownerStateChanged": [],
-    "romsDownloadedBytes": 246980237,
+    "romsDownloadedBytes": 297318949,
     "romsLeft": 0,
     "serverWritesAttempted": 0
   },
   "schema": 1,
   "sha": "79ef69b013215027475389ceeab789aedfaa1b8e",
-  "startedAt": "2026-12-02T20:41:08Z",
+  "startedAt": "2026-12-02T20:47:14Z",
   "status": "complete",
   "version": "0.20.0"
 }
