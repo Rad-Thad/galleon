@@ -10,7 +10,7 @@
   description: A decision only the owner can make; states a safe default the agent adopts after 72 hours
 - name: agent-working
   color: 'c5def5'
-  description: Claimed by an agent session; also the concurrency lock
+  description: A feature claimed by an agent run
 - name: gate
   color: '000000'
   description: A decision gate (Gate 0, 1 or 2) and its record
