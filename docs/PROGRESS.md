@@ -4491,3 +4491,20 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. ELECTRON 45.2.1 -> 45.0.0 reverted, waiting for device.
 - Next: #411. The likely cause is the check, not Electron: the row's time left is a whole second rounded up (`sampleRate`), the check compares it as a plain number, and at 84 MB/s only about 2.5 s remain at the readings, where the rounding alone is over 20%. CI's harness rounded to nearest, so it never showed. Once #411's fix has a passing Deck run, the Electron update can come back through Dependabot.
 - Notes: none.
+
+## 2026-12-02 23:45 UTC session cse_0178hDCBnv9SeeVVycaadpaU (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 28a80267abba6cfe554e976ce8ecefcd4109aa8c@deck complete
+  - 28a8026 (still Electron 45.2.1): no safety failures, no regressions against 79ef69b@deck, nothing newly passing. `download.progress` fails `time-left-off` again (24.7%: 5 s shown, about 4.0 s left at 70.6 MB/s; speed within 1%). `argosy.shapes` and `startup.cold` (7692 ms, powersave) fail as before.
+- Worked on: merged #413 (the Electron 45.2.1 revert, rail 8: current with `main`, both `build` legs green, evaluator PASS in the PR; 28a8026's run on 45.2.1 failed the same check, so the revert stands). Then #411 (M1-18's `download.progress`), taken over from the run cse_0178hDCCkQ8EevVrktk7TyAd (claim from 21:10 UTC, no push since; not the lock holder); this also is the root-cause fix of flaky #407.
+- Result: PR (this one).
+  - Cause: `transferRate` shows the time left in whole seconds rounded up (`Math.ceil`), and the scenario compared that whole second with the fractional time left measured. On the Deck's LAN a capped 500 MB download has only 3 to 6 s left at the readings, so the rounding alone moved the error by up to 33%, on either side of the 20% limit: the pass/fail table in #407. The test fake rounded to the nearest second, so CI never saw it.
+  - Fix: `secondsLeftOffPct` reads a shown `n` as the second it was rounded up from, (n - 1, n], and measures from its nearest point; a time left genuinely off is still held to `TOLERANCE_PCT`. The acceptance line is unchanged. TESTING.md's `download.progress` paragraph says so.
+- Evidence:
+  - The failing test first: "a fast network near the end shows whole seconds rounded up, and passes" (500 MB at 80 MB/s, the fake now rounding up as `transferRate` does) failed `time-left-off` with `timeLeftOffPct` 27 and `shownSecondsLeft` 3 before the fix, and passes after. New: "a time left shown too far from the measured one fails time-left-off" and "secondsLeftOffPct reads a whole second as the second it rounds up from" (the Deck's two failing readings, 5 s against 4.01 and 3 s against 2.42, are 0%). `selftestprogress.test.ts` 23 pass.
+  - `scripts/agent/check.sh` on the VM: format, lint, typecheck, `test:coverage` (2994 pass, floors met), features-check, bridge and bundle tests, shellcheck, licence guard all green. `test:install` fails 10 tests on this VM and on `main` alike: the session's sandbox puts an `rm` wrapper first on PATH, which the test's PATH of symlinks cannot run (`rm: command not found`). Not a repo fault; CI runs it.
+- Evaluator: see the PR.
+- CI wall time: #413 x64 10:25, arm64 1:16 (x64 over the 10-minute target, under the 20-minute limit; the median over the last 10 pull requests is 9:16). This PR's in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M1-18 (`download.progress` on the next Deck nightly). M1-18 stays false until then.
+- Next: once a Deck run of this passes `download.progress`, close #411, #407 and #414 and let Dependabot bring Electron 45.2.1 back. Then M2-02's `argosy.shapes` (HTTP 403 at its `devices` step), M9-02, M9-04.

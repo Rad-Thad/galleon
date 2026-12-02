@@ -14,6 +14,7 @@ import {
   offByPct,
   partPaths,
   progressScenario,
+  secondsLeftOffPct,
   smallestLargeGame,
   type ProgressDeps
 } from './selftestprogress.ts'
@@ -59,6 +60,8 @@ interface World {
   rate: number
   /** What the row's speed is shown as, against the real rate. */
   shownFactor: number
+  /** What the time left is shown as, against the real one. */
+  leftFactor: number
   /** Whether X on the row reaches the queue. */
   xAnswered: boolean
   /** Whether cancelling takes the `.part` file away. */
@@ -70,6 +73,7 @@ interface World {
 const BASE: World = {
   rate: 20 * MB,
   shownFactor: 1,
+  leftFactor: 1,
   xAnswered: true,
   removesPart: true,
   line: '1% - 60.0 MB / 3.8 GB - 20.0 MB/s - 3m 10s left'
@@ -97,7 +101,8 @@ function harness(game: RommRom | null, world: Partial<World> = {}) {
       const speed = w.rate * w.shownFactor
       item.rate = {
         speed,
-        secondsLeft: Math.round((item.totalBytes - item.receivedBytes) / speed),
+        // Whole seconds rounded up, as `transferRate` shows them.
+        secondsLeft: Math.ceil(((item.totalBytes - item.receivedBytes) / speed) * w.leftFactor),
         stalled: false
       } as DownloadItem['rate']
     }
@@ -216,6 +221,21 @@ describe('download.progress', () => {
     const h = harness(rom(7, 3800 * MB), { shownFactor: 0.85 })
     const { check } = await run(h)
     assert.equal(check.result, 'pass', JSON.stringify(check))
+  })
+
+  test('a fast network near the end shows whole seconds rounded up, and passes', async () => {
+    const h = harness(rom(7, MIN_GAME_BYTES), { rate: 80 * MB })
+    const { check } = await run(h)
+    assert.equal(check.result, 'pass', JSON.stringify(check))
+    assert.ok(Number(check.metrics.shownSecondsLeft) <= 4, JSON.stringify(check.metrics))
+  })
+
+  test('a time left shown too far from the measured one fails time-left-off', async () => {
+    const h = harness(rom(7, 3800 * MB), { leftFactor: 1.3 })
+    const { check } = await run(h)
+    assert.equal(check.result, 'fail')
+    assert.equal(check.reason, PROGRESS_FAILED.timeLeft)
+    assert.deepEqual(h.cancels, [7])
   })
 
   test('a row whose line has no speed fails', async () => {
@@ -380,5 +400,14 @@ describe('the pieces', () => {
   test('offByPct is relative to the measured value', () => {
     assert.equal(offByPct(120, 100), 20)
     assert.equal(offByPct(80, 100), 20)
+  })
+
+  test('secondsLeftOffPct reads a whole second as the second it rounds up from', () => {
+    assert.equal(secondsLeftOffPct(5, 4.01), 0)
+    assert.equal(secondsLeftOffPct(3, 2.42), 0)
+    assert.equal(secondsLeftOffPct(5, 5), 0)
+    assert.equal(secondsLeftOffPct(5, 6), offByPct(5, 6))
+    assert.equal(secondsLeftOffPct(5, 3), offByPct(4, 3))
+    assert.equal(secondsLeftOffPct(1, 0.5), 0)
   })
 })
