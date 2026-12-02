@@ -4459,22 +4459,23 @@ Lines the tooling reads (exact forms):
 
 - Device results: the Deck's baseline, the first run the bridge published from the Deck (ADR 0011: compared with no Nova run).
   - DEVICE-RESULTS 324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck complete
-  - No safety failures, no regressions, no new problem reports. 18 checks pass, 2 fail (`argosy.shapes`: "the server could not be read", HTTP 403 at its `devices` step; `startup.cold`: 7482 ms against 4000, governor powersave), the rest skip (no emulators installed on the Deck, no SD card, no power profile, the armadaOS-only checks).
+  - DEVICE-RESULTS 79ef69b013215027475389ceeab789aedfaa1b8e@deck complete
+  - 79ef69b, the next nightly (it carries the Electron 45.2.1 bump), was published at 20:49 UTC, after the first ingestion, and ingested in this PR at the evaluator's finding: the same checks as 324a52c, except `download.progress`, which fails with `time-left-off` (23.9% off against 20%; 3 s shown with about 3 s left at 84 MB/s; 15.4% at 61 MB/s on 324a52c). M1-18 goes back to false; regression issue #411.
+  - On 324a52c: no safety failures, no regressions, no new problem reports. 18 checks pass, 2 fail (`argosy.shapes`: "the server could not be read", HTTP 403 at its `devices` step; `startup.cold`: 7482 ms against 4000, governor powersave), the rest skip (no emulators installed on the Deck, no SD card, no power profile, the armadaOS-only checks).
 - Worked on: ingesting it with `device-results.mjs --apply`; and a red unit baseline on the VM.
 - Result: PR (this one): the features.json flips, and a test fix.
   - The VM's Node is 24.23.0, CI's cached one 24.22.3. On 24.23 a program a test starts after `process.env` was replaced by a plain copy is looked up on the real environment's PATH, so six flatpak tests in `src/main/emulators.test.ts` failed after the first (`spawn flatpak ENOENT`, seen with `ROMMIX_LOG=debug`). `emulators.test.ts` and `xdg.test.ts` now restore the environment's keys in place. CI goes onto 24.23 when the runner cache does, so this would have turned `main` red.
 - Evidence: `node scripts/agent/device-results.mjs --apply` (run under `lock.mjs check`). `emulators.test.ts` 37 pass (6 failed before), `xdg.test.ts` 4 pass; `npm test` 2991 pass, 0 fail (the pre-commit hook).
 - CI wall time: recorded in the next entry.
-- Evaluator: not run; this PR is the script's flips and this entry, no code.
+- Evaluator: FAIL on the first round (79ef69b had been published and not ingested; this line was stale); fixed by ingesting it. Final verdict in the PR.
 - Device / acceptance:
   - PASSES M0-12 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
   - PASSES M1-14 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
-  - PASSES M1-18 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
   - PASSES M1-21 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
   - PASSES M1-24 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
   - PASSES M1-25 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
   - PASSES M1-29 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
   - PASSES M2-20 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
   - PASSES M9-01 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
-- Next: the Deck baseline's failing check of a READY-FOR-DEVICE feature (M2-02's `argosy.shapes`), then M9-02 and M9-04 (`next.mjs`).
-- Notes: the Electron 45.2.1 bump (f2ec370) is newer than this run, so it still waits for the Deck's next nightly. Their tracking issues (#265, #336, #350, #358, #364, #373, #390) are closed once this merges.
+- Next: rail 8: the Electron bump's next device run shows a newly failing check, so it is reverted first; then #411 (`download.progress`); then M2-02's `argosy.shapes` (a 403 at its `devices` step: the Deck's read-only token may not list devices); then M9-02 and M9-04 (`next.mjs`).
+- Notes: M1-18 passed on 324a52c and failed on 79ef69b; the net change to features.json for it is none, so no `PASSES M1-18` line is kept. The other eight features also pass on 79ef69b. Their tracking issues (#265, #336, #358, #364, #373, #390) are closed once this merges; #350 (M1-18) stays open.
