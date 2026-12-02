@@ -46,7 +46,7 @@ Nothing the agent or the bridge does can change your RomM server, your saves, yo
 | To                                      | Do                                                                                                                                                       |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pause development                       | Pause the Project, and at <https://claude.ai/code/routines> toggle `galleon-heartbeat` off. Turn them on to resume.                                      |
-| Stop the agent's current session        | Open the session at claude.ai/code and press **Stop**.                                                                                                   |
+| Stop the agent's current session        | Open the session at claude.ai/code and press **Stop**. The heartbeat starts a new one at the next hour unless it is toggled off (above).                 |
 | Stop a test on the Deck right now       | Press any button on the controller. The test stops and the TV wakes.                                                                                     |
 | Stop the device tests                   | Ask the Mac's Claude to "stop the Galleon device bridge" (it turns off the Deck's timer). To resume, ask it to "start the Galleon device bridge again".  |
 | Remove the tests from the Deck for good | Ask the Mac's Claude to "remove the Galleon device bridge from the Deck". It also turns Steam's debugger off again, after which Steam needs one restart. |
