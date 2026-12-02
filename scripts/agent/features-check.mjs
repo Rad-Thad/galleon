@@ -351,10 +351,9 @@ export function forbiddenNames(files) {
 }
 
 /**
- * How long before a pull request opens its PROGRESS.md entry may be dated. The
- * entry is written in the session that opens the pull request, just before it
- * does. Since ADR 0013 a session has no time limit, so the entry is dated when
- * it is written, not when the session started.
+ * How long before a pull request opens its PROGRESS.md entry may be dated. An
+ * entry is dated when it is written, just before its pull request opens, so the
+ * grace only covers committing, checking and pushing in between.
  */
 export const PROGRESS_GRACE_HOURS = 3
 
