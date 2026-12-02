@@ -5,7 +5,7 @@ Append-only. Newest entry at the bottom. Never edit or delete an earlier entry: 
 ## Entry template
 
 ```
-## <YYYY-MM-DD HH:MM UTC> session <CLAUDE_CODE_REMOTE_SESSION_ID or "local"> (<project thread | routine run | interactive>)
+## <YYYY-MM-DD HH:MM UTC, when you write the entry> session <CLAUDE_CODE_REMOTE_SESSION_ID or "local"> (<project thread | routine run | interactive>)
 
 - Device results: <DEVICE-RESULTS <sha> <status> lines ingested | none new | bridge last seen <time>>
 - Worked on: <feature id(s) or issue #n>
@@ -4327,9 +4327,10 @@ Lines the tooling reads (exact forms):
 - Worked on: the owner's decision of 2026-12-02 that the heartbeat works continuously (no feature; owner decision).
 - Result: PR (this one): ADR 0013; CLAUDE.md (session ritual steps 3 and 6, the picking rule's last lines), PLAN.md section 6 principle 5, KICKOFF-PROMPT.md (the routine prompt, the project instructions and the intro), and an "Amended by" note on ADR 0003.
   - A run, whether a heartbeat run or a Project thread, works unit after unit until nothing is eligible or it reaches a usage limit. The routine's 35-minute cap is gone; the hourly firing only restarts work that has stopped.
-  - The `agent-working` lock: another run is active when a claim was commented on, or its pull request's branch pushed to, in the last 90 minutes (it was 3 hours). A working run names itself in its claim comments and comments at least every 45 minutes and at each push. Releasing removes the label (tracking issues stay open); between units the next claim is labelled before the previous one is unlabelled, or the label stays for the same feature. Runs re-check right after claiming and the later one backs off. A claim silent for 90 minutes is taken over and its unit continued; a resumed run reads its claim before pushing or merging and stops if it was taken over. Device results are re-read before every unit.
-  - Evaluator round 1 (FAIL) and an adversarial review found: the Kickoff still said "if time remains"; no device-results re-read between units; the claim order was contradictory and broke for a feature split over several PRs; stale claims were "closed"; no back-off when two runs claim together; the idle bound was understated. All fixed in a second commit.
-- Evidence: docs only. `features-check --base origin/main` and format:check pass. No script reads the lock window; it is a rule in CLAUDE.md.
+  - The concurrency lock is one run-level lock: an open issue titled `Agent run lock`. A run names itself and comments `held by <run>` at its start, at least every 45 minutes and before each push, and `released by <run>` when it stops. Another run is active while the newest `held by` is under 90 minutes old (the old lock: any claim updated in 3 hours). Runs that start together re-read after commenting and the later one backs off; a stale holder is taken over; every run reads the lock before each write and stops at once, writing nothing, if it is no longer the holder. The `agent-working` label still marks the feature being worked on. Device results are re-read before every unit, and "nothing eligible" no longer ends a run while stack-independent work exists.
+  - Also: PLAN.md's ADR list gains 0013; the PROGRESS template says to date an entry when it is written; the comment on `PROGRESS_GRACE_HOURS` in features-check.mjs no longer ties it to the lock.
+  - Review: evaluator round 1 FAIL (the Kickoff still said "if time remains"); adversarial rounds 1 and 2 found that per-feature claims could not hold a lock through a continuous run (gaps when handing over between claims, two runs sharing one tracking issue, a run that had lost its claim still pushing on its way out, no device-results re-read between units). Round 3 replaces them with the single run lock above.
+- Evidence: docs, plus one code comment. `features-check --base origin/main` and Prettier `--check` pass. No script reads the lock; it is a rule in CLAUDE.md.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Evaluator: see the PR.
 - Device / acceptance: none.
