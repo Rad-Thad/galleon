@@ -146,6 +146,18 @@ export function offByPct(shown: number, measured: number): number {
 }
 
 /**
+ * How far a time left shown in whole seconds is from the measured one, in
+ * percent of the latter. `transferRate` rounds the time left up, so a shown
+ * `n` stands for an estimate in (n - 1, n]; the distance is to the nearest
+ * point of that second. Near the end of a fast transfer only a few seconds
+ * are left, and the rounding alone would otherwise be most of the tolerance.
+ */
+export function secondsLeftOffPct(shown: number, measured: number): number {
+  const estimate = Math.min(shown, Math.max(shown - 1, measured))
+  return offByPct(estimate, measured)
+}
+
+/**
  * A line that carries a speed and a time left after the figures: four parts,
  * the third a rate. See `transferLine`.
  */
@@ -304,7 +316,7 @@ export function progressScenario(deps: ProgressDeps): Scenario {
         if (now.rate.secondsLeft === null) return ['fail', PROGRESS_FAILED.noTimeLeft]
         const measuredLeft = (now.totalBytes - now.receivedBytes) / measured
         speedOff = Math.max(speedOff, offByPct(now.rate.speed, measured))
-        timeOff = Math.max(timeOff, offByPct(now.rate.secondsLeft, measuredLeft))
+        timeOff = Math.max(timeOff, secondsLeftOffPct(now.rate.secondsLeft, measuredLeft))
         metrics.speedOffPct = speedOff
         metrics.timeLeftOffPct = timeOff
         if (reading === 0) {
