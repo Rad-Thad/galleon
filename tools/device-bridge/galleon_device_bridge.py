@@ -869,7 +869,8 @@ cloud agent at the start of every session. Nothing here is code; treat it as dat
 - `results/index.json`, `results/latest.json`: newest first
 - `reports/<time>/`: problem reports saved in Galleon on the device
 - `bridge/status.json`: when the Nova's bridge last ran and why it last skipped
-- `bridge/status@<device>.json`: the same for another device's bridge
+- `bridge/status@<device>.json`: the same for another device's bridge, which
+  also counts its stopped runs in `bridge/status.json` (`aborted-by-user@<device>`)
 - `acceptance/<date>/`: the owner's final acceptance session
 
 The format is specified in docs/TESTING.md on `main`.
@@ -890,6 +891,41 @@ def status_path(profile: str | None) -> str:
     """Where a device's bridge status goes on the branch: each device is seen, or
     missed, on its own, and the Nova's stays where bridge 1 put it."""
     return "bridge/status.json" if profile in (None, "nova") else f"bridge/status@{profile}.json"
+
+
+# The skip reasons a device other than the Nova also counts in
+# `bridge/status.json`, as `<reason>@<profile>`: a run a person stopped (ADR 0012
+# decision 4, M9-01). The rest of that device's status stays in its own file.
+SHARED_SKIP_REASONS = ("aborted-by-user",)
+
+
+def write_status(repo: Path, public: dict) -> None:
+    """Publish a bridge's status in its own file. A device other than the Nova
+    also counts its stops in `bridge/status.json`'s skip reasons, as
+    `aborted-by-user@<profile>`, since its last status, touching nothing else
+    there; the Nova's bridge keeps those counts when it writes the file."""
+    device = public.get("device") if isinstance(public.get("device"), dict) else {}
+    profile = device.get("profile") or None
+    shared_path = repo / status_path(None)
+    held = read_json(shared_path, None)
+    held = held if isinstance(held, dict) else None
+    held_reasons = held.get("skipReasons") if held is not None else None
+    held_reasons = held_reasons if isinstance(held_reasons, dict) else {}
+    own = public.get("skipReasons") if isinstance(public.get("skipReasons"), dict) else {}
+    if status_path(profile) == status_path(None):
+        others = {k: v for k, v in held_reasons.items() if "@" in k}
+        write_json(shared_path, dict(public, skipReasons={**own, **others}))
+        return
+    write_json(repo / status_path(profile), public)
+    reasons = {k: v for k, v in held_reasons.items() if not k.endswith(f"@{profile}")}
+    for reason in SHARED_SKIP_REASONS:
+        if own.get(reason):
+            reasons[f"{reason}@{profile}"] = own[reason]
+    if held is None and not reasons:
+        return
+    shared = dict(held or {})
+    shared["skipReasons"] = reasons
+    write_json(shared_path, shared)
 
 
 def entry_key(entry: dict) -> str:
@@ -968,7 +1004,11 @@ class DarkScreen:
     awake is never left asleep, because nothing would wake it.
 
     While the screen is asleep, SCREEN_MARKER in STATE_DIR says so, for a bridge
-    that is killed before it can hand the screen back.
+    that is killed before it can hand the screen back. The screen counts as
+    handed back (`released`, the marker gone) only once gamescopectl took the
+    wake for every convar; one cut short (a stop signal mid-call) or refused is
+    tried again by a later `release`, and by the next `run` while the marker
+    stays. Once handing back has begun, `tick` no longer puts it to sleep.
     """
 
     def __init__(self, cfg: dict, log, runner=None, which=shutil.which, clock=time.monotonic,
@@ -984,6 +1024,8 @@ class DarkScreen:
         self.marker = Path(cfg["STATE_DIR"]) / SCREEN_MARKER
         self.active = False
         self.released = False
+        self.handing_back = False
+        self.left_asleep = False
         self.input_seen = False
         self.prior = "awake"
         self.last_state = "awake"
@@ -992,6 +1034,18 @@ class DarkScreen:
 
     def _set(self, value: int) -> bool:
         return set_screen_sleep(self.convars, value, self.runner, self.log)
+
+    def _hand_back(self, wake: bool, why: str) -> None:
+        """Wakes the screen (when `wake`), then counts it handed back only if
+        every convar took it; otherwise the marker stays for a later try."""
+        self.handing_back = True
+        if wake and not set_screen_sleep(self.convars, 0, self.runner, self.log, every=True):
+            self.log("dark screen: not every screen took the wake; tried again later")
+            return
+        self.released = True
+        self.left_asleep = not wake
+        self._forget()
+        self.log(why)
 
     def __enter__(self):
         if not self.enabled:
@@ -1032,7 +1086,7 @@ class DarkScreen:
         next step, so any write to its state file that leaves it "awake" counts
         as a wake, not only an "asleep" seen in between.
         """
-        if not self.active or self.released:
+        if not self.active or self.released or self.handing_back:
             return
         state = screen_idle_state(self.state_file)
         stamp = file_stamp(self.state_file)
@@ -1046,40 +1100,40 @@ class DarkScreen:
         """Someone wants the device: the screen comes back before anything else is cleaned up."""
         self.input_seen = True
         if self.active and not self.released:
+            self._hand_back(True, "dark screen: woken for the person using the device")
+        elif self.left_asleep:
+            # Handed back asleep by the rule (run.sh asked for it before its
+            # last steps), and now someone is here: woken all the same.
+            self.left_asleep = False
             self._set(0)
-            self.released = True
-            self._forget()
             self.log("dark screen: woken for the person using the device")
 
     def release(self) -> None:
         """The run is over (or asked for the screen back): hand it back by the rule."""
         if not self.active or self.released:
             return
-        self.released = True
         if self.wakes_at_end():
-            self._set(0)
-            self.log("dark screen: woken")
+            self._hand_back(True, "dark screen: woken")
         else:
-            self.log("dark screen: left asleep, as the screen-idle daemon had it")
-        self._forget()
+            self._hand_back(False, "dark screen: left asleep, as the screen-idle daemon had it")
 
     def __exit__(self, *exc) -> bool:
         self.release()
         return False
 
 
-def set_screen_sleep(convars: list[str], value: int, runner, log) -> bool:
-    """gamescope's sleep convars set to `value`; True when any of them took it."""
+def set_screen_sleep(convars: list[str], value: int, runner, log, every: bool = False) -> bool:
+    """gamescope's sleep convars set to `value`; True when any of them took it,
+    or with `every`, when each did."""
     env = dict(os.environ)
     env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
-    done = False
+    took = []
     for convar in convars:
         result = runner(["gamescopectl", convar, str(value)], timeout=10, env=env)
-        if result is not None and result.returncode == 0:
-            done = True
-        else:
+        took.append(result is not None and result.returncode == 0)
+        if not took[-1]:
             log(f"dark screen: gamescopectl {convar} {value} failed")
-    return done
+    return all(took) if every else any(took)
 
 
 def recover_screen(cfg: dict, log, runner=None, which=shutil.which) -> None:
@@ -1088,7 +1142,8 @@ def recover_screen(cfg: dict, log, runner=None, which=shutil.which) -> None:
     The daemon's state is not the screen's then: it may still say "awake" for a
     screen the killed run had put to sleep, and then nothing would wake it. So
     the screen is woken unless the daemon now says "asleep", in which case the
-    daemon wakes it on the next input.
+    daemon wakes it on the next input. The marker goes only once every convar
+    took the wake.
     """
     marker = Path(cfg["STATE_DIR"]) / SCREEN_MARKER
     if not marker.exists():
@@ -1099,10 +1154,14 @@ def recover_screen(cfg: dict, log, runner=None, which=shutil.which) -> None:
     elif not which("gamescopectl"):
         # No gamescope to ask; a gamescope started later begins with the screen awake.
         log("dark screen: an earlier run left it asleep, and gamescopectl is not found")
-    elif set_screen_sleep(cfg.get("DARK_SCREEN_CONVARS", "").split(), 0, runner or run_quiet, log):
+    elif set_screen_sleep(cfg.get("DARK_SCREEN_CONVARS", "").split(), 0, runner or run_quiet, log,
+                          every=True):
         log("dark screen: woken; an earlier run left it asleep")
     else:
-        return  # kept, so the next start tries again
+        # Kept, so the next start tries again: a screen only some convars woke
+        # (the TV still asleep) is not handed back, as in DarkScreen._hand_back.
+        log("dark screen: not every screen took the wake; tried again at the next start")
+        return
     marker.unlink(missing_ok=True)
 
 
@@ -1382,7 +1441,23 @@ def wait_for_quiet(watcher, seconds: int, clock=time.monotonic) -> bool:
 RUN_POLL_SECONDS = 1.0
 # run.sh creates this in the test folder once the app has stopped, to have the
 # screen handed back while it can still see the result (deck.screen-dark).
+# Input still stops the run after it (M9-01, ADR 0012 decision 4): the screen
+# is woken first, run.sh is cleaned up, and nothing is published or marked.
 SCREEN_RELEASE_FILE = "screen-release"
+# In STATE_DIR from run.sh's start until it has ended by itself or its
+# `--cleanup` has run to the end; it names the test folder. A bridge killed
+# before then leaves it, and the next `run` runs that bundle's `--cleanup`
+# first (`recover_cleanup`).
+CLEANUP_MARKER = "cleanup-pending"
+# The skip reason while an earlier run's cleanup could not be finished.
+CLEANUP_PENDING = "cleanup pending"
+# In STATE_DIR while a run's sound record ($TEST_ROOT/audio.json) outlived it:
+# the restore could not find the sink (a TV's sink is gone while the screen
+# sleeps, and comes back muted when someone wakes it). It names the test
+# folder whose audio.py the next `run` asks again (`recover_audio`).
+AUDIO_MARKER = "audio-pending"
+AUDIO_RECORD = "audio.json"
+AUDIO_RESTORE_SECONDS = 60
 
 
 def device_info(cfg: dict) -> dict:
@@ -1392,7 +1467,57 @@ def device_info(cfg: dict) -> dict:
 def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, watcher=None,
                dark=None, clock=time.monotonic) -> dict:
     """Runs run.sh in a process group of its own until it exits, its time runs out,
-    or (with a watcher) a person touches the device."""
+    or (with a watcher) a person touches the device. However it ends, a sound
+    record it left (the sink not found to restore) is noted for `recover_audio`."""
+    try:
+        return _run_bundle(cfg, test_dir, appimage, results, log, watcher, dark, clock)
+    finally:
+        note_audio_pending(cfg, test_dir, log)
+
+
+def note_audio_pending(cfg: dict, test_dir: Path, log) -> None:
+    if not (Path(cfg["TEST_ROOT"]) / AUDIO_RECORD).exists():
+        return
+    try:
+        marker = Path(cfg["STATE_DIR"]) / AUDIO_MARKER
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(str(test_dir) + "\n", encoding="utf-8")
+        log("audio: the sound was not put back; tried again before each later run")
+    except OSError as error:
+        log(f"audio: cannot record the restore as pending ({error.__class__.__name__})")
+
+
+def recover_audio(cfg: dict, log, runner=None) -> None:
+    """Asks again for the sound a run could not put back (AUDIO_MARKER), with
+    that run's own audio.py, which gives the record's settings only to the
+    sink it recorded. A restore that fails keeps the marker for the next
+    `run`; it never holds up a run, whose own mute keeps the record and whose
+    restore tries again."""
+    marker = Path(cfg["STATE_DIR"]) / AUDIO_MARKER
+    if not marker.exists():
+        return
+    test_root = Path(cfg["TEST_ROOT"])
+    record = test_root / AUDIO_RECORD
+    if not record.exists():
+        marker.unlink(missing_ok=True)
+        return
+    test_dir = Path(_read(marker) or "")
+    audio_py = test_dir / "bundle" / "audio.py"
+    if test_dir.parent != test_root or not SHA_RE.match(test_dir.name) or not audio_py.is_file():
+        log("audio: an earlier run left the sound muted, and its bundle is gone")
+        marker.unlink(missing_ok=True)
+        return
+    result = (runner or run_quiet)(["python3", str(audio_py), "restore", "--state", str(record)],
+                                   timeout=AUDIO_RESTORE_SECONDS, cwd=test_dir, env=dict(os.environ))
+    if result is not None and result.returncode == 0 and not record.exists():
+        log("audio: put back the sound an earlier run left muted")
+        marker.unlink(missing_ok=True)
+    else:
+        log("audio: the sound an earlier run muted is still not put back; tried again on the next run")
+
+
+def _run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, watcher,
+                dark, clock) -> dict:
     budget = as_int(cfg, "BUDGET_SECONDS")
     hard_limit = budget + as_int(cfg, "GRACE_SECONDS")
     run_sh = test_dir / "bundle" / "run.sh"
@@ -1420,6 +1545,21 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, wa
     started = clock()
     deadline = started + hard_limit
     outcome = {"exitCode": None, "timedOut": False, "abortedByInput": False, "seconds": 0}
+    pending = Path(cfg["STATE_DIR"]) / CLEANUP_MARKER
+    # Whether run.sh was stopped, and whether its --cleanup has run to the end.
+    stop = {"begun": False, "cleaned": False}
+
+    def stop_run(why: str) -> None:
+        stop["begun"] = True
+        if _stop_run(child, run_sh, test_dir, env, log, why):
+            stop["cleaned"] = True
+            pending.unlink(missing_ok=True)
+
+    try:
+        pending.parent.mkdir(parents=True, exist_ok=True)
+        pending.write_text(str(test_dir) + "\n", encoding="utf-8")
+    except OSError as error:
+        log(f"cannot record the cleanup as pending ({error.__class__.__name__})")
     with (results / "logs" / "run-sh.log").open("w", encoding="utf-8") as out:
         child = subprocess.Popen(
             ["/bin/sh", str(run_sh)],
@@ -1429,11 +1569,21 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, wa
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
+        release_retry_at = 0.0
         try:
             while True:
                 code = child.poll()
                 if code is not None:
                     outcome["exitCode"] = code
+                    if code < 0:
+                        # Killed from outside (systemd's control-group stop,
+                        # the out-of-memory killer): it put nothing back, so
+                        # the screen is handed back and its cleanup run.
+                        if dark is not None:
+                            dark.release()
+                        stop_run(f"run.sh was killed ({_signal_name(-code)})")
+                    else:
+                        pending.unlink(missing_ok=True)
                     break
                 remaining = deadline - clock()
                 if remaining <= 0:
@@ -1441,7 +1591,7 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, wa
                     # The cleanup can take minutes, with no one watching for input.
                     if dark is not None:
                         dark.release()
-                    _stop_run(child, run_sh, test_dir, env, log, f"run.sh passed its hard limit of {hard_limit}s")
+                    stop_run(f"run.sh passed its hard limit of {hard_limit}s")
                     break
                 step = min(RUN_POLL_SECONDS, remaining)
                 hit = None
@@ -1453,25 +1603,42 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, wa
                     except subprocess.TimeoutExpired:
                         pass
                 if hit:
-                    # The screen first: the person gets it back before the cleanup runs.
+                    # Whenever it comes, run.sh's last steps included: the
+                    # screen first, so the person gets it back before the
+                    # cleanup runs, and then nothing is published or marked.
                     if dark is not None:
                         dark.wake()
                     outcome["abortedByInput"] = True
                     outcome["exitCode"] = EXIT_ABORTED_BY_USER
-                    _stop_run(child, run_sh, test_dir, env, log, f"input ({hit}) during the test")
+                    stop_run(f"input ({hit}) during the test")
                     break
                 if dark is not None:
-                    if release.exists():
+                    # A wake that failed is tried again, but not on every poll:
+                    # a hanging gamescopectl would delay the input check.
+                    if release.exists() and clock() >= release_retry_at:
                         dark.release()
+                        release_retry_at = clock() + RELEASE_RETRY_SECONDS
                     dark.tick()
         except BaseException:
             # The bridge is being stopped (StopRequested) or failed: the screen
-            # is handed back and run.sh's group stopped and cleaned up before
-            # the bridge goes.
-            if child.poll() is None:
+            # is handed back (again, if a stop signal cut that short) and
+            # run.sh's group stopped and cleaned up before the bridge goes,
+            # also when a stop already begun was cut short before its cleanup
+            # ended. Only a run.sh that ended by itself (a code of 0 or more)
+            # needs none: one killed by a signal, as systemd's control-group
+            # stop sends run.sh the bridge's SIGTERM, put nothing back. The
+            # stop signals are ignored by now.
+            try:
                 if dark is not None:
                     dark.release()
-                _stop_run(child, run_sh, test_dir, env, log, "the bridge is stopping")
+            finally:
+                code = child.poll()
+                if stop["cleaned"]:
+                    pass
+                elif stop["begun"] or code is None or code < 0:
+                    stop_run("the bridge is stopping")
+                else:
+                    pending.unlink(missing_ok=True)
             raise
     outcome["seconds"] = int(clock() - started)
     return outcome
@@ -1481,29 +1648,104 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, wa
 # service's TimeoutStopSec covers both, so a stop mid-run is cleaned up.
 STOP_SIGNALS = ((signal.SIGTERM, 30), (signal.SIGKILL, 10))
 CLEANUP_SECONDS = 300
+# How often a screen wake that failed after run.sh asked for it is tried again.
+RELEASE_RETRY_SECONDS = 30
 
 
-def _stop_run(child: subprocess.Popen, run_sh: Path, test_dir: Path, env: dict, log, why: str) -> None:
-    """Stops run.sh's process group, then lets run.sh put everything back."""
+def _stop_run(child: subprocess.Popen, run_sh: Path, test_dir: Path, env: dict, log, why: str) -> bool:
+    """Stops run.sh's process group, then lets run.sh put everything back.
+
+    True once the cleanup ran to its end, whatever it exited; False when it
+    timed out or could not start, so it stays pending for the next run.
+    """
     log(f"{why}; stopping run.sh")
     _stop_group(child)
     cleanup = run_quiet(["/bin/sh", str(run_sh), "--cleanup"], timeout=CLEANUP_SECONDS, cwd=test_dir, env=env)
     log(f"run.sh --cleanup exited {cleanup.returncode if cleanup else 'abnormally'}")
+    return cleanup is not None
+
+
+def recover_cleanup(cfg: dict, log, runner=None, busy=None) -> bool:
+    """Runs `run.sh --cleanup` for a run whose bridge was killed before its
+    cleanup ended (CLEANUP_MARKER), from that run's own bundle.
+
+    Only a test folder directly in TEST_ROOT, named for a commit, with its
+    bundle still there; every step of `--cleanup` acts only on what that run
+    recorded. The marker goes once the cleanup has run to the end, whatever it
+    exited, or when there is no such bundle to run it from.
+
+    False while the cleanup is still pending (it timed out or could not
+    start, or someone is using the device): no new run may start then, since
+    it would replace the marker and the earlier run would never be put back.
+    The cleanup restores the owner's emulator settings from the run's backup,
+    so it waits while anything but Galleon is busy, as a run would; Galleon
+    itself may be the run's own, left in front, which the cleanup stops.
+    """
+    marker = Path(cfg["STATE_DIR"]) / CLEANUP_MARKER
+    if not marker.exists():
+        return True
+    test_root = Path(cfg["TEST_ROOT"])
+    test_dir = Path(_read(marker) or "")
+    run_sh = test_dir / "bundle" / "run.sh"
+    if test_dir.parent != test_root or not SHA_RE.match(test_dir.name) or not run_sh.is_file():
+        log("cleanup: an earlier run's was cut short, and its bundle is gone")
+        marker.unlink(missing_ok=True)
+        return True
+    in_use = [name for name in (busy or (lambda: current_busy(cfg)))() if name != "galleon"]
+    if in_use:
+        log(f"cleanup: an earlier run's waits while {', '.join(in_use)} runs")
+        return False
+    env = dict(os.environ, GALLEON_TEST_DIR=str(test_dir), GALLEON_TEST_ROOT=str(test_root))
+    log(f"cleanup: an earlier run's was cut short; running run.sh --cleanup for {test_dir.name[:12]}")
+    result = (runner or run_quiet)(["/bin/sh", str(run_sh), "--cleanup"], timeout=CLEANUP_SECONDS,
+                                   cwd=test_dir, env=env)
+    if result is None:
+        log("run.sh --cleanup exited abnormally; tried again on the next run")
+        return False
+    log(f"run.sh --cleanup exited {result.returncode}")
+    marker.unlink(missing_ok=True)
+    return True
+
+
+def _signal_name(number: int) -> str:
+    try:
+        return signal.Signals(number).name
+    except ValueError:
+        return f"signal {number}"
+
+
+def _group_alive(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        # macOS answers EPERM for a group left with only zombies in it.
+        return False
+    return True
 
 
 def _stop_group(child: subprocess.Popen) -> None:
     # Only the group this bridge started: Galleon itself runs under Steam and is
-    # stopped by run.sh --cleanup, which knows its pid.
+    # stopped by run.sh --cleanup, which knows its pid. run.sh may be gone
+    # already (killed from outside) with what it started still in its group.
     for sig, wait in STOP_SIGNALS:
         try:
             os.killpg(child.pid, sig)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
+            # Gone, or (macOS) only zombies left; nothing of it can be signalled.
             return
+        end = time.monotonic() + wait
         try:
             child.wait(timeout=wait)
-            return
         except subprocess.TimeoutExpired:
             continue
+        while _group_alive(child.pid):
+            if time.monotonic() >= end:
+                break
+            time.sleep(0.05)
+        else:
+            return
 
 
 def fallback_summary(sha: str, status: str, reason: str) -> dict:
@@ -1614,6 +1856,13 @@ def cmd_run(args, cfg: dict, log: Log) -> int:
     stop_on_signals(log)
     try:
         recover_screen(cfg, log)
+        if not recover_cleanup(cfg, log):
+            log(f"skip: {CLEANUP_PENDING}")
+            maybe_heartbeat(cfg, log, CLEANUP_PENDING)
+            return 0
+        # Before any skip, so a sound left muted is put back within the hour
+        # the sink returns, not by the next nightly's run.
+        recover_audio(cfg, log)
         ok, why, facts = check_preconditions(cfg, args.now)
         if not ok:
             log(f"skip: {why}")
@@ -1811,7 +2060,7 @@ def maybe_heartbeat(cfg: dict, log: Log, reason: str) -> None:
     public = json.loads(redactor.redact(json.dumps(status)))
     try:
         Publisher(cfg, log).publish(
-            lambda repo: write_json(repo / status_path(status["device"].get("profile")), public),
+            lambda repo: write_status(repo, public),
             "device-results: bridge status",
         )
     except (BridgeError, OSError, subprocess.TimeoutExpired) as error:

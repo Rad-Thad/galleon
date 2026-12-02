@@ -2608,7 +2608,7 @@
     ],
     "verification": "ci",
     "depends_on": ["M0-23"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M9-04",

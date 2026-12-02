@@ -140,6 +140,35 @@ describe('device flips from two devices', () => {
     )
   })
 
+  test("the device is summary.json's, else bridge.json's, else the run key's", () => {
+    const flip = device('M1-10', 'storage.sdcard')
+    const checks = [...safe, { id: 'storage.sdcard', result: 'pass' }]
+    const errors = (summaryDevice: string | null, bridgeDevice: string | null, key: string) =>
+      flipErrors([flip], {
+        progress: `- PASSES M1-10 device:${key}`,
+        summary: (k) =>
+          k === key
+            ? {
+                status: 'complete',
+                checks,
+                ...(summaryDevice === null ? {} : { device: { profile: summaryDevice } })
+              }
+            : null,
+        bridge: (k) =>
+          k === key && bridgeDevice !== null ? { device: { profile: bridgeDevice } } : null,
+        acceptance: () => null,
+        readyIsAncestor: () => true
+      })
+    const deckRefused = [`M1-10: storage.sdcard is armadaOS-only, and ${sha} ran on the deck`]
+    assert.deepEqual(errors('deck', 'nova', sha), deckRefused, "summary.json's device first")
+    assert.deepEqual(errors('nova', 'deck', sha), [])
+    assert.deepEqual(errors(null, 'deck', sha), deckRefused, "then bridge.json's")
+    assert.deepEqual(errors(null, null, sha), [], "then the run key's")
+    assert.deepEqual(errors(null, null, `${sha}@deck`), [
+      `M1-10: storage.sdcard is armadaOS-only, and ${sha}@deck ran on the deck`
+    ])
+  })
+
   test("the armadaOS-only list is TESTING.md's", () => {
     const testing = readFileSync(join(root, 'docs', 'TESTING.md'), 'utf8')
     const section = /^### armadaOS-only checks\n([\s\S]*?)(?=^#)/m.exec(testing)?.[1]

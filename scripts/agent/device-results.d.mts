@@ -39,7 +39,14 @@ export interface Sighting {
 export interface Analysis {
   fresh: { sha: string; run: string; status?: string; finishedAt?: string; device: string }[]
   baselines: { sha: string; run: string; device: string }[]
-  safety: { sha: string; id: string; result: string; reason: string | null }[]
+  safety: {
+    sha: string
+    run: string
+    id: string
+    result: string
+    reason: string | null
+    device: string
+  }[]
   regressions: {
     sha: string
     id: string
@@ -47,12 +54,13 @@ export interface Analysis {
     features: string[]
     device: string
   }[]
-  newPasses: { sha: string; id: string; features: string[] }[]
+  newPasses: { sha: string; id: string; features: string[]; device: string }[]
   flips: { id: string; sha: string; run: string }[]
   reverts: {
     id: string
     sha: string
     run: string
+    device: string
     checks: { id: string; result: string; reason: string | null }[]
   }[]
   changes: { id: string; passes: boolean }[]
@@ -80,6 +88,7 @@ export function statusesOf(
 ): Map<string, Record<string, unknown>>
 export function deviceOf(entry: unknown, summary: unknown, bridge: unknown): string
 export function ingestedRuns(progress: string): Set<string>
+export function ingestedStatuses(progress: string): Map<string, Set<string | null>>
 export function runOf(entry: IndexEntry): string
 export function ingestedDates(progress: string): Set<string>
 export function acceptanceTitle(feature: string, system?: string | null): string

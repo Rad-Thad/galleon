@@ -63,7 +63,9 @@ if [ "${1:-}" = --cleanup ]; then
   fi
   if [ -n "${GALLEON_TEST_ROOT:-}" ]; then
     python3 "$(dirname -- "$0")/powerprofile.py" restore --state "$GALLEON_TEST_ROOT/profile.json" || cleaned=1
-    python3 "$(dirname -- "$0")/audio.py" restore --state "$GALLEON_TEST_ROOT/audio.json" || cleaned=1
+    # A TV's sink is added again only some moments after the screen wakes.
+    python3 "$(dirname -- "$0")/audio.py" restore --state "$GALLEON_TEST_ROOT/audio.json" \
+      --wait "${GALLEON_AUDIO_RESTORE_WAIT_SECONDS:-20}" || cleaned=1
   fi
   if [ -n "${GALLEON_TEST_DIR:-}" ]; then
     python3 "$(dirname -- "$0")/selftestrequest.py" remove --home "$GALLEON_TEST_DIR/home" || cleaned=1
@@ -509,6 +511,8 @@ serve_prompt() {
 # bridge puts it back to sleep, so a share of the looks must find it dark.
 SCREEN_DARK_PERCENT_MIN=90
 SCREEN_WAKE_WAIT_SECONDS=${GALLEON_SCREEN_WAKE_WAIT_SECONDS:-20}
+# How long the sound's restore waits for a sink that has gone (audio.py).
+AUDIO_RESTORE_WAIT_SECONDS=${GALLEON_AUDIO_RESTORE_WAIT_SECONDS:-20}
 screen_watch=
 screen_samples=0
 screen_dark=0
@@ -727,11 +731,16 @@ fi
 
 # The profile, then the sound, are put back before the second manifest. A
 # record that cannot be restored (the daemon not answering, or the sink gone)
-# is kept and fails harness.run on every run until it can be.
+# is kept and fails harness.run on every run until it can be. A TV's sink
+# gone while the screen slept is added again only some moments after the
+# screen wakes, so a restore that finds it gone waits for it a while; one the
+# screen-idle daemon keeps asleep stays gone, and the device bridge tries the
+# kept record again before each later run (recover_audio).
 profile_restored=1
 python3 "$here/powerprofile.py" restore --state "$profile_state" >>"$log" 2>&1 || profile_restored=
 audio_restored=1
-python3 "$here/audio.py" restore --state "$audio_state" >>"$log" 2>&1 || audio_restored=
+python3 "$here/audio.py" restore --state "$audio_state" --wait "$AUDIO_RESTORE_WAIT_SECONDS" \
+  >>"$log" 2>&1 || audio_restored=
 
 # The second manifest comes before the config restore, so a config the run
 # changed fails the check even though it is put back. ownerstate.py exits 1

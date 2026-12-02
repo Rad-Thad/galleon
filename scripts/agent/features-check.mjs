@@ -372,7 +372,8 @@ export function flipErrors(flipped, evidence) {
       if (!COUNTING_STATUSES.includes(summary.status))
         errors.push(`${id}: the run for ${key} is "${summary.status}", which flips nothing`)
       const bridge = evidence.bridge(key)
-      const device = profileOf(bridge) ?? profileOf(summary) ?? parseRunKey(key).device
+      // The device: summary.json's, else bridge.json's, else the run key's (M9-03).
+      const device = profileOf(summary) ?? profileOf(bridge) ?? parseRunKey(key).device
       const results = new Map(
         countedResults(summary, bridge).map((check) => [check.id, check.result])
       )

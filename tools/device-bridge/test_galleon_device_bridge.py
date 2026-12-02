@@ -543,6 +543,28 @@ class RecordingRunner:
         return [argv[2] for argv in self.calls]
 
 
+class StopOnFirstWake(RecordingRunner):
+    """A stop signal arriving during the first `gamescopectl <convar> 0`."""
+
+    def __call__(self, argv, timeout, **kwargs):
+        self.calls.append(argv)
+        if argv[2] == "0" and self.values().count("0") == 1:
+            raise bridge.StopRequested()
+        return Done(returncode=0)
+
+
+class FailingConvar(RecordingRunner):
+    """A gamescope that refuses one convar's wake."""
+
+    def __init__(self, convar: str):
+        super().__init__()
+        self.convar = convar
+
+    def __call__(self, argv, timeout, **kwargs):
+        self.calls.append(argv)
+        return Done(returncode=1 if argv[1:] == [self.convar, "0"] else 0)
+
+
 class DarkScreenTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -585,6 +607,20 @@ class DarkScreenTests(unittest.TestCase):
         with self.dark(runner) as dark:
             self.assertFalse(dark.wakes_at_end())
         self.assertEqual(runner.values(), ["1", "1"])
+
+    def test_input_after_it_was_handed_back_asleep_wakes_it(self):
+        # run.sh asked for the screen back while the daemon had it asleep, so
+        # it was left asleep; input then still wakes it, once.
+        self.state.write_text("asleep\n")
+        runner = RecordingRunner()
+        with self.dark(runner) as dark:
+            dark.release()
+            self.assertEqual(runner.values(), ["1", "1"])
+            dark.wake()
+            self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+            dark.wake()
+        self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+        self.assertFalse(self.marker.exists())
 
     def test_one_the_daemon_woke_during_the_run_is_woken(self):
         self.state.write_text("asleep\n")
@@ -673,6 +709,20 @@ class DarkScreenTests(unittest.TestCase):
         bridge.recover_screen(self.cfg, self.logged.append, runner=runner, which=lambda name: "/usr/bin/x")
         self.assertEqual(len(runner.calls), 2, "nothing left to hand back")
 
+    def test_a_screen_only_partly_woken_at_the_next_start_keeps_its_marker(self):
+        self.dark(RecordingRunner()).__enter__()
+        # The TV's convar refuses the wake while the internal screen's takes it.
+        external = self.cfg["DARK_SCREEN_CONVARS"].split()[0]
+        refusing = FailingConvar(external)
+        bridge.recover_screen(self.cfg, self.logged.append, runner=refusing, which=lambda name: "/usr/bin/x")
+        self.assertEqual(refusing.values(), ["0", "0"])
+        self.assertTrue(self.marker.exists(), "kept, so the next start wakes the TV")
+        self.assertFalse(any("woken; an earlier run" in line for line in self.logged))
+        runner = RecordingRunner()
+        bridge.recover_screen(self.cfg, self.logged.append, runner=runner, which=lambda name: "/usr/bin/x")
+        self.assertEqual(runner.values(), ["0", "0"])
+        self.assertFalse(self.marker.exists())
+
     def test_the_daemon_asleep_at_the_next_start_keeps_the_screen(self):
         self.dark(RecordingRunner()).__enter__()
         self.state.write_text("asleep\n")
@@ -689,6 +739,42 @@ class DarkScreenTests(unittest.TestCase):
             self.now[0] += 3600
             dark.tick()
         self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+
+    def test_a_wake_cut_short_by_a_stop_is_tried_again(self):
+        runner = StopOnFirstWake()
+        with self.assertRaises(bridge.StopRequested):
+            with self.dark(runner) as dark:
+                dark.release()
+        # The external screen's wake was cut short; __exit__ tried both again.
+        self.assertEqual(runner.values(), ["1", "1", "0", "0", "0"])
+        self.assertTrue(dark.released)
+        self.assertFalse(self.marker.exists())
+
+        runner = StopOnFirstWake()
+        dark = self.dark(runner).__enter__()
+        with self.assertRaises(bridge.StopRequested):
+            dark.release()
+        self.assertFalse(dark.released)
+        self.assertTrue(self.marker.exists(), "kept while the screen may still be dark")
+        self.now[0] += 3600
+        dark.tick()
+        self.assertEqual(runner.values(), ["1", "1", "0"], "never put back to sleep once handing back")
+        dark.release()
+        self.assertEqual(runner.values(), ["1", "1", "0", "0", "0"])
+        self.assertFalse(self.marker.exists())
+        dark.release()
+        self.assertEqual(len(runner.calls), 5, "handed back once")
+
+    def test_a_wake_not_every_screen_took_keeps_the_marker(self):
+        runner = FailingConvar("drm_sleep_internal_screen")
+        with self.dark(runner) as dark:
+            pass
+        self.assertFalse(dark.released)
+        self.assertTrue(self.marker.exists(), "the next run tries again")
+        self.assertIn("not every screen took the wake", " ".join(self.logged))
+        bridge.recover_screen(self.cfg, self.logged.append, runner=RecordingRunner(),
+                              which=lambda name: "/usr/bin/x")
+        self.assertFalse(self.marker.exists())
 
     def test_no_gamescopectl_or_a_failing_one_never_stops_the_run(self):
         runner = RecordingRunner()
@@ -970,8 +1056,11 @@ class RunBundleTests(unittest.TestCase):
         (self.test_dir / "bundle" / "run.sh").write_text(RUN_SH)
         self.results = self.test_dir / "results"
         (self.results / "logs").mkdir(parents=True)
+        self.state_dir = Path(self.tmp.name) / "state"
+        self.pending = self.state_dir / bridge.CLEANUP_MARKER
         self.cfg = dict(bridge.DEFAULTS, TEST_ROOT=self.tmp.name, BUDGET_SECONDS="60",
-                        GRACE_SECONDS="0", ABORT_ON_INPUT="1", PROFILE="deck", MACHINE="x86_64")
+                        GRACE_SECONDS="0", ABORT_ON_INPUT="1", PROFILE="deck", MACHINE="x86_64",
+                        STATE_DIR=str(self.state_dir))
         self.logged: list[str] = []
 
     def tearDown(self):
@@ -1045,6 +1134,280 @@ class RunBundleTests(unittest.TestCase):
         self.assert_group_gone()
         self.assertIn("stopping: SIGTERM", self.logged)
         self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_IGN, "a second signal waits")
+
+    def test_a_control_group_stop_kills_run_sh_too_and_still_cleans_up(self):
+        # systemd's KillMode=control-group sends run.sh the bridge's SIGTERM as
+        # well; run.sh has no trap and dies at once, before the bridge's own
+        # handler has handed the screen back.
+        saved = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGHUP)}
+        self.addCleanup(lambda: [signal.signal(sig, handler) for sig, handler in saved.items()])
+        bridge.stop_on_signals(self.logged.append)
+        dark = FakeDark(self.test_dir / "cleaned")
+        sent = []
+
+        def ready() -> bool:
+            if (self.test_dir / "env").exists() and not sent:
+                sent.append(True)
+                pid = int((self.test_dir / "run.pid").read_text())
+                os.kill(pid, signal.SIGTERM)
+                # Dead by the time the bridge's handler looks (not reaped here,
+                # so the bridge reads its -15).
+                time.sleep(0.3)
+                os.kill(os.getpid(), signal.SIGTERM)
+            return False
+
+        with self.assertRaises(bridge.StopRequested):
+            self.run_mode("hold", watcher=FakeWatcher(0.0, ready=ready), dark=dark)
+        self.assertEqual(dark.events, ["release"])
+        self.assertTrue((self.test_dir / "cleaned").exists())
+        self.assertFalse(self.pending.exists())
+        self.assert_group_gone()
+
+    def test_run_sh_killed_from_outside_is_cleaned_up_and_never_ends_normally(self):
+        dark = FakeDark(self.test_dir / "cleaned")
+        sent = []
+
+        def ready() -> bool:
+            if (self.test_dir / "env").exists() and not sent:
+                sent.append(True)
+                os.kill(int((self.test_dir / "run.pid").read_text()), signal.SIGKILL)
+            return False
+
+        outcome = self.run_mode("hold", watcher=FakeWatcher(0.0, ready=ready), dark=dark)
+        self.assertEqual(outcome["exitCode"], -signal.SIGKILL)
+        self.assertFalse(outcome["abortedByInput"])
+        self.assertEqual(dark.events, ["release"], "the screen is handed back before the cleanup")
+        self.assertTrue((self.test_dir / "cleaned").exists())
+        self.assertFalse(self.pending.exists())
+        self.assertTrue(any("run.sh was killed (SIGKILL)" in line for line in self.logged))
+        self.assert_group_gone()
+
+    def test_a_killed_run_sh_keeps_the_marker_until_its_cleanup_ends(self):
+        dark = FakeDark(self.test_dir / "cleaned")
+        sent = []
+
+        def ready() -> bool:
+            if (self.test_dir / "env").exists() and not sent:
+                sent.append(True)
+                os.kill(int((self.test_dir / "run.pid").read_text()), signal.SIGTERM)
+            return False
+
+        def run_quiet(argv, timeout, **kwargs):
+            self.assertTrue(self.pending.exists(), "pending while no cleanup has ended")
+            raise bridge.StopRequested()
+
+        with mock.patch.object(bridge, "run_quiet", side_effect=run_quiet):
+            with self.assertRaises(bridge.StopRequested):
+                self.run_mode("hold", watcher=FakeWatcher(0.0, ready=ready), dark=dark)
+        # The cleanup never ended, so the next `run` finds it pending.
+        self.assertTrue(self.pending.exists())
+
+    def test_a_stop_signal_during_the_cleanup_runs_it_again(self):
+        # Input stops the run; SIGTERM then cuts run.sh --cleanup short. The
+        # signal is ignored from then on, and the cleanup runs again to its end.
+        self.cfg.update(BUDGET_SECONDS="0", GRACE_SECONDS="2")
+        dark = FakeDark(self.test_dir / "cleaned")
+        cleanups = []
+
+        def run_quiet(argv, timeout, **kwargs):
+            cleanups.append(argv[-1])
+            self.assertTrue(self.pending.exists(), "pending while no cleanup has ended")
+            if len(cleanups) == 1:
+                raise bridge.StopRequested()
+            return Done(returncode=0)
+
+        with mock.patch.object(bridge, "run_quiet", side_effect=run_quiet):
+            with self.assertRaises(bridge.StopRequested):
+                self.run_mode("hold", dark=dark)
+        self.assertEqual(cleanups, ["--cleanup", "--cleanup"])
+        self.assertFalse(self.pending.exists())
+        self.assert_group_gone()
+
+    def test_an_input_stop_cleans_up_once_and_leaves_nothing_pending(self):
+        dark = FakeDark(self.test_dir / "cleaned")
+        cleanups = []
+
+        def run_quiet(argv, timeout, **kwargs):
+            cleanups.append(argv[-1])
+            return Done(returncode=0)
+
+        holding = FakeWatcher(0.0, ready=lambda: (self.test_dir / "env").exists())
+        with mock.patch.object(bridge, "run_quiet", side_effect=run_quiet):
+            outcome = self.run_mode("hold", watcher=holding, dark=dark)
+        self.assertTrue(outcome["abortedByInput"])
+        self.assertEqual(cleanups, ["--cleanup"])
+        self.assertFalse(self.pending.exists())
+
+    def test_an_input_stop_whose_cleanup_times_out_stays_pending(self):
+        dark = FakeDark(self.test_dir / "cleaned")
+        holding = FakeWatcher(0.0, ready=lambda: (self.test_dir / "env").exists())
+        with mock.patch.object(bridge, "run_quiet", return_value=None):
+            outcome = self.run_mode("hold", watcher=holding, dark=dark)
+        self.assertTrue(outcome["abortedByInput"])
+        self.assertTrue(self.pending.exists(), "a cleanup that did not end is tried at the next start")
+        self.assert_group_gone()
+
+    def test_a_pending_cleanup_waits_while_someone_plays(self):
+        runs = []
+
+        def runner(argv, timeout, **kwargs):
+            runs.append(argv)
+            return Done(returncode=0)
+
+        self.state_dir.mkdir()
+        self.pending.write_text(f"{self.test_dir}\n")
+        playing = lambda: ["steam app 1145360"]
+        self.assertFalse(bridge.recover_cleanup(self.cfg, self.logged.append, runner=runner, busy=playing))
+        self.assertEqual(runs, [], "the owner's settings are not restored under them")
+        self.assertTrue(self.pending.exists())
+        # Galleon alone may be the run's own, left in front: the cleanup stops it.
+        self.assertTrue(bridge.recover_cleanup(self.cfg, self.logged.append, runner=runner,
+                                               busy=lambda: ["galleon"]))
+        self.assertEqual(len(runs), 1)
+        self.assertFalse(self.pending.exists())
+
+    def test_a_cleanup_a_killed_bridge_never_finished_runs_at_the_next_start(self):
+        runs = []
+
+        def runner(argv, timeout, **kwargs):
+            runs.append((argv, kwargs["cwd"], kwargs["env"]["GALLEON_TEST_DIR"],
+                         kwargs["env"]["GALLEON_TEST_ROOT"]))
+            return None if len(runs) == 1 else Done(returncode=1)
+
+        self.state_dir.mkdir()
+        self.pending.write_text(f"{self.test_dir}\n")
+        self.assertFalse(bridge.recover_cleanup(self.cfg, self.logged.append, runner=runner, busy=list))
+        self.assertEqual(runs, [(["/bin/sh", str(self.test_dir / "bundle" / "run.sh"), "--cleanup"],
+                                 self.test_dir, str(self.test_dir), self.tmp.name)])
+        self.assertTrue(self.pending.exists(), "a cleanup that did not end is tried again")
+        self.assertTrue(bridge.recover_cleanup(self.cfg, self.logged.append, runner=runner, busy=list))
+        self.assertFalse(self.pending.exists(), "gone once it ran to its end, whatever it exited")
+        self.assertTrue(bridge.recover_cleanup(self.cfg, self.logged.append, runner=runner, busy=list))
+        self.assertEqual(len(runs), 2, "nothing pending")
+
+        # Only a test folder of TEST_ROOT whose bundle is still there.
+        for named in (Path(self.tmp.name) / "elsewhere" / ("c" * 40), Path(self.tmp.name) / "notasha",
+                      Path(self.tmp.name) / ("d" * 40)):
+            self.pending.write_text(f"{named}\n")
+            self.assertTrue(bridge.recover_cleanup(self.cfg, self.logged.append, runner=runner, busy=list))
+            self.assertFalse(self.pending.exists(), named)
+        self.assertEqual(len(runs), 2)
+
+    def test_a_cleanup_still_pending_skips_the_run_and_keeps_its_marker(self):
+        # The earlier run's --cleanup timed out (or could not start): no new
+        # run starts, so its marker is not replaced and it is tried again.
+        self.state_dir.mkdir()
+        self.pending.write_text(f"{self.test_dir}\n")
+        args = mock.Mock(now=None, force=False)
+        with mock.patch.object(bridge, "run_quiet", return_value=None) as quiet, \
+                mock.patch.object(bridge, "Lock"), \
+                mock.patch.object(bridge, "stop_on_signals"), \
+                mock.patch.object(bridge, "recover_screen"), \
+                mock.patch.object(bridge, "current_busy", return_value=[]), \
+                mock.patch.object(bridge, "check_preconditions") as preconditions, \
+                mock.patch.object(bridge, "test_build") as test_build, \
+                mock.patch.object(bridge, "maybe_heartbeat") as heartbeat:
+            self.assertEqual(bridge.cmd_run(args, self.cfg, self.logged.append), 0)
+            quiet.assert_called_once()
+            preconditions.assert_not_called()
+            test_build.assert_not_called()
+            self.assertEqual(heartbeat.call_args.args[2], bridge.CLEANUP_PENDING)
+            self.assertIn(f"skip: {bridge.CLEANUP_PENDING}", self.logged)
+            self.assertEqual(self.pending.read_text(), f"{self.test_dir}\n")
+
+            # Once it runs to its end, the run goes on, and a sound an earlier
+            # run left muted is asked for again before the run's own skip.
+            quiet.return_value = Done(returncode=0)
+            preconditions.return_value = (False, "outside the window", {})
+            with mock.patch.object(bridge, "recover_audio") as recover_audio:
+                self.assertEqual(bridge.cmd_run(args, self.cfg, self.logged.append), 0)
+            recover_audio.assert_called_once()
+            preconditions.assert_called_once()
+            self.assertFalse(self.pending.exists())
+
+    def test_a_sound_record_a_run_left_is_noted_and_tried_again_before_later_runs(self):
+        # run.sh ends by itself with the TV's sink gone (the screen left asleep
+        # by the daemon's rule): its restore kept the record.
+        record = Path(self.tmp.name) / bridge.AUDIO_RECORD
+        record.write_text("{}")
+        audio_marker = self.state_dir / bridge.AUDIO_MARKER
+        outcome = self.run_mode("ok", watcher=FakeWatcher(None))
+        self.assertEqual(outcome["exitCode"], 0)
+        self.assertFalse(self.pending.exists())
+        self.assertEqual(audio_marker.read_text(), f"{self.test_dir}\n")
+        (self.test_dir / "bundle" / "audio.py").write_text("")
+
+        runs = []
+
+        def still_gone(argv, timeout, **kwargs):
+            runs.append(argv)
+            return Done(returncode=3)
+
+        bridge.recover_audio(self.cfg, self.logged.append, runner=still_gone)
+        self.assertEqual(runs, [["python3", str(self.test_dir / "bundle" / "audio.py"), "restore",
+                                 "--state", str(record)]])
+        self.assertTrue(audio_marker.exists(), "kept for the next run")
+
+        def back(argv, timeout, **kwargs):
+            runs.append(argv)
+            record.unlink()
+            return Done(returncode=0)
+
+        bridge.recover_audio(self.cfg, self.logged.append, runner=back)
+        self.assertFalse(audio_marker.exists())
+        bridge.recover_audio(self.cfg, self.logged.append, runner=back)
+        self.assertEqual(len(runs), 2, "nothing left to put back")
+
+    def test_a_sound_record_after_an_input_stop_is_noted_too(self):
+        record = Path(self.tmp.name) / bridge.AUDIO_RECORD
+        record.write_text("{}")
+        dark = FakeDark(self.test_dir / "cleaned")
+        holding = FakeWatcher(0.1, ready=lambda: (self.test_dir / "env").exists())
+        self.assertTrue(self.run_mode("hold", watcher=holding, dark=dark)["abortedByInput"])
+        self.assertTrue((self.state_dir / bridge.AUDIO_MARKER).exists())
+
+    def test_no_sound_record_notes_nothing_and_a_gone_record_drops_the_marker(self):
+        self.run_mode("ok", watcher=FakeWatcher(None))
+        audio_marker = self.state_dir / bridge.AUDIO_MARKER
+        self.assertFalse(audio_marker.exists())
+        audio_marker.write_text(f"{self.test_dir}\n")
+        runner = mock.Mock()
+        bridge.recover_audio(self.cfg, self.logged.append, runner=runner)
+        runner.assert_not_called()
+        self.assertFalse(audio_marker.exists(), "a later run put the sound back itself")
+        # A marker naming no bundle of TEST_ROOT runs nothing.
+        (Path(self.tmp.name) / bridge.AUDIO_RECORD).write_text("{}")
+        audio_marker.write_text(f"{Path(self.tmp.name) / 'elsewhere' / ('c' * 40)}\n")
+        bridge.recover_audio(self.cfg, self.logged.append, runner=runner)
+        runner.assert_not_called()
+        self.assertFalse(audio_marker.exists())
+
+    def test_the_cleanup_is_pending_only_while_run_sh_runs(self):
+        seen = []
+        holding = FakeWatcher(0.0, ready=lambda: (self.test_dir / "env").exists()
+                              and not seen.append(self.pending.read_text().strip()))
+        self.run_mode("ok", watcher=FakeWatcher(None))
+        self.assertFalse(self.pending.exists())
+        (self.test_dir / "mode").write_text("hold")
+        bridge.run_bundle(self.cfg, self.test_dir, Path("/nonexistent"), self.results,
+                          self.logged.append, watcher=holding)
+        self.assertEqual(seen[:1], [str(self.test_dir)])
+        self.assertFalse(self.pending.exists())
+
+    def test_input_after_run_sh_asked_for_the_screen_back_still_stops_the_run(self):
+        # M9-01 and ADR 0012 decision 4: run.sh's last steps are no exception.
+        marker = self.test_dir / "cleaned"
+        dark = FakeDark(marker)
+        released = self.test_dir / bridge.SCREEN_RELEASE_FILE
+        outcome = self.run_mode("release", watcher=FakeWatcher(0.0, ready=released.exists), dark=dark)
+        self.assertTrue(outcome["abortedByInput"])
+        self.assertEqual(outcome["exitCode"], bridge.EXIT_ABORTED_BY_USER)
+        self.assertIn("wake", dark.events, "the screen is woken before the cleanup")
+        self.assertNotIn("wake, cleaned up", dark.events)
+        self.assertTrue(marker.exists(), "run.sh --cleanup ran")
+        self.assertFalse(self.pending.exists())
+        self.assertIn("stopping run.sh", " ".join(self.logged))
+        self.assert_group_gone()
 
     def test_the_stop_limits_fit_in_the_service_stop_timeout(self):
         unit = (Path(__file__).parent / "systemd" / "galleon-device-bridge.service").read_text()
@@ -1129,6 +1492,34 @@ class TestBuildTests(unittest.TestCase):
         heartbeat.assert_called_once()
         self.assertEqual(heartbeat.call_args.args[2], "aborted-by-user")
         self.assertFalse((Path(self.cfg["STATE_DIR"]) / "last-tested").exists())
+
+    def test_input_after_the_screen_was_handed_back_publishes_and_marks_nothing(self):
+        self.cfg.update(ABORT_ON_INPUT="1", INPUT_HIDRAW="1")
+        self.watching()
+        test_dir = Path(self.cfg["TEST_ROOT"]) / self.sha
+        screen = FakeDark(test_dir / "cleaned")
+        real_run_bundle = bridge.run_bundle
+
+        def run_bundle(cfg, test_dir, appimage, results, log, watcher=None, dark=None):
+            # The bundle's run.sh asks for the screen back, then finishes its
+            # last steps; a person presses a button in between.
+            (test_dir / "bundle" / "run.sh").write_text(RUN_SH)
+            (test_dir / "mode").write_text("release")
+            released = test_dir / bridge.SCREEN_RELEASE_FILE
+            return real_run_bundle(cfg, test_dir, appimage, results, log,
+                                   watcher=FakeWatcher(0.0, ready=released.exists), dark=screen)
+
+        with mock.patch.object(bridge, "run_bundle", side_effect=run_bundle), \
+                mock.patch.object(bridge, "publish_outcome") as publish, \
+                mock.patch.object(bridge, "maybe_heartbeat") as heartbeat:
+            code = bridge.test_build(None, self.cfg, self.logged.append, self.build, {})
+        self.assertEqual(code, 0)
+        publish.assert_not_called()
+        self.assertEqual(heartbeat.call_args.args[2], "aborted-by-user")
+        self.assertFalse((Path(self.cfg["STATE_DIR"]) / "last-tested").exists())
+        self.assertEqual(screen.events[-1], "wake", "woken before the cleanup")
+        self.assertTrue((test_dir / "cleaned").exists())
+        self.assertFalse((Path(self.cfg["STATE_DIR"]) / bridge.CLEANUP_MARKER).exists())
 
     def test_without_the_input_watch_an_abort_is_not_counted_as_bridge_1_did(self):
         outcome = {"exitCode": 20, "timedOut": False, "abortedByInput": False, "seconds": 3}
@@ -1284,6 +1675,10 @@ class PublishedNamesTests(unittest.TestCase):
         self.assertIn(f"results/{self.sha}@deck/logs/run-sh.log", files)
         status = json.loads(files["bridge/status@deck.json"])
         self.assertEqual(status["lastSkip"], "aborted-by-user")
+        # ADR 0012 decision 4: the stop counts in bridge/status.json's skip reasons.
+        shared = json.loads(files["bridge/status.json"])
+        self.assertEqual(shared["skipReasons"], {"aborted-by-user@deck": 1})
+        self.assertNotIn("lastSeen", shared)
         for path, text in files.items():
             self.assertNotIn(self.NAME, text, path)
 
@@ -1294,6 +1689,35 @@ class PublishedNamesTests(unittest.TestCase):
             bridge.maybe_heartbeat(dict(self.cfg, PROFILE=profile), self.log, "busy")
             self.assertIn(path, self.published())
         self.assertEqual(bridge.status_path(None), "bridge/status.json")
+
+    def test_the_decks_stops_count_in_the_shared_status_and_the_nova_keeps_them(self):
+        nova = {"lastSeen": "2026-12-01T03:00:00Z", "device": {"profile": "nova"},
+                "skipReasons": {"busy": 2}}
+        bridge.write_status(self.repo, nova)
+        deck = {"lastSeen": "2026-12-01T10:00:00Z", "device": {"profile": "deck"},
+                "skipReasons": {"aborted-by-user": 3, "busy: steam": 4}}
+        bridge.write_status(self.repo, deck)
+        shared = json.loads((self.repo / "bridge/status.json").read_text())
+        # Only the stops are counted there, and the Nova's own status is untouched.
+        self.assertEqual(shared["skipReasons"], {"busy": 2, "aborted-by-user@deck": 3})
+        self.assertEqual(shared["lastSeen"], "2026-12-01T03:00:00Z")
+        self.assertEqual(shared["device"], {"profile": "nova"})
+        self.assertEqual(json.loads((self.repo / "bridge/status@deck.json").read_text()), deck)
+        # The Nova's next status keeps the Deck's count.
+        bridge.write_status(self.repo, dict(nova, skipReasons={"night only": 1}))
+        shared = json.loads((self.repo / "bridge/status.json").read_text())
+        self.assertEqual(shared["skipReasons"], {"night only": 1, "aborted-by-user@deck": 3})
+        # The Deck's next status replaces its count, and one with no stops drops it.
+        bridge.write_status(self.repo, dict(deck, skipReasons={"aborted-by-user": 1}))
+        shared = json.loads((self.repo / "bridge/status.json").read_text())
+        self.assertEqual(shared["skipReasons"]["aborted-by-user@deck"], 1)
+        bridge.write_status(self.repo, dict(deck, skipReasons={"busy: steam": 1}))
+        shared = json.loads((self.repo / "bridge/status.json").read_text())
+        self.assertEqual(shared["skipReasons"], {"night only": 1})
+
+    def test_a_deck_with_no_stops_does_not_create_the_shared_status(self):
+        bridge.write_status(self.repo, {"device": {"profile": "deck"}, "skipReasons": {"busy": 1}})
+        self.assertFalse((self.repo / "bridge/status.json").exists())
 
 
 if __name__ == "__main__":
