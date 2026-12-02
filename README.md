@@ -18,10 +18,12 @@ Browse your library like a console dashboard, download a game into your
 emulator's ROM folder, play it, and your saves go back to RomM when you quit.
 
 Galleon is a fork of [RomMix](https://github.com/leclercb/rommix) by Benjamin
-Leclerc, released under the same MIT licence. It is built for one handheld, a
-Retroid Pocket running armadaOS in Steam's Game Mode, and installs beside stock
-RomMix without sharing its folder, its settings or its updates. RomMix's own
-website is https://leclercb.github.io/rommix/.
+Leclerc, released under the same MIT licence. It is built for two devices in
+Steam's Game Mode: a Retroid Pocket Nova running armadaOS, and a Steam Deck
+docked to a TV, where it shows a 16:9 layout for the sofa and, once that work
+lands, plays your Jellyfin in mpv (installed separately; Galleon never bundles
+it). It installs beside stock RomMix without sharing its folder, its settings
+or its updates. RomMix's own website is https://leclercb.github.io/rommix/.
 
 <div align="center">
 
@@ -114,7 +116,8 @@ curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | 
 It puts the AppImage and `galleon-steam.sh` in `~/Applications`, checked
 against the release's `SHA256SUMS`, and a desktop entry in
 `~/.local/share/applications`, then prints the steps to add it to Steam. It
-installs the aarch64 build; elsewhere, pass `--arch x86_64`.
+installs the aarch64 build; on a Steam Deck or any other x86_64 machine, pass
+`--arch x86_64`.
 
 With Steam closed, `--add-to-steam` adds Galleon to every Steam user's library
 itself, backing each shortcut list up beside it first:

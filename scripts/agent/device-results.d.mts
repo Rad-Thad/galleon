@@ -11,12 +11,15 @@ interface Check {
 export interface Summary {
   status?: string
   checks?: Check[]
+  device?: Record<string, unknown>
 }
 
 export interface IndexEntry {
   sha: string
   status?: string
   finishedAt?: string
+  device?: { profile?: string; machine?: string } | null
+  path?: string
 }
 
 export interface ProblemReport {
@@ -25,15 +28,39 @@ export interface ProblemReport {
   versions: unknown
 }
 
+export interface Sighting {
+  device: string
+  lastSeen: string
+  hours: number | null
+  lastSkip: string | null
+  version: number | null
+}
+
 export interface Analysis {
-  fresh: { sha: string; status?: string; finishedAt?: string }[]
-  safety: { sha: string; id: string; result: string; reason: string | null }[]
-  regressions: { sha: string; id: string; result: string; features: string[] }[]
-  newPasses: { sha: string; id: string; features: string[] }[]
-  flips: { id: string; sha: string }[]
+  fresh: { sha: string; run: string; status?: string; finishedAt?: string; device: string }[]
+  baselines: { sha: string; run: string; device: string }[]
+  safety: {
+    sha: string
+    run: string
+    id: string
+    result: string
+    reason: string | null
+    device: string
+  }[]
+  regressions: {
+    sha: string
+    id: string
+    result: string
+    features: string[]
+    device: string
+  }[]
+  newPasses: { sha: string; id: string; features: string[]; device: string }[]
+  flips: { id: string; sha: string; run: string }[]
   reverts: {
     id: string
     sha: string
+    run: string
+    device: string
     checks: { id: string; result: string; reason: string | null }[]
   }[]
   changes: { id: string; passes: boolean }[]
@@ -49,15 +76,20 @@ export interface Analysis {
     system: string | null
     notes: string | null
   }[]
-  bridge: {
-    lastSeen: string
-    hours: number | null
-    lastSkip: string | null
-    version: number | null
-  } | null
+  seen: Sighting[]
+  bridge: Sighting | null
 }
 
-export function ingestedShas(progress: string): Set<string>
+export const LEGACY_DEVICE: string
+export function passedOn(progress: string): Map<string, string>
+export function statusPath(device: string): string
+export function statusesOf(
+  files: Iterable<readonly [string, unknown]>
+): Map<string, Record<string, unknown>>
+export function deviceOf(entry: unknown, summary: unknown, bridge: unknown): string
+export function ingestedRuns(progress: string): Set<string>
+export function ingestedStatuses(progress: string): Map<string, Set<string | null>>
+export function runOf(entry: IndexEntry): string
 export function ingestedDates(progress: string): Set<string>
 export function acceptanceTitle(feature: string, system?: string | null): string
 export function analyse(input: {
@@ -71,6 +103,7 @@ export function analyse(input: {
   acceptance?: readonly string[]
   acceptanceResults?: ReadonlyMap<string, unknown>
   status?: Record<string, unknown> | null
+  statuses?: ReadonlyMap<string, Record<string, unknown> | null>
   now: string
   readyIsAncestor(id: string, sha: string): boolean
 }): Analysis
@@ -95,6 +128,7 @@ export function readBranch(
 ): {
   index: IndexEntry[]
   status: Record<string, unknown> | null
+  statuses: Map<string, Record<string, unknown>>
   summaries: Map<string, Summary | null>
   bridges: Map<string, unknown>
   reports: string[]

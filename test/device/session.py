@@ -7,7 +7,9 @@ variables that reach Steam, the compositor and the audio server. `env` finds
 them in the user manager's environment, or else in the environment of this
 user's own `steam` process, and prints them as shell assignments for run.sh
 to evaluate. `check` repeats the bridge's Game Mode, idle and free-space
-checks, because the owner may pick the device up while the build downloads.
+checks, because the owner may pick the device up while the build downloads;
+a Steam title counts as idle only when it is one of the run's own test
+shortcuts, as for the bridge.
 
   session.py env                  prints `export KEY='value'` lines
   session.py check --test-root R  prints `ready`, or a reason and exits 10
@@ -96,7 +98,9 @@ def check(test_root, cfg=None, processes=None, idle=None, free=None):
     if not ok:
         return False, why
     idle = bridge.galleon_idle_state() if idle is None else idle
-    busy = bridge.busy_names(cfg["BUSY_PROCESSES"].split(), processes, idle or None, proc)
+    allowed = bridge.own_app_ids(Path(test_root)) if bridge.as_bool(cfg, "FOREGROUND_CHECK") else None
+    busy = bridge.busy_names(cfg["BUSY_PROCESSES"].split(), processes, idle or None, proc,
+                             allowed_app_ids=allowed)
     if busy:
         return False, f"busy: {', '.join(busy)} running"
     if free is None:

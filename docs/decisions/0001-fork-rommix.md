@@ -1,6 +1,6 @@
 # 0001: Hard-fork RomMix v0.20.0 as the base
 
-- Status: **Accepted** (2026-10-08). Gate 0 (Phase 0) passed the same day. Amended by [ADR 0003](0003-autonomous-verification.md): the owner no longer tests during development.
+- Status: **Accepted** (2026-10-08). Gate 0 (Phase 0) passed the same day. Amended by [ADR 0003](0003-autonomous-verification.md): the owner no longer tests during development. Amended by [ADR 0010](0010-steam-deck-tv-and-watch.md): Galleon also targets the Steam Deck on the living-room TV.
 - Deciders: the owner, on the research report's recommendation.
 - Supersedes: the ES-DE placeholder prototype in `reference/romm-es-prototype/`.
 

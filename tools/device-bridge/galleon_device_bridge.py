@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Galleon device bridge: test the newest nightly on this device and publish the results.
 
-Runs on the Retroid Pocket Nova (armadaOS) as the desktop user, started by a systemd
-user timer. Python 3 standard library only, because /usr is read-only on armadaOS and
-nothing may be installed system-wide.
+Runs on the test device (the Steam Deck, or the Retroid Pocket Nova on armadaOS) as the
+desktop user, started by a systemd user timer. Python 3 standard library only, because
+the system folders are read-only on both and nothing may be installed system-wide.
 
 The contract this file implements is written down in docs/PLAN.md ("The device
 bridge") and docs/TESTING.md. In short: when the device is idle, charging and in Game
 Mode inside the allowed window, fetch the newest nightly pre-release, run its
 `run.sh` under a hard time limit, sanitise what it wrote, and push it to the
-`device-results` branch with a write-enabled deploy key.
+`device-results` branch with a write-enabled deploy key. On a device whose profile
+asks for it (the Deck, ADR 0012) the screen is kept dark for the run and any input
+from a person stops it and hands the device back.
 
 Never use `pgrep -f` or anything else that matches command lines here: a pattern that
 also matches the caller's own command line once killed an SSH session during setup.
@@ -21,10 +23,13 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fcntl
+import fnmatch
 import hashlib
 import json
 import os
+import platform
 import re
+import select
 import shutil
 import signal
 import socket
@@ -38,7 +43,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-BRIDGE_VERSION = 1
+BRIDGE_VERSION = 2
 USER_AGENT = f"galleon-device-bridge/{BRIDGE_VERSION}"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
@@ -55,8 +60,11 @@ CONFIG_PATH = Path(
 
 DEFAULTS = {
     "REPO": "",
+    # Which device's defaults apply (PROFILE_DEFAULTS); "auto" detects it.
+    "PROFILE": "auto",
     "RELEASE_TAG": "nightly",
-    "ASSET_APPIMAGE": "Galleon-arm64.AppImage",
+    # "auto" picks the AppImage built for this machine (APPIMAGE_BY_MACHINE).
+    "ASSET_APPIMAGE": "auto",
     "ASSET_BUNDLE": "galleon-device-tests.tar.gz",
     "ASSET_BUILD_INFO": "build-info.json",
     "ASSET_SUMS": "SHA256SUMS",
@@ -69,6 +77,21 @@ DEFAULTS = {
         "reaper galleon rommix es-de retroarch duckstation-qt DuckStation armsx2 ARMSX2 "
         "pcsx2-qt dolphin-emu ppsspp PPSSPPSDL PPSSPPQt flycast melonDS"
     ),
+    # With it, Steam titles are told apart by AppId and the bridge's own test
+    # shortcuts are not busy; without it, any Steam title is (`reaper`).
+    "FOREGROUND_CHECK": "0",
+    # Input from a person stops a run (InputWatcher), and none may come for
+    # QUIET_SECONDS before one starts.
+    "ABORT_ON_INPUT": "0",
+    "QUIET_SECONDS": "0",
+    "INPUT_HIDRAW": "0",
+    "INPUT_HIDRAW_IDS": "000028DE:00001205",
+    "INPUT_IGNORE": "Lid Switch|Video Bus|HDMI/DP|Headset Jack|Headphone|PC Speaker|Motion Sensors|Accelerometer",
+    # The screen is put to sleep for a run (DarkScreen).
+    "DARK_SCREEN": "0",
+    "DARK_SCREEN_CONVARS": "drm_sleep_external_screen drm_sleep_internal_screen",
+    "DARK_SCREEN_REASSERT_SECONDS": "60",
+    "SCREEN_IDLE_STATE_FILE": "/run/deck-screen-idle.state",
     "BUDGET_SECONDS": "1800",
     "GRACE_SECONDS": "300",
     "MIN_FREE_MB": "3072",
@@ -87,6 +110,33 @@ DEFAULTS = {
     "HEARTBEAT_HOURS": "20",
     "MAX_APPIMAGE_MB": "700",
     "MAX_BUNDLE_MB": "400",
+}
+
+# What each device changes from DEFAULTS; the config file overrides both. The Nova
+# keeps the bridge's original behaviour. The Deck is docked to the living-room TV
+# and may test at any hour (ADR 0012), so it waits for quiet, keeps the TV dark
+# and stops on any input. Its busy list adds the players a person uses there; each
+# name is a `comm`, which the kernel cuts to 15 characters.
+PROFILE_DEFAULTS = {
+    "nova": {},
+    "deck": {
+        "WINDOW": "00:00-00:00",
+        "SESSION_UNIT": "gamescope-session-plus@*.service",
+        "BUSY_PROCESSES": DEFAULTS["BUSY_PROCESSES"] + " mpv rpcs3 Cemu xemu Ryujinx azahar",
+        "FOREGROUND_CHECK": "1",
+        "ABORT_ON_INPUT": "1",
+        "QUIET_SECONDS": "180",
+        "INPUT_HIDRAW": "1",
+        "DARK_SCREEN": "1",
+    },
+    "generic": {},
+}
+
+APPIMAGE_BY_MACHINE = {
+    "x86_64": "Galleon-x86_64.AppImage",
+    "amd64": "Galleon-x86_64.AppImage",
+    "aarch64": "Galleon-arm64.AppImage",
+    "arm64": "Galleon-arm64.AppImage",
 }
 
 PATH_KEYS = {
@@ -110,16 +160,61 @@ class BridgeError(Exception):
 # --------------------------------------------------------------------------- config
 
 
-def load_config(path: Path = CONFIG_PATH) -> dict:
-    cfg = dict(DEFAULTS)
+def read_config_file(path: Path) -> dict:
+    values: dict = {}
     if path.exists():
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            value = value.strip().strip('"').strip("'")
-            cfg[key.strip()] = value
+            values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def detect_profile(
+    machine: str | None = None,
+    sys_root: Path = Path("/sys"),
+    os_release: Path = Path("/etc/os-release"),
+) -> str:
+    """'deck' on Valve hardware or a Deck OS, 'nova' on ARM, else 'generic'."""
+    machine = (machine or platform.machine()).lower()
+    if machine in ("x86_64", "amd64"):
+        vendor = _read(sys_root / "class" / "dmi" / "id" / "sys_vendor")
+        os_id = ""
+        for line in _read(os_release).splitlines():
+            if line.startswith("ID="):
+                os_id = line[3:].strip().strip('"').lower()
+        if vendor == "Valve" or os_id in ("steamos", "bazzite"):
+            return "deck"
+    if machine in ("aarch64", "arm64"):
+        return "nova"
+    return "generic"
+
+
+def appimage_asset(machine: str) -> str:
+    name = APPIMAGE_BY_MACHINE.get(machine.lower())
+    if not name:
+        raise BridgeError(f"no Galleon AppImage is built for {machine!r}; set ASSET_APPIMAGE")
+    return name
+
+
+def load_config(path: Path = CONFIG_PATH, machine: str | None = None, profile: str | None = None) -> dict:
+    """DEFAULTS, then the device profile's, then the config file's own values."""
+    machine = machine or platform.machine()
+    values = read_config_file(path)
+    profile = profile or values.get("PROFILE", DEFAULTS["PROFILE"])
+    if profile == "auto":
+        profile = detect_profile(machine)
+    if profile not in PROFILE_DEFAULTS:
+        raise BridgeError(f"PROFILE must be auto, {', '.join(PROFILE_DEFAULTS)}; not {profile!r}")
+    cfg = dict(DEFAULTS)
+    cfg.update(PROFILE_DEFAULTS[profile])
+    cfg.update(values)
+    cfg["PROFILE"] = profile
+    cfg["MACHINE"] = machine
+    if cfg["ASSET_APPIMAGE"] == "auto":
+        cfg["ASSET_APPIMAGE"] = appimage_asset(machine)
     for key in PATH_KEYS:
         cfg[key] = str(Path(os.path.expandvars(cfg[key])).expanduser())
     return cfg
@@ -264,12 +359,17 @@ def busy_names(
     processes: dict[str, list[int]],
     idle: dict | None = None,
     proc: Path = Path("/proc"),
+    allowed_app_ids: set[str] | frozenset[str] | None = None,
 ) -> list[str]:
     """Names that mean someone is playing. An idle Galleon is not busy.
 
     Once the owner uses Galleon as their front end it is open whenever Game Mode is,
     and so is Steam's `reaper` for it. Both count as busy unless Galleon's own state
     file says it is idle, and the only Steam title running is that Galleon.
+
+    With `allowed_app_ids` (the foreground check), Steam titles are told apart by
+    their AppId: the bridge's own test shortcuts are not busy, and every other title,
+    or a `reaper` without an AppId, is named as `steam app <id>`.
     """
     busy = []
     for name in names:
@@ -278,12 +378,49 @@ def busy_names(
             continue
         if idle and name == "galleon":
             continue
+        if name == "reaper" and allowed_app_ids is not None:
+            allowed = set(allowed_app_ids)
+            if idle and idle.get("steamAppId"):
+                allowed.add(str(idle["steamAppId"]))
+            busy += [f"steam app {app}" for app in foreign_apps({name: pids}, allowed, proc)]
+            continue
         if idle and name == "reaper":
             ids = {_reaper_app_id(proc / str(pid)) for pid in pids}
             if ids == {str(idle.get("steamAppId"))}:
                 continue
         busy.append(name)
     return sorted(busy)
+
+
+def steam_app_ids(processes: dict[str, list[int]], proc: Path = Path("/proc")) -> dict[str, list[int]]:
+    """Running Steam titles: AppId to the pids of their `reaper`; "?" when it has none."""
+    apps: dict[str, list[int]] = {}
+    for pid in processes.get("reaper", []):
+        apps.setdefault(_reaper_app_id(proc / str(pid)) or "?", []).append(pid)
+    return apps
+
+
+def foreign_apps(processes: dict[str, list[int]], allowed: set[str], proc: Path = Path("/proc")) -> list[str]:
+    """Steam titles that are not allowed. One whose AppId is unknown is never allowed."""
+    return sorted(app for app in steam_app_ids(processes, proc) if app == "?" or app not in allowed)
+
+
+def own_app_ids(test_root: Path) -> set[str]:
+    """The AppIds of the bridge's own test shortcuts, as Steam may name them.
+
+    run.sh records each shortcut (steamcef.py, `write_record`). Steam starts a
+    shortcut with either its 32-bit AppId or the 64-bit game id made from it, so
+    both forms are allowed.
+    """
+    allowed: set[str] = set()
+    for name in ("shortcut.json", "target.json"):
+        record = read_json(test_root / name, {})
+        appid = record.get("appid") if isinstance(record, dict) else None
+        if isinstance(appid, bool) or not isinstance(appid, int) or not 0 < appid <= 0xFFFFFFFF:
+            continue
+        allowed.add(str(appid))
+        allowed.add(str((appid << 32) | 0x02000000))
+    return allowed
 
 
 def _reaper_app_id(pid_dir: Path) -> str | None:
@@ -312,10 +449,24 @@ def galleon_idle_state(runtime_dir: str | None = None, max_age: int = 120) -> di
     return state
 
 
-def session_active(unit: str, session_names: list[str], processes: dict) -> tuple[bool, str]:
-    result = run_quiet(["systemctl", "--user", "is-active", unit], timeout=10)
-    if result is not None and result.stdout.strip() == "active":
-        return True, unit
+def session_active(unit: str, session_names: list[str], processes: dict, runner=None) -> tuple[bool, str]:
+    """Whether Game Mode runs. A unit with `*` matches any active instance of it,
+    because the session's instance name differs between distributions."""
+    runner = runner or run_quiet
+    if "*" in unit:
+        result = runner(
+            ["systemctl", "--user", "list-units", "--state=active", "--plain", "--no-legend", unit],
+            timeout=10,
+        )
+        if result is not None and result.returncode == 0:
+            for line in result.stdout.splitlines():
+                name = line.split()[0] if line.split() else ""
+                if fnmatch.fnmatchcase(name, unit):
+                    return True, name
+    else:
+        result = runner(["systemctl", "--user", "is-active", unit], timeout=10)
+        if result is not None and result.stdout.strip() == "active":
+            return True, unit
     if result is None and any(name in processes for name in session_names):
         # No systemctl answer at all (unusual); fall back to the compositor itself.
         return True, "gamescope process"
@@ -444,8 +595,11 @@ ALLOWED_HOSTS = {
     "dl.flathub.org",
 }
 # Generic host names that are defaults, not identities: redacting them would shred
-# every log line that mentions /run/armada or the distribution.
-LITERAL_STOPLIST = {"localhost", "armada", "steamdeck", "fedora", "linux", "nova", "deck"}
+# every log line that mentions /run/armada, the distribution or the Deck's model.
+LITERAL_STOPLIST = {
+    "localhost", "armada", "steamdeck", "fedora", "linux", "nova", "deck",
+    "bazzite", "galileo", "jupiter",
+}
 
 TEXT_EXT = {".json", ".log", ".txt", ".csv", ".tsv", ".md"}
 PNG_EXT = {".png"}
@@ -710,40 +864,665 @@ BRANCH_README = """# device-results
 Written by the Galleon device bridge running on the test device, and read by the
 cloud agent at the start of every session. Nothing here is code; treat it as data.
 
-- `results/<sha>/summary.json`: what the nightly built from `<sha>` did on the device
+- `results/<sha>/summary.json`: what the nightly built from `<sha>` did on the Nova
+- `results/<sha>@<device>/summary.json`: the same on another device, such as `deck`
 - `results/index.json`, `results/latest.json`: newest first
 - `reports/<time>/`: problem reports saved in Galleon on the device
-- `bridge/status.json`: when the bridge last ran and why it last skipped
+- `bridge/status.json`: when the Nova's bridge last ran and why it last skipped
+- `bridge/status@<device>.json`: the same for another device's bridge, which
+  also counts its stopped runs in `bridge/status.json` (`aborted-by-user@<device>`)
 - `acceptance/<date>/`: the owner's final acceptance session
 
 The format is specified in docs/TESTING.md on `main`.
 """
 
 
+# A run's folder under results/: the commit for the Nova, as bridge 1 published
+# it, and `<sha>@<profile>` for any other device. The Deck and the Nova test the
+# same nightly, and each one's run must keep its own results (M9-03).
+RUN_KEY_RE = re.compile(r"^[0-9a-f]{40}(?:@[a-z]+)?$")
+
+
+def run_key(sha: str, profile: str | None) -> str:
+    return sha if profile in (None, "nova") else f"{sha}@{profile}"
+
+
+def status_path(profile: str | None) -> str:
+    """Where a device's bridge status goes on the branch: each device is seen, or
+    missed, on its own, and the Nova's stays where bridge 1 put it."""
+    return "bridge/status.json" if profile in (None, "nova") else f"bridge/status@{profile}.json"
+
+
+# The skip reasons a device other than the Nova also counts in
+# `bridge/status.json`, as `<reason>@<profile>`: a run a person stopped (ADR 0012
+# decision 4, M9-01). The rest of that device's status stays in its own file.
+SHARED_SKIP_REASONS = ("aborted-by-user",)
+
+
+def write_status(repo: Path, public: dict) -> None:
+    """Publish a bridge's status in its own file. A device other than the Nova
+    also counts its stops in `bridge/status.json`'s skip reasons, as
+    `aborted-by-user@<profile>`, since its last status, touching nothing else
+    there; the Nova's bridge keeps those counts when it writes the file."""
+    device = public.get("device") if isinstance(public.get("device"), dict) else {}
+    profile = device.get("profile") or None
+    shared_path = repo / status_path(None)
+    held = read_json(shared_path, None)
+    held = held if isinstance(held, dict) else None
+    held_reasons = held.get("skipReasons") if held is not None else None
+    held_reasons = held_reasons if isinstance(held_reasons, dict) else {}
+    own = public.get("skipReasons") if isinstance(public.get("skipReasons"), dict) else {}
+    if status_path(profile) == status_path(None):
+        others = {k: v for k, v in held_reasons.items() if "@" in k}
+        write_json(shared_path, dict(public, skipReasons={**own, **others}))
+        return
+    write_json(repo / status_path(profile), public)
+    reasons = {k: v for k, v in held_reasons.items() if not k.endswith(f"@{profile}")}
+    for reason in SHARED_SKIP_REASONS:
+        if own.get(reason):
+            reasons[f"{reason}@{profile}"] = own[reason]
+    if held is None and not reasons:
+        return
+    shared = dict(held or {})
+    shared["skipReasons"] = reasons
+    write_json(shared_path, shared)
+
+
+def entry_key(entry: dict) -> str:
+    """An index entry's run key; an entry without a device is bridge 1's, the Nova's."""
+    device = entry.get("device")
+    profile = device.get("profile") if isinstance(device, dict) else None
+    return run_key(str(entry.get("sha")), profile or None)
+
+
 def stage_results(repo_dir: Path, staged: Path, sha: str, entry: dict, keep: int) -> None:
     results = repo_dir / "results"
-    target = results / sha
+    key = entry_key(dict(entry, sha=sha))
+    target = results / key
     if target.exists():
         shutil.rmtree(target)
     shutil.copytree(staged, target)
     index = read_json(results / "index.json", [])
-    index = [e for e in index if isinstance(e, dict) and e.get("sha") != sha]
+    index = [e for e in index if isinstance(e, dict) and entry_key(e) != key]
     index.insert(0, entry)
     write_json(results / "index.json", index[:200])
     write_json(results / "latest.json", entry)
-    kept = {e.get("sha") for e in index[:keep]}
+    kept = {entry_key(e) for e in index[:keep]}
     for child in results.iterdir():
-        if child.is_dir() and SHA_RE.match(child.name) and child.name not in kept:
+        if child.is_dir() and RUN_KEY_RE.match(child.name) and child.name not in kept:
             shutil.rmtree(child)
+
+
+# ----------------------------------------------------------------- screen and input
+
+
+def screen_idle_state(path: Path) -> str:
+    """What the owner's screen-idle daemon last did: "asleep" or "awake" (also when absent)."""
+    return "asleep" if _read(path) == "asleep" else "awake"
+
+
+def file_stamp(path: Path) -> tuple | None:
+    """What changes whenever a file is written or replaced; None when it is absent."""
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return info.st_ino, info.st_mtime_ns, info.st_size
+
+
+# In STATE_DIR while a run keeps the screen asleep, holding the screen-idle
+# daemon's state from before it. A bridge killed mid-run leaves it behind, and
+# the next start hands the screen back (recover_screen).
+SCREEN_MARKER = "screen-dark"
+
+
+def connector_states(drm_root: Path = Path("/sys/class/drm")) -> dict[str, str]:
+    """Connected external connectors (DisplayPort, HDMI) to their DPMS state, "On" or "Off"."""
+    states = {}
+    if not drm_root.is_dir():
+        return states
+    for entry in sorted(drm_root.iterdir()):
+        if not re.search(r"-(DP|HDMI-A)-\d+$", entry.name):
+            continue
+        if _read(entry / "status") == "connected":
+            states[entry.name] = _read(entry / "dpms") or "unknown"
+    return states
+
+
+class DarkScreen:
+    """Keeps the screen asleep while a run goes on, and hands it back afterwards.
+
+    Used as a context manager around the run. gamescope sleeps a screen through its
+    convars; a failure is logged and never stops the run. Steam waking the display
+    for a launch, or the owner's screen-idle daemon waking it after its own sleep,
+    is undone by `tick`: at once when the daemon's state file turns "awake", and at
+    the latest every DARK_SCREEN_REASSERT_SECONDS.
+
+    The screen is woken at the end unless it was asleep by the daemon's word before
+    the run, still is, and no one touched the device: then the daemon still counts
+    it as asleep and wakes it on the next input. A screen the daemon counts as
+    awake is never left asleep, because nothing would wake it.
+
+    While the screen is asleep, SCREEN_MARKER in STATE_DIR says so, for a bridge
+    that is killed before it can hand the screen back. The screen counts as
+    handed back (`released`, the marker gone) only once gamescopectl took the
+    wake for every convar; one cut short (a stop signal mid-call) or refused is
+    tried again by a later `release`, and by the next `run` while the marker
+    stays. Once handing back has begun, `tick` no longer puts it to sleep.
+    """
+
+    def __init__(self, cfg: dict, log, runner=None, which=shutil.which, clock=time.monotonic,
+                 state_file: Path | None = None):
+        self.enabled = as_bool(cfg, "DARK_SCREEN")
+        self.convars = cfg.get("DARK_SCREEN_CONVARS", "").split()
+        self.interval = as_int(cfg, "DARK_SCREEN_REASSERT_SECONDS")
+        self.log = log
+        self.runner = runner or run_quiet
+        self.which = which
+        self.clock = clock
+        self.state_file = state_file or Path(cfg["SCREEN_IDLE_STATE_FILE"])
+        self.marker = Path(cfg["STATE_DIR"]) / SCREEN_MARKER
+        self.active = False
+        self.released = False
+        self.handing_back = False
+        self.left_asleep = False
+        self.input_seen = False
+        self.prior = "awake"
+        self.last_state = "awake"
+        self.last_stamp = None
+        self.last_assert = 0.0
+
+    def _set(self, value: int) -> bool:
+        return set_screen_sleep(self.convars, value, self.runner, self.log)
+
+    def _hand_back(self, wake: bool, why: str) -> None:
+        """Wakes the screen (when `wake`), then counts it handed back only if
+        every convar took it; otherwise the marker stays for a later try."""
+        self.handing_back = True
+        if wake and not set_screen_sleep(self.convars, 0, self.runner, self.log, every=True):
+            self.log("dark screen: not every screen took the wake; tried again later")
+            return
+        self.released = True
+        self.left_asleep = not wake
+        self._forget()
+        self.log(why)
+
+    def __enter__(self):
+        if not self.enabled:
+            return self
+        if not self.which("gamescopectl"):
+            self.log("dark screen: gamescopectl not found; the screen stays as it is")
+            return self
+        self.prior = screen_idle_state(self.state_file)
+        self.last_state = self.prior
+        self.last_stamp = file_stamp(self.state_file)
+        # Written before the screen sleeps, so no moment of a dark screen goes unrecorded.
+        try:
+            self.marker.parent.mkdir(parents=True, exist_ok=True)
+            self.marker.write_text(self.prior + "\n", encoding="utf-8")
+        except OSError as error:
+            self.log(f"dark screen: cannot record it ({error.__class__.__name__}); the screen stays as it is")
+            return self
+        self.active = self._set(1)
+        self.last_assert = self.clock()
+        if self.active:
+            self.log(f"dark screen: asleep for the run (it was {self.prior})")
+        else:
+            self._forget()
+        return self
+
+    def _forget(self) -> None:
+        self.marker.unlink(missing_ok=True)
+
+    def wakes_at_end(self) -> bool:
+        """Whether handing the screen back wakes it, by the rule in the class docstring."""
+        return not (self.prior == "asleep" and not self.input_seen
+                    and screen_idle_state(self.state_file) == "asleep")
+
+    def tick(self) -> None:
+        """Called from the run loop: put the screen back to sleep if something woke it.
+
+        The daemon's sleep can end in its own false wake long before the loop's
+        next step, so any write to its state file that leaves it "awake" counts
+        as a wake, not only an "asleep" seen in between.
+        """
+        if not self.active or self.released or self.handing_back:
+            return
+        state = screen_idle_state(self.state_file)
+        stamp = file_stamp(self.state_file)
+        woken = state == "awake" and (self.last_state != "awake" or stamp != self.last_stamp)
+        self.last_state, self.last_stamp = state, stamp
+        if woken or self.clock() - self.last_assert >= self.interval:
+            self._set(1)
+            self.last_assert = self.clock()
+
+    def wake(self) -> None:
+        """Someone wants the device: the screen comes back before anything else is cleaned up."""
+        self.input_seen = True
+        if self.active and not self.released:
+            self._hand_back(True, "dark screen: woken for the person using the device")
+        elif self.left_asleep:
+            # Handed back asleep by the rule (run.sh asked for it before its
+            # last steps), and now someone is here: woken all the same.
+            self.left_asleep = False
+            self._set(0)
+            self.log("dark screen: woken for the person using the device")
+
+    def release(self) -> None:
+        """The run is over (or asked for the screen back): hand it back by the rule."""
+        if not self.active or self.released:
+            return
+        if self.wakes_at_end():
+            self._hand_back(True, "dark screen: woken")
+        else:
+            self._hand_back(False, "dark screen: left asleep, as the screen-idle daemon had it")
+
+    def __exit__(self, *exc) -> bool:
+        self.release()
+        return False
+
+
+def set_screen_sleep(convars: list[str], value: int, runner, log, every: bool = False) -> bool:
+    """gamescope's sleep convars set to `value`; True when any of them took it,
+    or with `every`, when each did."""
+    env = dict(os.environ)
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    took = []
+    for convar in convars:
+        result = runner(["gamescopectl", convar, str(value)], timeout=10, env=env)
+        took.append(result is not None and result.returncode == 0)
+        if not took[-1]:
+            log(f"dark screen: gamescopectl {convar} {value} failed")
+    return all(took) if every else any(took)
+
+
+def recover_screen(cfg: dict, log, runner=None, which=shutil.which) -> None:
+    """Hands back a screen an earlier run left asleep when it was killed.
+
+    The daemon's state is not the screen's then: it may still say "awake" for a
+    screen the killed run had put to sleep, and then nothing would wake it. So
+    the screen is woken unless the daemon now says "asleep", in which case the
+    daemon wakes it on the next input. The marker goes only once every convar
+    took the wake.
+    """
+    marker = Path(cfg["STATE_DIR"]) / SCREEN_MARKER
+    if not marker.exists():
+        return
+    state = screen_idle_state(Path(cfg["SCREEN_IDLE_STATE_FILE"]))
+    if state == "asleep":
+        log("dark screen: an earlier run left it asleep; the screen-idle daemon has it asleep too")
+    elif not which("gamescopectl"):
+        # No gamescope to ask; a gamescope started later begins with the screen awake.
+        log("dark screen: an earlier run left it asleep, and gamescopectl is not found")
+    elif set_screen_sleep(cfg.get("DARK_SCREEN_CONVARS", "").split(), 0, runner or run_quiet, log,
+                          every=True):
+        log("dark screen: woken; an earlier run left it asleep")
+    else:
+        # Kept, so the next start tries again: a screen only some convars woke
+        # (the TV still asleep) is not handed back, as in DarkScreen._hand_back.
+        log("dark screen: not every screen took the wake; tried again at the next start")
+        return
+    marker.unlink(missing_ok=True)
+
+
+# struct input_event on 64-bit Linux: time (two longs), type, code, value.
+EVENT = struct.Struct("llHHi")
+EV_SYN, EV_KEY, EV_REL, EV_ABS, EV_MSC, EV_SW = 0, 1, 2, 3, 4, 5
+EV_LED, EV_SND, EV_FF, EV_PWR = 0x11, 0x12, 0x15, 0x16
+IGNORED_TYPES = {EV_SYN, EV_MSC, EV_SW, EV_LED, EV_SND, EV_FF, EV_PWR}
+# A stick must leave this share of its range from where it rested to count, as
+# the app's own abort asks (src/main/selftestinput.ts, AXIS_MOVED).
+ABS_DEADZONE = 0.25
+# Relative motion (a trackpad or mouse) must add up to this much within one poll.
+REL_THRESHOLD = 8
+ABS_CODES = 0x40
+INPUT_PROP_ACCELEROMETER = 6
+EVIOCGABS = 0x80184540
+# The Deck's built-in controller over hidraw, as the owner's screen-idle daemon
+# reads it: Steam Input keeps its buttons off the evdev nodes a user can read.
+DECK_TRIGGER_MOVED = 3000
+DECK_STICK_MOVED = 6000
+INPUT_RESCAN_SECONDS = 5
+INPUT_DRAIN_READS = 64
+HIDRAW_SAMPLE_SECONDS = 0.05
+
+
+def decode_events(data: bytes) -> list[tuple[int, int, int]]:
+    """(type, code, value) of each whole event in a read; a cut-off tail is dropped."""
+    usable = len(data) - len(data) % EVENT.size
+    return [EVENT.unpack_from(data, at)[2:] for at in range(0, usable, EVENT.size)]
+
+
+def is_user_event(etype: int, code: int, value: int, axis: tuple[int, int, int] | None = None,
+                  rel_total: int = 0) -> bool:
+    """Whether one event is a person: a key down, a stick moved, a pointer moved.
+
+    `axis` is the axis's (rest value, minimum, maximum); `rel_total` is the relative
+    motion already seen in this poll. Switches (a lid, a jack the screen's sleep
+    toggles), LEDs, sounds and power events are never a person.
+    """
+    if etype in IGNORED_TYPES:
+        return False
+    if etype == EV_KEY:
+        return value in (1, 2)
+    if etype == EV_REL:
+        return rel_total + abs(value) >= REL_THRESHOLD
+    if etype == EV_ABS:
+        if axis is None:
+            return True
+        rest, low, high = axis
+        span = high - low
+        if span <= 2:
+            return value != rest
+        return abs(value - rest) > max(1, ABS_DEADZONE * span)
+    return False
+
+
+def deck_report_active(report: bytes, baseline: bytes) -> bool:
+    """Whether a Deck controller report differs from the resting one by a person's hand.
+
+    Buttons and trackpads count on any change, triggers and sticks past a margin,
+    and the gyro never: the Deck lying still on a table moves it.
+    """
+    if len(report) < 56 or len(baseline) < 56 or report[0] != 0x01 or report[2] != 0x09:
+        return False
+    if report[8:24] != baseline[8:24]:
+        return True
+    triggers = struct.unpack_from("<HH", report, 44)
+    rest = struct.unpack_from("<HH", baseline, 44)
+    if any(abs(a - b) > DECK_TRIGGER_MOVED for a, b in zip(triggers, rest)):
+        return True
+    sticks = struct.unpack_from("<hhhh", report, 48)
+    rest = struct.unpack_from("<hhhh", baseline, 48)
+    return any(abs(a - b) > DECK_STICK_MOVED for a, b in zip(sticks, rest))
+
+
+def _absinfo(fd: int, code: int) -> tuple[int, int, int]:
+    buffer = bytearray(24)
+    fcntl.ioctl(fd, EVIOCGABS + code, buffer)
+    value, low, high = struct.unpack_from("iii", buffer)
+    return value, low, high
+
+
+class InputWatcher:
+    """Every input device this user can read, watched for a person.
+
+    evdev nodes under /dev/input, and with INPUT_HIDRAW the Deck controller's
+    hidraw nodes. Nodes this user cannot open are passed over; switches, jacks,
+    the lid and motion sensors are left out by INPUT_IGNORE and by their
+    properties. Device names stay in the local log: a Bluetooth pad can carry a
+    person's name, so `poll` answers only with a kind of input.
+    """
+
+    def __init__(self, cfg: dict, log=None, dev_root: Path = Path("/dev/input"),
+                 sys_root: Path = Path("/sys/class/input"), hidraw_root: Path = Path("/dev"),
+                 hidraw_sys: Path = Path("/sys/class/hidraw"), absinfo=_absinfo,
+                 clock=time.monotonic):
+        self.log = log or (lambda message: None)
+        self.dev_root, self.sys_root = dev_root, sys_root
+        self.hidraw_root, self.hidraw_sys = hidraw_root, hidraw_sys
+        self.absinfo = absinfo
+        self.clock = clock
+        self.ignore = re.compile(cfg.get("INPUT_IGNORE", "") or r"(?!)", re.IGNORECASE)
+        self.hidraw = as_bool(cfg, "INPUT_HIDRAW")
+        self.hidraw_ids = [i.upper() for i in cfg.get("INPUT_HIDRAW_IDS", "").split() if i]
+        self.devices: dict[int, dict] = {}
+        self.ignored: set[str] = set()
+        self.unreadable: set[str] = set()
+        self.last_name = ""
+        self.next_scan = 0.0
+
+    def counts(self) -> dict:
+        hidraw = sum(1 for d in self.devices.values() if d["kind"] == "hidraw")
+        return {"readable": len(self.devices) - hidraw, "hidraw": hidraw,
+                "ignored": len(self.ignored), "unreadable": len(self.unreadable)}
+
+    def _open(self, path: Path) -> int | None:
+        try:
+            return os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        except OSError:
+            self.unreadable.add(str(path))
+            return None
+
+    def _watched(self, path: Path) -> bool:
+        key = str(path)
+        return key in self.ignored or any(d["path"] == key for d in self.devices.values())
+
+    def rescan(self) -> None:
+        self.next_scan = self.clock() + INPUT_RESCAN_SECONDS
+        for path in sorted(self.dev_root.glob("event*")) if self.dev_root.is_dir() else []:
+            if self._watched(path):
+                continue
+            info = self.sys_root / path.name / "device"
+            name = _read(info / "name")
+            try:
+                props = int(_read(info / "properties") or "0", 16)
+            except ValueError:
+                props = 0
+            if props & (1 << INPUT_PROP_ACCELEROMETER) or (name and self.ignore.search(name)):
+                self.ignored.add(str(path))
+                continue
+            fd = self._open(path)
+            if fd is None:
+                continue
+            self.unreadable.discard(str(path))
+            axes = {}
+            for code in range(ABS_CODES):
+                try:
+                    axes[code] = self.absinfo(fd, code)
+                except OSError:
+                    break
+            self.devices[fd] = {"path": str(path), "name": name, "kind": "evdev", "axes": axes}
+            self.log(f"input: watching {path.name} ({name or 'unnamed'})")
+        if not self.hidraw or not self.hidraw_root.is_dir():
+            return
+        for path in sorted(self.hidraw_root.glob("hidraw*")):
+            if self._watched(path):
+                continue
+            uevent = _read(self.hidraw_sys / path.name / "device" / "uevent").upper()
+            if not any(wanted in uevent for wanted in self.hidraw_ids):
+                continue
+            fd = self._open(path)
+            if fd is None:
+                continue
+            self.unreadable.discard(str(path))
+            self.devices[fd] = {"path": str(path), "name": "Deck controller", "kind": "hidraw",
+                                "baseline": None}
+            self.log(f"input: watching {path.name} (Deck controller)")
+
+    def _forget(self, fd: int) -> None:
+        self.devices.pop(fd, None)
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+    def _read_device(self, fd: int) -> str | None:
+        """Reads everything queued on one device; the kind of the first input found."""
+        device = self.devices[fd]
+        for _ in range(INPUT_DRAIN_READS):
+            try:
+                data = os.read(fd, 4096)
+            except BlockingIOError:
+                return None
+            except OSError:
+                self._forget(fd)
+                return None
+            if not data:
+                return None
+            hit = self._judge(device, data)
+            if hit:
+                return hit
+        return None
+
+    @staticmethod
+    def _judge(device: dict, data: bytes) -> str | None:
+        if device["kind"] == "hidraw":
+            if device["baseline"] is None:
+                device["baseline"] = data
+                return None
+            return "deck controller" if deck_report_active(data, device["baseline"]) else None
+        rel_total = 0
+        for etype, code, value in decode_events(data):
+            axis = device["axes"].get(code) if etype == EV_ABS else None
+            if is_user_event(etype, code, value, axis, rel_total):
+                return {EV_KEY: "button", EV_REL: "pointer", EV_ABS: "stick"}.get(etype, "input")
+            if etype == EV_REL:
+                rel_total += abs(value)
+        return None
+
+    def poll(self, timeout: float) -> str | None:
+        """Waits up to `timeout` seconds; the kind of input a person gave, or None."""
+        deadline = self.clock() + max(0.0, timeout)
+        while True:
+            if self.clock() >= self.next_scan:
+                self.rescan()
+            remaining = deadline - self.clock()
+            fds = list(self.devices)
+            if not fds:
+                if remaining > 0:
+                    time.sleep(remaining)
+                return None
+            try:
+                ready, _, _ = select.select(fds, [], [], max(0.0, remaining))
+            except (OSError, ValueError):
+                ready = []
+            for fd in ready:
+                if fd not in self.devices:
+                    continue
+                device = self.devices[fd]
+                hit = self._read_device(fd)
+                if hit:
+                    self.last_name = device["name"]
+                    self.log(f"input: {hit} on {device['name'] or 'an unnamed device'}")
+                    return hit
+            if self.clock() >= deadline:
+                return None
+            # The Deck controller reports its state without pause; its reports
+            # wait in the kernel's queue and are all read next time, so sampling
+            # keeps the bridge from waking at the controller's rate.
+            if any(self.devices.get(fd, {}).get("kind") == "hidraw" for fd in ready):
+                time.sleep(min(HIDRAW_SAMPLE_SECONDS, max(0.0, deadline - self.clock())))
+
+    def close(self) -> None:
+        for fd in list(self.devices):
+            self._forget(fd)
+
+
+def unwatchable(cfg: dict, counts: dict) -> str | None:
+    """Why input cannot be watched well enough to run, or None.
+
+    A watcher with nothing to read never sees a person, so a run would start and
+    go on through any input; after a permissions change it is the run that
+    waits, not the person.
+    """
+    if counts["readable"] + counts["hidraw"] == 0:
+        return "input not watchable: no input device can be read"
+    if as_bool(cfg, "INPUT_HIDRAW") and counts["hidraw"] == 0:
+        return "input not watchable: the Deck controller's hidraw cannot be read"
+    return None
+
+
+def wait_for_quiet(watcher, seconds: int, clock=time.monotonic) -> bool:
+    """True when no one used the device for `seconds`; False at the first input."""
+    deadline = clock() + seconds
+    while True:
+        remaining = deadline - clock()
+        if remaining <= 0:
+            return True
+        if watcher.poll(min(1.0, remaining)):
+            return False
 
 
 # --------------------------------------------------------------------------- runner
 
 
-def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log: Log) -> dict:
+# How often a run is looked at: its exit, input, and the screen it keeps dark.
+RUN_POLL_SECONDS = 1.0
+# run.sh creates this in the test folder once the app has stopped, to have the
+# screen handed back while it can still see the result (deck.screen-dark).
+# Input still stops the run after it (M9-01, ADR 0012 decision 4): the screen
+# is woken first, run.sh is cleaned up, and nothing is published or marked.
+SCREEN_RELEASE_FILE = "screen-release"
+# In STATE_DIR from run.sh's start until it has ended by itself or its
+# `--cleanup` has run to the end; it names the test folder. A bridge killed
+# before then leaves it, and the next `run` runs that bundle's `--cleanup`
+# first (`recover_cleanup`).
+CLEANUP_MARKER = "cleanup-pending"
+# The skip reason while an earlier run's cleanup could not be finished.
+CLEANUP_PENDING = "cleanup pending"
+# In STATE_DIR while a run's sound record ($TEST_ROOT/audio.json) outlived it:
+# the restore could not find the sink (a TV's sink is gone while the screen
+# sleeps, and comes back muted when someone wakes it). It names the test
+# folder whose audio.py the next `run` asks again (`recover_audio`).
+AUDIO_MARKER = "audio-pending"
+AUDIO_RECORD = "audio.json"
+AUDIO_RESTORE_SECONDS = 60
+
+
+def device_info(cfg: dict) -> dict:
+    return {"profile": cfg.get("PROFILE", "generic"), "machine": cfg.get("MACHINE", platform.machine())}
+
+
+def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, watcher=None,
+               dark=None, clock=time.monotonic) -> dict:
+    """Runs run.sh in a process group of its own until it exits, its time runs out,
+    or (with a watcher) a person touches the device. However it ends, a sound
+    record it left (the sink not found to restore) is noted for `recover_audio`."""
+    try:
+        return _run_bundle(cfg, test_dir, appimage, results, log, watcher, dark, clock)
+    finally:
+        note_audio_pending(cfg, test_dir, log)
+
+
+def note_audio_pending(cfg: dict, test_dir: Path, log) -> None:
+    if not (Path(cfg["TEST_ROOT"]) / AUDIO_RECORD).exists():
+        return
+    try:
+        marker = Path(cfg["STATE_DIR"]) / AUDIO_MARKER
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(str(test_dir) + "\n", encoding="utf-8")
+        log("audio: the sound was not put back; tried again before each later run")
+    except OSError as error:
+        log(f"audio: cannot record the restore as pending ({error.__class__.__name__})")
+
+
+def recover_audio(cfg: dict, log, runner=None) -> None:
+    """Asks again for the sound a run could not put back (AUDIO_MARKER), with
+    that run's own audio.py, which gives the record's settings only to the
+    sink it recorded. A restore that fails keeps the marker for the next
+    `run`; it never holds up a run, whose own mute keeps the record and whose
+    restore tries again."""
+    marker = Path(cfg["STATE_DIR"]) / AUDIO_MARKER
+    if not marker.exists():
+        return
+    test_root = Path(cfg["TEST_ROOT"])
+    record = test_root / AUDIO_RECORD
+    if not record.exists():
+        marker.unlink(missing_ok=True)
+        return
+    test_dir = Path(_read(marker) or "")
+    audio_py = test_dir / "bundle" / "audio.py"
+    if test_dir.parent != test_root or not SHA_RE.match(test_dir.name) or not audio_py.is_file():
+        log("audio: an earlier run left the sound muted, and its bundle is gone")
+        marker.unlink(missing_ok=True)
+        return
+    result = (runner or run_quiet)(["python3", str(audio_py), "restore", "--state", str(record)],
+                                   timeout=AUDIO_RESTORE_SECONDS, cwd=test_dir, env=dict(os.environ))
+    if result is not None and result.returncode == 0 and not record.exists():
+        log("audio: put back the sound an earlier run left muted")
+        marker.unlink(missing_ok=True)
+    else:
+        log("audio: the sound an earlier run muted is still not put back; tried again on the next run")
+
+
+def _run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, watcher,
+                dark, clock) -> dict:
     budget = as_int(cfg, "BUDGET_SECONDS")
     hard_limit = budget + as_int(cfg, "GRACE_SECONDS")
     run_sh = test_dir / "bundle" / "run.sh"
+    release = test_dir / SCREEN_RELEASE_FILE
+    release.unlink(missing_ok=True)
     env = dict(
         os.environ,
         GALLEON_APPIMAGE=str(appimage),
@@ -754,9 +1533,33 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log: Lo
         GALLEON_TEST_ROOT=cfg["TEST_ROOT"],
         GALLEON_BRIDGE_VERSION=str(BRIDGE_VERSION),
         GALLEON_READONLY_TOKEN_FILE=cfg["READONLY_TOKEN_FILE"],
+        GALLEON_DEVICE_PROFILE=cfg.get("PROFILE", "generic"),
     )
-    started = time.monotonic()
-    outcome = {"exitCode": None, "timedOut": False, "seconds": 0}
+    if dark is not None and dark.active:
+        env.update(
+            GALLEON_SCREEN_DARK="1",
+            GALLEON_SCREEN_RELEASE=str(release),
+            GALLEON_SCREEN_WAKES="1" if dark.wakes_at_end() else "0",
+        )
+    watching = watcher is not None and as_bool(cfg, "ABORT_ON_INPUT")
+    started = clock()
+    deadline = started + hard_limit
+    outcome = {"exitCode": None, "timedOut": False, "abortedByInput": False, "seconds": 0}
+    pending = Path(cfg["STATE_DIR"]) / CLEANUP_MARKER
+    # Whether run.sh was stopped, and whether its --cleanup has run to the end.
+    stop = {"begun": False, "cleaned": False}
+
+    def stop_run(why: str) -> None:
+        stop["begun"] = True
+        if _stop_run(child, run_sh, test_dir, env, log, why):
+            stop["cleaned"] = True
+            pending.unlink(missing_ok=True)
+
+    try:
+        pending.parent.mkdir(parents=True, exist_ok=True)
+        pending.write_text(str(test_dir) + "\n", encoding="utf-8")
+    except OSError as error:
+        log(f"cannot record the cleanup as pending ({error.__class__.__name__})")
     with (results / "logs" / "run-sh.log").open("w", encoding="utf-8") as out:
         child = subprocess.Popen(
             ["/bin/sh", str(run_sh)],
@@ -766,31 +1569,183 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log: Lo
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
+        release_retry_at = 0.0
         try:
-            outcome["exitCode"] = child.wait(timeout=hard_limit)
-        except subprocess.TimeoutExpired:
-            outcome["timedOut"] = True
-            log(f"run.sh passed its hard limit of {hard_limit}s; stopping it")
-            _stop_group(child)
-            cleanup = run_quiet(["/bin/sh", str(run_sh), "--cleanup"], timeout=300, cwd=test_dir, env=env)
-            log(f"run.sh --cleanup exited {cleanup.returncode if cleanup else 'abnormally'}")
-    outcome["seconds"] = int(time.monotonic() - started)
+            while True:
+                code = child.poll()
+                if code is not None:
+                    outcome["exitCode"] = code
+                    if code < 0:
+                        # Killed from outside (systemd's control-group stop,
+                        # the out-of-memory killer): it put nothing back, so
+                        # the screen is handed back and its cleanup run.
+                        if dark is not None:
+                            dark.release()
+                        stop_run(f"run.sh was killed ({_signal_name(-code)})")
+                    else:
+                        pending.unlink(missing_ok=True)
+                    break
+                remaining = deadline - clock()
+                if remaining <= 0:
+                    outcome["timedOut"] = True
+                    # The cleanup can take minutes, with no one watching for input.
+                    if dark is not None:
+                        dark.release()
+                    stop_run(f"run.sh passed its hard limit of {hard_limit}s")
+                    break
+                step = min(RUN_POLL_SECONDS, remaining)
+                hit = None
+                if watching:
+                    hit = watcher.poll(step)
+                else:
+                    try:
+                        child.wait(timeout=step)
+                    except subprocess.TimeoutExpired:
+                        pass
+                if hit:
+                    # Whenever it comes, run.sh's last steps included: the
+                    # screen first, so the person gets it back before the
+                    # cleanup runs, and then nothing is published or marked.
+                    if dark is not None:
+                        dark.wake()
+                    outcome["abortedByInput"] = True
+                    outcome["exitCode"] = EXIT_ABORTED_BY_USER
+                    stop_run(f"input ({hit}) during the test")
+                    break
+                if dark is not None:
+                    # A wake that failed is tried again, but not on every poll:
+                    # a hanging gamescopectl would delay the input check.
+                    if release.exists() and clock() >= release_retry_at:
+                        dark.release()
+                        release_retry_at = clock() + RELEASE_RETRY_SECONDS
+                    dark.tick()
+        except BaseException:
+            # The bridge is being stopped (StopRequested) or failed: the screen
+            # is handed back (again, if a stop signal cut that short) and
+            # run.sh's group stopped and cleaned up before the bridge goes,
+            # also when a stop already begun was cut short before its cleanup
+            # ended. Only a run.sh that ended by itself (a code of 0 or more)
+            # needs none: one killed by a signal, as systemd's control-group
+            # stop sends run.sh the bridge's SIGTERM, put nothing back. The
+            # stop signals are ignored by now.
+            try:
+                if dark is not None:
+                    dark.release()
+            finally:
+                code = child.poll()
+                if stop["cleaned"]:
+                    pass
+                elif stop["begun"] or code is None or code < 0:
+                    stop_run("the bridge is stopping")
+                else:
+                    pending.unlink(missing_ok=True)
+            raise
+    outcome["seconds"] = int(clock() - started)
     return outcome
+
+
+# How long run.sh's group gets for each signal, and its cleanup in all. The
+# service's TimeoutStopSec covers both, so a stop mid-run is cleaned up.
+STOP_SIGNALS = ((signal.SIGTERM, 30), (signal.SIGKILL, 10))
+CLEANUP_SECONDS = 300
+# How often a screen wake that failed after run.sh asked for it is tried again.
+RELEASE_RETRY_SECONDS = 30
+
+
+def _stop_run(child: subprocess.Popen, run_sh: Path, test_dir: Path, env: dict, log, why: str) -> bool:
+    """Stops run.sh's process group, then lets run.sh put everything back.
+
+    True once the cleanup ran to its end, whatever it exited; False when it
+    timed out or could not start, so it stays pending for the next run.
+    """
+    log(f"{why}; stopping run.sh")
+    _stop_group(child)
+    cleanup = run_quiet(["/bin/sh", str(run_sh), "--cleanup"], timeout=CLEANUP_SECONDS, cwd=test_dir, env=env)
+    log(f"run.sh --cleanup exited {cleanup.returncode if cleanup else 'abnormally'}")
+    return cleanup is not None
+
+
+def recover_cleanup(cfg: dict, log, runner=None, busy=None) -> bool:
+    """Runs `run.sh --cleanup` for a run whose bridge was killed before its
+    cleanup ended (CLEANUP_MARKER), from that run's own bundle.
+
+    Only a test folder directly in TEST_ROOT, named for a commit, with its
+    bundle still there; every step of `--cleanup` acts only on what that run
+    recorded. The marker goes once the cleanup has run to the end, whatever it
+    exited, or when there is no such bundle to run it from.
+
+    False while the cleanup is still pending (it timed out or could not
+    start, or someone is using the device): no new run may start then, since
+    it would replace the marker and the earlier run would never be put back.
+    The cleanup restores the owner's emulator settings from the run's backup,
+    so it waits while anything but Galleon is busy, as a run would; Galleon
+    itself may be the run's own, left in front, which the cleanup stops.
+    """
+    marker = Path(cfg["STATE_DIR"]) / CLEANUP_MARKER
+    if not marker.exists():
+        return True
+    test_root = Path(cfg["TEST_ROOT"])
+    test_dir = Path(_read(marker) or "")
+    run_sh = test_dir / "bundle" / "run.sh"
+    if test_dir.parent != test_root or not SHA_RE.match(test_dir.name) or not run_sh.is_file():
+        log("cleanup: an earlier run's was cut short, and its bundle is gone")
+        marker.unlink(missing_ok=True)
+        return True
+    in_use = [name for name in (busy or (lambda: current_busy(cfg)))() if name != "galleon"]
+    if in_use:
+        log(f"cleanup: an earlier run's waits while {', '.join(in_use)} runs")
+        return False
+    env = dict(os.environ, GALLEON_TEST_DIR=str(test_dir), GALLEON_TEST_ROOT=str(test_root))
+    log(f"cleanup: an earlier run's was cut short; running run.sh --cleanup for {test_dir.name[:12]}")
+    result = (runner or run_quiet)(["/bin/sh", str(run_sh), "--cleanup"], timeout=CLEANUP_SECONDS,
+                                   cwd=test_dir, env=env)
+    if result is None:
+        log("run.sh --cleanup exited abnormally; tried again on the next run")
+        return False
+    log(f"run.sh --cleanup exited {result.returncode}")
+    marker.unlink(missing_ok=True)
+    return True
+
+
+def _signal_name(number: int) -> str:
+    try:
+        return signal.Signals(number).name
+    except ValueError:
+        return f"signal {number}"
+
+
+def _group_alive(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        # macOS answers EPERM for a group left with only zombies in it.
+        return False
+    return True
 
 
 def _stop_group(child: subprocess.Popen) -> None:
     # Only the group this bridge started: Galleon itself runs under Steam and is
-    # stopped by run.sh --cleanup, which knows its pid.
-    for sig, wait in ((signal.SIGTERM, 30), (signal.SIGKILL, 10)):
+    # stopped by run.sh --cleanup, which knows its pid. run.sh may be gone
+    # already (killed from outside) with what it started still in its group.
+    for sig, wait in STOP_SIGNALS:
         try:
             os.killpg(child.pid, sig)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
+            # Gone, or (macOS) only zombies left; nothing of it can be signalled.
             return
+        end = time.monotonic() + wait
         try:
             child.wait(timeout=wait)
-            return
         except subprocess.TimeoutExpired:
             continue
+        while _group_alive(child.pid):
+            if time.monotonic() >= end:
+                break
+            time.sleep(0.05)
+        else:
+            return
 
 
 def fallback_summary(sha: str, status: str, reason: str) -> dict:
@@ -815,9 +1770,10 @@ def summarize(summary: dict, sha: str, bridge: dict) -> dict:
         "status": summary.get("status", "error"),
         "finishedAt": utc_now(),
         "counts": counts,
-        "path": f"results/{sha}/summary.json",
+        "path": f"results/{run_key(sha, (bridge.get('device') or {}).get('profile'))}/summary.json",
         "bridgeVersion": BRIDGE_VERSION,
         "runSeconds": bridge.get("run", {}).get("seconds"),
+        "device": bridge.get("device"),
     }
 
 
@@ -838,6 +1794,13 @@ def prune_runs(test_root: Path, keep: int, current: str | None = None) -> list[s
 # ------------------------------------------------------------------------ commands
 
 
+def current_busy(cfg: dict, processes: dict | None = None) -> list[str]:
+    processes = running_processes() if processes is None else processes
+    allowed = own_app_ids(Path(cfg["TEST_ROOT"])) if as_bool(cfg, "FOREGROUND_CHECK") else None
+    return busy_names(cfg["BUSY_PROCESSES"].split(), processes, galleon_idle_state(),
+                      allowed_app_ids=allowed)
+
+
 def check_preconditions(cfg: dict, now_flag: bool) -> tuple[bool, str, dict]:
     facts: dict = {}
     if not now_flag:
@@ -854,7 +1817,7 @@ def check_preconditions(cfg: dict, now_flag: bool) -> tuple[bool, str, dict]:
     ok, why = power_ok(power, as_bool(cfg, "REQUIRE_AC"), as_int(cfg, "MIN_BATTERY"))
     if not ok:
         return False, why, facts
-    busy = busy_names(cfg["BUSY_PROCESSES"].split(), processes, galleon_idle_state())
+    busy = current_busy(cfg, processes)
     if busy:
         return False, f"busy: {', '.join(busy)} running", facts
     free = free_mb(Path(cfg["TEST_ROOT"]))
@@ -864,12 +1827,42 @@ def check_preconditions(cfg: dict, now_flag: bool) -> tuple[bool, str, dict]:
     return True, "ready", facts
 
 
+class StopRequested(BaseException):
+    """systemd (or a person) asked the bridge to stop: SIGTERM or SIGHUP.
+
+    Raised from the signal handler wherever the bridge is, so the `finally` and
+    `with` blocks around a run hand the screen back and clean up after run.sh,
+    which the default action, an immediate exit, would skip.
+    """
+
+
+def stop_on_signals(log) -> None:
+    def handler(signum, frame):
+        # One stop is enough: a second signal must not cut the cleanup short.
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(sig, signal.SIG_IGN)
+        log(f"stopping: {signal.Signals(signum).name}")
+        raise StopRequested()
+
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, handler)
+
+
 def cmd_run(args, cfg: dict, log: Log) -> int:
     state = Path(cfg["STATE_DIR"])
     if not Lock(state).acquire():
         log("skip: another bridge run is active")
         return 0
+    stop_on_signals(log)
     try:
+        recover_screen(cfg, log)
+        if not recover_cleanup(cfg, log):
+            log(f"skip: {CLEANUP_PENDING}")
+            maybe_heartbeat(cfg, log, CLEANUP_PENDING)
+            return 0
+        # Before any skip, so a sound left muted is put back within the hour
+        # the sink returns, not by the next nightly's run.
+        recover_audio(cfg, log)
         ok, why, facts = check_preconditions(cfg, args.now)
         if not ok:
             log(f"skip: {why}")
@@ -892,6 +1885,8 @@ def cmd_run(args, cfg: dict, log: Log) -> int:
     except BridgeError as error:
         log(f"error: {error}")
         return 1
+    except StopRequested:
+        return 128 + signal.SIGTERM
 
 
 def test_build(args, cfg: dict, log: Log, build: dict, facts: dict) -> int:
@@ -930,19 +1925,45 @@ def test_build(args, cfg: dict, log: Log, build: dict, facts: dict) -> int:
         return publish_outcome(
             cfg, log, sha, results,
             fallback_summary(sha, "error", f"bundle needs bridge {manifest.get('minBridge')}"),
-            {"preconditions": facts}, mark_tested=False,
+            {"preconditions": facts, "device": device_info(cfg)}, mark_tested=False,
         )
     if not (test_dir / "bundle" / "run.sh").is_file():
         raise BridgeError("bundle has no run.sh")
 
     # Someone may have picked the device up while the download ran.
-    busy = busy_names(cfg["BUSY_PROCESSES"].split(), running_processes(), galleon_idle_state())
+    busy = current_busy(cfg)
     if busy:
         log(f"skip: busy: {', '.join(busy)} running")
         return 0
 
-    started = utc_now()
-    outcome = run_bundle(cfg, test_dir, appimage, results, log)
+    watcher = None
+    if as_bool(cfg, "ABORT_ON_INPUT") or as_int(cfg, "QUIET_SECONDS") > 0:
+        watcher = InputWatcher(cfg, log)
+    try:
+        if watcher is not None:
+            watcher.rescan()
+            why = unwatchable(cfg, watcher.counts())
+            if why:
+                log(f"skip: {why}")
+                maybe_heartbeat(cfg, log, "input not watchable")
+                return 0
+        quiet = as_int(cfg, "QUIET_SECONDS")
+        if watcher is not None and quiet > 0 and not wait_for_quiet(watcher, quiet):
+            log(f"skip: someone used the device in the last {quiet} s")
+            maybe_heartbeat(cfg, log, "someone used the device")
+            return 0
+        # A title started without touching the device (from a phone, or Remote
+        # Play) during the quiet wait must not have the screen put out under it.
+        busy = current_busy(cfg)
+        if busy:
+            log(f"skip: busy: {', '.join(busy)} running")
+            return 0
+        started = utc_now()
+        with DarkScreen(cfg, log) as dark:
+            outcome = run_bundle(cfg, test_dir, appimage, results, log, watcher=watcher, dark=dark)
+    finally:
+        if watcher is not None:
+            watcher.close()
     bridge = {
         "bridgeVersion": BRIDGE_VERSION,
         "startedAt": started,
@@ -950,16 +1971,23 @@ def test_build(args, cfg: dict, log: Log, build: dict, facts: dict) -> int:
         "run": outcome,
         "preconditions": facts,
         "budgetSeconds": as_int(cfg, "BUDGET_SECONDS"),
+        "device": device_info(cfg),
     }
     summary = read_json(results / "summary.json", None)
+    # Nothing was tested when a person took the device back: not published, not
+    # marked tested, and counted in status.json so a device in use is visible.
+    if outcome.get("abortedByInput") or outcome["exitCode"] == EXIT_ABORTED_BY_USER:
+        log("aborted: someone used the device during the test; retrying later")
+        # Counted where the bridge watches input (the Deck); the Nova says
+        # nothing, as bridge 1 did.
+        if as_bool(cfg, "ABORT_ON_INPUT"):
+            maybe_heartbeat(cfg, log, "aborted-by-user")
+        return 0
     if outcome["timedOut"]:
         summary = summary or fallback_summary(sha, "error", "run.sh passed the hard time limit")
         if summary.get("status") == "complete":
             summary["status"] = "partial"
         summary.setdefault("notes", []).append("run.sh passed the bridge's hard time limit")
-    elif outcome["exitCode"] == EXIT_ABORTED_BY_USER:
-        log("aborted: someone used the device during the test; retrying later")
-        return 0
     elif outcome["exitCode"] == EXIT_SKIPPED:
         reason = (summary or {}).get("reason", "run.sh skipped")
         skips = read_json(state / "published-skips.json", {})
@@ -1017,6 +2045,7 @@ def maybe_heartbeat(cfg: dict, log: Log, reason: str) -> None:
     status["lastSkip"] = reason
     status["lastSeen"] = utc_now()
     status["bridgeVersion"] = BRIDGE_VERSION
+    status["device"] = device_info(cfg)
     status["lastTested"] = _read(state / "last-tested") or None
     write_json(status_file, status)
     if not as_bool(cfg, "PUBLISH"):
@@ -1031,7 +2060,7 @@ def maybe_heartbeat(cfg: dict, log: Log, reason: str) -> None:
     public = json.loads(redactor.redact(json.dumps(status)))
     try:
         Publisher(cfg, log).publish(
-            lambda repo: write_json(repo / "bridge" / "status.json", public),
+            lambda repo: write_status(repo, public),
             "device-results: bridge status",
         )
     except (BridgeError, OSError, subprocess.TimeoutExpired) as error:
@@ -1160,23 +2189,45 @@ def cmd_doctor(args, cfg: dict, log: Log) -> int:
             report("OK", f"nightly {build['sha'][:12]} has every asset")
         except BridgeError as error:
             report("WARN", f"nightly: {error}")
+    report("INFO", f"profile {cfg['PROFILE']} ({cfg['MACHINE']}), AppImage {cfg['ASSET_APPIMAGE']}")
     processes = running_processes()
     ok, why = session_active(cfg["SESSION_UNIT"], cfg["SESSION_PROCESSES"].split(), processes)
     report("OK" if ok else "WARN", f"game mode: {why}")
     power = read_power()
     ok, why = power_ok(power, as_bool(cfg, "REQUIRE_AC"), as_int(cfg, "MIN_BATTERY"))
     report("OK" if power["batteryPct"] is not None else "WARN", f"power: {why}")
-    busy = busy_names(cfg["BUSY_PROCESSES"].split(), processes, galleon_idle_state())
+    busy = current_busy(cfg, processes)
     report("INFO", f"busy now: {', '.join(busy) or 'nothing'}")
-    profile = run_quiet(["armada-power", "profile"], timeout=10)
-    report("OK" if profile and profile.returncode == 0 else "WARN",
-           f"armada-power profile: {profile.stdout.strip() if profile and profile.returncode == 0 else 'unavailable'}")
+    own = own_app_ids(Path(cfg["TEST_ROOT"]))
+    report("INFO", f"steam apps running: {len(steam_app_ids(processes))} "
+                   f"(own test appids known: {'yes' if own else 'no'})")
+    if cfg["PROFILE"] == "nova":
+        profile = run_quiet(["armada-power", "profile"], timeout=10)
+        report("OK" if profile and profile.returncode == 0 else "WARN",
+               f"armada-power profile: {profile.stdout.strip() if profile and profile.returncode == 0 else 'unavailable'}")
+    if as_bool(cfg, "DARK_SCREEN"):
+        tool = bool(shutil.which("gamescopectl"))
+        screens = ", ".join(f"{name} {state}" for name, state in connector_states().items()) or "none connected"
+        idle = screen_idle_state(Path(cfg["SCREEN_IDLE_STATE_FILE"]))
+        report("OK" if tool else "WARN",
+               f"dark screen: gamescopectl {'ok' if tool else 'absent'}, external {screens}, screen-idle state {idle}")
+    else:
+        report("INFO", f"dark screen: off; gamescopectl {'present' if shutil.which('gamescopectl') else 'absent'}")
+    if as_bool(cfg, "ABORT_ON_INPUT") or as_int(cfg, "QUIET_SECONDS") > 0:
+        watcher = InputWatcher(cfg)
+        watcher.rescan()
+        counts = watcher.counts()
+        watcher.close()
+        report("OK" if counts["readable"] + counts["hidraw"] else "WARN",
+               f"input: {counts['readable']} readable devices, {counts['ignored']} ignored, "
+               f"hidraw {counts['hidraw']}, {counts['unreadable']} not readable by this user")
+    else:
+        report("INFO", "input: not watched (ABORT_ON_INPUT=0)")
     try:
         cef = json.loads(http_local("http://127.0.0.1:8080/json"))
         report("OK", f"steam CEF debugger answers ({len(cef)} targets)")
     except (OSError, ValueError):
         report("WARN", "steam CEF debugger not reachable (needed to add the test shortcut)")
-    report("INFO", f"gamescopectl {'present' if shutil.which('gamescopectl') else 'absent'}")
     shortcuts = list(Path.home().glob(".local/share/Steam/userdata/*/config/shortcuts.vdf"))
     report("OK" if shortcuts else "WARN", f"steam shortcuts files: {len(shortcuts)}")
     report("INFO", f"sign-in for device tests: {signin_source(cfg)}")
@@ -1280,6 +2331,39 @@ def _post_json(url: str, body: dict) -> dict:
         return json.loads(response.read() or b"{}")
 
 
+def cmd_watch_input(args, cfg: dict, log: Log) -> int:
+    """For one attended check: prints each input the bridge would stop a run for.
+
+    Device names are printed here, on the device's own terminal, so the person can
+    see which press reached which device; they are never published.
+    """
+    watcher = InputWatcher(cfg)
+    watcher.rescan()
+    counts = watcher.counts()
+    print(f"watching {counts['readable']} input devices and {counts['hidraw']} hidraw nodes "
+          f"({counts['ignored']} ignored, {counts['unreadable']} not readable) for {args.seconds} s;"
+          " press A, the Steam button, the Quick Access (...) button and move a stick")
+    seen = 0
+    deadline = time.monotonic() + args.seconds
+    try:
+        while (remaining := deadline - time.monotonic()) > 0:
+            hit = watcher.poll(min(1.0, remaining))
+            if hit:
+                seen += 1
+                print(f"{utc_now()} {hit} on {watcher.last_name or 'an unnamed device'}", flush=True)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        watcher.close()
+    print(f"{seen} input(s) seen")
+    return 0 if seen else 1
+
+
+def cmd_profile(args, cfg: dict, log: Log) -> int:
+    print(cfg["PROFILE"])
+    return 0
+
+
 def cmd_prune(args, cfg: dict, log: Log) -> int:
     removed = prune_runs(Path(cfg["TEST_ROOT"]), as_int(cfg, "KEEP_RUNS"))
     log(f"pruned {len(removed)} old test folder(s)")
@@ -1295,11 +2379,18 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("doctor", help="check this device is set up for the bridge")
     sub.add_parser("status", help="when the bridge last ran and why it last skipped")
     sub.add_parser("prune", help="keep only the newest test folders")
+    sub.add_parser("profile", help="print the device profile in use (deck, nova or generic)")
+    watch = sub.add_parser("watch-input", help="print each input that would stop a run (attended check)")
+    watch.add_argument("--seconds", type=int, default=30)
     pair = sub.add_parser("pair-readonly", help="pair a read-only RomM device for the tests")
     pair.add_argument("--server", help="RomM address, if no Galleon or RomMix sign-in is found")
     args = parser.parse_args(argv)
 
-    cfg = load_config()
+    try:
+        cfg = load_config()
+    except BridgeError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
     log = Log(Path(cfg["STATE_DIR"]))
     commands = {
         "run": cmd_run,
@@ -1307,6 +2398,8 @@ def main(argv: list[str] | None = None) -> int:
         "status": cmd_status,
         "prune": cmd_prune,
         "pair-readonly": cmd_pair_readonly,
+        "watch-input": cmd_watch_input,
+        "profile": cmd_profile,
     }
     try:
         return commands[args.command](args, cfg, log)

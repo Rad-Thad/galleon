@@ -1,6 +1,6 @@
 # 0004: Device tests at any hour, on a build published after every merge
 
-- Status: **Accepted** (2026-10-08).
+- Status: **Accepted** (2026-10-08). Amended by [ADR 0011](0011-device-tests-on-the-deck.md) (the bridge runs on the Steam Deck) and [ADR 0012](0012-deck-bridge-any-hour-never-in-the-way.md) (the Deck's schedule and how a run stays out of the way).
 - Deciders: the owner ([issue #5](https://github.com/Rad-Thad/galleon/issues/5)).
 - Amends: [ADR 0003](0003-autonomous-verification.md) (decision 1, the night window).
 

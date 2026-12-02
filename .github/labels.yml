@@ -10,7 +10,7 @@
   description: A decision only the owner can make; states a safe default the agent adopts after 72 hours
 - name: agent-working
   color: 'c5def5'
-  description: Claimed by an agent session; also the concurrency lock
+  description: A feature claimed by an agent run
 - name: gate
   color: '000000'
   description: A decision gate (Gate 0, 1 or 2) and its record
@@ -25,10 +25,10 @@
   description: Touches save sync; extra care and golden tests required
 - name: device-report
   color: 'd93f0b'
-  description: A problem report the device bridge collected from Galleon on the Nova
+  description: A problem report the device bridge collected from Galleon on the Nova or the Deck
 - name: device-only
   color: 'bfd4f2'
-  description: Can only be verified on the Nova, by the device bridge
+  description: Can only be verified on a device, by the device bridge (the Deck during development)
 - name: acceptance
   color: '5319e7'
   description: Waits for the owner's final acceptance session

@@ -43,15 +43,15 @@ A version leaves the matrix only by a decision recorded in an ADR, by deleting i
 
 ## Electron updates
 
-An Electron update is a new Chromium on the Nova's Turnip driver, which CI cannot see. It is taken only when the device can check it (CLAUDE.md rule 8).
+An Electron update is a new Chromium on the devices' graphics drivers, which CI cannot see. It is taken only when a device run can check it (CLAUDE.md rule 8). Since [ADR 0011](decisions/0011-device-tests-on-the-deck.md) that run is the Steam Deck's (x86_64, AMD graphics). A regression that only the Nova's Adreno and Turnip driver would show is an accepted risk until the Nova's one run at the start of the acceptance session.
 
-1. Wait until `node scripts/agent/device-results.mjs --summary` shows a `complete` or `partial` device run on the Electron `main` currently ships. Until then, leave Dependabot's `electron` group open with one comment saying it waits for that baseline; do not repeat the comment.
+1. Wait until `node scripts/agent/device-results.mjs --summary` shows a `complete` or `partial` device run from the Deck on the Electron `main` currently ships. Until then, leave Dependabot's `electron` group open with one comment saying it waits for that baseline; do not repeat the comment.
 2. Bring the pull request onto `main` with `gh api -X PUT repos/$REPO/pulls/<n>/update-branch` (an `@dependabot` comment cannot be posted from the cloud).
 3. Check the new versions' licences are unchanged (`node scripts/agent/licence-guard.mjs`, which `check.sh` runs) and update `docs/DEPENDENCIES.md` if a version is recorded there.
 4. Run the evaluator on the diff and wait for both `build` legs; merge with squash when both agree.
 5. Write `ELECTRON <old> -> <new> merged at <sha>, waiting for device` in that session's PROGRESS.md entry.
-6. At the next session after the first nightly built from that merge has a device run: read `--summary`. If "Newly failing" names any check, revert the merge first thing (a `claude/*` branch with `git revert`, its own pull request) before any other work, then open a `regression` issue naming the checks and the Electron version. Otherwise record `ELECTRON <new> device:<sha> no new failures`.
-7. A major Electron (a new Chromium milestone) also needs `npm run shots:nova` looked at before merging, and the release notes read for removed switches the launcher passes.
+6. At the next session after the first nightly built from that merge has a Deck run: read `--summary`, which compares it only with earlier Deck runs (M9-03; by hand until that merges). If "Newly failing" names any check, revert the merge first thing (a `claude/*` branch with `git revert`, its own pull request) before any other work, then open a `regression` issue naming the checks and the Electron version. Otherwise record `ELECTRON <new> device:<sha> no new failures`.
+7. A major Electron (a new Chromium milestone) also needs `npm run shots:nova` (and, once M9-06 exists, `npm run shots:tv`) looked at before merging, and the release notes read for removed switches the launcher passes.
 
 ## Other dependencies
 

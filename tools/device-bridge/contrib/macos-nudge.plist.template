@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Optional, not part of the default setup. A Mac that is awake can ask the Nova's
-  bridge to run now, ignoring its time window (its charger and idle checks still
-  apply). The Nova's own systemd timer works without this.
+  Optional, not part of the default setup. A Mac that is awake can ask the test
+  device's bridge to run now, ignoring its time window (its charger and idle checks
+  still apply). The device's own systemd timer works without this.
 
   Install: replace @SSH_HOST@ with the SSH alias of the device, save as
   ~/Library/LaunchAgents/io.github.galleon.device-bridge-nudge.plist, then

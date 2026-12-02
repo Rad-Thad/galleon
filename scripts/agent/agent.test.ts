@@ -86,6 +86,21 @@ describe('what comes next', () => {
     )
   })
 
+  test("puts the Deck's harness (M9-01 to M9-04) before every other eligible feature", () => {
+    const list = eligible([
+      feature('M0-12'),
+      feature('M9-09'),
+      feature('M9-03'),
+      feature('M1-03'),
+      feature('M9-01')
+    ])
+
+    assert.deepEqual(
+      list.map((entry) => entry.id),
+      ['M9-01', 'M9-03', 'M0-12', 'M1-03', 'M9-09']
+    )
+  })
+
   test('marks the interface work Gate 1 holds back, until Gate 1 passes', () => {
     const waiting = eligible([feature('M4-01'), feature('M1-20')])
     assert.equal(waiting.find((entry) => entry.id === 'M4-01')?.blockedBy, 'Gate 1')

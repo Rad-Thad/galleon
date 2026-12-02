@@ -5,8 +5,12 @@ type Feature = Record<string, unknown>
 /** What a pull request's flips are checked against; see `flipErrors`. */
 export interface Evidence {
   progress: string
-  summary(sha: string): { status?: string; checks?: { id: string; result: string }[] } | null
-  bridge(sha: string): unknown
+  summary(key: string): {
+    status?: string
+    checks?: { id: string; result: string }[]
+    device?: unknown
+  } | null
+  bridge(key: string): unknown
   acceptance(date: string): { items?: { feature: string; result: string }[] } | null
   readyIsAncestor(id: string, sha: string): boolean
 }
@@ -42,5 +46,12 @@ export function progressEntryErrors(
   context: { opened: string; now: string; author?: string }
 ): string[]
 export const SAFETY_CHECKS: string[]
+export const ARMADA_ONLY_CHECKS: string[]
+export const NOVA: string
+export const RUN_KEY: string
+export function decidesOn(check: string, device: string): boolean
+export function runKey(sha: string, device: string): string
+export function parseRunKey(key: string): { sha: string; device: string }
+export function profileOf(record: unknown): string | null
 export const COUNTING_STATUSES: string[]
 export function readyIsAncestor(id: string, sha: string, cwd?: string): boolean

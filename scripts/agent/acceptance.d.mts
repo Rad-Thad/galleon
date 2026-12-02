@@ -14,6 +14,8 @@ export interface PlanItem {
   informational?: boolean
   passWhen?: string
   steps?: string[]
+  /** An earlier item this one is done while it runs; it adds nothing to the total. */
+  during?: string
 }
 
 export interface Plan {

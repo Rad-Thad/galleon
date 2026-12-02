@@ -27,7 +27,7 @@ import {
   writeBundle
 } from './device-bundle.mjs'
 import { sha256 } from './agent/fetch-fixtures.mjs'
-import { parseArgs as parseFakeArgs } from '../test/device/fake-romm/main.ts'
+import { FAKE_ROMM_TITLE, parseArgs as parseFakeArgs } from '../test/device/fake-romm/main.ts'
 import { contentHash, zip } from '../test/saves/fixtures.mjs'
 import { REQUEST_FILE, parseRequest } from '../src/main/selftest.ts'
 import {
@@ -214,6 +214,10 @@ describe('device-bundle', () => {
     })()
     assert.equal(pid.pid, child.pid)
     assert.match(pid.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
+    // Not `galleon`, the AppImage's own name, which reads as Galleon in use
+    // and would skip the run (bridge BUSY_PROCESSES, session.py check).
+    if (process.platform === 'linux')
+      assert.equal(readFileSync(`/proc/${pid.pid}/comm`, 'utf8'), 'galleon-fakerom\n')
 
     assert.equal((await fetch(`${pid.baseUrl}/api/saves?rom_id=5`)).status, 401)
     const entries = [
@@ -236,6 +240,26 @@ describe('device-bundle', () => {
     child.kill('SIGTERM')
     assert.equal(await exited, 0)
     await assert.rejects(fetch(`${pid.baseUrl}/api/heartbeat`))
+  })
+
+  test('the fake RomM names itself apart from Galleon, as the kernel cuts names', () => {
+    assert.equal(FAKE_ROMM_TITLE.slice(0, 15), 'galleon-fakerom')
+    const busy = execFileSync(
+      'python3',
+      [
+        '-I',
+        '-c',
+        'import sys; sys.path.insert(0, sys.argv[1]); import galleon_device_bridge as b; ' +
+          'print(" ".join(b.DEFAULTS["BUSY_PROCESSES"].split() + ' +
+          'b.PROFILE_DEFAULTS["deck"]["BUSY_PROCESSES"].split()))',
+        join(ROOT, 'tools/device-bridge')
+      ],
+      { encoding: 'utf8' }
+    )
+      .trim()
+      .split(' ')
+    assert.ok(busy.includes('galleon'))
+    assert.ok(!busy.includes(FAKE_ROMM_TITLE.slice(0, 15)))
   })
 
   test('the fake RomM refuses to start without a token, ROM ids or its files', () => {
@@ -1010,6 +1034,135 @@ describe('device-bundle', () => {
     assert.equal(run.status, 0)
     assert.ok(!existsSync(join(testDir, 'home', REQUEST_FILE)))
     assert.ok(!existsSync(join(testDir, 'home', 'self-test-request.taken.json')))
+  })
+
+  /** A fake /sys with one external connector (and the internal one, never judged) in `dpms`. */
+  function drmRoot(dpms: string | null) {
+    const root = mkdtempSync(join(tmpdir(), 'bundle-drm-'))
+    const connectors: [string, string, string][] = [['card1-eDP-1', 'connected', 'Off']]
+    if (dpms !== null) connectors.push(['card1-DP-1', 'connected', dpms])
+    connectors.push(['card1-HDMI-A-1', 'disconnected', 'On'])
+    for (const [name, status, state] of connectors) {
+      const dir = join(root, 'sys/class/drm', name)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'status'), `${status}\n`)
+      writeFileSync(join(dir, 'dpms'), `${state}\n`)
+    }
+    return { root, dpms: join(root, 'sys/class/drm/card1-DP-1/dpms') }
+  }
+
+  /** Stands in for the bridge: once run.sh asks for the screen back, the TV comes on. */
+  function wakesOnRelease(release: string, dpms: string) {
+    return spawn(
+      'python3',
+      [
+        '-I',
+        '-c',
+        'import os, sys, time\n' +
+          'for _ in range(600):\n' +
+          '    if os.path.exists(sys.argv[1]):\n' +
+          '        open(sys.argv[2], "w").write("On\\n"); break\n' +
+          '    time.sleep(0.05)\n',
+        release,
+        dpms
+      ],
+      { stdio: 'ignore' }
+    )
+  }
+
+  const appThatRuns = '#!/bin/sh\nsleep 0.5\n'
+
+  function screenCheck(results: string) {
+    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+    return summary.checks.find((check: { id: string }) => check.id === 'deck.screen-dark')
+  }
+
+  test('run.sh passes deck.screen-dark when the TV slept while the app ran and woke after', () => {
+    const { root, dpms } = drmRoot('Off')
+    const release = join(mkdtempSync(join(tmpdir(), 'bundle-release-')), 'screen-release')
+    const waker = wakesOnRelease(release, dpms)
+    const { run, results } = runHarness(unpackLikeTheBridge(built()), SHA, appThatRuns, {
+      GALLEON_FACTS_ROOT: root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1',
+      GALLEON_SCREEN_RELEASE: release,
+      GALLEON_SCREEN_WAKES: '1',
+      GALLEON_SCREEN_WAKE_WAIT_SECONDS: '10'
+    })
+    waker.kill()
+    assert.equal(run.status, 0, run.stderr)
+    const check = screenCheck(results)
+    assert.equal(check.result, 'pass', check.reason)
+    assert.equal(check.metrics.darkPercent, 100)
+    assert.equal(check.metrics.woken, 'yes')
+    assert.ok(check.metrics.samples > 0)
+    assert.ok(existsSync(release), 'the bridge was asked for the screen back')
+  })
+
+  test('run.sh fails deck.screen-dark when the TV was on while the app ran, or never woke', () => {
+    const bundle = unpackLikeTheBridge(built())
+    const lit = drmRoot('On')
+    const release = join(mkdtempSync(join(tmpdir(), 'bundle-release-')), 'screen-release')
+    const awake = runHarness(bundle, SHA, appThatRuns, {
+      GALLEON_FACTS_ROOT: lit.root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1',
+      GALLEON_SCREEN_RELEASE: release,
+      GALLEON_SCREEN_WAKES: '1'
+    })
+    assert.deepEqual(
+      [screenCheck(awake.results).result, screenCheck(awake.results).reason],
+      ['fail', 'the screen was awake while the app ran']
+    )
+    const dark = drmRoot('Off')
+    const asleep = runHarness(bundle, SHA, appThatRuns, {
+      GALLEON_FACTS_ROOT: dark.root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1',
+      GALLEON_SCREEN_RELEASE: release,
+      GALLEON_SCREEN_WAKES: '1',
+      GALLEON_SCREEN_WAKE_WAIT_SECONDS: '1'
+    })
+    assert.deepEqual(
+      [screenCheck(asleep.results).result, screenCheck(asleep.results).reason],
+      ['fail', 'the screen was not woken after the run']
+    )
+    // A screen the owner's daemon had asleep before the run stays asleep.
+    const kept = runHarness(bundle, SHA, appThatRuns, {
+      GALLEON_FACTS_ROOT: drmRoot('Off').root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1',
+      GALLEON_SCREEN_RELEASE: release,
+      GALLEON_SCREEN_WAKES: '0'
+    })
+    assert.equal(screenCheck(kept.results).result, 'pass')
+    assert.equal(screenCheck(kept.results).metrics.woken, null)
+  })
+
+  test('deck.screen-dark is a skip on the Deck unless the bridge darkened a connected screen, and absent elsewhere', () => {
+    const bundle = unpackLikeTheBridge(built())
+    const deck = runHarness(bundle, SHA, appThatRuns, { GALLEON_DEVICE_PROFILE: 'deck' })
+    assert.deepEqual(
+      [screenCheck(deck.results).result, screenCheck(deck.results).reason],
+      ['skip', 'not-darkened']
+    )
+    // The Nova's results stay as bridge 1 left them.
+    const nova = runHarness(bundle, SHA, appThatRuns, { GALLEON_DEVICE_PROFILE: 'nova' })
+    assert.equal(nova.run.status, 0, nova.run.stderr)
+    assert.equal(screenCheck(nova.results), undefined)
+    const none = runHarness(bundle, SHA, appThatRuns, {
+      GALLEON_FACTS_ROOT: drmRoot(null).root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1',
+      GALLEON_SCREEN_WAKES: '1'
+    })
+    assert.deepEqual(
+      [screenCheck(none.results).result, screenCheck(none.results).reason],
+      ['skip', 'no-external-screen']
+    )
+    const older = runHarness(bundle, SHA, appThatRuns)
+    assert.equal(older.run.status, 0, older.run.stderr)
+    assert.equal(screenCheck(older.results), undefined)
   })
 
   test('run.sh mutes the sound while it runs and puts it back', () => {

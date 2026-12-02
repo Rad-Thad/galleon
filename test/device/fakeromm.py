@@ -143,6 +143,15 @@ def start(state, appimage, program, rom_ids, extract_wait=EXTRACT_SECONDS,
             child.kill()
         child.wait()
         return None
+    # The fake names itself apart from Galleon (fake-romm/main.ts,
+    # FAKE_ROMM_TITLE); if Electron kept its own name, the busy check that
+    # follows would take it for Galleon in use, and the log says why.
+    try:
+        with open(f"/proc/{child.pid}/comm", encoding="utf-8") as handle:
+            if handle.read().strip() == ELECTRON:
+                print(f"fake-romm: its process is still named {ELECTRON}", file=sys.stderr)
+    except OSError:
+        pass
     return base_url
 
 

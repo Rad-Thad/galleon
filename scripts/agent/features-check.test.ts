@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   addedLines,
+  ARMADA_ONLY_CHECKS,
   catalogueIds,
   caveatErrors,
   caveatRows,
@@ -86,9 +87,103 @@ describe('the feature list guard, rule by rule', () => {
   }
 })
 
+describe('device flips from two devices', () => {
+  const sha = 'a'.repeat(40)
+  const safe = [
+    { id: 'safety.owner-state', result: 'pass' },
+    { id: 'safety.server-readonly', result: 'pass' }
+  ]
+  const device = (id: string, check: string) => ({
+    id,
+    verification: 'device',
+    acceptance: [`Device check \`${check}\`: it works.`]
+  })
+  /** flipErrors over one run published under `key`, whose bridge.json names `profile`. */
+  const errorsFor = (
+    flipped: Record<string, unknown>,
+    claim: string,
+    key: string,
+    profile: string
+  ) =>
+    flipErrors([flipped], {
+      progress: `- PASSES ${flipped.id} device:${claim}`,
+      summary: (k) =>
+        k === key
+          ? {
+              status: 'complete',
+              checks: [
+                ...safe,
+                { id: 'x.one', result: 'pass' },
+                { id: 'storage.sdcard', result: 'pass' }
+              ]
+            }
+          : null,
+      bridge: (k) => (k === key ? { device: { profile } } : null),
+      acceptance: () => null,
+      readyIsAncestor: (_id, s) => s === sha
+    })
+
+  test("a Deck run's key reads the Deck's folder and asks ancestry of its commit", () => {
+    assert.deepEqual(errorsFor(device('M1-01', 'x.one'), `${sha}@deck`, `${sha}@deck`, 'deck'), [])
+    assert.deepEqual(
+      errorsFor(device('M1-01', 'x.one'), sha, `${sha}@deck`, 'deck'),
+      [`M1-01: no results/${sha}/summary.json on device-results`],
+      'the bare commit is the Nova run, which is not there'
+    )
+  })
+
+  test('an armadaOS-only check flips only from a Nova run', () => {
+    assert.deepEqual(errorsFor(device('M1-10', 'storage.sdcard'), sha, sha, 'nova'), [])
+    assert.deepEqual(
+      errorsFor(device('M1-10', 'storage.sdcard'), `${sha}@deck`, `${sha}@deck`, 'deck'),
+      [`M1-10: storage.sdcard is armadaOS-only, and ${sha}@deck ran on the deck`]
+    )
+  })
+
+  test("the device is summary.json's, else bridge.json's, else the run key's", () => {
+    const flip = device('M1-10', 'storage.sdcard')
+    const checks = [...safe, { id: 'storage.sdcard', result: 'pass' }]
+    const errors = (summaryDevice: string | null, bridgeDevice: string | null, key: string) =>
+      flipErrors([flip], {
+        progress: `- PASSES M1-10 device:${key}`,
+        summary: (k) =>
+          k === key
+            ? {
+                status: 'complete',
+                checks,
+                ...(summaryDevice === null ? {} : { device: { profile: summaryDevice } })
+              }
+            : null,
+        bridge: (k) =>
+          k === key && bridgeDevice !== null ? { device: { profile: bridgeDevice } } : null,
+        acceptance: () => null,
+        readyIsAncestor: () => true
+      })
+    const deckRefused = [`M1-10: storage.sdcard is armadaOS-only, and ${sha} ran on the deck`]
+    assert.deepEqual(errors('deck', 'nova', sha), deckRefused, "summary.json's device first")
+    assert.deepEqual(errors('nova', 'deck', sha), [])
+    assert.deepEqual(errors(null, 'deck', sha), deckRefused, "then bridge.json's")
+    assert.deepEqual(errors(null, null, sha), [], "then the run key's")
+    assert.deepEqual(errors(null, null, `${sha}@deck`), [
+      `M1-10: storage.sdcard is armadaOS-only, and ${sha}@deck ran on the deck`
+    ])
+  })
+
+  test("the armadaOS-only list is TESTING.md's", () => {
+    const testing = readFileSync(join(root, 'docs', 'TESTING.md'), 'utf8')
+    const section = /^### armadaOS-only checks\n([\s\S]*?)(?=^#)/m.exec(testing)?.[1]
+    assert.ok(section !== undefined, 'TESTING.md has an armadaOS-only checks section')
+    const listed = section
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .flatMap((line) => [...line.matchAll(/`([a-z0-9]+\.[a-z0-9.@-]+)`/g)].map((m) => m[1]))
+    assert.deepEqual([...new Set(listed)].sort(), [...ARMADA_ONLY_CHECKS].sort())
+  })
+})
+
 describe('the guard’s readings', () => {
   test('owes a feature to every REQ, PARITY and BEYOND item the research names', () => {
-    assert.equal(REQUIRED_SOURCES.length, 17 + 48 + 18)
+    assert.equal(REQUIRED_SOURCES.length, 19 + 48 + 18)
     assert.ok(REQUIRED_SOURCES.includes('PARITY-48') && REQUIRED_SOURCES.includes('BEYOND-18'))
   })
 
