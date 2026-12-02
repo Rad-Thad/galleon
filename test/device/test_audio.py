@@ -29,7 +29,7 @@ FAKE_WPCTL = textwrap.dedent(
     node = world["sinks"][sink]
     if command == "inspect":
         print("id " + sink + ", type PipeWire:Interface:Node")
-        print('  * node.name = "alsa_output"')
+        print('  * node.name = "' + node.get("name", "alsa_output") + '"')
     elif command == "get-volume":
         print("Volume: " + node["volume"] + (" [MUTED]" if node["muted"] else ""))
     elif command == "set-mute":
@@ -81,7 +81,8 @@ class AudioTest(unittest.TestCase):
         self.assertEqual(self.run_cli("mute")[0], 0)
         self.assertTrue(self.world()["sinks"]["52"]["muted"])
         with open(self.state, encoding="utf-8") as handle:
-            self.assertEqual(json.load(handle), {"sink": "52", "volume": "0.40", "muted": False})
+            self.assertEqual(json.load(handle),
+                             {"sink": "52", "name": "alsa_output", "volume": "0.40", "muted": False})
         self.assertEqual(os.stat(self.state).st_mode & 0o777, 0o600)
 
         world = self.world()
@@ -99,9 +100,9 @@ class AudioTest(unittest.TestCase):
         self.assertEqual([c for c in self.calls() if c.startswith("set-volume")], [])
         self.assertEqual(self.world()["sinks"]["52"], {"volume": "0.40", "muted": False})
 
-    def test_a_sink_that_has_gone_is_restored_as_the_default_sink_now(self):
+    def test_a_sink_that_came_back_under_a_new_id_is_restored(self):
         # A TV's sink can vanish while the screen sleeps and come back under a
-        # new id that kept the run's mute.
+        # new id, with the same node name, that kept the run's mute.
         self.run_cli("mute")
         world = self.world()
         del world["sinks"]["52"]
@@ -114,6 +115,38 @@ class AudioTest(unittest.TestCase):
         self.assertEqual(self.world()["sinks"]["61"], {"volume": "0.40", "muted": False})
         self.assertEqual(self.world()["sinks"]["77"], {"volume": "1.00", "muted": False})
         self.assertFalse(os.path.exists(self.state))
+
+    def test_a_gone_sink_never_lends_its_settings_to_another_device(self):
+        # The TV asleep at the restore: the default is now the speakers, which
+        # must keep their own volume, and the TV's record waits for the TV.
+        world = self.world()
+        world["sinks"]["52"]["name"] = "hdmi-tv"
+        world["sinks"]["77"]["name"] = "speakers"
+        self.set_world(world)
+        self.run_cli("mute")
+        world = self.world()
+        del world["sinks"]["52"]
+        world["default"] = "77"
+        self.set_world(world)
+        code, _, err = self.run_cli("restore")
+        self.assertEqual(code, audio.ERROR_EXIT)
+        self.assertIn("another device", err)
+        self.assertEqual(self.world()["sinks"]["77"], {"volume": "1.00", "muted": False, "name": "speakers"})
+        self.assertTrue(os.path.exists(self.state))
+        # The TV back under a new id: the next restore reaches it.
+        world = self.world()
+        world["sinks"]["63"] = {"volume": "0.90", "muted": True, "name": "hdmi-tv"}
+        world["default"] = "63"
+        self.set_world(world)
+        self.assertEqual(self.run_cli("restore")[0], 0)
+        self.assertEqual(self.world()["sinks"]["63"], {"volume": "0.40", "muted": False, "name": "hdmi-tv"})
+
+    def test_a_record_without_a_name_is_restored_only_to_its_own_sink(self):
+        with open(self.state, "w", encoding="utf-8") as handle:
+            json.dump({"sink": "99", "volume": "0.40", "muted": False}, handle)
+        self.assertEqual(self.run_cli("restore")[0], audio.ERROR_EXIT)
+        self.assertEqual([c for c in self.calls() if c.startswith("set-")], [])
+        self.assertTrue(os.path.exists(self.state))
 
     def test_a_sink_that_is_there_is_not_swapped_for_the_default(self):
         self.run_cli("mute")

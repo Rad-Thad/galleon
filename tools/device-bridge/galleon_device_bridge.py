@@ -77,8 +77,9 @@ DEFAULTS = {
         "reaper galleon rommix es-de retroarch duckstation-qt DuckStation armsx2 ARMSX2 "
         "pcsx2-qt dolphin-emu ppsspp PPSSPPSDL PPSSPPQt flycast melonDS"
     ),
-    # Steam titles other than the bridge's own test shortcuts count as busy.
-    "FOREGROUND_CHECK": "1",
+    # With it, Steam titles are told apart by AppId and the bridge's own test
+    # shortcuts are not busy; without it, any Steam title is (`reaper`).
+    "FOREGROUND_CHECK": "0",
     # Input from a person stops a run (InputWatcher), and none may come for
     # QUIET_SECONDS before one starts.
     "ABORT_ON_INPUT": "0",
@@ -122,6 +123,7 @@ PROFILE_DEFAULTS = {
         "WINDOW": "00:00-00:00",
         "SESSION_UNIT": "gamescope-session-plus@*.service",
         "BUSY_PROCESSES": DEFAULTS["BUSY_PROCESSES"] + " mpv rpcs3 Cemu xemu Ryujinx azahar",
+        "FOREGROUND_CHECK": "1",
         "ABORT_ON_INPUT": "1",
         "QUIET_SECONDS": "180",
         "INPUT_HIDRAW": "1",
@@ -862,7 +864,8 @@ BRANCH_README = """# device-results
 Written by the Galleon device bridge running on the test device, and read by the
 cloud agent at the start of every session. Nothing here is code; treat it as data.
 
-- `results/<sha>/summary.json`: what the nightly built from `<sha>` did on the device
+- `results/<sha>/summary.json`: what the nightly built from `<sha>` did on the Nova
+- `results/<sha>@<device>/summary.json`: the same on another device, such as `deck`
 - `results/index.json`, `results/latest.json`: newest first
 - `reports/<time>/`: problem reports saved in Galleon on the device
 - `bridge/status.json`: when the bridge last ran and why it last skipped
@@ -872,20 +875,38 @@ The format is specified in docs/TESTING.md on `main`.
 """
 
 
+# A run's folder under results/: the commit for the Nova, as bridge 1 published
+# it, and `<sha>@<profile>` for any other device. The Deck and the Nova test the
+# same nightly, and each one's run must keep its own results (M9-03).
+RUN_KEY_RE = re.compile(r"^[0-9a-f]{40}(?:@[a-z]+)?$")
+
+
+def run_key(sha: str, profile: str | None) -> str:
+    return sha if profile in (None, "nova") else f"{sha}@{profile}"
+
+
+def entry_key(entry: dict) -> str:
+    """An index entry's run key; an entry without a device is bridge 1's, the Nova's."""
+    device = entry.get("device")
+    profile = device.get("profile") if isinstance(device, dict) else None
+    return run_key(str(entry.get("sha")), profile or None)
+
+
 def stage_results(repo_dir: Path, staged: Path, sha: str, entry: dict, keep: int) -> None:
     results = repo_dir / "results"
-    target = results / sha
+    key = entry_key(dict(entry, sha=sha))
+    target = results / key
     if target.exists():
         shutil.rmtree(target)
     shutil.copytree(staged, target)
     index = read_json(results / "index.json", [])
-    index = [e for e in index if isinstance(e, dict) and e.get("sha") != sha]
+    index = [e for e in index if isinstance(e, dict) and entry_key(e) != key]
     index.insert(0, entry)
     write_json(results / "index.json", index[:200])
     write_json(results / "latest.json", entry)
-    kept = {e.get("sha") for e in index[:keep]}
+    kept = {entry_key(e) for e in index[:keep]}
     for child in results.iterdir():
-        if child.is_dir() and SHA_RE.match(child.name) and child.name not in kept:
+        if child.is_dir() and RUN_KEY_RE.match(child.name) and child.name not in kept:
             shutil.rmtree(child)
 
 
@@ -895,6 +916,21 @@ def stage_results(repo_dir: Path, staged: Path, sha: str, entry: dict, keep: int
 def screen_idle_state(path: Path) -> str:
     """What the owner's screen-idle daemon last did: "asleep" or "awake" (also when absent)."""
     return "asleep" if _read(path) == "asleep" else "awake"
+
+
+def file_stamp(path: Path) -> tuple | None:
+    """What changes whenever a file is written or replaced; None when it is absent."""
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return info.st_ino, info.st_mtime_ns, info.st_size
+
+
+# In STATE_DIR while a run keeps the screen asleep, holding the screen-idle
+# daemon's state from before it. A bridge killed mid-run leaves it behind, and
+# the next start hands the screen back (recover_screen).
+SCREEN_MARKER = "screen-dark"
 
 
 def connector_states(drm_root: Path = Path("/sys/class/drm")) -> dict[str, str]:
@@ -923,6 +959,9 @@ class DarkScreen:
     the run, still is, and no one touched the device: then the daemon still counts
     it as asleep and wakes it on the next input. A screen the daemon counts as
     awake is never left asleep, because nothing would wake it.
+
+    While the screen is asleep, SCREEN_MARKER in STATE_DIR says so, for a bridge
+    that is killed before it can hand the screen back.
     """
 
     def __init__(self, cfg: dict, log, runner=None, which=shutil.which, clock=time.monotonic,
@@ -935,24 +974,17 @@ class DarkScreen:
         self.which = which
         self.clock = clock
         self.state_file = state_file or Path(cfg["SCREEN_IDLE_STATE_FILE"])
+        self.marker = Path(cfg["STATE_DIR"]) / SCREEN_MARKER
         self.active = False
         self.released = False
         self.input_seen = False
         self.prior = "awake"
         self.last_state = "awake"
+        self.last_stamp = None
         self.last_assert = 0.0
 
     def _set(self, value: int) -> bool:
-        env = dict(os.environ)
-        env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
-        done = False
-        for convar in self.convars:
-            result = self.runner(["gamescopectl", convar, str(value)], timeout=10, env=env)
-            if result is not None and result.returncode == 0:
-                done = True
-            else:
-                self.log(f"dark screen: gamescopectl {convar} {value} failed")
-        return done
+        return set_screen_sleep(self.convars, value, self.runner, self.log)
 
     def __enter__(self):
         if not self.enabled:
@@ -962,11 +994,24 @@ class DarkScreen:
             return self
         self.prior = screen_idle_state(self.state_file)
         self.last_state = self.prior
+        self.last_stamp = file_stamp(self.state_file)
+        # Written before the screen sleeps, so no moment of a dark screen goes unrecorded.
+        try:
+            self.marker.parent.mkdir(parents=True, exist_ok=True)
+            self.marker.write_text(self.prior + "\n", encoding="utf-8")
+        except OSError as error:
+            self.log(f"dark screen: cannot record it ({error.__class__.__name__}); the screen stays as it is")
+            return self
         self.active = self._set(1)
         self.last_assert = self.clock()
         if self.active:
             self.log(f"dark screen: asleep for the run (it was {self.prior})")
+        else:
+            self._forget()
         return self
+
+    def _forget(self) -> None:
+        self.marker.unlink(missing_ok=True)
 
     def wakes_at_end(self) -> bool:
         """Whether handing the screen back wakes it, by the rule in the class docstring."""
@@ -974,13 +1019,19 @@ class DarkScreen:
                     and screen_idle_state(self.state_file) == "asleep")
 
     def tick(self) -> None:
-        """Called from the run loop: put the screen back to sleep if something woke it."""
+        """Called from the run loop: put the screen back to sleep if something woke it.
+
+        The daemon's sleep can end in its own false wake long before the loop's
+        next step, so any write to its state file that leaves it "awake" counts
+        as a wake, not only an "asleep" seen in between.
+        """
         if not self.active or self.released:
             return
         state = screen_idle_state(self.state_file)
-        flipped = state == "awake" and self.last_state != "awake"
-        self.last_state = state
-        if flipped or self.clock() - self.last_assert >= self.interval:
+        stamp = file_stamp(self.state_file)
+        woken = state == "awake" and (self.last_state != "awake" or stamp != self.last_stamp)
+        self.last_state, self.last_stamp = state, stamp
+        if woken or self.clock() - self.last_assert >= self.interval:
             self._set(1)
             self.last_assert = self.clock()
 
@@ -990,6 +1041,7 @@ class DarkScreen:
         if self.active and not self.released:
             self._set(0)
             self.released = True
+            self._forget()
             self.log("dark screen: woken for the person using the device")
 
     def release(self) -> None:
@@ -1002,10 +1054,49 @@ class DarkScreen:
             self.log("dark screen: woken")
         else:
             self.log("dark screen: left asleep, as the screen-idle daemon had it")
+        self._forget()
 
     def __exit__(self, *exc) -> bool:
         self.release()
         return False
+
+
+def set_screen_sleep(convars: list[str], value: int, runner, log) -> bool:
+    """gamescope's sleep convars set to `value`; True when any of them took it."""
+    env = dict(os.environ)
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    done = False
+    for convar in convars:
+        result = runner(["gamescopectl", convar, str(value)], timeout=10, env=env)
+        if result is not None and result.returncode == 0:
+            done = True
+        else:
+            log(f"dark screen: gamescopectl {convar} {value} failed")
+    return done
+
+
+def recover_screen(cfg: dict, log, runner=None, which=shutil.which) -> None:
+    """Hands back a screen an earlier run left asleep when it was killed.
+
+    The daemon's state is not the screen's then: it may still say "awake" for a
+    screen the killed run had put to sleep, and then nothing would wake it. So
+    the screen is woken unless the daemon now says "asleep", in which case the
+    daemon wakes it on the next input.
+    """
+    marker = Path(cfg["STATE_DIR"]) / SCREEN_MARKER
+    if not marker.exists():
+        return
+    state = screen_idle_state(Path(cfg["SCREEN_IDLE_STATE_FILE"]))
+    if state == "asleep":
+        log("dark screen: an earlier run left it asleep; the screen-idle daemon has it asleep too")
+    elif not which("gamescopectl"):
+        # No gamescope to ask; a gamescope started later begins with the screen awake.
+        log("dark screen: an earlier run left it asleep, and gamescopectl is not found")
+    elif set_screen_sleep(cfg.get("DARK_SCREEN_CONVARS", "").split(), 0, runner or run_quiet, log):
+        log("dark screen: woken; an earlier run left it asleep")
+    else:
+        return  # kept, so the next start tries again
+    marker.unlink(missing_ok=True)
 
 
 # struct input_event on 64-bit Linux: time (two longs), type, code, value.
@@ -1252,6 +1343,20 @@ class InputWatcher:
             self._forget(fd)
 
 
+def unwatchable(cfg: dict, counts: dict) -> str | None:
+    """Why input cannot be watched well enough to run, or None.
+
+    A watcher with nothing to read never sees a person, so a run would start and
+    go on through any input; after a permissions change it is the run that
+    waits, not the person.
+    """
+    if counts["readable"] + counts["hidraw"] == 0:
+        return "input not watchable: no input device can be read"
+    if as_bool(cfg, "INPUT_HIDRAW") and counts["hidraw"] == 0:
+        return "input not watchable: the Deck controller's hidraw cannot be read"
+    return None
+
+
 def wait_for_quiet(watcher, seconds: int, clock=time.monotonic) -> bool:
     """True when no one used the device for `seconds`; False at the first input."""
     deadline = clock() + seconds
@@ -1317,53 +1422,72 @@ def run_bundle(cfg: dict, test_dir: Path, appimage: Path, results: Path, log, wa
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-        while True:
-            code = child.poll()
-            if code is not None:
-                outcome["exitCode"] = code
-                break
-            remaining = deadline - clock()
-            if remaining <= 0:
-                outcome["timedOut"] = True
-                _stop_run(child, run_sh, test_dir, env, log, f"run.sh passed its hard limit of {hard_limit}s")
-                break
-            step = min(RUN_POLL_SECONDS, remaining)
-            hit = None
-            if watching:
-                hit = watcher.poll(step)
-            else:
-                try:
-                    child.wait(timeout=step)
-                except subprocess.TimeoutExpired:
-                    pass
-            if hit:
-                # The screen first: the person gets it back before the cleanup runs.
+        try:
+            while True:
+                code = child.poll()
+                if code is not None:
+                    outcome["exitCode"] = code
+                    break
+                remaining = deadline - clock()
+                if remaining <= 0:
+                    outcome["timedOut"] = True
+                    # The cleanup can take minutes, with no one watching for input.
+                    if dark is not None:
+                        dark.release()
+                    _stop_run(child, run_sh, test_dir, env, log, f"run.sh passed its hard limit of {hard_limit}s")
+                    break
+                step = min(RUN_POLL_SECONDS, remaining)
+                hit = None
+                if watching:
+                    hit = watcher.poll(step)
+                else:
+                    try:
+                        child.wait(timeout=step)
+                    except subprocess.TimeoutExpired:
+                        pass
+                if hit:
+                    # The screen first: the person gets it back before the cleanup runs.
+                    if dark is not None:
+                        dark.wake()
+                    outcome["abortedByInput"] = True
+                    outcome["exitCode"] = EXIT_ABORTED_BY_USER
+                    _stop_run(child, run_sh, test_dir, env, log, f"input ({hit}) during the test")
+                    break
                 if dark is not None:
-                    dark.wake()
-                outcome["abortedByInput"] = True
-                outcome["exitCode"] = EXIT_ABORTED_BY_USER
-                _stop_run(child, run_sh, test_dir, env, log, f"input ({hit}) during the test")
-                break
-            if dark is not None:
-                if release.exists():
+                    if release.exists():
+                        dark.release()
+                    dark.tick()
+        except BaseException:
+            # The bridge is being stopped (StopRequested) or failed: the screen
+            # is handed back and run.sh's group stopped and cleaned up before
+            # the bridge goes.
+            if child.poll() is None:
+                if dark is not None:
                     dark.release()
-                dark.tick()
+                _stop_run(child, run_sh, test_dir, env, log, "the bridge is stopping")
+            raise
     outcome["seconds"] = int(clock() - started)
     return outcome
+
+
+# How long run.sh's group gets for each signal, and its cleanup in all. The
+# service's TimeoutStopSec covers both, so a stop mid-run is cleaned up.
+STOP_SIGNALS = ((signal.SIGTERM, 30), (signal.SIGKILL, 10))
+CLEANUP_SECONDS = 300
 
 
 def _stop_run(child: subprocess.Popen, run_sh: Path, test_dir: Path, env: dict, log, why: str) -> None:
     """Stops run.sh's process group, then lets run.sh put everything back."""
     log(f"{why}; stopping run.sh")
     _stop_group(child)
-    cleanup = run_quiet(["/bin/sh", str(run_sh), "--cleanup"], timeout=300, cwd=test_dir, env=env)
+    cleanup = run_quiet(["/bin/sh", str(run_sh), "--cleanup"], timeout=CLEANUP_SECONDS, cwd=test_dir, env=env)
     log(f"run.sh --cleanup exited {cleanup.returncode if cleanup else 'abnormally'}")
 
 
 def _stop_group(child: subprocess.Popen) -> None:
     # Only the group this bridge started: Galleon itself runs under Steam and is
     # stopped by run.sh --cleanup, which knows its pid.
-    for sig, wait in ((signal.SIGTERM, 30), (signal.SIGKILL, 10)):
+    for sig, wait in STOP_SIGNALS:
         try:
             os.killpg(child.pid, sig)
         except ProcessLookupError:
@@ -1397,7 +1521,7 @@ def summarize(summary: dict, sha: str, bridge: dict) -> dict:
         "status": summary.get("status", "error"),
         "finishedAt": utc_now(),
         "counts": counts,
-        "path": f"results/{sha}/summary.json",
+        "path": f"results/{run_key(sha, (bridge.get('device') or {}).get('profile'))}/summary.json",
         "bridgeVersion": BRIDGE_VERSION,
         "runSeconds": bridge.get("run", {}).get("seconds"),
         "device": bridge.get("device"),
@@ -1454,12 +1578,35 @@ def check_preconditions(cfg: dict, now_flag: bool) -> tuple[bool, str, dict]:
     return True, "ready", facts
 
 
+class StopRequested(BaseException):
+    """systemd (or a person) asked the bridge to stop: SIGTERM or SIGHUP.
+
+    Raised from the signal handler wherever the bridge is, so the `finally` and
+    `with` blocks around a run hand the screen back and clean up after run.sh,
+    which the default action, an immediate exit, would skip.
+    """
+
+
+def stop_on_signals(log) -> None:
+    def handler(signum, frame):
+        # One stop is enough: a second signal must not cut the cleanup short.
+        for sig in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(sig, signal.SIG_IGN)
+        log(f"stopping: {signal.Signals(signum).name}")
+        raise StopRequested()
+
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, handler)
+
+
 def cmd_run(args, cfg: dict, log: Log) -> int:
     state = Path(cfg["STATE_DIR"])
     if not Lock(state).acquire():
         log("skip: another bridge run is active")
         return 0
+    stop_on_signals(log)
     try:
+        recover_screen(cfg, log)
         ok, why, facts = check_preconditions(cfg, args.now)
         if not ok:
             log(f"skip: {why}")
@@ -1482,6 +1629,8 @@ def cmd_run(args, cfg: dict, log: Log) -> int:
     except BridgeError as error:
         log(f"error: {error}")
         return 1
+    except StopRequested:
+        return 128 + signal.SIGTERM
 
 
 def test_build(args, cfg: dict, log: Log, build: dict, facts: dict) -> int:
@@ -1535,10 +1684,23 @@ def test_build(args, cfg: dict, log: Log, build: dict, facts: dict) -> int:
     if as_bool(cfg, "ABORT_ON_INPUT") or as_int(cfg, "QUIET_SECONDS") > 0:
         watcher = InputWatcher(cfg, log)
     try:
+        if watcher is not None:
+            watcher.rescan()
+            why = unwatchable(cfg, watcher.counts())
+            if why:
+                log(f"skip: {why}")
+                maybe_heartbeat(cfg, log, "input not watchable")
+                return 0
         quiet = as_int(cfg, "QUIET_SECONDS")
         if watcher is not None and quiet > 0 and not wait_for_quiet(watcher, quiet):
             log(f"skip: someone used the device in the last {quiet} s")
             maybe_heartbeat(cfg, log, "someone used the device")
+            return 0
+        # A title started without touching the device (from a phone, or Remote
+        # Play) during the quiet wait must not have the screen put out under it.
+        busy = current_busy(cfg)
+        if busy:
+            log(f"skip: busy: {', '.join(busy)} running")
             return 0
         started = utc_now()
         with DarkScreen(cfg, log) as dark:
@@ -1560,7 +1722,10 @@ def test_build(args, cfg: dict, log: Log, build: dict, facts: dict) -> int:
     # marked tested, and counted in status.json so a device in use is visible.
     if outcome.get("abortedByInput") or outcome["exitCode"] == EXIT_ABORTED_BY_USER:
         log("aborted: someone used the device during the test; retrying later")
-        maybe_heartbeat(cfg, log, "aborted-by-user")
+        # Counted where the bridge watches input (the Deck); the Nova says
+        # nothing, as bridge 1 did.
+        if as_bool(cfg, "ABORT_ON_INPUT"):
+            maybe_heartbeat(cfg, log, "aborted-by-user")
         return 0
     if outcome["timedOut"]:
         summary = summary or fallback_summary(sha, "error", "run.sh passed the hard time limit")

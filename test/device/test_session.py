@@ -99,6 +99,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(self.check(processes={"galleon": [12]}), (False, "busy: galleon running"))
 
     def test_a_steam_title_is_busy_unless_it_is_a_test_shortcut(self):
+        deck = dict(CFG, FOREGROUND_CHECK="1")
         with tempfile.TemporaryDirectory() as tmp:
             root, proc = Path(tmp) / "tests", Path(tmp) / "proc"
             root.mkdir()
@@ -107,10 +108,13 @@ class CheckTest(unittest.TestCase):
             processes = {"reaper": [70]}
             with mock.patch.object(bridge, "run_quiet", return_value=answer("active\n")), \
                     mock.patch.dict(os.environ, {"GALLEON_FACTS_ROOT": tmp}):
-                self.assertEqual(session.check(str(root), CFG, processes, {}, 4096),
+                self.assertEqual(session.check(str(root), deck, processes, {}, 4096),
                                  (False, "busy: steam app 3060399406 running"))
                 (root / "shortcut.json").write_text('{"name": "Galleon Device Test", "appid": 3060399406}')
-                self.assertEqual(session.check(str(root), CFG, processes, {}, 4096), (True, "ready"))
+                self.assertEqual(session.check(str(root), deck, processes, {}, 4096), (True, "ready"))
+                # Without the foreground check (the Nova), any Steam title is busy, as before.
+                self.assertEqual(session.check(str(root), CFG, processes, {}, 4096),
+                                 (False, "busy: reaper running"))
 
     def test_too_little_space(self):
         self.assertEqual(self.check(free=session.MIN_FREE_MB - 1),

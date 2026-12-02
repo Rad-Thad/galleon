@@ -7,8 +7,10 @@ sink's mute and volume back as they were. The sink is recorded by its id, so
 headphones plugged in during the run cannot make the restore land on another.
 A sink that has gone by then (a TV's HDMI or DisplayPort sink can vanish
 while the screen sleeps, and come back under a new id that remembers the
-mute) is restored as the default sink now is, since that is where the
-sound now plays.
+mute) is found again by its node name, when the default sink now has it.
+Any other sink is never given the record's settings: the record is kept
+and the restore fails, so `run.sh --cleanup` or the next run puts it back
+once that sink is there again.
 
   audio.py mute --state FILE      records the sink, then mutes it
   audio.py restore --state FILE   puts it back and removes FILE; nothing to do without FILE
@@ -35,6 +37,7 @@ TIMEOUT_SECONDS = 10
 
 VOLUME = re.compile(r"^Volume: ([0-9]+(?:\.[0-9]+)?)( \[MUTED\])?\s*$")
 NODE_ID = re.compile(r"^id ([0-9]+),")
+NODE_NAME = re.compile(r'^\s*\*?\s*node\.name = "(.*)"\s*$', re.MULTILINE)
 
 
 class AudioError(RuntimeError):
@@ -52,15 +55,19 @@ def _wpctl(wpctl, *args):
 
 
 def sink_state(wpctl, sink=DEFAULT_SINK):
-    """{"sink", "volume", "muted"} for a sink, its id resolved."""
-    first = _wpctl(wpctl, "inspect", sink).splitlines()[:1]
+    """{"sink", "name", "volume", "muted"} for a sink, its id resolved; "name" is
+    its node name, the same for the same device when it comes back."""
+    inspected = _wpctl(wpctl, "inspect", sink)
+    first = inspected.splitlines()[:1]
     node = NODE_ID.match(first[0]) if first else None
     if not node:
         raise AudioError("wpctl inspect: no node id")
     volume = VOLUME.match(_wpctl(wpctl, "get-volume", node.group(1)).strip())
     if not volume:
         raise AudioError("wpctl get-volume: unexpected answer")
-    return {"sink": node.group(1), "volume": volume.group(1), "muted": bool(volume.group(2))}
+    name = NODE_NAME.search(inspected)
+    return {"sink": node.group(1), "name": name.group(1) if name else None,
+            "volume": volume.group(1), "muted": bool(volume.group(2))}
 
 
 def _read(state_file):
@@ -73,6 +80,7 @@ def _read(state_file):
         and isinstance(record.get("volume"), str)
         and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", record["volume"])
         and isinstance(record.get("muted"), bool)
+        and isinstance(record.get("name"), (str, type(None)))
     ):
         raise AudioError("the audio record is not one this wrote")
     return record
@@ -112,7 +120,10 @@ def restore(wpctl, state_file):
     sink = record["sink"]
     if not _exists(wpctl, sink):
         # Raises when WirePlumber answers nothing at all, so the record stays.
-        sink = sink_state(wpctl)["sink"]
+        default = sink_state(wpctl)
+        if not record.get("name") or default["name"] != record["name"]:
+            raise AudioError(f"sink {sink} has gone, and the default sink is another device")
+        sink = default["sink"]
     # get-volume rounds, so setting the recorded value back would move a
     # volume the run never touched; it is set only when it differs.
     now = VOLUME.match(_wpctl(wpctl, "get-volume", sink).strip())

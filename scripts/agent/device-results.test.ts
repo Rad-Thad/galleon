@@ -10,13 +10,14 @@ import {
   analyse,
   deviceOf,
   LEGACY_DEVICE,
-  ingestedShas,
+  ingestedRuns,
   issuesToOpen,
   progressLines,
   readBranch,
   regressionTitle,
   render,
   reportsIn,
+  runOf,
   reportTitle,
   setPasses,
   type IndexEntry,
@@ -118,7 +119,7 @@ const allPass = [
 describe('device-results: the rules', () => {
   test('a feature flips when every check it names and both safety checks pass', () => {
     const a = analyse(input([[1, summary('complete', allPass)]]))
-    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1) }])
+    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1), run: SHA(1) }])
     assert.deepEqual(a.changes, [{ id: 'M9-01', passes: true }])
     assert.deepEqual(progressLines(a), [
       `DEVICE-RESULTS ${SHA(1)} complete`,
@@ -193,6 +194,7 @@ describe('device-results: the rules', () => {
       {
         id: 'M9-06',
         sha: SHA(1),
+        run: SHA(1),
         checks: [{ id: 'report.bundle', result: 'fail', reason: 'sanitiser:logs/app.log' }]
       }
     ])
@@ -245,7 +247,7 @@ describe('device-results: the rules', () => {
         [3, summary('partial', failing('second'))]
       ])
     )
-    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1) }])
+    assert.deepEqual(a.flips, [{ id: 'M9-01', sha: SHA(1), run: SHA(1) }])
     assert.deepEqual(
       a.reverts.map((r) => [r.id, r.sha]),
       [['M9-01', SHA(2)]]
@@ -281,7 +283,7 @@ describe('device-results: the rules', () => {
 
   test('only results PROGRESS.md has not recorded are new; they are compared with the run before', () => {
     const progress = `- DEVICE-RESULTS ${SHA(1)} complete\n`
-    assert.deepEqual([...ingestedShas(progress)], [SHA(1)])
+    assert.deepEqual([...ingestedRuns(progress)], [SHA(1)])
     const before = [...SAFE, { id: 'x.one', result: 'pass' }, { id: 'x.two', result: 'fail' }]
     const now = [...SAFE, { id: 'x.one', result: 'fail' }, { id: 'x.two', result: 'pass' }]
     const a = analyse(
@@ -388,16 +390,166 @@ describe('device-results: the rules', () => {
         { sha: SHA(1), status: 'complete', finishedAt: '2026-10-01T10:00:00Z', ...deck },
         ...index
       ],
+      // A Deck run's results are published under its own key.
       summaries: new Map([
-        [SHA(1), summary('complete', passing)],
+        [`${SHA(1)}@deck`, summary('complete', passing)],
         [SHA(2), summary('complete', failing)],
-        [SHA(3), { ...summary('complete', failing) }]
+        [`${SHA(3)}@deck`, { ...summary('complete', failing) }]
       ])
     })
     assert.deepEqual(
       b.regressions.map((r) => [r.sha, r.device]),
       [[SHA(3), 'deck']],
       'the index entry names the device when bridge.json is gone'
+    )
+  })
+
+  test('a run is known by its commit and its device, so each device keeps its own', () => {
+    const deck = { device: { profile: 'deck', machine: 'x86_64' } }
+    const nova = { device: { profile: 'nova', machine: 'aarch64' } }
+    assert.equal(runOf({ sha: SHA(1) }), SHA(1))
+    assert.equal(runOf({ sha: SHA(1), ...nova }), SHA(1))
+    assert.equal(runOf({ sha: SHA(1), ...deck }), `${SHA(1)}@deck`)
+    assert.equal(
+      runOf({ sha: SHA(1), path: `results/${SHA(1)}@deck/summary.json` }),
+      `${SHA(1)}@deck`
+    )
+    assert.equal(
+      runOf({ sha: SHA(1), ...deck, path: `results/${SHA(2)}@deck/summary.json` }),
+      `${SHA(1)}@deck`,
+      'a path naming another commit is not taken'
+    )
+    assert.deepEqual(
+      [
+        ...ingestedRuns(
+          `- DEVICE-RESULTS ${SHA(1)}@deck complete\n- DEVICE-RESULTS ${SHA(2)} partial`
+        )
+      ],
+      [`${SHA(1)}@deck`, SHA(2)]
+    )
+
+    // The Deck tested the nightly and a session ingested it; the Nova then
+    // tests the same nightly at acceptance.
+    const checks = [...SAFE, { id: 'storage.sdcard', result: 'pass' }]
+    const sdcard = {
+      id: 'M1-10',
+      verification: 'device',
+      acceptance: ['Device check `storage.sdcard`: the card.'],
+      passes: false
+    }
+    const a = analyse({
+      features: [sdcard],
+      index: [
+        { sha: SHA(1), status: 'complete', finishedAt: '2026-12-03T10:00:00Z', ...nova },
+        { sha: SHA(1), status: 'complete', finishedAt: '2026-12-02T10:00:00Z', ...deck }
+      ],
+      summaries: new Map([
+        [SHA(1), summary('complete', checks)],
+        [`${SHA(1)}@deck`, summary('complete', [...SAFE, { id: 'storage.sdcard', result: 'fail' }])]
+      ]),
+      bridges: new Map([
+        [SHA(1), nova],
+        [`${SHA(1)}@deck`, deck]
+      ]),
+      progress: `- DEVICE-RESULTS ${SHA(1)}@deck complete\n`,
+      now: '2026-12-03T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      a.fresh.map((r) => [r.run, r.device]),
+      [[SHA(1), 'nova']],
+      "the Nova's run is new although the Deck's of the same commit was ingested"
+    )
+    assert.deepEqual(a.flips, [{ id: 'M1-10', sha: SHA(1), run: SHA(1) }])
+    assert.deepEqual(progressLines(a), [
+      `DEVICE-RESULTS ${SHA(1)} complete`,
+      `PASSES M1-10 device:${SHA(1)}`
+    ])
+  })
+
+  test('an armadaOS-only check flips and reverts a feature only from a Nova run', () => {
+    const controllers = {
+      id: 'M3-08',
+      verification: 'device',
+      acceptance: ['Device check `controllers.listed`: the pads.'],
+      passes: false
+    }
+    const sdcard = {
+      id: 'M1-10',
+      verification: 'device',
+      acceptance: ['Device check `storage.sdcard`: the card.'],
+      passes: true
+    }
+    const mixed = {
+      id: 'M1-16',
+      verification: 'device',
+      acceptance: ['Device check `x.one` and device check `power.read`: both.'],
+      passes: false
+    }
+    const deckRun = [
+      ...SAFE,
+      { id: 'controllers.listed', result: 'pass' },
+      { id: 'storage.sdcard', result: 'fail' },
+      { id: 'x.one', result: 'pass' },
+      { id: 'power.read', result: 'pass' }
+    ]
+    const deck = {
+      sha: SHA(1),
+      status: 'complete',
+      finishedAt: '2026-12-02T10:00:00Z',
+      device: { profile: 'deck' }
+    }
+    const fromDeck = analyse({
+      features: [controllers, sdcard, mixed],
+      index: [deck],
+      summaries: new Map([[`${SHA(1)}@deck`, summary('complete', deckRun)]]),
+      progress: '',
+      now: '2026-12-02T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      [fromDeck.flips, fromDeck.reverts, fromDeck.changes],
+      [[], [], []],
+      'a Deck run neither flips controllers.listed nor reverts storage.sdcard'
+    )
+
+    const novaRun = deckRun.map((c) => (c.id === 'storage.sdcard' ? { ...c, result: 'pass' } : c))
+    const fromNova = analyse({
+      features: [controllers, sdcard, mixed],
+      index: [
+        {
+          sha: SHA(2),
+          status: 'complete',
+          finishedAt: '2026-12-03T10:00:00Z',
+          device: { profile: 'nova' }
+        },
+        deck
+      ],
+      summaries: new Map([
+        [`${SHA(1)}@deck`, summary('complete', deckRun)],
+        [SHA(2), summary('complete', novaRun)]
+      ]),
+      progress: `- DEVICE-RESULTS ${SHA(1)}@deck complete`,
+      now: '2026-12-03T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      fromNova.flips.map((f) => f.id),
+      ['M3-08', 'M1-16']
+    )
+    const novaFails = novaRun.map((c) => (c.id === 'storage.sdcard' ? { ...c, result: 'fail' } : c))
+    const reverted = analyse({
+      features: [sdcard],
+      index: [{ sha: SHA(2), status: 'complete', finishedAt: '2026-12-03T10:00:00Z' }],
+      summaries: new Map([[SHA(2), summary('complete', novaFails)]]),
+      progress: '',
+      now: '2026-12-03T12:00:00Z',
+      readyIsAncestor: () => true
+    })
+    assert.deepEqual(
+      reverted.reverts.map((r) => r.id),
+      ['M1-10'],
+      'a Nova run, here a legacy one with no device, reverts it'
     )
   })
 
@@ -898,6 +1050,21 @@ describe('device-results: fixture branches', () => {
       { name: null, files: ['report.json'], versions: null }
     ])
     assert.deepEqual(branch.acceptance, [])
+  })
+
+  test('readBranch reads a run published under its device beside the Nova run of that commit', () => {
+    const { dir, shas } = repository(['ready'])
+    git(dir, 'checkout', '-q', 'device-results')
+    const key = `${shas.ready}@deck`
+    write(dir, `results/${key}/summary.json`, JSON.stringify(summary('partial', allPass)))
+    write(dir, `results/${key}/bridge.json`, JSON.stringify({ device: { profile: 'deck' } }))
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-q', '-m', 'deck')
+    git(dir, 'checkout', '-q', 'main')
+    const branch = readBranch(dir, 'device-results')
+    assert.equal(branch.summaries.get(shas.ready)?.status, 'complete')
+    assert.equal(branch.summaries.get(key)?.status, 'partial')
+    assert.deepEqual(branch.bridges.get(key), { device: { profile: 'deck' } })
   })
 
   test('with no device-results branch it says so and succeeds', () => {

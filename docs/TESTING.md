@@ -52,7 +52,7 @@ Acceptance lines use fixed prefixes the tooling reads:
    - `safety.owner-state` and `safety.server-readonly` pass;
    - the summary's `status` is `complete` or `partial` (never `error`, `skipped`, `withheld` or `aborted-by-user`);
    - the commit that added `READY-FOR-DEVICE <id>` to PROGRESS.md is an ancestor of the tested sha.
-4. The PR carrying the flip has `PASSES <id> device:<sha>` in its PROGRESS entry; features-check verifies all of the above against `origin/device-results` (M0-03).
+4. The PR carrying the flip has `PASSES <id> device:<sha>` in its PROGRESS entry (`device:<sha>@deck` for a Deck run, the folder it is published in); features-check verifies all of the above against `origin/device-results` (M0-03), and that an armadaOS-only check was decided by a Nova run.
 5. If a later build fails one of the feature's checks, `passes` goes back to false and a `regression` issue opens. A failed safety check is a `regression` + `save-sync` emergency: feature work stops until it is understood.
 
 A check that cannot run (no BIOS, no payload for a system, no importable sign-in, Steam's debugger unreachable) reports `skip` with a reason. A skip never counts as a pass.
@@ -304,7 +304,8 @@ run.sh then starts the app (PLAN.md section 5.3, steps 8 and 9), only for this b
 README.md
 results/index.json          newest first: {sha, status, finishedAt, counts, path}
 results/latest.json         the newest entry
-results/<sha>/summary.json  plus bridge.json, logs/, shots/
+results/<sha>/summary.json  plus bridge.json, logs/, shots/ (a Nova run)
+results/<sha>@<device>/     the same from another device, such as results/<sha>@deck/
 reports/<time>/             problem reports from Galleon on the device (M0-12)
 bridge/status.json          last seen, last tested, skip reasons (at most daily)
 acceptance/<date>/          results of the acceptance session

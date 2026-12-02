@@ -19,6 +19,7 @@ export interface IndexEntry {
   status?: string
   finishedAt?: string
   device?: { profile?: string; machine?: string } | null
+  path?: string
 }
 
 export interface ProblemReport {
@@ -28,7 +29,7 @@ export interface ProblemReport {
 }
 
 export interface Analysis {
-  fresh: { sha: string; status?: string; finishedAt?: string; device: string }[]
+  fresh: { sha: string; run: string; status?: string; finishedAt?: string; device: string }[]
   safety: { sha: string; id: string; result: string; reason: string | null }[]
   regressions: {
     sha: string
@@ -38,10 +39,11 @@ export interface Analysis {
     device: string
   }[]
   newPasses: { sha: string; id: string; features: string[] }[]
-  flips: { id: string; sha: string }[]
+  flips: { id: string; sha: string; run: string }[]
   reverts: {
     id: string
     sha: string
+    run: string
     checks: { id: string; result: string; reason: string | null }[]
   }[]
   changes: { id: string; passes: boolean }[]
@@ -68,7 +70,8 @@ export interface Analysis {
 
 export const LEGACY_DEVICE: string
 export function deviceOf(entry: unknown, summary: unknown, bridge: unknown): string
-export function ingestedShas(progress: string): Set<string>
+export function ingestedRuns(progress: string): Set<string>
+export function runOf(entry: IndexEntry): string
 export function ingestedDates(progress: string): Set<string>
 export function acceptanceTitle(feature: string, system?: string | null): string
 export function analyse(input: {

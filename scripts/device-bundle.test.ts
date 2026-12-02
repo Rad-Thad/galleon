@@ -1139,13 +1139,17 @@ describe('device-bundle', () => {
     assert.equal(screenCheck(kept.results).metrics.woken, null)
   })
 
-  test('deck.screen-dark is a skip unless the bridge darkened a connected screen, and absent for an older bridge', () => {
+  test('deck.screen-dark is a skip on the Deck unless the bridge darkened a connected screen, and absent elsewhere', () => {
     const bundle = unpackLikeTheBridge(built())
-    const nova = runHarness(bundle, SHA, appThatRuns, { GALLEON_DEVICE_PROFILE: 'nova' })
+    const deck = runHarness(bundle, SHA, appThatRuns, { GALLEON_DEVICE_PROFILE: 'deck' })
     assert.deepEqual(
-      [screenCheck(nova.results).result, screenCheck(nova.results).reason],
+      [screenCheck(deck.results).result, screenCheck(deck.results).reason],
       ['skip', 'not-darkened']
     )
+    // The Nova's results stay as bridge 1 left them.
+    const nova = runHarness(bundle, SHA, appThatRuns, { GALLEON_DEVICE_PROFILE: 'nova' })
+    assert.equal(nova.run.status, 0, nova.run.stderr)
+    assert.equal(screenCheck(nova.results), undefined)
     const none = runHarness(bundle, SHA, appThatRuns, {
       GALLEON_FACTS_ROOT: drmRoot(null).root,
       GALLEON_DEVICE_PROFILE: 'deck',

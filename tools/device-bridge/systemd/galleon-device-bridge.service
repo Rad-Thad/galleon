@@ -8,6 +8,9 @@ ExecStart=%h/.local/bin/galleon-device-bridge run
 # Longer than the test budget plus the bridge's own grace and the downloads; the
 # bridge enforces the real limit itself and cleans up after run.sh.
 TimeoutStartSec=3h
+# A stop mid-run (systemctl stop, a logout) lets the bridge hand the screen back
+# and wait out run.sh --cleanup within its own limit (_stop_run) before the kill.
+TimeoutStopSec=6min
 # Galleon runs under Steam, outside this unit; whatever run.sh started directly
 # (for example the on-device fake RomM) ends with the unit.
 KillMode=control-group

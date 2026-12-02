@@ -22,8 +22,11 @@ PROFILE=auto
 #MIN_BATTERY=<percent>
 # Exact process names that mean someone is playing (matched against /proc/*/comm,
 # never against command lines). An idle Galleon is recognised separately, and so
-# are the bridge's own test shortcuts among Steam's titles.
+# are the bridge's own test shortcuts among Steam's titles with FOREGROUND_CHECK.
 #BUSY_PROCESSES=<names separated by spaces>
+# Steam titles told apart by AppId, the bridge's own test shortcuts not busy (1),
+# or any Steam title busy (0).
+#FOREGROUND_CHECK=0
 # Game Mode's systemd user unit; a * matches any instance of it.
 #SESSION_UNIT=gamescope-session-plus@<instance>.service
 # Input from a person stops a run (1), and none may come for QUIET_SECONDS before

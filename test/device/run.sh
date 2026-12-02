@@ -668,11 +668,12 @@ fi
 # The screen is handed back once the app has quit, before the sound, which
 # may play through the screen being woken: run.sh asks the bridge for it
 # (GALLEON_SCREEN_RELEASE) and, when it was awake before the run
-# (GALLEON_SCREEN_WAKES), waits to see it on. A bridge that did not darken it
-# (an older bridge reports no device profile and gets no check) leaves
-# deck.screen-dark a skip, never a pass.
+# (GALLEON_SCREEN_WAKES), waits to see it on. On the Deck, a bridge that did
+# not darken it leaves deck.screen-dark a skip, never a pass; elsewhere the
+# check is reported only when the bridge darkened the screen, so the Nova's
+# results stay as they were.
 screen_check=
-if [ -n "${GALLEON_DEVICE_PROFILE:-}" ]; then
+if [ "${GALLEON_DEVICE_PROFILE:-}" = deck ] || [ "${GALLEON_SCREEN_DARK:-}" = 1 ]; then
   screen_result=skip
   screen_reason='"not-darkened"'
   screen_percent=null

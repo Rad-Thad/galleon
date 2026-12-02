@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import signal
 import struct
 import sys
 import tarfile
@@ -240,6 +241,31 @@ class ResultsBranchTests(unittest.TestCase):
             latest = json.loads((repo / "results" / "latest.json").read_text())
             self.assertEqual(latest["sha"], shas[-1])
 
+    def test_each_device_keeps_its_own_run_of_a_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, staged = Path(tmp) / "repo", Path(tmp) / "staged"
+            staged.mkdir()
+            sha = "e" * 40
+            deck = {"profile": "deck", "machine": "x86_64"}
+            nova = {"profile": "nova", "machine": "aarch64"}
+            for device, status in ((deck, "complete"), (nova, "partial"), (deck, "error")):
+                (staged / "summary.json").write_text(json.dumps({"status": status}))
+                entry = bridge.summarize({"status": status, "checks": []}, sha, {"device": device})
+                bridge.stage_results(repo, staged, sha, entry, keep=5)
+            results = repo / "results"
+            index = json.loads((results / "index.json").read_text())
+            self.assertEqual([(e["device"]["profile"], e["status"]) for e in index],
+                             [("deck", "error"), ("nova", "partial")])
+            self.assertEqual([e["path"] for e in index],
+                             [f"results/{sha}@deck/summary.json", f"results/{sha}/summary.json"])
+            self.assertEqual(json.loads((results / f"{sha}@deck" / "summary.json").read_text())["status"], "error")
+            self.assertEqual(json.loads((results / sha / "summary.json").read_text())["status"], "partial")
+            # A bridge-1 entry has no device: it is the Nova's, and keeps its folder.
+            self.assertEqual(bridge.entry_key({"sha": sha}), sha)
+            bridge.stage_results(repo, staged, "f" * 40, {"sha": "f" * 40, "device": deck}, keep=2)
+            kept = sorted(p.name for p in results.iterdir() if p.is_dir())
+            self.assertEqual(kept, sorted([f"{sha}@deck", f"{'f' * 40}@deck"]))
+
     def test_prune_runs_keeps_newest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -345,6 +371,19 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(cfg["QUIET_SECONDS"], "0")
         self.assertEqual(cfg["SESSION_UNIT"], "gamescope-session-plus@steam.service")
         self.assertEqual(cfg["ASSET_APPIMAGE"], "Galleon-arm64.AppImage")
+
+    def test_nova_profile_names_steam_titles_as_bridge_1_did(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "tests"
+            root.mkdir()
+            # Even a reaper running the bridge's own test shortcut is busy, as before.
+            (root / "shortcut.json").write_text(json.dumps({"appid": 12345}))
+            config = write_config(tmp, f"REPO=owner/repo\nTEST_ROOT={root}\n")
+            nova = bridge.load_config(config, machine="aarch64")
+            deck = bridge.load_config(config, machine="x86_64", profile="deck")
+        self.assertEqual((nova["FOREGROUND_CHECK"], deck["FOREGROUND_CHECK"]), ("0", "1"))
+        with mock.patch.object(bridge, "galleon_idle_state", return_value=None):
+            self.assertEqual(bridge.current_busy(nova, {"reaper": [100], "init": [1]}), ["reaper"])
 
     def test_profile_from_the_config_file_and_a_bad_one(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -508,7 +547,10 @@ class DarkScreenTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.state = Path(self.tmp.name) / "deck-screen-idle.state"
-        self.cfg = dict(bridge.DEFAULTS, DARK_SCREEN="1", SCREEN_IDLE_STATE_FILE=str(self.state))
+        self.state_dir = Path(self.tmp.name) / "state"
+        self.marker = self.state_dir / bridge.SCREEN_MARKER
+        self.cfg = dict(bridge.DEFAULTS, DARK_SCREEN="1", SCREEN_IDLE_STATE_FILE=str(self.state),
+                        STATE_DIR=str(self.state_dir))
         self.logged: list[str] = []
         self.now = [0.0]
 
@@ -579,6 +621,65 @@ class DarkScreenTests(unittest.TestCase):
             self.now[0] += 1
             dark.tick()
             self.assertEqual(runner.values(), ["1"] * 6)
+
+    def daemon_writes(self, text: str, stamp_ns: int) -> None:
+        self.state.write_text(text)
+        os.utime(self.state, ns=(stamp_ns, stamp_ns))
+
+    def test_a_flap_between_two_ticks_is_put_back_to_sleep_at_once(self):
+        # On the Deck the daemon's sleep is over almost at once, by its false
+        # wake: the loop never sees "asleep", only the file rewritten.
+        runner = RecordingRunner()
+        self.daemon_writes("awake\n", 1_000_000_000)
+        with self.dark(runner) as dark:
+            dark.tick()
+            self.assertEqual(len(runner.calls), 2)
+            self.daemon_writes("asleep\n", 2_000_000_000)
+            self.daemon_writes("awake\n", 2_100_000_000)
+            dark.tick()
+            self.assertEqual(runner.values(), ["1"] * 4)
+            dark.tick()
+            self.assertEqual(len(runner.calls), 4, "an unchanged file is not a wake")
+            self.state.unlink()
+            dark.tick()
+            self.assertEqual(len(runner.calls), 6, "the daemon's file going away leaves it awake")
+
+    def test_the_marker_lasts_as_long_as_the_dark_screen(self):
+        runner = RecordingRunner()
+        self.state.write_text("asleep\n")
+        with self.dark(runner) as dark:
+            self.assertEqual(self.marker.read_text(), "asleep\n")
+            dark.wake()
+            self.assertFalse(self.marker.exists())
+        with self.dark(runner):
+            self.assertTrue(self.marker.exists())
+        self.assertFalse(self.marker.exists())
+        with self.dark(RecordingRunner(fail=True)) as dark:
+            self.assertFalse(dark.active)
+        self.assertFalse(self.marker.exists(), "nothing asleep, nothing recorded")
+
+    def test_a_screen_a_killed_run_left_asleep_is_woken_at_the_next_start(self):
+        # __exit__ never runs, as when the bridge is killed.
+        self.dark(RecordingRunner()).__enter__()
+        self.assertTrue(self.marker.exists())
+        failing = RecordingRunner(fail=True)
+        bridge.recover_screen(self.cfg, self.logged.append, runner=failing, which=lambda name: "/usr/bin/x")
+        self.assertEqual(failing.values(), ["0", "0"])
+        self.assertTrue(self.marker.exists(), "kept to try again")
+        runner = RecordingRunner()
+        bridge.recover_screen(self.cfg, self.logged.append, runner=runner, which=lambda name: "/usr/bin/x")
+        self.assertEqual(runner.values(), ["0", "0"])
+        self.assertFalse(self.marker.exists())
+        bridge.recover_screen(self.cfg, self.logged.append, runner=runner, which=lambda name: "/usr/bin/x")
+        self.assertEqual(len(runner.calls), 2, "nothing left to hand back")
+
+    def test_the_daemon_asleep_at_the_next_start_keeps_the_screen(self):
+        self.dark(RecordingRunner()).__enter__()
+        self.state.write_text("asleep\n")
+        runner = RecordingRunner()
+        bridge.recover_screen(self.cfg, self.logged.append, runner=runner, which=lambda name: "/usr/bin/x")
+        self.assertEqual(runner.calls, [])
+        self.assertFalse(self.marker.exists())
 
     def test_release_hands_the_screen_back_once(self):
         runner = RecordingRunner()
@@ -841,8 +942,8 @@ class FakeDark:
         self.events.append("wake, cleaned up" if self.marker.exists() else "wake")
 
     def release(self) -> None:
-        if "release" not in self.events:
-            self.events.append("release")
+        if not any(e.startswith("release") for e in self.events):
+            self.events.append("release, cleaned up" if self.marker.exists() else "release")
 
     def tick(self) -> None:
         pass
@@ -916,11 +1017,41 @@ class RunBundleTests(unittest.TestCase):
 
     def test_the_hard_limit_stops_the_run(self):
         self.cfg.update(BUDGET_SECONDS="0", GRACE_SECONDS="3")
-        outcome = self.run_mode("hold")
+        dark = FakeDark(self.test_dir / "cleaned")
+        outcome = self.run_mode("hold", dark=dark)
         self.assertTrue(outcome["timedOut"])
         self.assertFalse(outcome["abortedByInput"])
         self.assertTrue((self.test_dir / "cleaned").exists())
+        self.assertEqual(dark.events, ["release"], "the screen is handed back before the cleanup")
         self.assert_group_gone()
+
+    def test_a_stop_signal_hands_the_screen_back_and_cleans_up(self):
+        saved = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGHUP)}
+        self.addCleanup(lambda: [signal.signal(sig, handler) for sig, handler in saved.items()])
+        bridge.stop_on_signals(self.logged.append)
+        dark = FakeDark(self.test_dir / "cleaned")
+        sent = []
+
+        def ready() -> bool:
+            if (self.test_dir / "env").exists() and not sent:
+                sent.append(True)
+                os.kill(os.getpid(), signal.SIGTERM)
+            return False
+
+        with self.assertRaises(bridge.StopRequested):
+            self.run_mode("hold", watcher=FakeWatcher(0.0, ready=ready), dark=dark)
+        self.assertEqual(dark.events, ["release"])
+        self.assertTrue((self.test_dir / "cleaned").exists())
+        self.assert_group_gone()
+        self.assertIn("stopping: SIGTERM", self.logged)
+        self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_IGN, "a second signal waits")
+
+    def test_the_stop_limits_fit_in_the_service_stop_timeout(self):
+        unit = (Path(__file__).parent / "systemd" / "galleon-device-bridge.service").read_text()
+        minutes = int(next(line for line in unit.splitlines()
+                           if line.startswith("TimeoutStopSec=")).split("=")[1].removesuffix("min"))
+        needed = sum(wait for _, wait in bridge.STOP_SIGNALS) + bridge.CLEANUP_SECONDS
+        self.assertGreater(minutes * 60, needed)
 
     def test_a_run_that_ends_by_itself(self):
         outcome = self.run_mode("ok", watcher=FakeWatcher(None))
@@ -977,7 +1108,17 @@ class TestBuildTests(unittest.TestCase):
             patch.stop()
         self.tmp.cleanup()
 
+    def watching(self, readable: int = 3, hidraw: int = 1):
+        watcher = mock.patch.object(bridge, "InputWatcher")
+        started = watcher.start()
+        self.addCleanup(watcher.stop)
+        started.return_value.counts.return_value = {"readable": readable, "hidraw": hidraw,
+                                                    "ignored": 0, "unreadable": 0}
+        return started
+
     def test_an_aborted_run_is_neither_published_nor_marked_tested(self):
+        self.cfg.update(ABORT_ON_INPUT="1", INPUT_HIDRAW="1")
+        self.watching()
         outcome = {"exitCode": 20, "timedOut": False, "abortedByInput": True, "seconds": 3}
         with mock.patch.object(bridge, "run_bundle", return_value=outcome), \
                 mock.patch.object(bridge, "publish_outcome") as publish, \
@@ -988,6 +1129,40 @@ class TestBuildTests(unittest.TestCase):
         heartbeat.assert_called_once()
         self.assertEqual(heartbeat.call_args.args[2], "aborted-by-user")
         self.assertFalse((Path(self.cfg["STATE_DIR"]) / "last-tested").exists())
+
+    def test_without_the_input_watch_an_abort_is_not_counted_as_bridge_1_did(self):
+        outcome = {"exitCode": 20, "timedOut": False, "abortedByInput": False, "seconds": 3}
+        with mock.patch.object(bridge, "run_bundle", return_value=outcome), \
+                mock.patch.object(bridge, "publish_outcome") as publish, \
+                mock.patch.object(bridge, "maybe_heartbeat") as heartbeat:
+            self.assertEqual(bridge.test_build(None, self.cfg, self.logged.append, self.build, {}), 0)
+        publish.assert_not_called()
+        heartbeat.assert_not_called()
+
+    def test_input_that_cannot_be_watched_skips_the_run(self):
+        self.cfg.update(ABORT_ON_INPUT="1", INPUT_HIDRAW="1")
+        for readable, hidraw in ((0, 0), (4, 0)):
+            self.watching(readable, hidraw)
+            with mock.patch.object(bridge, "run_bundle") as run, \
+                    mock.patch.object(bridge, "maybe_heartbeat") as heartbeat:
+                self.assertEqual(bridge.test_build(None, self.cfg, self.logged.append, self.build, {}), 0)
+            run.assert_not_called()
+            self.assertEqual(heartbeat.call_args.args[2], "input not watchable")
+        self.assertIsNone(bridge.unwatchable(dict(self.cfg, INPUT_HIDRAW="0"),
+                                             {"readable": 4, "hidraw": 0}))
+        self.assertIsNone(bridge.unwatchable(self.cfg, {"readable": 0, "hidraw": 1}))
+
+    def test_a_title_started_during_the_quiet_wait_skips_the_run(self):
+        self.cfg.update(QUIET_SECONDS="30")
+        self.watching()
+        with mock.patch.object(bridge, "wait_for_quiet", return_value=True), \
+                mock.patch.object(bridge, "current_busy", side_effect=[[], ["mpv"]]), \
+                mock.patch.object(bridge, "DarkScreen") as dark, \
+                mock.patch.object(bridge, "run_bundle") as run:
+            self.assertEqual(bridge.test_build(None, self.cfg, self.logged.append, self.build, {}), 0)
+        run.assert_not_called()
+        dark.assert_not_called()
+        self.assertIn("skip: busy: mpv running", self.logged)
 
     def test_a_published_run_carries_the_device(self):
         outcome = {"exitCode": 0, "timedOut": False, "abortedByInput": False, "seconds": 3}
@@ -1002,8 +1177,8 @@ class TestBuildTests(unittest.TestCase):
 
     def test_input_before_the_start_skips_the_run(self):
         self.cfg.update(QUIET_SECONDS="30")
+        watcher = self.watching()
         with mock.patch.object(bridge, "wait_for_quiet", return_value=False), \
-                mock.patch.object(bridge, "InputWatcher") as watcher, \
                 mock.patch.object(bridge, "run_bundle") as run, \
                 mock.patch.object(bridge, "maybe_heartbeat") as heartbeat:
             code = bridge.test_build(None, self.cfg, self.logged.append, self.build, {})

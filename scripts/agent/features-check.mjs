@@ -38,6 +38,66 @@ const VERIFICATIONS = ['ci', 'agent-screenshot', 'device', 'acceptance']
 /** The checks that must pass in the same run as a device feature's own. */
 export const SAFETY_CHECKS = ['safety.owner-state', 'safety.server-readonly']
 
+/**
+ * Checks about armadaOS itself (docs/TESTING.md, "armadaOS-only checks"): a
+ * Deck run cannot decide them, so only a Nova run flips or reverts a feature
+ * through them (ADR 0011).
+ */
+export const ARMADA_ONLY_CHECKS = [
+  'storage.sdcard',
+  'power.read',
+  'power.hint',
+  'emulators.detected',
+  'launch.armsx2',
+  'exit.armsx2',
+  'launch.melonds',
+  'exit.melonds',
+  'armsx2.pergame',
+  'controllers.listed',
+  'import.rommix',
+  'pairing.screen',
+  'tune.snes',
+  'tune.gba',
+  'tune.gc',
+  'tune.dc',
+  'tune.nds',
+  'aspect.psp',
+  'pacing.60hz'
+]
+
+/** The device whose runs decide every check, and the one a run without a device came from. */
+export const NOVA = 'nova'
+
+/** Whether a run on `device` decides `check`. */
+export function decidesOn(check, device) {
+  return device === NOVA || !ARMADA_ONLY_CHECKS.includes(check)
+}
+
+/**
+ * The folder a run is published in under `results/`: the commit alone for the
+ * Nova, as before there were two devices, and `<sha>@<device>` for any other,
+ * so a run of the same commit on each device keeps its own results.
+ */
+export function runKey(sha, device) {
+  return device === NOVA ? sha : `${sha}@${device}`
+}
+
+/** A run key as `PASSES` and `DEVICE-RESULTS` lines carry it. */
+export const RUN_KEY = '[0-9a-f]{40}(?:@[a-z]+)?'
+
+/** The commit and the device a run key names. */
+export function parseRunKey(key) {
+  const [sha, device] = key.split('@')
+  return { sha, device: device ?? NOVA }
+}
+
+/** A device-results JSON record's `device.profile`, or null. */
+export function profileOf(record) {
+  return typeof record?.device?.profile === 'string' && record.device.profile !== ''
+    ? record.device.profile
+    : null
+}
+
 /** Device statuses whose checks count (docs/TESTING.md, "summary.json"). */
 export const COUNTING_STATUSES = ['complete', 'partial']
 
@@ -278,8 +338,10 @@ export function compare(base, head) {
  * asks for. `evidence` is what the command reads from git:
  *
  * - `progress`: the lines the pull request added to docs/PROGRESS.md;
- * - `summary(sha)`: `results/<sha>/summary.json` on device-results, or null;
- * - `bridge(sha)`: the `bridge.json` beside it, or null;
+ * - `summary(key)`: `results/<key>/summary.json` on device-results, or null,
+ *   where the key is the run's (`runKey`: the commit, and the device unless
+ *   it is the Nova);
+ * - `bridge(key)`: the `bridge.json` beside it, or null;
  * - `acceptance(date)`: `acceptance/<date>/results.json` there, or null;
  * - `readyIsAncestor(id, sha)`: whether the commit that added
  *   `READY-FOR-DEVICE <id>` to docs/PROGRESS.md is an ancestor of `sha`.
@@ -293,25 +355,32 @@ export function flipErrors(flipped, evidence) {
     const { id } = feature
     const quoted = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     if (feature.verification === 'device') {
-      const claim = new RegExp(`PASSES ${quoted} device:([0-9a-f]{40})\\b`).exec(evidence.progress)
+      const claim = new RegExp(`PASSES ${quoted} device:(${RUN_KEY})(?![\\w@])`).exec(
+        evidence.progress
+      )
       if (!claim) {
         errors.push(`${id}: flipped without "PASSES ${id} device:<sha>" in the PROGRESS entry`)
         continue
       }
-      const sha = claim[1]
-      const summary = evidence.summary(sha)
+      const key = claim[1]
+      const { sha } = parseRunKey(key)
+      const summary = evidence.summary(key)
       if (!summary) {
-        errors.push(`${id}: no results/${sha}/summary.json on device-results`)
+        errors.push(`${id}: no results/${key}/summary.json on device-results`)
         continue
       }
       if (!COUNTING_STATUSES.includes(summary.status))
-        errors.push(`${id}: the run for ${sha} is "${summary.status}", which flips nothing`)
+        errors.push(`${id}: the run for ${key} is "${summary.status}", which flips nothing`)
+      const bridge = evidence.bridge(key)
+      const device = profileOf(bridge) ?? profileOf(summary) ?? parseRunKey(key).device
       const results = new Map(
-        countedResults(summary, evidence.bridge(sha)).map((check) => [check.id, check.result])
+        countedResults(summary, bridge).map((check) => [check.id, check.result])
       )
       for (const check of [...deviceChecks(feature), ...SAFETY_CHECKS])
-        if (results.get(check) !== 'pass')
-          errors.push(`${id}: ${check} is "${results.get(check) ?? 'absent'}" in ${sha}, not pass`)
+        if (!decidesOn(check, device))
+          errors.push(`${id}: ${check} is armadaOS-only, and ${key} ran on the ${device}`)
+        else if (results.get(check) !== 'pass')
+          errors.push(`${id}: ${check} is "${results.get(check) ?? 'absent'}" in ${key}, not pass`)
       if (!evidence.readyIsAncestor(id, sha))
         errors.push(
           `${id}: the commit adding "READY-FOR-DEVICE ${id}" is not an ancestor of ${sha}`
@@ -497,8 +566,8 @@ function main(argv) {
       errors.push(
         ...flipErrors(flipped, {
           progress,
-          summary: (sha) => showJson(results, `results/${sha}/summary.json`),
-          bridge: (sha) => showJson(results, `results/${sha}/bridge.json`),
+          summary: (key) => showJson(results, `results/${key}/summary.json`),
+          bridge: (key) => showJson(results, `results/${key}/bridge.json`),
           acceptance: (date) => showJson(results, `acceptance/${date}/results.json`),
           readyIsAncestor: (id, sha) => readyIsAncestor(id, sha)
         })
