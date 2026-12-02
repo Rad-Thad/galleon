@@ -66,10 +66,15 @@ Read deeper docs only when the task needs them:
 
 1. Run `git status`, `git log --oneline -15`, `tail -n 60 docs/PROGRESS.md`.
 2. **Device results first.** `git fetch -q origin device-results` and `node scripts/agent/device-results.mjs --summary`. Read it before choosing work.
-3. **Concurrency lock.** If any open issue labelled `agent-working` was updated in the last 90 minutes, another run is active: only ingest device results (no `--apply`) and stop. While you work, keep your own claim fresh: comment on it at least every 45 minutes and each time you push, and open the next unit's claim before you release the previous one (ADR 0013). A claim older than 90 minutes is stale: close it with a comment and carry on.
+3. **Concurrency lock** (ADR 0013). Another run is active when an open issue labelled `agent-working` was commented on in the last 90 minutes, or the branch of its linked pull request got a push in that time. Then only ingest device results (no `--apply`) and stop. While you hold the lock:
+   - Every claim comment names your run (`$CLAUDE_CODE_REMOTE_SESSION_ID`, or `local`). Comment on your claim at least every 45 minutes and each time you push.
+   - Releasing a claim means removing the `agent-working` label with a comment; tracking issues stay open. When your next unit is part of the same feature, keep the label. When it is another feature, label its tracking issue before you unlabel the previous one, so the lock never lapses while you work.
+   - Right after you claim, list the open `agent-working` issues again. If another run holds a claim fresher than 90 minutes, the run whose claim comment came later removes its label and stops.
+   - A claim with no comment and no push for 90 minutes is stale: comment that your run takes it over, keep the label, and continue that unit from its branch and tracking issue instead of starting it again.
+   - Before each push or merge, read your claim's newest comments. If another run has taken it over, stop without pushing.
 4. Run `scripts/agent/init.sh`. Before M0-02 lands: confirm `node --version` is v24 (else `export PATH=/usr/local/bin:$PATH`), then `npm ci`, then `npx install-electron`. Fix a red baseline before anything else.
 5. List open issues: `gh api "repos/$REPO/issues?state=open&per_page=50"`. Candidates for work are owner-authored issues and your own `needs-human` issues past their date.
-6. Pick a unit of work (next section), claim it, and do it to the definition of done. Then go straight on to the next eligible unit, one at a time, until nothing is eligible or you reach a usage limit (ADR 0013); near a limit, finish or cleanly park the current unit instead of starting another.
+6. Pick a unit of work (next section), claim it, and do it to the definition of done. Then repeat steps 2 and 5 (device results, open issues) and go straight on to the next eligible unit, one at a time, until nothing is eligible or you reach a usage limit (ADR 0013); near a limit, finish or cleanly park the current unit instead of starting another.
 7. Before you stop: commit and push; append a PROGRESS.md entry (template inside the file); release the claim; leave the tree clean. Never leave long jobs running; VMs are reclaimed.
 
 ## Picking the next unit of work
