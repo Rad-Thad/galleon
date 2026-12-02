@@ -219,7 +219,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-11", "M0-22", "M0-23"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M0-13",
@@ -635,7 +635,7 @@
     ],
     "verification": "device",
     "depends_on": ["M1-12", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-15",
@@ -700,7 +700,7 @@
     ],
     "verification": "device",
     "depends_on": ["M1-15", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-19",
@@ -766,7 +766,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-04", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-22",
@@ -814,7 +814,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-04", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-25",
@@ -829,7 +829,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-08", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-26",
@@ -890,7 +890,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-17", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-30",
@@ -1213,7 +1213,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-22", "M2-06", "M2-07"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M3-01",
@@ -2575,7 +2575,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M9-02",

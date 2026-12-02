@@ -4454,3 +4454,27 @@ Lines the tooling reads (exact forms):
 - Dependabot: ELECTRON 45.0.0 -> 45.2.1 merged at f2ec370c84c957a099eec4110dc821ebd6c00cff, waiting for device (PR #397: evaluator PASS on the PR, both `build` legs green; baseline 324a52c@deck).
 - Notes:
   - Deferred: a screen still lit after 5 quick re-sleeps is left to the 60 s timer until it reads Off; if Steam ever kept it lit for more than about 8 s, the old gap would return for that stretch. A backoff instead of a stop would close it (device reviewer's note).
+
+## 2026-12-02 20:41 UTC session cse_0178hDCCkQ8EevVrktk7TyAd (routine run)
+
+- Device results: the Deck's baseline, the first run the bridge published from the Deck (ADR 0011: compared with no Nova run).
+  - DEVICE-RESULTS 324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck complete
+  - No safety failures, no regressions, no new problem reports. 18 checks pass, 2 fail (`argosy.shapes`: "the server could not be read", HTTP 403 at its `devices` step; `startup.cold`: 7482 ms against 4000, governor powersave), the rest skip (no emulators installed on the Deck, no SD card, no power profile, the armadaOS-only checks).
+- Worked on: ingesting it with `device-results.mjs --apply`; and a red unit baseline on the VM.
+- Result: PR (this one): the features.json flips, and a test fix.
+  - The VM's Node is 24.23.0, CI's cached one 24.22.3. On 24.23 a program a test starts after `process.env` was replaced by a plain copy is looked up on the real environment's PATH, so six flatpak tests in `src/main/emulators.test.ts` failed after the first (`spawn flatpak ENOENT`, seen with `ROMMIX_LOG=debug`). `emulators.test.ts` and `xdg.test.ts` now restore the environment's keys in place. CI goes onto 24.23 when the runner cache does, so this would have turned `main` red.
+- Evidence: `node scripts/agent/device-results.mjs --apply` (run under `lock.mjs check`). `emulators.test.ts` 37 pass (6 failed before), `xdg.test.ts` 4 pass; `npm test` 2991 pass, 0 fail (the pre-commit hook).
+- CI wall time: recorded in the next entry.
+- Evaluator: not run; this PR is the script's flips and this entry, no code.
+- Device / acceptance:
+  - PASSES M0-12 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M1-14 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M1-18 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M1-21 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M1-24 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M1-25 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M1-29 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M2-20 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+  - PASSES M9-01 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
+- Next: the Deck baseline's failing check of a READY-FOR-DEVICE feature (M2-02's `argosy.shapes`), then M9-02 and M9-04 (`next.mjs`).
+- Notes: the Electron 45.2.1 bump (f2ec370) is newer than this run, so it still waits for the Deck's next nightly. Their tracking issues (#265, #336, #350, #358, #364, #373, #390) are closed once this merges.
