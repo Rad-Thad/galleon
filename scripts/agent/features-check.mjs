@@ -41,7 +41,7 @@ export const SAFETY_CHECKS = ['safety.owner-state', 'safety.server-readonly']
 /**
  * Checks about armadaOS itself (docs/TESTING.md, "armadaOS-only checks"): a
  * Deck run cannot decide them, so only a Nova run flips or reverts a feature
- * through them (ADR 0011).
+ * through them (ADR 0011, ADR 0014).
  */
 export const ARMADA_ONLY_CHECKS = [
   'storage.sdcard',
@@ -55,6 +55,7 @@ export const ARMADA_ONLY_CHECKS = [
   'armsx2.pergame',
   'controllers.listed',
   'import.rommix',
+  'argosy.shapes',
   'pairing.screen',
   'tune.snes',
   'tune.gba',

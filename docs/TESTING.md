@@ -166,6 +166,7 @@ Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-th
 - `launch.armsx2` (M1-03) and `exit.armsx2` (M1-11), `launch.melonds` (M1-07) and `exit.melonds` (run.sh asks for it; no feature names it), `armsx2.pergame` (M6-07): Armada's AppImages.
 - `controllers.listed` (M3-08): the Nova's controller.
 - `import.rommix` (M1-30): stock RomMix's sign-in, which only the Nova has.
+- `argosy.shapes` (M2-02): the owner's server read with the Nova's sign-in, which may list devices; the Deck's read-only token may not ([ADR 0014](decisions/0014-argosy-shapes-from-the-nova.md)).
 - `pairing.screen` (M1-22): the 4:3 1280x960 screen.
 - `tune.snes` and `tune.gba` (M7-03), `tune.gc` (M7-06), `tune.dc` (M7-08), `tune.nds` (M7-09), `aspect.psp` (M7-15) and `pacing.60hz` (M7-10): the 4:3 1280x960 120 Hz panel and the Nova's emulators.
 

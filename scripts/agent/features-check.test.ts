@@ -114,7 +114,8 @@ describe('device flips from two devices', () => {
               checks: [
                 ...safe,
                 { id: 'x.one', result: 'pass' },
-                { id: 'storage.sdcard', result: 'pass' }
+                { id: 'storage.sdcard', result: 'pass' },
+                { id: 'argosy.shapes', result: 'pass' }
               ]
             }
           : null,
@@ -137,6 +138,14 @@ describe('device flips from two devices', () => {
     assert.deepEqual(
       errorsFor(device('M1-10', 'storage.sdcard'), `${sha}@deck`, `${sha}@deck`, 'deck'),
       [`M1-10: storage.sdcard is armadaOS-only, and ${sha}@deck ran on the deck`]
+    )
+  })
+
+  test("argosy.shapes is the Nova's to decide: the Deck's sign-in cannot list devices (ADR 0014)", () => {
+    assert.deepEqual(errorsFor(device('M2-02', 'argosy.shapes'), sha, sha, 'nova'), [])
+    assert.deepEqual(
+      errorsFor(device('M2-02', 'argosy.shapes'), `${sha}@deck`, `${sha}@deck`, 'deck'),
+      [`M2-02: argosy.shapes is armadaOS-only, and ${sha}@deck ran on the deck`]
     )
   })
 
