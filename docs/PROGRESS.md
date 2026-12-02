@@ -4479,3 +4479,15 @@ Lines the tooling reads (exact forms):
   - PASSES M9-01 device:324a52cc8bae5b33b3f4ce66d37d8c5a254e842d@deck
 - Next: rail 8: the Electron bump's next device run shows a newly failing check, so it is reverted first; then #411 (`download.progress`); then M2-02's `argosy.shapes` (a 403 at its `devices` step: the Deck's read-only token may not list devices); then M9-02 and M9-04 (`next.mjs`).
 - Notes: M1-18 passed on 324a52c and failed on 79ef69b; the net change to features.json for it is none, so no `PASSES M1-18` line is kept. The other eight features also pass on 79ef69b. Their tracking issues (#265, #336, #358, #364, #373, #390) are closed once this merges; #350 (M1-18) stays open.
+
+## 2026-12-02 21:09 UTC session cse_0178hDCCkQ8EevVrktk7TyAd (routine run)
+
+- Device results: none new since 79ef69b@deck (ingested in #412).
+- Worked on: #412 merged at 28a80267abba6cfe554e976ce8ecefcd4109aa8c; tracking issues #265, #336, #358, #364, #373 and #390 closed. Then rail 8 and docs/MAINTENANCE.md (Electron, step 6): the Electron 45.2.1 bump's first Deck run (79ef69b) newly fails `download.progress`, so the bump is reverted first.
+- Result: PR (this one): `git revert` of f2ec370 (#397), Electron back to 45.0.0 in package.json and package-lock.json.
+- Evidence: 324a52c@deck (Electron 45.0.0) passed `download.progress` with `timeLeftOffPct` 15.4; 79ef69b@deck (45.2.1) failed it with 23.9 (`time-left-off`) at a faster network (84 against 61 MB/s). Every other check decided the same on both runs.
+- CI wall time: #412 x64 9:04, arm64 1:07. This PR's in the next entry.
+- Evaluator: see the PR.
+- Device / acceptance: none. ELECTRON 45.2.1 -> 45.0.0 reverted, waiting for device.
+- Next: #411. The likely cause is the check, not Electron: the row's time left is a whole second rounded up (`sampleRate`), the check compares it as a plain number, and at 84 MB/s only about 2.5 s remain at the readings, where the rounding alone is over 20%. CI's harness rounded to nearest, so it never showed. Once #411's fix has a passing Deck run, the Electron update can come back through Dependabot.
+- Notes: none.
