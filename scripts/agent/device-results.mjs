@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 //
-// What the Nova said since the last session read it, and what that changes in
-// the plan (CLAUDE.md, "Device results"; docs/TESTING.md, "How a device
-// feature passes").
+// What the test devices said since the last session read it, and what that
+// changes in the plan (CLAUDE.md, "Device results"; docs/TESTING.md, "How a
+// device feature passes").
 //
 // `--summary` prints, in the order a session must act on them: safety
 // failures, checks that newly fail, checks that newly pass with the features
@@ -10,6 +10,12 @@
 // the bridge was last seen. `--apply` also makes the changes: `passes` flips
 // in docs/features.json, one `regression` issue per feature that failed again
 // and per failed safety check, and the PROGRESS.md lines that record it all.
+//
+// A run is compared for regressions only with earlier runs of the same device
+// (ADR 0011): the Deck and the Nova differ in what they can pass, so the first
+// run on one device is a new baseline, not a regression of the other's. The
+// device is the profile the bridge records in `bridge.json`; a run from before
+// bridges recorded one came from the Nova.
 //
 // "Since the last session" is every result whose commit no
 // `DEVICE-RESULTS <sha> <status>` line in docs/PROGRESS.md names yet, and
@@ -75,6 +81,22 @@ export function ingestedShas(progress) {
   return new Set([...progress.matchAll(/\bDEVICE-RESULTS ([0-9a-f]{40})\b/g)].map((m) => m[1]))
 }
 
+/** The device a run is credited to when nothing records one: the only one there was. */
+export const LEGACY_DEVICE = 'nova'
+
+const profileOf = (record) =>
+  typeof record?.device?.profile === 'string' && record.device.profile !== ''
+    ? record.device.profile
+    : null
+
+/**
+ * Which device made a run: the profile its `bridge.json` names, else its index
+ * entry's, else its summary's, else LEGACY_DEVICE.
+ */
+export function deviceOf(entry, summary, bridge) {
+  return profileOf(bridge) ?? profileOf(entry) ?? profileOf(summary) ?? LEGACY_DEVICE
+}
+
 function resultsOf(summary, bridge) {
   return new Map(countedResults(summary, bridge).map((check) => [check.id, check]))
 }
@@ -91,10 +113,11 @@ function compact(iso) {
 /**
  * Everything the results new since the last ingestion mean, oldest first:
  *
- * - `fresh`: the new results, as `{sha, status, finishedAt}`;
+ * - `fresh`: the new results, as `{sha, status, finishedAt, device}`;
  * - `safety`: every `safety.*` check that failed in one, whatever its status;
  * - `regressions`: checks failing in a counting run that passed in the
- *   counting run before it, with the features that name them;
+ *   counting run before it on the same device, with the features that name
+ *   them;
  * - `newPasses`: checks passing that did not before, likewise;
  * - `flips`: device features that now pass (docs/TESTING.md, step 3);
  * - `reverts`: device features that passed and whose check failed on a later
@@ -135,21 +158,31 @@ export function analyse({
   const fresh = entries.filter((e) => !ingested.has(e.sha)).toReversed()
   const lastIngested = entries.find((e) => ingested.has(e.sha)) ?? null
 
-  const device = features.filter((f) => f.verification === 'device')
-  const state = new Map(device.map((f) => [f.id, Boolean(f.passes)]))
+  const deviceFeatures = features.filter((f) => f.verification === 'device')
+  const state = new Map(deviceFeatures.map((f) => [f.id, Boolean(f.passes)]))
   const naming = (check) => features.filter((f) => deviceChecks(f).includes(check)).map((f) => f.id)
 
-  // The counting run each fresh one is compared with: the nearest older one.
+  const device = (entry) =>
+    deviceOf(entry, summaries.get(entry.sha) ?? null, bridges.get(entry.sha) ?? null)
+
+  // The counting run each fresh one is compared with: the nearest older one
+  // from the same device.
   const older = (entry) => {
+    const own = device(entry)
     for (const e of entries.slice(entries.indexOf(entry) + 1)) {
       const summary = summaries.get(e.sha)
-      if (counts(summary)) return resultsOf(summary, bridges.get(e.sha))
+      if (counts(summary) && device(e) === own) return resultsOf(summary, bridges.get(e.sha))
     }
     return new Map()
   }
 
   const out = {
-    fresh: fresh.map(({ sha, status: s, finishedAt }) => ({ sha, status: s, finishedAt })),
+    fresh: fresh.map((entry) => ({
+      sha: entry.sha,
+      status: entry.status,
+      finishedAt: entry.finishedAt,
+      device: device(entry)
+    })),
     safety: [],
     regressions: [],
     newPasses: [],
@@ -184,7 +217,8 @@ export function analyse({
           sha,
           id: check.id,
           result: check.result,
-          features: naming(check.id)
+          features: naming(check.id),
+          device: device(entry)
         })
       if (check.result === 'pass' && was !== 'pass')
         out.newPasses.push({ sha, id: check.id, features: naming(check.id) })
@@ -192,7 +226,7 @@ export function analyse({
 
     const safe =
       unsafe.length === 0 && SAFETY_CHECKS.every((id) => results.get(id)?.result === 'pass')
-    for (const feature of device) {
+    for (const feature of deviceFeatures) {
       const checks = deviceChecks(feature)
       if (checks.length === 0) continue
       if (state.get(feature.id)) {
@@ -249,7 +283,7 @@ export function analyse({
     }
   }
 
-  for (const feature of [...device, ...judged])
+  for (const feature of [...deviceFeatures, ...judged])
     if (state.get(feature.id) !== Boolean(feature.passes))
       out.changes.push({ id: feature.id, passes: state.get(feature.id) })
 
@@ -279,7 +313,8 @@ export function analyse({
       lastSeen,
       hours: Number.isFinite(hours) ? hours : null,
       lastSkip: status?.lastSkip ?? null,
-      version: status?.bridgeVersion ?? null
+      version: status?.bridgeVersion ?? null,
+      device: profileOf(status)
     }
   }
   return out
@@ -303,7 +338,7 @@ export function render(analysis) {
   const lines = []
   lines.push(`New results since the last ingestion: ${a.fresh.length}`)
   for (const r of a.fresh)
-    lines.push(`  ${short(r.sha)} ${r.status} ${r.finishedAt ?? ''}`.trimEnd())
+    lines.push(`  ${short(r.sha)} ${r.status} on ${r.device} ${r.finishedAt ?? ''}`.trimEnd())
   lines.push(a.safety.length > 0 ? 'SAFETY FAILURES (feature work stops):' : 'Safety failures:')
   lines.push(
     ...list(
@@ -315,7 +350,7 @@ export function render(analysis) {
   lines.push(
     ...list(
       a.regressions,
-      (r) => `${r.id} ${r.result} on ${short(r.sha)}${featuresNote(r.features)}`
+      (r) => `${r.id} ${r.result} on ${short(r.sha)} (${r.device})${featuresNote(r.features)}`
     )
   )
   lines.push(...a.reverts.map((r) => `  -> ${r.id} goes back to false (${short(r.sha)})`))
@@ -343,7 +378,7 @@ export function render(analysis) {
   lines.push(
     a.bridge === null
       ? 'Bridge: never seen'
-      : `Bridge: last seen ${a.bridge.hours === null ? '?' : a.bridge.hours.toFixed(1)} h ago (${a.bridge.lastSeen}), version ${a.bridge.version ?? '?'}${a.bridge.lastSkip ? `, last skip: ${a.bridge.lastSkip}` : ''}`
+      : `Bridge: last seen ${a.bridge.hours === null ? '?' : a.bridge.hours.toFixed(1)} h ago (${a.bridge.lastSeen}), version ${a.bridge.version ?? '?'}${a.bridge.device ? ` on ${a.bridge.device}` : ''}${a.bridge.lastSkip ? `, last skip: ${a.bridge.lastSkip}` : ''}`
   )
   return lines.join('\n')
 }

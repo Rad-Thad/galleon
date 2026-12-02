@@ -1,5 +1,5 @@
 #!/bin/sh
-# The device test harness the bridge runs on the Nova — see docs/PLAN.md
+# The device test harness the bridge runs on the test device — see docs/PLAN.md
 # section 5.3 for the contract it keeps.
 #
 # This is the harness as M0-22 builds it up, reporting `harness.run` and
@@ -501,11 +501,47 @@ serve_prompt() {
   python3 "$here/steamcef.py" ${GALLEON_STEAM_CEF:+--cef "$GALLEON_STEAM_CEF"} \
     prompt --handshake "$handshake" --wait "$PROMPT_WATCH_SECONDS" >>"$log" 2>&1 || :
 }
+# deck.screen-dark (M9-01): a bridge that put the screen to sleep for the
+# run says so (GALLEON_SCREEN_DARK), and whether it is asleep is read here,
+# from the kernel's DPMS state of each connected external connector, never
+# taken on the bridge's word. It is looked at on every wait while the app
+# runs; the owner's screen-idle daemon can light it for a moment before the
+# bridge puts it back to sleep, so a share of the looks must find it dark.
+SCREEN_DARK_PERCENT_MIN=90
+SCREEN_WAKE_WAIT_SECONDS=${GALLEON_SCREEN_WAKE_WAIT_SECONDS:-20}
+screen_watch=
+screen_samples=0
+screen_dark=0
+# on, off, or none when no external screen is connected.
+external_screen() {
+  screen_state=none
+  for connector in "${GALLEON_FACTS_ROOT:-}"/sys/class/drm/*-DP-[0-9]* \
+    "${GALLEON_FACTS_ROOT:-}"/sys/class/drm/*-HDMI-A-[0-9]*; do
+    [ "$(cat "$connector/status" 2>/dev/null)" = connected ] || continue
+    if [ "$(cat "$connector/dpms" 2>/dev/null)" = On ]; then
+      echo on
+      return
+    fi
+    screen_state=off
+  done
+  echo "$screen_state"
+}
+sample_screen() {
+  [ -n "$screen_watch" ] || return 0
+  case $(external_screen) in
+    off)
+      screen_samples=$((screen_samples + 1))
+      screen_dark=$((screen_dark + 1))
+      ;;
+    on) screen_samples=$((screen_samples + 1)) ;;
+  esac
+}
 gone_by() {
   until app_gone; do
     [ "$(date +%s)" -lt "$1" ] || return 1
     serve_profile
     serve_prompt
+    sample_screen
     sleep "$POLL_SECONDS"
   done
 }
@@ -584,6 +620,8 @@ stop_app() {
 if [ -n "$started_by" ]; then
   app_ran=1
   echo "started through $started_by" >>"$log"
+  [ "${GALLEON_SCREEN_DARK:-}" != 1 ] || screen_watch=1
+  sample_screen
   # The app's own budget ends at STOP_RESERVE_SECONDS before the bridge's;
   # past that it gets one STOP_WAIT_SECONDS to finish its summary before it
   # is stopped, all inside the reserve.
@@ -594,6 +632,7 @@ if [ -n "$started_by" ]; then
     # The budget ran out with the app's checks unfinished (PLAN.md 5.3 step 9).
     stopped=1
   fi
+  screen_watch=
 fi
 
 # The request is withdrawn before the sound comes back, so a start Steam
@@ -624,6 +663,65 @@ at_library=1
 if [ -n "$app_ran" ] && ! steam_library 0; then
   timeout "$START_WAIT_SECONDS" steam "steam://open/games" </dev/null >>"$log" 2>&1
   steam_library "$LIBRARY_WAIT_SECONDS" || at_library=
+fi
+
+# The screen is handed back once the app has quit, before the sound, which
+# may play through the screen being woken: run.sh asks the bridge for it
+# (GALLEON_SCREEN_RELEASE) and, when it was awake before the run
+# (GALLEON_SCREEN_WAKES), waits to see it on. A bridge that did not darken it
+# (an older bridge reports no device profile and gets no check) leaves
+# deck.screen-dark a skip, never a pass.
+screen_check=
+if [ -n "${GALLEON_DEVICE_PROFILE:-}" ]; then
+  screen_result=skip
+  screen_reason='"not-darkened"'
+  screen_percent=null
+  screen_woken=null
+  if [ "${GALLEON_SCREEN_DARK:-}" = 1 ]; then
+    if [ -z "$started_by" ]; then
+      screen_reason='"app-not-started"'
+    elif [ "$screen_samples" -eq 0 ]; then
+      screen_reason='"no-external-screen"'
+    else
+      screen_percent=$((screen_dark * 100 / screen_samples))
+      echo "screen: dark in $screen_dark of $screen_samples looks while the app ran" >>"$log"
+      if [ "$screen_percent" -ge "$SCREEN_DARK_PERCENT_MIN" ]; then
+        screen_result=pass
+        screen_reason=null
+      else
+        screen_result=fail
+        screen_reason='"the screen was awake while the app ran"'
+      fi
+    fi
+    if [ -n "${GALLEON_SCREEN_RELEASE:-}" ]; then
+      : >"$GALLEON_SCREEN_RELEASE" 2>>"$log" || echo "screen: the bridge could not be asked for it back" >>"$log"
+    fi
+    if [ "${GALLEON_SCREEN_WAKES:-}" = 1 ] && [ "$screen_result" = pass ]; then
+      screen_woken='"no"'
+      woken_by=$(($(date +%s) + SCREEN_WAKE_WAIT_SECONDS))
+      while [ "$(date +%s)" -lt "$woken_by" ]; do
+        if [ "$(external_screen)" = on ]; then
+          screen_woken='"yes"'
+          break
+        fi
+        sleep "$POLL_SECONDS"
+      done
+      echo "screen: woken after the run: $screen_woken" >>"$log"
+      if [ "$screen_woken" != '"yes"' ]; then
+        screen_result=fail
+        screen_reason='"the screen was not woken after the run"'
+      fi
+    fi
+  fi
+  screen_check=",
+    {
+      \"id\": \"deck.screen-dark\",
+      \"result\": \"$screen_result\",
+      \"metrics\": {\"samples\": $screen_samples, \"darkPercent\": $screen_percent, \"woken\": $screen_woken},
+      \"thresholds\": {\"darkPercentMin\": $SCREEN_DARK_PERCENT_MIN},
+      \"reason\": $screen_reason,
+      \"evidence\": [\"logs/harness.log\"]
+    }"
 fi
 
 # The profile, then the sound, are put back before the second manifest. A
@@ -806,7 +904,7 @@ cat >"$tmp" <<JSON
       "thresholds": {},
       "reason": $owner_reason,
       "evidence": ["logs/owner-state.txt"]
-    }$argosy_check
+    }$screen_check$argosy_check
   ],
   "notes": [
     "harness checks: harness.run and safety.owner-state; the app's follow once it has started",

@@ -5,6 +5,10 @@ A run must leave no trace, and an emulator's sound at night is a trace. run.sh
 mutes the default sink before it starts anything, and afterwards puts that
 sink's mute and volume back as they were. The sink is recorded by its id, so
 headphones plugged in during the run cannot make the restore land on another.
+A sink that has gone by then (a TV's HDMI or DisplayPort sink can vanish
+while the screen sleeps, and come back under a new id that remembers the
+mute) is restored as the default sink now is, since that is where the
+sound now plays.
 
   audio.py mute --state FILE      records the sink, then mutes it
   audio.py restore --state FILE   puts it back and removes FILE; nothing to do without FILE
@@ -91,21 +95,34 @@ def mute(wpctl, state_file):
     return record
 
 
+def _exists(wpctl, sink):
+    try:
+        _wpctl(wpctl, "inspect", sink)
+    except AudioError:
+        return False
+    return True
+
+
 def restore(wpctl, state_file):
-    """Put the recorded sink back; the record, or None when there was none."""
+    """Put the recorded sink back; the record with the sink it reached, or None
+    when there was none."""
     if not os.path.lexists(state_file):
         return None
     record = _read(state_file)
+    sink = record["sink"]
+    if not _exists(wpctl, sink):
+        # Raises when WirePlumber answers nothing at all, so the record stays.
+        sink = sink_state(wpctl)["sink"]
     # get-volume rounds, so setting the recorded value back would move a
     # volume the run never touched; it is set only when it differs.
-    now = VOLUME.match(_wpctl(wpctl, "get-volume", record["sink"]).strip())
+    now = VOLUME.match(_wpctl(wpctl, "get-volume", sink).strip())
     if not now:
         raise AudioError("wpctl get-volume: unexpected answer")
     if now.group(1) != record["volume"]:
-        _wpctl(wpctl, "set-volume", record["sink"], record["volume"])
-    _wpctl(wpctl, "set-mute", record["sink"], "1" if record["muted"] else "0")
+        _wpctl(wpctl, "set-volume", sink, record["volume"])
+    _wpctl(wpctl, "set-mute", sink, "1" if record["muted"] else "0")
     os.unlink(state_file)
-    return record
+    return dict(record, restoredSink=sink)
 
 
 def main(argv=None):
@@ -120,7 +137,12 @@ def main(argv=None):
             print(f"muted sink {record['sink']}")
         else:
             record = restore(args.wpctl, args.state)
-            print(f"restored sink {record['sink']}" if record else "nothing to restore")
+            if record is None:
+                print("nothing to restore")
+            elif record["restoredSink"] != record["sink"]:
+                print(f"restored the default sink {record['restoredSink']}; sink {record['sink']} had gone")
+            else:
+                print(f"restored sink {record['sink']}")
     except (AudioError, OSError, ValueError) as error:
         print(f"audio.py: {error}", file=sys.stderr)
         return ERROR_EXIT

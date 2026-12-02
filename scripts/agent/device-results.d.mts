@@ -11,12 +11,14 @@ interface Check {
 export interface Summary {
   status?: string
   checks?: Check[]
+  device?: Record<string, unknown>
 }
 
 export interface IndexEntry {
   sha: string
   status?: string
   finishedAt?: string
+  device?: { profile?: string; machine?: string } | null
 }
 
 export interface ProblemReport {
@@ -26,9 +28,15 @@ export interface ProblemReport {
 }
 
 export interface Analysis {
-  fresh: { sha: string; status?: string; finishedAt?: string }[]
+  fresh: { sha: string; status?: string; finishedAt?: string; device: string }[]
   safety: { sha: string; id: string; result: string; reason: string | null }[]
-  regressions: { sha: string; id: string; result: string; features: string[] }[]
+  regressions: {
+    sha: string
+    id: string
+    result: string
+    features: string[]
+    device: string
+  }[]
   newPasses: { sha: string; id: string; features: string[] }[]
   flips: { id: string; sha: string }[]
   reverts: {
@@ -54,9 +62,12 @@ export interface Analysis {
     hours: number | null
     lastSkip: string | null
     version: number | null
+    device: string | null
   } | null
 }
 
+export const LEGACY_DEVICE: string
+export function deviceOf(entry: unknown, summary: unknown, bridge: unknown): string
 export function ingestedShas(progress: string): Set<string>
 export function ingestedDates(progress: string): Set<string>
 export function acceptanceTitle(feature: string, system?: string | null): string

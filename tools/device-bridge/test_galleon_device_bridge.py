@@ -6,12 +6,14 @@ import io
 import json
 import os
 import struct
+import sys
 import tarfile
 import tempfile
 import time
 import unittest
 import zlib
 from pathlib import Path
+from unittest import mock
 
 import galleon_device_bridge as bridge
 
@@ -43,7 +45,8 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(bridge.in_window(12 * 60, window))
 
     def test_equal_ends_mean_any_hour(self):
-        # The Nova's own config uses this to test whenever it is idle and charging.
+        # A device's config, or the Deck's profile, uses this to test whenever it is
+        # idle and charging.
         window = bridge.parse_window("00:00-00:00")
         for minutes in (0, 7 * 60, 12 * 60, 23 * 60 + 59):
             self.assertTrue(bridge.in_window(minutes, window))
@@ -158,6 +161,13 @@ class RedactorTests(unittest.TestCase):
         text = "12:30:45 frame p95 16.7 ms on /run/armada/perf-state.json, Mesa 26.2.3, https://github.com/x/y"
         self.assertEqual(self.redactor.redact(text), text)
 
+    def test_default_os_and_model_names_stay_readable(self):
+        # The Deck's host name is its distribution's default, not an identity.
+        redactor = bridge.Redactor(["bazzite", "galileo", "jupiter"])
+        out = redactor.redact("Bazzite 43 on a Galileo /var/home/bazzite/x")
+        self.assertEqual(out, "Bazzite 43 on a Galileo ~/x")
+        self.assertEqual(redactor.leaks(out), [])
+
     def test_leak_detection(self):
         self.assertIn("token", self.redactor.leaks("rmm_FAKEFAKE2222"))
         self.assertIn("ipv4", self.redactor.leaks("198.51.100.2"))
@@ -253,9 +263,754 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg["WINDOW"], "02:00-05:00")
         self.assertFalse(cfg["TEST_ROOT"].startswith("~"))
 
+    def test_the_example_config_leaves_the_profile_keys_to_the_profile(self):
+        example = Path(__file__).parent / "config.example"
+        deck = bridge.load_config(example, machine="x86_64", profile="deck")
+        self.assertEqual((deck["WINDOW"], deck["DARK_SCREEN"], deck["ABORT_ON_INPUT"]), ("00:00-00:00", "1", "1"))
+        self.assertEqual(deck["ASSET_APPIMAGE"], "Galleon-x86_64.AppImage")
+        nova = bridge.load_config(example, machine="aarch64")
+        self.assertEqual((nova["PROFILE"], nova["WINDOW"], nova["DARK_SCREEN"]), ("nova", "01:00-07:00", "0"))
+        self.assertEqual(nova["ASSET_APPIMAGE"], "Galleon-arm64.AppImage")
+
     def test_version_file_matches_code(self):
-        version = json.loads((Path(__file__).parent / "VERSION.json").read_text())["version"]
-        self.assertEqual(version, bridge.BRIDGE_VERSION)
+        version = json.loads((Path(__file__).parent / "VERSION.json").read_text())
+        self.assertEqual(version, {"version": bridge.BRIDGE_VERSION, "contract": 1})
+
+
+def write_config(tmp: str, text: str) -> Path:
+    path = Path(tmp) / "config"
+    path.write_text(text)
+    return path
+
+
+class ProfileTests(unittest.TestCase):
+    def fake_sys(self, tmp: str, vendor: str | None, os_id: str | None) -> tuple[Path, Path]:
+        sys_root = Path(tmp) / "sys"
+        (sys_root / "class" / "dmi" / "id").mkdir(parents=True)
+        if vendor is not None:
+            (sys_root / "class" / "dmi" / "id" / "sys_vendor").write_text(vendor + "\n")
+        os_release = Path(tmp) / "os-release"
+        os_release.write_text(f'NAME="Some OS"\nID={os_id}\n' if os_id else "NAME=x\n")
+        return sys_root, os_release
+
+    def test_detects_each_device(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sys_root, os_release = self.fake_sys(tmp, "Valve", "fedora")
+            self.assertEqual(bridge.detect_profile("x86_64", sys_root, os_release), "deck")
+        with tempfile.TemporaryDirectory() as tmp:
+            sys_root, os_release = self.fake_sys(tmp, "LENOVO", '"bazzite"')
+            self.assertEqual(bridge.detect_profile("x86_64", sys_root, os_release), "deck")
+        with tempfile.TemporaryDirectory() as tmp:
+            sys_root, os_release = self.fake_sys(tmp, "LENOVO", "steamos")
+            self.assertEqual(bridge.detect_profile("amd64", sys_root, os_release), "deck")
+        with tempfile.TemporaryDirectory() as tmp:
+            sys_root, os_release = self.fake_sys(tmp, None, "armada")
+            self.assertEqual(bridge.detect_profile("aarch64", sys_root, os_release), "nova")
+            self.assertEqual(bridge.detect_profile("arm64", sys_root, os_release), "nova")
+        with tempfile.TemporaryDirectory() as tmp:
+            sys_root, os_release = self.fake_sys(tmp, "LENOVO", "ubuntu")
+            self.assertEqual(bridge.detect_profile("x86_64", sys_root, os_release), "generic")
+            self.assertEqual(bridge.detect_profile("riscv64", sys_root, os_release), "generic")
+
+    def test_deck_profile_layers_under_the_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_config(tmp, "REPO=owner/repo\n")
+            cfg = bridge.load_config(path, machine="x86_64", profile="deck")
+            self.assertEqual(cfg["PROFILE"], "deck")
+            self.assertEqual(cfg["WINDOW"], "00:00-00:00")
+            self.assertEqual(cfg["DARK_SCREEN"], "1")
+            self.assertEqual(cfg["ABORT_ON_INPUT"], "1")
+            self.assertEqual(cfg["INPUT_HIDRAW"], "1")
+            self.assertEqual(cfg["QUIET_SECONDS"], "180")
+            self.assertEqual(cfg["SESSION_UNIT"], "gamescope-session-plus@*.service")
+            self.assertEqual(cfg["DARK_SCREEN_CONVARS"].split(),
+                             ["drm_sleep_external_screen", "drm_sleep_internal_screen"])
+            busy = cfg["BUSY_PROCESSES"].split()
+            for name in ("mpv", "rpcs3", "Cemu", "xemu", "Ryujinx", "azahar", "reaper", "retroarch"):
+                self.assertIn(name, busy)
+            # /proc/<pid>/comm holds at most 15 characters, so a longer name never matches.
+            self.assertTrue(all(len(name) <= 15 for name in busy))
+            path.write_text("REPO=owner/repo\nWINDOW=02:00-04:00\nDARK_SCREEN=0\n")
+            cfg = bridge.load_config(path, machine="x86_64", profile="deck")
+            self.assertEqual(cfg["WINDOW"], "02:00-04:00")
+            self.assertEqual(cfg["DARK_SCREEN"], "0")
+
+    def test_nova_profile_keeps_the_original_behaviour(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = bridge.load_config(write_config(tmp, "REPO=owner/repo\n"), machine="aarch64")
+        self.assertEqual(cfg["PROFILE"], "nova")
+        self.assertEqual(cfg["WINDOW"], "01:00-07:00")
+        self.assertEqual(cfg["ABORT_ON_INPUT"], "0")
+        self.assertEqual(cfg["DARK_SCREEN"], "0")
+        self.assertEqual(cfg["QUIET_SECONDS"], "0")
+        self.assertEqual(cfg["SESSION_UNIT"], "gamescope-session-plus@steam.service")
+        self.assertEqual(cfg["ASSET_APPIMAGE"], "Galleon-arm64.AppImage")
+
+    def test_profile_from_the_config_file_and_a_bad_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = bridge.load_config(write_config(tmp, "PROFILE=deck\n"), machine="aarch64")
+            self.assertEqual(cfg["PROFILE"], "deck")
+            with self.assertRaises(bridge.BridgeError):
+                bridge.load_config(write_config(tmp, "PROFILE=toaster\n"), machine="x86_64")
+
+
+class AssetTests(unittest.TestCase):
+    def test_asset_by_machine(self):
+        for machine in ("x86_64", "amd64", "X86_64"):
+            self.assertEqual(bridge.appimage_asset(machine), "Galleon-x86_64.AppImage")
+        for machine in ("aarch64", "arm64"):
+            self.assertEqual(bridge.appimage_asset(machine), "Galleon-arm64.AppImage")
+        with self.assertRaises(bridge.BridgeError):
+            bridge.appimage_asset("riscv64")
+
+    def test_auto_resolves_and_an_explicit_value_wins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_config(tmp, "REPO=owner/repo\n")
+            self.assertEqual(bridge.load_config(path, machine="x86_64")["ASSET_APPIMAGE"],
+                             "Galleon-x86_64.AppImage")
+            path.write_text("ASSET_APPIMAGE=Galleon-arm64.AppImage\n")
+            self.assertEqual(bridge.load_config(path, machine="x86_64")["ASSET_APPIMAGE"],
+                             "Galleon-arm64.AppImage")
+            path.write_text("ASSET_APPIMAGE=Custom.AppImage\n")
+            self.assertEqual(bridge.load_config(path, machine="riscv64")["ASSET_APPIMAGE"],
+                             "Custom.AppImage")
+
+
+class Done:
+    def __init__(self, stdout: str = "", returncode: int = 0):
+        self.stdout, self.returncode = stdout, returncode
+
+
+class SessionTests(unittest.TestCase):
+    def test_a_glob_finds_any_active_instance(self):
+        asked = []
+
+        def runner(argv, timeout, **kwargs):
+            asked.append(argv)
+            return Done("gamescope-session-plus@ogui-steam.service loaded active running Steam\n")
+
+        ok, unit = bridge.session_active("gamescope-session-plus@*.service", [], {}, runner)
+        self.assertEqual((ok, unit), (True, "gamescope-session-plus@ogui-steam.service"))
+        self.assertIn("list-units", asked[0])
+        self.assertIn("--state=active", asked[0])
+
+    def test_a_glob_with_no_instance_is_not_active(self):
+        ok, why = bridge.session_active("gamescope-session-plus@*.service", ["gamescope-wl"],
+                                        {"gamescope-wl": [1]}, lambda argv, timeout, **k: Done(""))
+        self.assertFalse(ok)
+        self.assertIn("not active", why)
+
+    def test_an_exact_unit_is_asked_by_name(self):
+        ok, unit = bridge.session_active("gamescope-session-plus@steam.service", [], {},
+                                         lambda argv, timeout, **k: Done("active\n"))
+        self.assertEqual((ok, unit), (True, "gamescope-session-plus@steam.service"))
+        ok, _ = bridge.session_active("gamescope-session-plus@steam.service", [], {},
+                                      lambda argv, timeout, **k: Done("inactive\n"))
+        self.assertFalse(ok)
+
+    def test_no_systemctl_falls_back_to_the_compositor(self):
+        ok, why = bridge.session_active("gamescope-session-plus@*.service", ["gamescope-wl"],
+                                        {"gamescope-wl": [1]}, lambda argv, timeout, **k: None)
+        self.assertEqual((ok, why), (True, "gamescope process"))
+
+
+class ForegroundTests(unittest.TestCase):
+    OWN = 3060399406
+    TARGET = 3060399407
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.proc = Path(self.tmp.name) / "proc"
+        self.proc.mkdir()
+        self.root = Path(self.tmp.name) / "tests"
+        self.root.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def reaper(self, pid: int, app: str | None) -> None:
+        (self.proc / str(pid)).mkdir()
+        (self.proc / str(pid) / "comm").write_text("reaper\n")
+        args = ["reaper", "SteamLaunch"] + ([f"AppId={app}"] if app else []) + ["--", "x"]
+        (self.proc / str(pid) / "cmdline").write_bytes(b"\0".join(a.encode() for a in args))
+
+    def records(self, own=OWN, target=TARGET) -> None:
+        (self.root / "shortcut.json").write_text(json.dumps({"name": "Galleon Device Test", "appid": own}))
+        (self.root / "target.json").write_text(json.dumps({"name": "Target", "appid": target}))
+
+    def busy(self, idle=None) -> list[str]:
+        procs = bridge.running_processes(self.proc)
+        allowed = bridge.own_app_ids(self.root)
+        return bridge.busy_names(["reaper", "galleon"], procs, idle, self.proc, allowed)
+
+    def test_own_shortcuts_are_not_busy_in_either_form(self):
+        self.records()
+        gameid = (self.OWN << 32) | 0x02000000
+        self.reaper(300, str(self.OWN))
+        self.reaper(301, str(gameid))
+        self.reaper(302, str(self.TARGET))
+        self.assertEqual(self.busy(), [])
+
+    def test_another_title_is_busy_by_its_app_id(self):
+        self.records()
+        self.reaper(300, str(self.OWN))
+        self.reaper(303, "620")
+        self.assertEqual(self.busy(), ["steam app 620"])
+        self.assertEqual(bridge.foreign_apps(bridge.running_processes(self.proc),
+                                             bridge.own_app_ids(self.root), self.proc), ["620"])
+
+    def test_a_reaper_without_an_app_id_is_busy(self):
+        self.records()
+        self.reaper(304, None)
+        self.assertEqual(self.busy(), ["steam app ?"])
+        self.assertEqual(bridge.steam_app_ids(bridge.running_processes(self.proc), self.proc), {"?": [304]})
+
+    def test_records_it_cannot_trust_allow_nothing(self):
+        self.reaper(300, str(self.OWN))
+        self.assertEqual(self.busy(), [f"steam app {self.OWN}"])
+        (self.root / "shortcut.json").write_text("{not json")
+        self.assertEqual(self.busy(), [f"steam app {self.OWN}"])
+        for bad in (0, True, 0x1_0000_0000, "3060399406", -5):
+            self.records(own=bad, target=None)
+            self.assertEqual(bridge.own_app_ids(self.root), set(), bad)
+            self.assertEqual(self.busy(), [f"steam app {self.OWN}"], bad)
+
+    def test_idle_galleon_and_own_shortcut_together_are_not_busy(self):
+        self.records()
+        (self.proc / "200").mkdir()
+        (self.proc / "200" / "comm").write_text("galleon\n")
+        self.reaper(300, str(self.OWN))
+        self.reaper(305, "123")
+        self.assertEqual(self.busy({"idle": True, "steamAppId": "123"}), [])
+        self.assertEqual(self.busy(None), ["galleon", "steam app 123"])
+
+    def test_without_the_foreground_check_reaper_is_named_as_before(self):
+        self.records()
+        self.reaper(300, str(self.OWN))
+        procs = bridge.running_processes(self.proc)
+        self.assertEqual(bridge.busy_names(["reaper"], procs, None, self.proc), ["reaper"])
+
+
+class RecordingRunner:
+    def __init__(self, fail: bool = False):
+        self.calls: list[list[str]] = []
+        self.fail = fail
+
+    def __call__(self, argv, timeout, **kwargs):
+        self.calls.append(argv)
+        return Done(returncode=1 if self.fail else 0)
+
+    def values(self) -> list[str]:
+        return [argv[2] for argv in self.calls]
+
+
+class DarkScreenTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.state = Path(self.tmp.name) / "deck-screen-idle.state"
+        self.cfg = dict(bridge.DEFAULTS, DARK_SCREEN="1", SCREEN_IDLE_STATE_FILE=str(self.state))
+        self.logged: list[str] = []
+        self.now = [0.0]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def dark(self, runner, which=lambda name: "/usr/bin/" + name) -> bridge.DarkScreen:
+        return bridge.DarkScreen(self.cfg, self.logged.append, runner=runner, which=which,
+                                 clock=lambda: self.now[0])
+
+    def test_off_makes_no_calls(self):
+        runner = RecordingRunner()
+        self.cfg["DARK_SCREEN"] = "0"
+        with self.dark(runner) as dark:
+            self.assertFalse(dark.active)
+        self.assertEqual(runner.calls, [])
+
+    def test_asleep_for_the_run_and_woken_after_even_when_it_raises(self):
+        runner = RecordingRunner()
+        with self.assertRaises(RuntimeError):
+            with self.dark(runner) as dark:
+                self.assertTrue(dark.active)
+                self.assertEqual(runner.values(), ["1", "1"])
+                raise RuntimeError("boom")
+        self.assertEqual([argv[1] for argv in runner.calls],
+                         ["drm_sleep_external_screen", "drm_sleep_internal_screen"] * 2)
+        self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+
+    def test_a_screen_the_daemon_had_asleep_stays_asleep(self):
+        self.state.write_text("asleep\n")
+        runner = RecordingRunner()
+        with self.dark(runner) as dark:
+            self.assertFalse(dark.wakes_at_end())
+        self.assertEqual(runner.values(), ["1", "1"])
+
+    def test_one_the_daemon_woke_during_the_run_is_woken(self):
+        self.state.write_text("asleep\n")
+        runner = RecordingRunner()
+        with self.dark(runner):
+            self.state.write_text("awake\n")
+        self.assertEqual(runner.values()[-2:], ["0", "0"])
+
+    def test_wake_is_at_once_and_never_undone(self):
+        self.state.write_text("asleep\n")
+        runner = RecordingRunner()
+        with self.dark(runner) as dark:
+            dark.wake()
+            self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+            dark.tick()
+            self.now[0] += 3600
+            dark.tick()
+        self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+
+    def test_reasserted_when_the_daemon_wakes_it_and_on_a_timer(self):
+        runner = RecordingRunner()
+        self.state.write_text("awake\n")
+        with self.dark(runner) as dark:
+            dark.tick()
+            self.assertEqual(len(runner.calls), 2)
+            self.state.write_text("asleep\n")
+            dark.tick()
+            self.state.write_text("awake\n")
+            dark.tick()
+            self.assertEqual(runner.values(), ["1"] * 4)
+            self.now[0] += as_seconds(self.cfg) - 1
+            dark.tick()
+            self.assertEqual(len(runner.calls), 4)
+            self.now[0] += 1
+            dark.tick()
+            self.assertEqual(runner.values(), ["1"] * 6)
+
+    def test_release_hands_the_screen_back_once(self):
+        runner = RecordingRunner()
+        with self.dark(runner) as dark:
+            dark.release()
+            dark.tick()
+            self.now[0] += 3600
+            dark.tick()
+        self.assertEqual(runner.values(), ["1", "1", "0", "0"])
+
+    def test_no_gamescopectl_or_a_failing_one_never_stops_the_run(self):
+        runner = RecordingRunner()
+        with self.dark(runner, which=lambda name: None) as dark:
+            self.assertFalse(dark.active)
+        self.assertEqual(runner.calls, [])
+        self.assertIn("gamescopectl not found", " ".join(self.logged))
+        failing = RecordingRunner(fail=True)
+        with self.dark(failing) as dark:
+            self.assertFalse(dark.active)
+        self.assertEqual(failing.values(), ["1", "1"])
+        self.assertIn("failed", " ".join(self.logged))
+
+    def test_connector_states(self):
+        drm = Path(self.tmp.name) / "drm"
+        for name, status, dpms in (("card1-DP-1", "connected", "Off"), ("card1-eDP-1", "connected", "Off"),
+                                   ("card1-HDMI-A-1", "disconnected", "Off"), ("card1-DP-2", "connected", "On")):
+            (drm / name).mkdir(parents=True)
+            (drm / name / "status").write_text(status + "\n")
+            (drm / name / "dpms").write_text(dpms + "\n")
+        self.assertEqual(bridge.connector_states(drm), {"card1-DP-1": "Off", "card1-DP-2": "On"})
+        self.assertEqual(bridge.connector_states(Path(self.tmp.name) / "none"), {})
+
+
+def as_seconds(cfg: dict) -> int:
+    return int(cfg["DARK_SCREEN_REASSERT_SECONDS"])
+
+
+def event(etype: int, code: int, value: int) -> bytes:
+    return bridge.EVENT.pack(0, 0, etype, code, value)
+
+
+def deck_report(buttons: bytes = b"\0" * 8, triggers=(0, 0), sticks=(0, 0, 0, 0), gyro=(0, 0, 0)) -> bytes:
+    report = bytearray(64)
+    report[0], report[2] = 0x01, 0x09
+    report[8:16] = buttons
+    struct.pack_into("<HH", report, 44, *triggers)
+    struct.pack_into("<hhhh", report, 48, *sticks)
+    struct.pack_into("<hhh", report, 24, *gyro)
+    return bytes(report)
+
+
+class InputEventTests(unittest.TestCase):
+    def test_keys(self):
+        self.assertTrue(bridge.is_user_event(bridge.EV_KEY, 304, 1))
+        self.assertTrue(bridge.is_user_event(bridge.EV_KEY, 304, 2))
+        self.assertFalse(bridge.is_user_event(bridge.EV_KEY, 304, 0))
+
+    def test_switches_and_housekeeping_are_never_a_person(self):
+        for etype in (bridge.EV_SW, bridge.EV_MSC, bridge.EV_SYN, bridge.EV_LED, bridge.EV_SND,
+                      bridge.EV_FF, bridge.EV_PWR):
+            self.assertFalse(bridge.is_user_event(etype, 0, 1), etype)
+
+    def test_sticks_and_hats(self):
+        stick = (0, -32768, 32767)
+        self.assertFalse(bridge.is_user_event(bridge.EV_ABS, 0, 5000, stick))
+        self.assertTrue(bridge.is_user_event(bridge.EV_ABS, 0, 30000, stick))
+        trigger = (0, 0, 255)
+        self.assertFalse(bridge.is_user_event(bridge.EV_ABS, 2, 40, trigger))
+        self.assertTrue(bridge.is_user_event(bridge.EV_ABS, 2, 200, trigger))
+        hat = (0, -1, 1)
+        self.assertTrue(bridge.is_user_event(bridge.EV_ABS, 0x10, 1, hat))
+        self.assertFalse(bridge.is_user_event(bridge.EV_ABS, 0x10, 0, hat))
+
+    def test_relative_motion_adds_up(self):
+        self.assertFalse(bridge.is_user_event(bridge.EV_REL, 0, 3))
+        self.assertTrue(bridge.is_user_event(bridge.EV_REL, 0, 3, rel_total=bridge.REL_THRESHOLD - 3))
+        self.assertTrue(bridge.is_user_event(bridge.EV_REL, 0, -bridge.REL_THRESHOLD))
+
+    def test_decode_drops_a_cut_off_tail(self):
+        data = event(1, 30, 1) + event(0, 0, 0)
+        self.assertEqual(bridge.decode_events(data), [(1, 30, 1), (0, 0, 0)])
+        self.assertEqual(bridge.decode_events(data + data[:7]), [(1, 30, 1), (0, 0, 0)])
+        self.assertEqual(bridge.decode_events(b""), [])
+
+    def test_deck_reports(self):
+        rest = deck_report()
+        self.assertFalse(bridge.deck_report_active(deck_report(gyro=(900, -900, 400)), rest))
+        self.assertTrue(bridge.deck_report_active(deck_report(buttons=b"\x80" + b"\0" * 7), rest))
+        self.assertFalse(bridge.deck_report_active(deck_report(triggers=(2000, 0)), rest))
+        self.assertTrue(bridge.deck_report_active(deck_report(triggers=(9000, 0)), rest))
+        self.assertFalse(bridge.deck_report_active(deck_report(sticks=(4000, 0, 0, 0)), rest))
+        self.assertTrue(bridge.deck_report_active(deck_report(sticks=(0, 0, 0, -20000)), rest))
+        other = bytearray(deck_report(buttons=b"\xff" * 8))
+        other[2] = 0x0B
+        self.assertFalse(bridge.deck_report_active(bytes(other), rest))
+        self.assertFalse(bridge.deck_report_active(b"\x01\x00\x09", rest))
+
+
+class InputWatcherTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.dev, self.sys = base / "dev-input", base / "sys-input"
+        self.hid, self.hid_sys = base / "dev", base / "sys-hidraw"
+        for path in (self.dev, self.sys, self.hid, self.hid_sys):
+            path.mkdir()
+        self.cfg = dict(bridge.DEFAULTS, INPUT_HIDRAW="1")
+        self.writers: list[int] = []
+        self.watcher = None
+
+    def tearDown(self):
+        if self.watcher:
+            self.watcher.close()
+        for fd in self.writers:
+            os.close(fd)
+        self.tmp.cleanup()
+
+    def device(self, node: str, name: str, props: str = "0") -> Path:
+        path = self.dev / node
+        os.mkfifo(path)
+        (self.sys / node / "device").mkdir(parents=True)
+        (self.sys / node / "device" / "name").write_text(name + "\n")
+        (self.sys / node / "device" / "properties").write_text(props + "\n")
+        return path
+
+    def hidraw(self, node: str, hid_id: str) -> Path:
+        path = self.hid / node
+        os.mkfifo(path)
+        (self.hid_sys / node / "device").mkdir(parents=True)
+        (self.hid_sys / node / "device" / "uevent").write_text(f"DRIVER=hid-steam\nHID_ID={hid_id}\n")
+        return path
+
+    def make(self) -> bridge.InputWatcher:
+        def absinfo(fd, code):
+            raise OSError("not an evdev node")
+
+        self.watcher = bridge.InputWatcher(self.cfg, dev_root=self.dev, sys_root=self.sys,
+                                           hidraw_root=self.hid, hidraw_sys=self.hid_sys, absinfo=absinfo)
+        self.watcher.rescan()
+        return self.watcher
+
+    def writer(self, path: Path) -> int:
+        fd = os.open(path, os.O_WRONLY | os.O_NONBLOCK)
+        self.writers.append(fd)
+        return fd
+
+    def test_switches_jacks_and_motion_sensors_are_left_out(self):
+        self.device("event0", "Power Button")
+        self.device("event1", "Lid Switch")
+        self.device("event4", "Video Bus")
+        self.device("event11", "HD-Audio Generic HDMI/DP,pcm=3")
+        self.device("event16", "sof-nau8821-max Headset Jack")
+        self.device("event15", "PC Speaker")
+        self.device("event18", "Steam Deck Motion Sensors")
+        self.device("event19", "Some IMU", props="40")
+        watcher = self.make()
+        self.assertEqual([Path(d["path"]).name for d in watcher.devices.values()], ["event0"])
+        self.assertEqual(watcher.counts()["ignored"], 7)
+
+    def test_a_key_press_is_a_hit_and_a_release_or_switch_is_not(self):
+        path = self.device("event5", "Valve Software Steam Controller")
+        watcher = self.make()
+        fd = self.writer(path)
+        os.write(fd, event(bridge.EV_SW, 5, 1) + event(bridge.EV_KEY, 30, 0) + event(0, 0, 0))
+        self.assertIsNone(watcher.poll(0.2))
+        os.write(fd, event(bridge.EV_KEY, 30, 1) + event(0, 0, 0))
+        self.assertEqual(watcher.poll(5.0), "button")
+        self.assertEqual(watcher.last_name, "Valve Software Steam Controller")
+
+    def test_sticks_use_the_axis_range(self):
+        path = self.device("event7", "Microsoft X-Box 360 pad 0")
+
+        def absinfo(fd, code):
+            return (0, -32768, 32767)
+
+        self.watcher = bridge.InputWatcher(self.cfg, dev_root=self.dev, sys_root=self.sys,
+                                           hidraw_root=self.hid, hidraw_sys=self.hid_sys, absinfo=absinfo)
+        self.watcher.rescan()
+        fd = self.writer(path)
+        os.write(fd, event(bridge.EV_ABS, 0, 3000))
+        self.assertIsNone(self.watcher.poll(0.2))
+        os.write(fd, event(bridge.EV_ABS, 0, 31000))
+        self.assertEqual(self.watcher.poll(5.0), "stick")
+
+    def test_an_unreadable_node_is_passed_over(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can open anything")
+        path = self.dev / "event9"
+        path.write_bytes(b"")
+        path.chmod(0)
+        (self.sys / "event9" / "device").mkdir(parents=True)
+        (self.sys / "event9" / "device" / "name").write_text("FTS3528:00 2808:1015\n")
+        watcher = self.make()
+        self.assertEqual(watcher.devices, {})
+        self.assertEqual(watcher.counts()["unreadable"], 1)
+        self.assertIsNone(watcher.poll(0.1))
+
+    def test_a_device_plugged_in_later_is_found(self):
+        watcher = self.make()
+        self.assertEqual(watcher.devices, {})
+        path = self.device("event20", "8BitDo Pro 2")
+        watcher.next_scan = 0
+        self.assertIsNone(watcher.poll(0.05))
+        os.write(self.writer(path), event(bridge.EV_KEY, 304, 1))
+        self.assertEqual(watcher.poll(5.0), "button")
+
+    def test_the_deck_controller_over_hidraw(self):
+        self.hidraw("hidraw3", "0018:00002808:00001015")
+        path = self.hidraw("hidraw0", "0003:000028DE:00001205")
+        watcher = self.make()
+        self.assertEqual(watcher.counts()["hidraw"], 1)
+        fd = self.writer(path)
+        os.write(fd, deck_report())
+        self.assertIsNone(watcher.poll(0.2))
+        os.write(fd, deck_report(gyro=(500, 500, 500)))
+        self.assertIsNone(watcher.poll(0.2))
+        os.write(fd, deck_report(buttons=b"\0\x01" + b"\0" * 6))
+        self.assertEqual(watcher.poll(5.0), "deck controller")
+
+    def test_hidraw_is_only_watched_when_asked(self):
+        self.cfg["INPUT_HIDRAW"] = "0"
+        self.hidraw("hidraw0", "0003:000028DE:00001205")
+        self.assertEqual(self.make().counts()["hidraw"], 0)
+
+
+class FakeWatcher:
+    """Answers a poll with `hit` once `after` seconds have passed and `ready()` holds."""
+
+    def __init__(self, after: float | None, hit: str = "button", ready=lambda: True):
+        self.start = time.monotonic()
+        self.after, self.hit, self.ready = after, hit, ready
+
+    def poll(self, timeout: float):
+        time.sleep(min(timeout, 0.05))
+        if self.after is not None and time.monotonic() - self.start >= self.after and self.ready():
+            return self.hit
+        return None
+
+
+class QuietTests(unittest.TestCase):
+    def test_quiet_when_nothing_happens(self):
+        self.assertTrue(bridge.wait_for_quiet(FakeWatcher(None), 0.2))
+
+    def test_input_breaks_the_quiet(self):
+        started = time.monotonic()
+        self.assertFalse(bridge.wait_for_quiet(FakeWatcher(0.1), 30))
+        self.assertLess(time.monotonic() - started, 20)
+
+
+class FakeDark:
+    def __init__(self, marker: Path, active: bool = True):
+        self.active = active
+        self.marker = marker
+        self.events: list[str] = []
+
+    def wakes_at_end(self) -> bool:
+        return True
+
+    def wake(self) -> None:
+        self.events.append("wake, cleaned up" if self.marker.exists() else "wake")
+
+    def release(self) -> None:
+        if "release" not in self.events:
+            self.events.append("release")
+
+    def tick(self) -> None:
+        pass
+
+
+RUN_SH = """#!/bin/sh
+if [ "${1:-}" = --cleanup ]; then : >"$GALLEON_TEST_DIR/cleaned"; exit 0; fi
+echo $$ >"$GALLEON_TEST_DIR/run.pid"
+echo "dark=${GALLEON_SCREEN_DARK:-} wakes=${GALLEON_SCREEN_WAKES:-} profile=$GALLEON_DEVICE_PROFILE" >"$GALLEON_TEST_DIR/env"
+case "$(cat "$GALLEON_TEST_DIR/mode")" in
+  ok) exit 0 ;;
+  release) : >"$GALLEON_SCREEN_RELEASE"; sleep 1.5; exit 0 ;;
+esac
+sleep 30 &
+wait $!
+"""
+
+
+class RunBundleTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.test_dir = Path(self.tmp.name) / ("c" * 40)
+        (self.test_dir / "bundle").mkdir(parents=True)
+        (self.test_dir / "bundle" / "run.sh").write_text(RUN_SH)
+        self.results = self.test_dir / "results"
+        (self.results / "logs").mkdir(parents=True)
+        self.cfg = dict(bridge.DEFAULTS, TEST_ROOT=self.tmp.name, BUDGET_SECONDS="60",
+                        GRACE_SECONDS="0", ABORT_ON_INPUT="1", PROFILE="deck", MACHINE="x86_64")
+        self.logged: list[str] = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_mode(self, mode: str, watcher=None, dark=None) -> dict:
+        (self.test_dir / "mode").write_text(mode)
+        return bridge.run_bundle(self.cfg, self.test_dir, Path("/nonexistent"), self.results,
+                                 self.logged.append, watcher=watcher, dark=dark)
+
+    def assert_group_gone(self) -> None:
+        pid = int((self.test_dir / "run.pid").read_text())
+        # A killed member can take a moment to be reaped. macOS answers EPERM
+        # for a group left with only zombies in it; Linux must find none.
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                os.killpg(pid, 0)
+            except ProcessLookupError:
+                return
+            except PermissionError:
+                if sys.platform == "darwin":
+                    return
+            self.assertLess(time.monotonic(), deadline, "run.sh's process group is still there")
+            time.sleep(0.05)
+
+    def test_input_stops_the_run_and_hands_the_screen_back_first(self):
+        marker = self.test_dir / "cleaned"
+        dark = FakeDark(marker)
+        started = time.monotonic()
+        # The input comes once run.sh is waiting, as a person's would.
+        holding = FakeWatcher(0.3, ready=lambda: (self.test_dir / "env").exists())
+        outcome = self.run_mode("hold", watcher=holding, dark=dark)
+        # Well before run.sh's own wait would have ended.
+        self.assertLess(time.monotonic() - started, 20)
+        self.assertTrue(outcome["abortedByInput"])
+        self.assertEqual(outcome["exitCode"], bridge.EXIT_ABORTED_BY_USER)
+        self.assertFalse(outcome["timedOut"])
+        self.assertTrue(marker.exists())
+        self.assertEqual(dark.events[0], "wake")
+        self.assert_group_gone()
+        self.assertIn("dark=1 wakes=1 profile=deck", (self.test_dir / "env").read_text())
+
+    def test_the_hard_limit_stops_the_run(self):
+        self.cfg.update(BUDGET_SECONDS="0", GRACE_SECONDS="3")
+        outcome = self.run_mode("hold")
+        self.assertTrue(outcome["timedOut"])
+        self.assertFalse(outcome["abortedByInput"])
+        self.assertTrue((self.test_dir / "cleaned").exists())
+        self.assert_group_gone()
+
+    def test_a_run_that_ends_by_itself(self):
+        outcome = self.run_mode("ok", watcher=FakeWatcher(None))
+        self.assertEqual(outcome, {"exitCode": 0, "timedOut": False, "abortedByInput": False,
+                                   "seconds": outcome["seconds"]})
+        self.assertFalse((self.test_dir / "cleaned").exists())
+        self.assertIn("dark= wakes=", (self.test_dir / "env").read_text())
+
+    def test_input_is_not_watched_when_aborting_is_off(self):
+        self.cfg["ABORT_ON_INPUT"] = "0"
+        outcome = self.run_mode("ok", watcher=FakeWatcher(0.0))
+        self.assertEqual(outcome["exitCode"], 0)
+        self.assertFalse(outcome["abortedByInput"])
+
+    def test_run_sh_can_ask_for_the_screen_back(self):
+        dark = FakeDark(self.test_dir / "cleaned")
+        outcome = self.run_mode("release", watcher=FakeWatcher(None), dark=dark)
+        self.assertEqual(outcome["exitCode"], 0)
+        self.assertEqual(dark.events, ["release"])
+
+
+class TestBuildTests(unittest.TestCase):
+    """What test_build does with a run a person stopped."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.sha = "d" * 40
+        self.cfg = dict(bridge.DEFAULTS, TEST_ROOT=str(base / "tests"), STATE_DIR=str(base / "state"),
+                        ASSET_APPIMAGE="Galleon-x86_64.AppImage", PROFILE="deck", MACHINE="x86_64",
+                        ABORT_ON_INPUT="0", QUIET_SECONDS="0", DARK_SCREEN="0", PUBLISH="0")
+        test_dir = base / "tests" / self.sha
+        test_dir.mkdir(parents=True)
+        appimage = test_dir / self.cfg["ASSET_APPIMAGE"]
+        appimage.write_bytes(b"app")
+        bundle = test_dir / self.cfg["ASSET_BUNDLE"]
+        with tarfile.open(bundle, "w:gz") as tar:
+            for name, data in (("run.sh", b"exit 0\n"), ("bundle.json", b'{"contract": 1, "minBridge": 1}')):
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        sums = "".join(f"{bridge.sha256_file(p)}  {p.name}\n" for p in (appimage, bundle))
+        self.build = {"sha": self.sha, "assets": {self.cfg["ASSET_SUMS"]: "sums"}}
+        self.patches = [
+            mock.patch.object(bridge, "http_get", return_value=sums.encode()),
+            mock.patch.object(bridge, "current_busy", return_value=[]),
+        ]
+        for patch in self.patches:
+            patch.start()
+        self.logged: list[str] = []
+
+    def tearDown(self):
+        for patch in self.patches:
+            patch.stop()
+        self.tmp.cleanup()
+
+    def test_an_aborted_run_is_neither_published_nor_marked_tested(self):
+        outcome = {"exitCode": 20, "timedOut": False, "abortedByInput": True, "seconds": 3}
+        with mock.patch.object(bridge, "run_bundle", return_value=outcome), \
+                mock.patch.object(bridge, "publish_outcome") as publish, \
+                mock.patch.object(bridge, "maybe_heartbeat") as heartbeat:
+            code = bridge.test_build(None, self.cfg, self.logged.append, self.build, {})
+        self.assertEqual(code, 0)
+        publish.assert_not_called()
+        heartbeat.assert_called_once()
+        self.assertEqual(heartbeat.call_args.args[2], "aborted-by-user")
+        self.assertFalse((Path(self.cfg["STATE_DIR"]) / "last-tested").exists())
+
+    def test_a_published_run_carries_the_device(self):
+        outcome = {"exitCode": 0, "timedOut": False, "abortedByInput": False, "seconds": 3}
+        with mock.patch.object(bridge, "run_bundle", return_value=outcome), \
+                mock.patch.object(bridge, "publish_outcome", return_value=0) as publish, \
+                mock.patch.object(bridge, "maybe_self_update"):
+            bridge.test_build(None, self.cfg, self.logged.append, self.build, {})
+        bridge_json = publish.call_args.args[5]
+        self.assertEqual(bridge_json["device"], {"profile": "deck", "machine": "x86_64"})
+        entry = bridge.summarize({"status": "complete", "checks": []}, self.sha, bridge_json)
+        self.assertEqual(entry["device"], {"profile": "deck", "machine": "x86_64"})
+
+    def test_input_before_the_start_skips_the_run(self):
+        self.cfg.update(QUIET_SECONDS="30")
+        with mock.patch.object(bridge, "wait_for_quiet", return_value=False), \
+                mock.patch.object(bridge, "InputWatcher") as watcher, \
+                mock.patch.object(bridge, "run_bundle") as run, \
+                mock.patch.object(bridge, "maybe_heartbeat") as heartbeat:
+            code = bridge.test_build(None, self.cfg, self.logged.append, self.build, {})
+        self.assertEqual(code, 0)
+        run.assert_not_called()
+        watcher.return_value.close.assert_called_once()
+        self.assertEqual(heartbeat.call_args.args[2], "someone used the device")
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 import {
   acceptanceTitle,
   analyse,
+  deviceOf,
+  LEGACY_DEVICE,
   ingestedShas,
   issuesToOpen,
   progressLines,
@@ -304,6 +306,124 @@ describe('device-results: the rules', () => {
       a.newPasses.map((p) => p.id),
       ['x.two']
     )
+  })
+
+  test('a run is compared only with earlier runs of the same device', () => {
+    const passing = [...SAFE, { id: 'x.one', result: 'pass' }]
+    const failing = [...SAFE, { id: 'x.one', result: 'fail' }]
+    const on = (profile: string) => ({ device: { profile, machine: 'x86_64' } })
+    // Oldest first: a legacy run (no device: the Nova), a Nova run, the Deck's
+    // first run, then a Nova run and a Deck run that both fail.
+    const a = analyse(
+      input(
+        [
+          [1, summary('complete', passing)],
+          [2, summary('complete', passing)],
+          [3, summary('complete', failing)],
+          [4, summary('complete', failing)],
+          [5, summary('partial', failing)]
+        ],
+        {
+          bridges: new Map([
+            [SHA(2), on('nova')],
+            [SHA(3), on('deck')],
+            [SHA(4), on('nova')],
+            [SHA(5), on('deck')]
+          ])
+        }
+      )
+    )
+    assert.deepEqual(
+      a.fresh.map((r) => [r.sha, r.device]),
+      [
+        [SHA(1), 'nova'],
+        [SHA(2), 'nova'],
+        [SHA(3), 'deck'],
+        [SHA(4), 'nova'],
+        [SHA(5), 'deck']
+      ]
+    )
+    // The Deck's first failure is a baseline, and its second has nothing
+    // passing before it on the Deck; the Nova's is a regression of the Nova's.
+    assert.deepEqual(
+      a.regressions.map((r) => [r.id, r.sha, r.device]),
+      [['x.one', SHA(4), 'nova']]
+    )
+    const text = render(a)
+    assert.match(text, new RegExp(`${SHA(3).slice(0, 7)} complete on deck`))
+    assert.match(text, new RegExp(`${SHA(1).slice(0, 7)} complete on nova`))
+    assert.match(text, /x\.one fail on aaaaaaa \(nova\)/)
+  })
+
+  test('a Deck run that passed before and fails now is a regression of the Deck', () => {
+    const passing = [...SAFE, { id: 'x.one', result: 'pass' }]
+    const failing = [...SAFE, { id: 'x.one', result: 'fail' }]
+    const deck = { device: { profile: 'deck' } }
+    const a = analyse(
+      input(
+        [
+          [1, summary('complete', passing)],
+          [2, summary('complete', passing)],
+          [3, summary('complete', failing)]
+        ],
+        {
+          bridges: new Map([
+            [SHA(1), deck],
+            [SHA(3), deck]
+          ])
+        }
+      )
+    )
+    assert.deepEqual(
+      a.regressions.map((r) => [r.sha, r.device]),
+      [[SHA(3), 'deck']],
+      'compared with the Deck pass, past the Nova run in between'
+    )
+    const index = input([]).index
+    const b = analyse({
+      ...input([]),
+      index: [
+        { sha: SHA(3), status: 'complete', finishedAt: '2026-10-03T10:00:00Z', ...deck },
+        { sha: SHA(2), status: 'complete', finishedAt: '2026-10-02T10:00:00Z' },
+        { sha: SHA(1), status: 'complete', finishedAt: '2026-10-01T10:00:00Z', ...deck },
+        ...index
+      ],
+      summaries: new Map([
+        [SHA(1), summary('complete', passing)],
+        [SHA(2), summary('complete', failing)],
+        [SHA(3), { ...summary('complete', failing) }]
+      ])
+    })
+    assert.deepEqual(
+      b.regressions.map((r) => [r.sha, r.device]),
+      [[SHA(3), 'deck']],
+      'the index entry names the device when bridge.json is gone'
+    )
+  })
+
+  test('the device comes from bridge.json, the index entry, the summary, else the Nova', () => {
+    const deck = { device: { profile: 'deck' } }
+    assert.equal(deviceOf({ sha: SHA(1) }, null, deck), 'deck')
+    assert.equal(deviceOf({ sha: SHA(1), ...deck }, { device: { profile: 'nova' } }, null), 'deck')
+    assert.equal(
+      deviceOf({ sha: SHA(1) }, { device: { profile: 'deck', model: 'x' } }, null),
+      'deck'
+    )
+    assert.equal(
+      deviceOf({ sha: SHA(1) }, { device: { model: 'Retroid Pocket Nova' } }, {}),
+      'nova'
+    )
+    assert.equal(deviceOf({ sha: SHA(1) }, null, { device: { profile: '' } }), LEGACY_DEVICE)
+    assert.equal(LEGACY_DEVICE, 'nova')
+  })
+
+  test('the bridge line names the device its status came from', () => {
+    const a = analyse(
+      input([], {
+        status: { lastSeen: '2026-10-09T10:00:00Z', bridgeVersion: 2, device: { profile: 'deck' } }
+      })
+    )
+    assert.match(render(a), /version 2 on deck/)
   })
 
   test('problem reports newer than the last ingested result, sessions not yet ingested', () => {

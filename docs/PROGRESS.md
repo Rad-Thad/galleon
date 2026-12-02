@@ -4337,3 +4337,25 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none.
 - Next: M9-01 and M9-03 (PR #403), then the bridge's install on the Deck, then the heartbeat switched back on with this routine prompt.
 - Notes: the live routine's saved prompt must match section 3 of KICKOFF-PROMPT.md; the local session updates it when it switches the routine back on.
+
+## 2026-12-02 02:04 UTC session local (interactive)
+
+- Device results: none new; the Deck bridge is not installed yet, and this PR is what it installs.
+- Worked on: M9-01 (the device bridge on the Steam Deck) and M9-03 (results compared per device), as the owner's decisions of 2026-12-01 and ADR 0012 set them. The feature entries come from the decisions PR; this branch is rebased on it.
+- Result: PR (this one).
+  - `tools/device-bridge/galleon_device_bridge.py`, bridge 2 (`VERSION.json` 2, contract 1; `minBridge` stays 1, so a bridge-1 Nova still runs this bundle and updates itself after a clean run):
+    - Device profiles `deck`, `nova`, `generic`, detected (`PROFILE=auto`) from the machine, the DMI vendor and the OS id; defaults, then the profile's, then the config file. The Nova profile changes nothing.
+    - The AppImage by architecture (`ASSET_APPIMAGE=auto`); Game Mode as any active `gamescope-session-plus@*.service` on the Deck.
+    - Foreground check: Steam titles told apart by their `reaper` AppId (exact-comm `reaper` pids only); the run's own test shortcuts (`shortcut.json`, `target.json`, AppId or game id) are not busy, any other title or a `reaper` without one is `busy: steam app <id> running`. `session.py check` uses the same rule.
+    - Quiet before a run (`QUIET_SECONDS`), the screen kept dark for it (`DarkScreen`: both gamescope convars, put back to sleep when the screen-idle daemon's state turns awake and on a timer, woken first on input, handed back by the rule in its docstring), and any input stopping it (`InputWatcher`: every readable evdev node and the Deck controller's hidraw, switches, jacks, the lid and motion sensors left out, device names kept to the local log).
+    - `run_bundle` polls the run, the input and the screen; `_stop_run` serves the time limit and the input stop alike. A stopped run is not published or marked tested and counts as `aborted-by-user` in `status.json`.
+    - `bridge.json`, the index entry and `status.json` carry `device: {profile, machine}`. `bazzite`, `galileo` and `jupiter` join the literal stoplist. `doctor` reports the profile, the unit found, Steam titles, the dark screen and the input devices, and asks `armada-power` only on the Nova. New commands `watch-input` (the attended input check) and `profile`.
+  - `install.sh`: device-neutral text, `--no-enable`, the key's title by profile. `config.example` leaves the profile's keys commented out. `README.md`: the Deck's install, the attended checks before the timer goes on, the dark screen and the input watch.
+  - Bundle: the fake RomM names its process `galleon-fakeromm` (`comm` `galleon-fakerom`), so the busy check before the start no longer takes it for Galleon (every run asking for `saves.fake-server` was skipped). run.sh reports `deck.screen-dark` from the external connector's DPMS state while the app runs and, when the screen was awake before, after it asks the bridge for it back; a skip when the bridge did not darken it, and absent for a bridge 1. `audio.py restore` falls back to the default sink when the recorded one has gone.
+  - `scripts/agent/device-results.mjs`: a run is compared only with earlier counting runs of the same device (`bridge.json`, else the index entry, else the summary; none means the Nova); `--summary` names the device of each run, each regression and the bridge's status.
+- Evidence: `python3 -m unittest discover -s tools/device-bridge`: 71 tests OK (profiles, assets, the session glob, the foreground rule, the dark screen, input decoding and the watcher over FIFOs, Deck hidraw reports, quiet, `run_bundle` stopping on input, on time and handing the screen back, `test_build` not publishing an aborted run). Bundle helpers: `test_audio`, `test_session` new cases. `device-bundle.test.ts`: three `deck.screen-dark` tests and the fake's process name. `device-results.test.ts`: four per-device tests.
+- Evaluator: see the PR.
+- CI wall time: recorded in the next entry (this entry rides the PR).
+- Device / acceptance: READY-FOR-DEVICE M9-01. M9-01 stays false until a Deck run shows `harness.run` and `deck.screen-dark` passing. M9-03 (ci) is done: its acceptance is met by the tests above.
+- Next: install the bridge on the Deck from this branch (`--no-enable`), `watch-input`, one attended `PUBLISH=0` run, then the timer.
+- Notes: the touchscreen is not watched (not readable by the desktop user; accepted in ADR 0012). Feature reverts still look at any device's run, as ADR 0011 counts device-neutral checks from either device; only the regression comparison is per device.
