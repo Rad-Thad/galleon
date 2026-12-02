@@ -66,10 +66,10 @@ Read deeper docs only when the task needs them:
 
 1. Run `git status`, `git log --oneline -15`, `tail -n 60 docs/PROGRESS.md`.
 2. **Device results first.** `git fetch -q origin device-results` and `node scripts/agent/device-results.mjs --summary`. Read it before choosing work.
-3. **Concurrency lock.** If any open issue labelled `agent-working` was updated in the last 3 hours, another run is active: only ingest device results (no `--apply`) and stop.
+3. **Concurrency lock.** If any open issue labelled `agent-working` was updated in the last 90 minutes, another run is active: only ingest device results (no `--apply`) and stop. While you work, keep your own claim fresh: comment on it at least every 45 minutes and each time you push, and open the next unit's claim before you release the previous one (ADR 0013). A claim older than 90 minutes is stale: close it with a comment and carry on.
 4. Run `scripts/agent/init.sh`. Before M0-02 lands: confirm `node --version` is v24 (else `export PATH=/usr/local/bin:$PATH`), then `npm ci`, then `npx install-electron`. Fix a red baseline before anything else.
 5. List open issues: `gh api "repos/$REPO/issues?state=open&per_page=50"`. Candidates for work are owner-authored issues and your own `needs-human` issues past their date.
-6. Pick **one** unit of work (next section), claim it, and do it to the definition of done.
+6. Pick a unit of work (next section), claim it, and do it to the definition of done. Then go straight on to the next eligible unit, one at a time, until nothing is eligible or you reach a usage limit (ADR 0013); near a limit, finish or cleanly park the current unit instead of starting another.
 7. Before you stop: commit and push; append a PROGRESS.md entry (template inside the file); release the claim; leave the tree clean. Never leave long jobs running; VMs are reclaimed.
 
 ## Picking the next unit of work
@@ -82,7 +82,7 @@ Read deeper docs only when the task needs them:
 6. Failing device checks of features already READY-FOR-DEVICE.
 7. The first feature from `node scripts/agent/next.mjs` (before it exists: the lowest-id feature in the lowest milestone whose `depends_on` all pass). M0-00 comes first.
 
-A feature waiting only for device results blocks nothing: move on; that includes the armadaOS-only features that wait for the Nova's run at acceptance (TESTING.md, "armadaOS-only checks"). M9-01 to M9-04 (the Deck's harness) come before other eligible features; `next.mjs` lists them first. Gate 1 (M1-20) is taken up once each feature it depends on has passed or is READY-FOR-DEVICE with only armadaOS-only checks left (ADR 0011); `next.mjs` does not list it before its dependencies pass. Never start M4 UI work, or M9's TV layout and Watch screens, before Gate 1 passes (PLAN.md section 9). If nothing is eligible, do stack-independent work from later milestones (M2 engine, M6 logic, M7 research, M9's Watch engine), or stop. One feature per session, or up to three tightly related ones in one PR. Claim it with a tracking issue labelled `agent-working` (title `[M1-02] DuckStation descriptor`), linked from the PR.
+A feature waiting only for device results blocks nothing: move on; that includes the armadaOS-only features that wait for the Nova's run at acceptance (TESTING.md, "armadaOS-only checks"). M9-01 to M9-04 (the Deck's harness) come before other eligible features; `next.mjs` lists them first. Gate 1 (M1-20) is taken up once each feature it depends on has passed or is READY-FOR-DEVICE with only armadaOS-only checks left (ADR 0011); `next.mjs` does not list it before its dependencies pass. Never start M4 UI work, or M9's TV layout and Watch screens, before Gate 1 passes (PLAN.md section 9). If nothing is eligible, do stack-independent work from later milestones (M2 engine, M6 logic, M7 research, M9's Watch engine), or stop. One feature per PR, or up to three tightly related ones; after it merges, the session continues with the next unit (ADR 0013). Claim it with a tracking issue labelled `agent-working` (title `[M1-02] DuckStation descriptor`), linked from the PR.
 
 ## Definition of done (all of it, every time)
 

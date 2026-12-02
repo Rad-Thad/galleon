@@ -4320,3 +4320,17 @@ Lines the tooling reads (exact forms):
   - Two dependency lists differ from the design brief on purpose. M9-09 does not depend on M1-24: M1-24's code is merged and only its device check waits, and with that dependency the Jellyfin client could not start before Gate 1 as ADR 0010 decides. M9-04 depends on M9-01 instead of M1-16: M1-16's checks (`power.read`, `power.hint`) are armadaOS-only and would hold M9-04 until the acceptance session, while M9-04 needs the Deck's bridge to run at all.
   - HANDOFF.md's Appendix A names the home server and the Deck as `$HOP` and `$DECK`; their SSH names stay in the Mac's Claude's own notes. A3 (the Deck's install) waits until M9-01 has merged and a nightly carries bridge version 2.
   - No "Deck silent for a week" note is due: the Nova's silence since 2026-11-01 is answered by ADR 0011.
+
+## 2026-12-02 16:00 UTC session local (interactive)
+
+- Device results: none new; the Deck's bridge (PR #403) is not installed yet.
+- Worked on: the owner's decision of 2026-12-02 that the heartbeat works continuously (no feature; owner decision).
+- Result: PR (this one): ADR 0013; CLAUDE.md (session ritual steps 3 and 6, the picking rule's last lines), PLAN.md section 6 principle 5, KICKOFF-PROMPT.md (the routine prompt, the project instructions and the intro), and an "Amended by" note on ADR 0003.
+  - A run, whether a heartbeat run or a Project thread, works unit after unit until nothing is eligible or it reaches a usage limit. The routine's 35-minute cap is gone; the hourly firing only restarts work that has stopped.
+  - The `agent-working` lock is active for 90 minutes after a claim's last update (it was 3 hours). A working run comments on its claim at least every 45 minutes and at each push, and claims the next unit before it releases the previous one, so the lock never lapses while it works. A stale claim (over 90 minutes) is closed and work continues.
+- Evidence: docs only. `features-check --base origin/main` and format:check pass. No script reads the lock window; it is a rule in CLAUDE.md.
+- CI wall time: recorded in the next entry (this entry rides the PR).
+- Evaluator: see the PR.
+- Device / acceptance: none.
+- Next: M9-01 and M9-03 (PR #403), then the bridge's install on the Deck, then the heartbeat switched back on with this routine prompt.
+- Notes: the live routine's saved prompt must match section 3 of KICKOFF-PROMPT.md; the local session updates it when it switches the routine back on.
