@@ -4295,3 +4295,24 @@ Lines the tooling reads (exact forms):
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: READY-FOR-DEVICE M2-20. M2-20 stays false until a device run shows `saves.fake-server` passing with `safety.server-readonly`.
 - Next: the next feature from the picking order; M2-20 waits on the device.
+
+## 2026-12-02 01:35 UTC session local (interactive)
+
+- Device results: none new since 1ac4cb4. The Nova's bridge was last seen on 2026-11-01 (last skip: battery below 40%); nothing was ingested in this session.
+- Worked on: the owner's decisions of 2026-12-01, taken in a session with the local Claude (no feature; owner decision).
+- Result: PR (this one), docs and the feature-list guard only:
+  - ADR 0010 (Galleon also on the Steam Deck on the living-room TV, with a Watch side in mpv; new milestone M9; the acceptance session may last 150 minutes), ADR 0011 (device tests on the Deck, armadaOS-only checks against CI fixtures, the Nova once at acceptance, Gate 1 measured on the Deck, results compared per device), ADR 0012 (the Deck's bridge at any hour for now; waits while anything else is in front, keeps the TV dark, stops on any input, leaves Steam alone; the owner-approved CEF, read-only pairing and deploy-key changes; the touchscreen gap; the owner's screen-idle daemon). "Amended by" notes on ADR 0001, 0003 and 0004.
+  - REQUIREMENTS-FROM-TESTER.md items 18 and 19; features-check owes REQ-1..19 a feature (its test count and the coverage-missing fixture follow, as for REQ-17).
+  - features.json: M9-01 to M9-12 appended after M8-07. Five new catalogued Device checks: `deck.screen-dark`, `power.deck-profile`, `deck.tv-layout`, `watch.play`, `watch.live`.
+  - acceptance-plan.json: a `deck` place ("The Steam Deck on the TV"), items for M9-05, M9-08 (informational) and M9-12, M6-09 moved to the Deck; 133 of 150 minutes. `SESSION_LIMIT_MINUTES` is 150 with a test pinning it; docs/ACCEPTANCE.md regenerated.
+  - TESTING.md (owner text for the Deck, the new catalogue rows, the armadaOS-only checks list, the device in `summary.json`, Gate 1 and the acceptance session), PLAN.md (intro, section 1 brought up to 2026-12-01, sections 2 to 6, a new M9 in section 7, the section 8 table recomputed from features.json, Gate 1 on the Deck, new risks, out of scope), CLAUDE.md, KICKOFF-PROMPT.md (all three prompts; the routine prompt is now the live one, with the Deck added), HANDOFF.md (the Deck's habit, what you will see, pausing, Appendix A for the Deck through the home server and A3b for the Nova's run), README.md, DEVICE-FACTS.md (a Steam Deck section), MAINTENANCE.md (Electron updates judged on the Deck) and the new docs/design/tv-16x9.md.
+- Evidence: docs and guard only; scripts/agent/check.sh green.
+- CI wall time: recorded in the next entry (this entry rides the PR).
+- Evaluator: see the PR.
+- Device / acceptance: none.
+- Next: M9-01 and M9-03 (the Deck's bridge and per-device comparison, branch `claude/M9-01-deck-bridge`), then the bridge's install on the Deck (HANDOFF.md, A3), then the hourly routine switched back on once the Deck has published. After that, the picking order: M9-01 to M9-04 before other eligible features once eligible; `next.mjs` lists M9-01, M9-02, M9-03 and M9-09 as eligible now.
+- Notes:
+  - Until M9-03 merges, compare a Deck run only with earlier Deck runs, by hand. The first Deck run is a baseline: a Deck run that fails checks the Nova's last run passed must not revert M0-21 or the Electron update (#397).
+  - The armadaOS-only features (TESTING.md's list) are proved against fixtures and wait for the Nova's one run at the start of the acceptance session; they block nothing. M1-20 is taken up when each of its dependencies has passed or waits only on armadaOS-only checks (ADR 0011); `next.mjs` does not show it before then.
+  - The Deck has no emulators and no mpv yet, so `launch.*`, `exit.*` and `watch.*` skip there until the owner installs them; the agent asks once, in a `needs-human` issue.
+  - No "Deck silent for a week" note is due: the Nova's silence since 2026-11-01 is answered by ADR 0011.

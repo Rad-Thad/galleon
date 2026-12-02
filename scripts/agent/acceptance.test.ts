@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { SESSION_LIMIT_MINUTES, planErrors, readyItems, render, type Plan } from './acceptance.mjs'
 
 /**
- * The owner gives the project one session of at most two hours (ADR 0003).
+ * The owner gives the project one session of limited length (ADR 0003, ADR 0010).
  * A script that runs long, names a step nobody can follow, or leaves out a
  * ready feature wastes the only time there is, so the generator refuses the
  * first two and the repository's own script is held to its output.
@@ -179,7 +179,11 @@ describe('the script', () => {
 })
 
 describe("the repository's own script", () => {
-  test('docs/acceptance-plan.json covers the feature list and fits two hours', () => {
+  test('the session is two and a half hours, as ADR 0010 raised it for two devices', () => {
+    assert.equal(SESSION_LIMIT_MINUTES, 150)
+  })
+
+  test('docs/acceptance-plan.json covers the feature list and fits the session', () => {
     assert.deepEqual(
       planErrors(
         readJson('docs/acceptance-plan.json') as Plan,

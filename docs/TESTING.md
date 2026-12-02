@@ -1,6 +1,6 @@
 # How Galleon is tested
 
-Nobody tests by hand during development. CI proves the code on every pull request and every night; the **device bridge** on the Nova proves it on real hardware whenever the Nova is idle on its charger ([ADR 0004](decisions/0004-device-tests-any-hour.md)); the owner joins **once**, near the end, for an acceptance session of at most two hours ([ADR 0003](decisions/0003-autonomous-verification.md)). The tiers are listed in [PLAN.md section 3](PLAN.md#3-how-work-is-proven), the bridge's contract in [PLAN.md section 5](PLAN.md#5-the-device-bridge-hardware-in-the-loop), and the bridge program in [tools/device-bridge/README.md](../tools/device-bridge/README.md).
+Nobody tests by hand during development. CI proves the code on every pull request and every night; the **device bridge** on the Steam Deck proves it on real hardware whenever nobody is using the Deck ([ADR 0011](decisions/0011-device-tests-on-the-deck.md), [ADR 0012](decisions/0012-deck-bridge-any-hour-never-in-the-way.md)), and what only armadaOS can show is proved in CI against armadaOS fixtures and run on the Nova once, at the start of the acceptance session; the owner joins **once**, near the end, for an acceptance session of at most 150 minutes ([ADR 0003](decisions/0003-autonomous-verification.md), [ADR 0010](decisions/0010-steam-deck-tv-and-watch.md)). The tiers are listed in [PLAN.md section 3](PLAN.md#3-how-work-is-proven), the bridge's contract in [PLAN.md section 5](PLAN.md#5-the-device-bridge-hardware-in-the-loop), and the bridge program in [tools/device-bridge/README.md](../tools/device-bridge/README.md).
 
 This file has one short part for the owner and the reference the agent works from.
 
@@ -8,11 +8,11 @@ This file has one short part for the owner and the reference the agent works fro
 
 ## For the owner
 
-**One habit, when it suits you.** Leave the Nova **on its charger, in Game Mode, at Steam's library** whenever you are not using it (quit any game, RomMix or ES-DE first), and set Steam's **Settings -> Power -> Sleep when plugged in** to **Never** once. Results then show up by themselves. If the Nova is away or asleep for days, nothing breaks; the features that need it simply wait.
+**One habit, when it suits you.** Leave the Steam Deck **docked, in Game Mode, at Steam's library** when nobody is using it (quit any game or film first). Results then show up by themselves. If the Deck is off or away for days, nothing breaks; the features that need it simply wait. The Nova is not needed until the acceptance session.
 
-**What you may notice.** At any hour while the Nova sits idle on its charger, the screen may show Galleon and a few emulators for up to about half an hour, with the sound muted. **Press any button** and the test stops at once and hands the Nova back. Your Steam library gains an entry called **Galleon Device Test**; starting it yourself does nothing. Nothing in your own RomMix, saves, emulator settings or RomM server is changed, and every run checks that.
+**What you may notice.** Usually nothing. At any hour while nobody is using the Deck, it may run Galleon and a few emulators for up to about half an hour, with the TV kept dark and the sound muted. It waits while any game, film or app is in front, and for a few minutes after anyone last touched a controller. **Press any button, move a stick or touch a key** and the test stops at once, the TV wakes and the Deck is yours. Steam gains entries called **Galleon Device Test** and **Galleon Device Test Target**; starting them yourself does nothing. Nothing in your own saves, emulator settings, Steam setup or RomM server is changed, and every run checks that.
 
-**If something goes wrong once you use Galleon,** open Settings -> System -> **Report a problem**. The report reaches the developer automatically the next time the Nova is idle on its charger. There is nothing to file anywhere.
+**If something goes wrong once you use Galleon,** open Settings -> System -> **Report a problem**. The report reaches the developer automatically the next time that device runs its device tests. There is nothing to file anywhere.
 
 **Near the end** you get one GitHub notification e-mail: _Galleon is ready for your acceptance session_. Open the Claude session on your Mac and say **"start the Galleon acceptance session"**. It walks you through everything and does every terminal and GitHub step for you.
 
@@ -31,7 +31,7 @@ Every feature in [features.json](features.json) has exactly one:
 | Type               | `passes` flips when                                                                                                                                                                                                    |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ci`               | Its acceptance lines are proven by CI and the evaluator says PASS.                                                                                                                                                     |
-| `agent-screenshot` | As `ci`, plus the agent and the evaluator have read the 1280x960 screenshots.                                                                                                                                          |
+| `agent-screenshot` | As `ci`, plus the agent and the evaluator have read the 1280x960 screenshots (and the 1920x1080 TV screenshots for the TV layout, M9-06).                                                                              |
 | `device`           | One device result, for a build that contains the feature, shows **every** `Device check` id in its acceptance as `pass`, with `safety.owner-state` and `safety.server-readonly` passing in the same run (rules below). |
 | `acceptance`       | The owner marked its item pass in the acceptance session (`acceptance/<date>/results.json`).                                                                                                                           |
 
@@ -89,6 +89,7 @@ For `steam.launch`, run.sh makes sure of a second shortcut the same way and at t
 | `selftest.complete`        | self-test | Requested scenarios ran; the app quit with code 0                                                                                                                                                                                                                           | M0-21              |
 | `build.identity`           | self-test | Version and commit equal `build-info.json`                                                                                                                                                                                                                                  | M0-13              |
 | `install.script`           | run.sh    | `install.sh --nightly` into a throw-away HOME produces the files, modes and a valid `.desktop` entry                                                                                                                                                                        | M0-17 (info), G1-5 |
+| `deck.screen-dark`         | run.sh    | On the Deck, the external connector reads asleep (`dpms` Off under `/sys/class/drm/*-DP-*` or `*-HDMI-A-*`) while the app runs, and awake at the end when it was awake before the run (ADR 0012)                                                                            | M9-01              |
 | `report.bundle`            | self-test | Report a problem writes a bundle with no credentials that the sanitiser publishes whole                                                                                                                                                                                     | M0-12              |
 | `update.verify`            | self-test | Updater accepts the matching image and refuses a corrupted copy, in the test home only                                                                                                                                                                                      | M0-13, M3-09       |
 | `update.rollback`          | self-test | Simulated double crash offers going back; going back restores the older build by commit                                                                                                                                                                                     | M6-11              |
@@ -100,6 +101,7 @@ For `steam.launch`, run.sh makes sure of a second shortcut the same way and at t
 | `idle.cpu`                 | self-test | On Balanced, 60 s idle on Home under the CPU budget in thresholds.json; first pad press after idle within one frame plus 50 ms                                                                                                                                              | M1-27              |
 | `power.read`               | self-test | Profile, governor and clocks read equal `armada-power status` and sysfs                                                                                                                                                                                                     | M1-16              |
 | `power.hint`               | self-test | Hint on Balanced, none on Performance                                                                                                                                                                                                                                       | M1-16              |
+| `power.deck-profile`       | run.sh    | On the Deck, each power level the self-test asks for (`performance`, `balanced`) is set through steamos-manager and read back, and the limits after the run equal those before                                                                                              | M9-04              |
 | `server.scheme-probe`      | self-test | Scheme-less address finds the scheme that answers like RomM, GET only                                                                                                                                                                                                       | M1-21, G1-5        |
 | `server.heartbeat`         | self-test | With the imported sign-in, GET /api/heartbeat and /api/users/me succeed; server version recorded                                                                                                                                                                            | M0-21              |
 | `import.rommix`            | self-test | Fresh home imports stock RomMix's sign-in and reaches a signed-in Home, GET only; RomMix's folder unchanged                                                                                                                                                                 | M1-30, G1-5        |
@@ -143,9 +145,27 @@ For `steam.launch`, run.sh makes sure of a second shortcut the same way and at t
 | `textures.install`         | self-test | A synthetic pack from a fake mirror in the test home installs for the homebrew payload, linked into every installed emulator's folder; free space drops by its unpacked size and removal restores it; the owner's `Textures/` tree and links unchanged (count and readlink) | M7-21              |
 | `textures.load`            | run.sh    | Headless gamescope: a dumped, recoloured payload texture replaces the original through the overlay and the screenshot differs in the expected region; PPSSPP may show `[TexReplacement] Texture pack activated` instead                                                     | M7-22              |
 | `pacing.60hz`              | self-test | 60 fps payload presents steadily at 16.7 ms for a minute                                                                                                                                                                                                                    | M7-10              |
+| `deck.tv-layout`           | self-test | On the Deck, docked, the TV layout is chosen automatically at the size gamescope gives the app; screenshot of Home                                                                                                                                                          | M9-08              |
+| `watch.play`               | self-test | A fake Jellyfin on loopback serves a public-domain clip; mpv starts full screen, plays, stops on request, and Galleon is focused again within 6 s; no mpv is `skip` `mpv-missing`                                                                                           | M9-10              |
+| `watch.live`               | self-test | A live HLS or MPEG-TS stream from the fake tuner plays in mpv for 30 s with no stall in its log; no mpv is `skip` `mpv-missing`                                                                                                                                             | M9-10              |
 | `gate1.summary`            | agent     | `gate1.mjs` finds data for every Gate 1 criterion in the newest result                                                                                                                                                                                                      | M1-20              |
 
 Adding a check: add it here, to the self-test or `run.sh`, and to the feature's acceptance in the same PR. features-check fails on an id that is named in features.json but missing here.
+
+### armadaOS-only checks
+
+Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)). These checks are about armadaOS itself, so a Deck run cannot decide them. Their features are proved in CI against armadaOS fixtures (M9-02), marked READY-FOR-DEVICE as usual, and flipped by the Nova's one device run at the start of the acceptance session (M9-05). A feature waiting only for that run blocks nothing. M9-02's test keeps this list and the fixtures in step.
+
+- `storage.sdcard` (M1-10): the ext4 card at `/run/media/<user>/NovaSD`.
+- `power.read` and `power.hint` (M1-16): `armada-power` and Armada's profiles.
+- `emulators.detected` (M1-23): Armada's emulator installs.
+- `launch.armsx2` and `exit.armsx2` (M1-03), `launch.melonds` and `exit.melonds` (M1-07), `armsx2.pergame` (M6-07): Armada's AppImages.
+- `controllers.listed` (M3-08): the Nova's controller.
+- `import.rommix` (M1-30): stock RomMix's sign-in, which only the Nova has.
+- `pairing.screen` (M1-22): the 4:3 1280x960 screen.
+- `tune.snes` and `tune.gba` (M7-03), `tune.gc` (M7-06), `tune.dc` (M7-08), `tune.nds` (M7-09), `aspect.psp` (M7-15) and `pacing.60hz` (M7-10): the 4:3 1280x960 120 Hz panel and the Nova's emulators.
+
+Every other check is device-neutral and counts from Deck runs exactly as from the Nova's. Results are compared for regressions only with earlier runs of the same device (M9-03).
 
 ## `self-test-request.json` (written by run.sh into `$GALLEON_HOME`)
 
@@ -231,6 +251,7 @@ run.sh then starts the app (PLAN.md section 5.3, steps 8 and 9), only for this b
   "startedAt": "2026-10-09T08:31:12Z",
   "finishedAt": "2026-10-09T08:52:40Z",
   "device": {
+    "profile": "nova",
     "model": "Retroid Pocket Nova",
     "os": "Armada 20260926.c2fd048",
     "kernel": "7.2.6",
@@ -272,7 +293,8 @@ run.sh then starts the app (PLAN.md section 5.3, steps 8 and 9), only for this b
 - `status`: `complete` (every requested check ran), `partial` (budget ended or a scenario crashed; the checks that ran count), `skipped` (run.sh exit 10, with `reason`), `aborted-by-user`, `error`, or `withheld` (written by the bridge when the summary failed its privacy scan).
 - `result` per check: `pass`, `fail`, `skip` (with `reason`) or `error`.
 - No names, addresses, tokens, game titles of the owner's library or account details anywhere; counts and platform slugs only. Evidence paths are relative to the result folder.
-- The bridge adds `bridge.json` beside it (its version, timings, preconditions met, files dropped or withheld by the sanitiser).
+- `device.profile` is `deck` or `nova` (M9-03); a summary without it is the Nova's. Runs are compared for regressions only with earlier runs of the same device.
+- The bridge adds `bridge.json` beside it (its version, the device's profile and machine, timings, preconditions met, files dropped or withheld by the sanitiser).
 
 ## The `device-results` branch
 
@@ -281,7 +303,7 @@ README.md
 results/index.json          newest first: {sha, status, finishedAt, counts, path}
 results/latest.json         the newest entry
 results/<sha>/summary.json  plus bridge.json, logs/, shots/
-reports/<time>/             problem reports from Galleon on the Nova (M0-12)
+reports/<time>/             problem reports from Galleon on the device (M0-12)
 bridge/status.json          last seen, last tested, skip reasons (at most daily)
 acceptance/<date>/          results of the acceptance session
 ```
@@ -290,26 +312,26 @@ Written only by the bridge (deploy key) and, during the acceptance session, by t
 
 ## Gates
 
-- **Gate 1** is computed from device results by `scripts/agent/gate1.mjs`; criteria and thresholds in [PLAN.md section 9](PLAN.md#gate-1-the-week-one-fork-build-next-decision-point). Two consecutive complete nightlies must pass.
+- **Gate 1** is computed from device results by `scripts/agent/gate1.mjs`; criteria and thresholds in [PLAN.md section 9](PLAN.md#gate-1-the-week-one-fork-build-next-decision-point). It is measured on the Steam Deck; its armadaOS-only parts come from the CI fixture run and are confirmed by the Nova's run at acceptance ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)). Two consecutive complete nightlies must pass.
 - **Gate 2** is golden fixtures plus Docker round trips in CI, device checks against the on-device fake RomM, and the real Android round trip once in the acceptance session.
 
 ---
 
 ## The acceptance session
 
-**When.** Every `ci` and `device` feature of M0-M7 passes (or is deferred by an ADR), and every `acceptance` feature is READY-FOR-ACCEPTANCE (M8-07). The agent generates `docs/ACCEPTANCE.md` (M0-15: `node scripts/agent/acceptance.mjs`, from each ready feature's acceptance line and its entry in `docs/acceptance-plan.json`, which gives the place, the minutes, the exact steps and what a pass looks like; a unit test fails while the file is stale or the plan exceeds two hours) and opens one `needs-human` issue, _Galleon is ready for your acceptance session_, which reaches the owner as a GitHub notification e-mail.
+**When.** Every `ci` and `device` feature of M0-M7 passes (or is deferred by an ADR: [ADR 0011](decisions/0011-device-tests-on-the-deck.md) defers the armadaOS-only ones to the Nova's run at the start of the session), and every `acceptance` feature is READY-FOR-ACCEPTANCE (M8-07). The agent generates `docs/ACCEPTANCE.md` (M0-15: `node scripts/agent/acceptance.mjs`, from each ready feature's acceptance line and its entry in `docs/acceptance-plan.json`, which gives the place, the minutes, the exact steps and what a pass looks like; a unit test fails while the file is stale or the plan exceeds the session's limit, 150 minutes since [ADR 0010](decisions/0010-steam-deck-tv-and-watch.md)) and opens one `needs-human` issue, _Galleon is ready for your acceptance session_, which reaches the owner as a GitHub notification e-mail.
 
-**Who does what.** The owner holds the Nova and their phone and judges; the local Claude session on the Mac reads `docs/ACCEPTANCE.md`, explains each step in plain words, and does every terminal and GitHub step: SSH to the Nova, the read-only save backup, installing Galleon for real, approving the `release` environment on the owner's word, and pushing the results. Once Cut a release has published, the cloud agent opens a PR appending the run's job summary (release, commit, run) to `docs/PROGRESS.md` (M0-14).
+**Who does what.** The owner holds the Nova, the Deck's controller and their phone, and judges; the local Claude session on the Mac reads `docs/ACCEPTANCE.md`, explains each step in plain words, and does every terminal and GitHub step: SSH to the Nova and the Deck, the Nova's one device run (M9-05), the read-only save backup, installing Galleon for real, approving the `release` environment on the owner's word, and pushing the results. Once Cut a release has published, the cloud agent opens a PR appending the run's job summary (release, commit, run) to `docs/PROGRESS.md` (M0-14).
 
-**What is in it** (the generator orders it to need as few reboots as possible, at most two hours):
+**What is in it** (the generator orders it to need as few reboots as possible, at most 150 minutes):
 
-1. **Save backup first.** The local session copies the server's saves for the games the session will use, by GET only, to the Mac.
+1. **Save backup first.** The local session copies the server's saves for the games the session will use, by GET only, to the Mac. Then **the Nova's one device run** (M9-05): the local session installs the bridge on the Nova, runs it once while the owner waits, and removes its key; its results decide the armadaOS-only checks (ADR 0011).
 2. **Install v1.0.0 for real** (M8-01): `install.sh`, the Steam shortcut, the sign-in imported from RomMix. Galleon becomes the owner's launcher; stock RomMix stays installed and untouched.
 3. **Look and feel** (M4-33): ten minutes through every screen.
 4. **Buttons in the hand** (M7-12): each emulator's controls and holding Start to leave.
 5. **Shader picks** (M7-13): two or three looks per system, pick one. Beside them, **4:3 and single-screen** (M7-17): one patched game per system fills the screen, and the DS and 3DS single-screen layout and its swap button. And **HD textures** (M7-23): one game with a pack per system shows them without loading stutter, the per-game switch turns them off, and the owner picks the per-system defaults.
 6. **Gate 2** (M2-19): per system, Argosy on Android to Galleon on Linux and back.
-7. **Decky panel** (M3-01), **start on boot** (M3-02, attended reboot), **installing a Steam game** (M5-04), **Jellyfin** (M6-09, skippable).
+7. **Decky panel** (M3-01), **start on boot** (M3-02, attended reboot), **installing a Steam game** (M5-04). On the Deck: **the TV layout from the sofa** (M9-08, informational), **Jellyfin** (M6-09, skippable) and **Watch** (M9-12: an episode, a movie and two Live TV channels with sound).
 8. The informational items (for example sleeping mid-download), and re-confirming the per-system save choices (M2-08).
 
 **Results.** The local session writes `acceptance/<date>/results.json` and pushes it to `device-results`:

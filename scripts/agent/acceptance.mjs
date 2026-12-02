@@ -12,9 +12,9 @@
 // like come from docs/acceptance-plan.json, because a feature's acceptance
 // line says what is judged but not how to get there on the finished build.
 //
-// The session is at most two hours, so the plan's estimates are summed over
-// every item it will ever hold, not only the ready ones: an estimate that does
-// not fit fails now rather than when the owner is invited.
+// The session has a fixed length (ADR 0010), so the plan's estimates are
+// summed over every item it will ever hold, not only the ready ones: an
+// estimate that does not fit fails now rather than when the owner is invited.
 //
 // `--check` exits non-zero when docs/ACCEPTANCE.md is not what this would
 // write; `--build <version>` names the build the session installs (the
@@ -22,7 +22,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-export const SESSION_LIMIT_MINUTES = 120
+export const SESSION_LIMIT_MINUTES = 150
 
 const SESSION_LINE = /^Acceptance session: /
 const INFORMATIONAL_LINE = /^Acceptance session \(informational\): /
@@ -125,7 +125,7 @@ export function render(plan, items, build) {
     '',
     `Build: **Galleon ${build}**. Settings → About shows this version; if it shows another, stop and tell the local Claude session.`,
     '',
-    `About ${minutes} minutes in all, never more than ${SESSION_LIMIT_MINUTES} minutes. The local Claude session on the Mac reads each step to you, does every terminal and GitHub step, and fills in the results table at the end. You hold the Nova (and your phone where a step says so) and say what you see.`,
+    `About ${minutes} minutes in all, never more than ${SESSION_LIMIT_MINUTES} minutes. The local Claude session on the Mac reads each step to you, does every terminal and GitHub step, and fills in the results table at the end. You hold the Nova or the Deck's controller (and your phone where a step says so) and say what you see.`,
     ''
   ]
   for (const s of plan.before) section(lines, s.title, s.minutes, [s.text])
