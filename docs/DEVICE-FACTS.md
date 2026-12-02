@@ -265,4 +265,4 @@ Observed on the Deck on 2026-12-01 in a read-only survey over SSH, unless marked
 ### Reaching the Deck
 
 - github.com answers over SSH (public key refused until a deploy key exists) and HTTPS. There is no private key on the Deck before the bridge's install creates its deploy key.
-- From the Mac: key-only SSH through the home server (`ssh dev`, then `ssh deck`); the Mac's own key is not on the Deck. Do not stage multi-gigabyte files there.
+- From the Mac: key-only SSH through the home server, then on to the Deck (the SSH names are in the Mac's Claude's own notes, never in this repository); the Mac's own key is not on the Deck. Do not stage multi-gigabyte files there.

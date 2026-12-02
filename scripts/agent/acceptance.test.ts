@@ -95,6 +95,34 @@ describe('the acceptance plan', () => {
       'M0-01: has no "Acceptance session (informational):" line'
     ])
   })
+
+  test('an item done during a longer one adds nothing to the total', () => {
+    const overlapping = plan()
+    overlapping.items[0].minutes = SESSION_LIMIT_MINUTES - 24
+    overlapping.items[2] = { ...overlapping.items[2], during: 'M3-01' }
+    assert.deepEqual(planErrors(overlapping, FEATURES), [])
+
+    overlapping.items[2] = { ...overlapping.items[2], during: undefined }
+    assert.deepEqual(planErrors(overlapping, FEATURES), [
+      `the plan totals ${SESSION_LIMIT_MINUTES + 2} minutes, over the ${SESSION_LIMIT_MINUTES}-minute session`
+    ])
+  })
+
+  test('items done during one must fit inside it, and it must be an earlier item of its own', () => {
+    const tooMuch = plan()
+    tooMuch.items[1] = { ...tooMuch.items[1], during: 'M3-01' }
+    assert.deepEqual(planErrors(tooMuch, FEATURES), [
+      'M3-01: the items done during it take 8 minutes, longer than its 6'
+    ])
+
+    const later = plan()
+    later.items[0] = { ...later.items[0], during: 'M3-02' }
+    later.items[2] = { ...later.items[2], during: 'M9-99' }
+    assert.deepEqual(planErrors(later, FEATURES), [
+      'M3-01: during "M3-02", which is no earlier item of its own',
+      'M3-04: during "M9-99", which is no earlier item of its own'
+    ])
+  })
 })
 
 describe('what the script holds', () => {
@@ -171,6 +199,21 @@ describe('the script', () => {
 
   test('the same inputs write the same script', () => {
     assert.equal(render(plan(), readyItems(plan(), FEATURES, progress), '1.0.0'), text)
+  })
+
+  test('an item done during one in the script says so and adds nothing to the time', () => {
+    const overlapping = plan()
+    overlapping.items[0].minutes = 10
+    overlapping.items[2] = { ...overlapping.items[2], during: 'M3-01' }
+    const both = render(overlapping, readyItems(overlapping, FEATURES, progress), '1.0.0')
+    assert.match(both, /About 25 minutes in all/)
+    assert.match(
+      both,
+      /On Galleon 1\.0\.0; informational, decides nothing\. Done while M3-01 runs\./
+    )
+
+    const alone = readyItems(overlapping, FEATURES, 'READY-FOR-DEVICE M3-04')
+    assert.match(render(overlapping, alone, '1.0.0'), /About 18 minutes in all/)
   })
 
   test('with nothing ready it says so', () => {

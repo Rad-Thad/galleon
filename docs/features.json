@@ -2559,7 +2559,7 @@
     "id": "M9-01",
     "milestone": "M9",
     "title": "The device bridge on the Steam Deck",
-    "description": "Bridge v2 for the Deck (ADR 0011, ADR 0012), keeping the Nova's behaviour: device profiles (`deck`, `nova`, `generic`, detected from the machine, `/sys/class/dmi/id/sys_vendor` and os-release, overridable with `PROFILE`), the AppImage asset chosen by architecture, the Game Mode unit matched by `gamescope-session-plus@*.service`, a foreground wait (the bridge's own test-shortcut AppIds are allowed, any other Steam app, player or emulator waits), a quiet period before a start, the TV kept dark for the run, any input stopping the run within about a second and handing the screen back, and the device recorded in `bridge.json`. Stays inside `tools/device-bridge/` (Python 3 standard library) plus the `deck.screen-dark` step in run.sh.",
+    "description": "Bridge v2 for the Deck (ADR 0011, ADR 0012), keeping the Nova's behaviour: device profiles (`deck`, `nova`, `generic`, detected from the machine, `/sys/class/dmi/id/sys_vendor` and os-release, overridable with `PROFILE`), the AppImage asset chosen by architecture, the Game Mode unit matched by `gamescope-session-plus@*.service`, a foreground wait (the bridge's own test-shortcut AppIds are allowed, any other Steam app, player or emulator waits), a quiet period before a start, the TV kept dark for the run, any input stopping the run within about a second and handing the screen back, and the device recorded in `bridge.json`. Stays inside `tools/device-bridge/` (Python 3 standard library) plus the `deck.screen-dark` step in run.sh, and the Report a problem dialog's words about when a report is collected, which no longer name a night or the charger.",
     "source": ["REQ-18", "REQ-15", "HARNESS"],
     "acceptance": [
       "Bridge unit tests in CI (`python3 -m unittest discover -s tools/device-bridge`): profile detection from fixture machine, DMI and os-release values; the AppImage asset chosen by architecture, with an explicit config value winning; the Game Mode unit found through the `gamescope-session-plus@*.service` pattern; the `nova` profile's defaults equal the bridge's behaviour before this feature.",
@@ -2570,6 +2570,7 @@
       "`BRIDGE_VERSION` and `VERSION.json` are bumped together; `minBridge` in `test/device/bundle.json` is raised only if run.sh needs the new bridge.",
       "Device check `harness.run`: on the Deck, run.sh finishes within the budget, the summary is complete and the Deck is back at Steam's library.",
       "Device check `deck.screen-dark`: run.sh reads the external connector as asleep (`dpms` Off under `/sys/class/drm/*-DP-*` or `*-HDMI-A-*`) while the app runs, and awake again at the end when it was awake before the run.",
+      "The Report a problem dialog says the report is picked up automatically the next time this device runs its device tests, with no night or charger named, in all four catalogues (ADR 0011).",
       "On the device (informational): `galleon-device-bridge watch-input`, run once while someone presses A, the Steam button, the Quick Access button and a stick, names a device class for each press."
     ],
     "verification": "device",
@@ -2637,7 +2638,7 @@
       "Acceptance session: at the start, put the Nova on its charger in Game Mode at Steam's library; the Mac's Claude installs the bridge, registers a deploy key, runs one attended device run and removes the key afterwards. Pass when its results are published."
     ],
     "verification": "acceptance",
-    "depends_on": ["M9-02"],
+    "depends_on": ["M9-01", "M9-02", "M9-03"],
     "passes": false
   },
   {
@@ -2708,14 +2709,14 @@
     "id": "M9-10",
     "milestone": "M9",
     "title": "Playback in mpv",
-    "description": "Galleon plays Watch items full screen in mpv, an external program it starts and never bundles (mpv is GPL/LGPL; CLAUDE.md rail 8), and drives it over mpv's JSON IPC: the resume position, progress reported to Jellyfin, the pad's controls, and Back returning to Galleon with focus on the same item.",
+    "description": "Galleon plays Watch items full screen in mpv, an external program it starts and never bundles (mpv is GPL/LGPL; CLAUDE.md rail 8), and drives it over mpv's JSON IPC: the resume position, progress reported to Jellyfin, the pad's controls, and Back handing the screen back to Galleon. It is main-process work with no screen of its own, so it may be built before Gate 1; what Watch shows around it is M9-11's.",
     "source": ["REQ-19", "BEYOND-1", "PARITY-48"],
     "acceptance": [
       "mpv is found at `/usr/bin/mpv` or as the Flatpak `io.mpv.Mpv` and started as an external program; the licence guard and a packaging test fail if the AppImage holds mpv or libmpv.",
-      "Galleon drives mpv over its JSON IPC socket under `$XDG_RUNTIME_DIR`: it starts full screen at the resume position, reports progress to Jellyfin, maps the pad (play and pause, seek, audio and subtitle tracks, Back to stop), and when mpv exits returns focus to Galleon on the same item (unit tests against a fake IPC peer; `test:app` with an mpv stand-in).",
+      "Galleon drives mpv over its JSON IPC socket under `$XDG_RUNTIME_DIR`: it starts full screen at the resume position, reports progress to Jellyfin, maps the pad (play and pause, seek, audio and subtitle tracks, Back to stop), and when mpv exits gives focus back to Galleon's window and tells the renderer which item was playing and where it stopped (unit tests against a fake IPC peer, and an mpv stand-in started through the main process).",
       "mpv runs as Galleon's own descendant, like an emulator, so gamescope gives it focus, and Galleon maps no window while it plays.",
-      "With no mpv, Watch says so in plain words, and the device checks below report `skip` with reason `mpv-missing`, never a pass.",
-      "Device check `watch.play`: a fake Jellyfin on the device, on loopback, serves a public-domain clip; mpv starts full screen, plays, stops on request, and Galleon is focused again within 6 s.",
+      "With no mpv, the main process starts nothing and answers the renderer with `mpv-missing` (a unit test), and the device checks below report `skip` with reason `mpv-missing`, never a pass.",
+      "Device check `watch.play`: a fake Jellyfin on the device, on loopback, serves a public-domain clip; mpv starts full screen, plays, stops on request, and Galleon's window is focused again within 6 s.",
       "Device check `watch.live`: a live HLS or MPEG-TS stream from the fake tuner plays in mpv for 30 seconds with no stall in mpv's log."
     ],
     "verification": "device",
@@ -2732,10 +2733,11 @@
       "Watch has Continue watching, Shows (show, season, episode), Movies and Live TV with a now/next guide, every one reachable with the pad, against a fake Jellyfin in `test:app`.",
       "Posters are shown 2:3 and episode, Continue watching and channel art 16:9, never cropped to 4:3; an item without art gets a titled tile.",
       "Watch stays hidden until a Jellyfin server is added, and every new string is in all four catalogues.",
+      "With no mpv, Watch says so in plain words; when mpv exits, focus is back on the item that was playing (`test:app` with an mpv stand-in).",
       "`npm run shots:tv` covers every Watch screen, and the agent and the evaluator read them against `docs/design/tv-16x9.md`."
     ],
     "verification": "agent-screenshot",
-    "depends_on": ["M9-07", "M9-09"],
+    "depends_on": ["M9-07", "M9-09", "M9-10"],
     "passes": false
   },
   {

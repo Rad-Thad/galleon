@@ -8,16 +8,20 @@ You only need to say "go ahead" to the Claude session on your Mac. It runs [Appe
 
 1. Lays this kit on top of the repository, pushes it, and creates the issue labels.
 2. Protects `main` (a ruleset with **no bypass**, not even for deploy keys) and creates the `release` environment with you as the approver.
-3. Installs the device bridge on the Steam Deck over SSH (through the home server) and registers its deploy key with GitHub.
+3. Installs the device bridge on the Steam Deck over SSH (through the home server) and registers its deploy key with GitHub, once the bridge's Deck version is out (the agent's first piece of work).
 4. Puts on your clipboard, whenever you ask, each thing you paste below.
 
-## What you do (about 15 minutes, once)
+## What you do (about 20 minutes, once)
 
 1. **Install the Claude GitHub App** (1 minute): <https://github.com/apps/claude> -> **Configure** -> your account -> **Only select repositories** -> `galleon` -> **Save**.
 2. **Create the cloud environment** (3 minutes): at <https://claude.ai/code>, environment selector -> **Add environment**. Name `galleon`. Network access **Custom**: keep "include the default allowed domains" ticked and add `nodejs.org`. No environment variables. **Setup script:** ask the Mac's Claude to "copy the setup script", paste, **Save**.
 3. **Create the Project** (5 minutes), the main engine, whose work waits out usage limits and carries on: at <https://claude.ai/code>, **Projects** -> **New project**, repository `galleon`, environment `galleon`. For **Instructions**, ask to "copy the project instructions" and paste. Start the first thread with the most autonomous permission mode offered, pasting "the kickoff prompt". (No Projects on your account yet? Skip this step; the Routine below does the work alone.)
 4. **Create the heartbeat Routine** (3 minutes): <https://claude.ai/code/routines> -> **New routine**. Name `galleon-heartbeat`, repository `galleon`, environment `galleon`, the strongest model offered. **Prompt:** ask to "copy the routine prompt" and paste. **Connectors:** remove all. **Trigger:** Schedule, **Hourly**. No API trigger and no secrets.
-5. **Maybe, once:** if the Mac's Claude says it could not reuse your RomMix sign-in for the tests, open the address it shows in a browser where you are signed in to RomM and approve. That adds a read-only "Galleon device tests" device.
+5. **Once, at the Deck** (about 5 minutes, when the Mac's Claude installs the tests there):
+   - Restart Steam when asked: Steam button -> **Power** -> **Restart Steam**.
+   - Open the address the Mac's Claude shows, in a browser where you are signed in to RomM, and approve. That adds a read-only "Galleon device tests" device; the Deck has no RomMix sign-in to reuse.
+   - Watch one short test with the TV in view. The TV should stay dark; press any button and the test stops and the TV wakes.
+6. **Once, early: say yes to the Deck's emulators and video player.** A GitHub e-mail asks whether the Mac's Claude may install a few free emulators and the free mpv video player on the Deck. Tell the Mac's Claude "install the Deck's emulators and mpv". This is the one question that needs your answer: until then the tests that need them wait, and so does the week-one milestone the rest of the work waits for.
 
 The repository is public, so GitHub's build machines (including the ARM ones) cost nothing.
 
@@ -31,6 +35,7 @@ Leave the Steam Deck **docked, in Game Mode, at Steam's library** when nobody is
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | From day one                               | Nothing you need to look at. The agent opens and merges its own pull requests.                                                                                                                                                                                                                                                                                            |
 | At any hour, when nobody is using the Deck | Usually nothing. The Deck tests Galleon and a few emulators for up to half an hour with the **TV kept dark** and the sound muted. It waits while any game, film or app is in front, and for a few minutes after anyone touched a controller. **Any button, stick or key stops it** and wakes the TV. "Galleon Device Test" entries in Steam do nothing if you start them. |
+| Early, once                                | A GitHub e-mail asking whether the Mac's Claude may install a few free emulators and the mpv video player on the Deck. **This one needs your yes** (step 6 above); without it, the work stops at the week-one milestone.                                                                                                                                                  |
 | Rarely                                     | A GitHub e-mail with one question (for example which exit button combo you prefer). Answer if you like; after three days the agent takes the safe default the question names.                                                                                                                                                                                             |
 | Near the end (weeks away)                  | **One e-mail: "Galleon is ready for your acceptance session."** Open the Claude session on your Mac and say **"start the Galleon acceptance session"**. At most two and a half hours, with the Nova and the Deck, and Galleon is installed for real.                                                                                                                      |
 
@@ -38,19 +43,21 @@ Nothing the agent or the bridge does can change your RomM server, your saves, yo
 
 ## Pausing or stopping
 
-| To                           | Do                                                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Pause development            | Pause the Project, and at <https://claude.ai/code/routines> toggle `galleon-heartbeat` off. Turn them on to resume.  |
-| Stop a run in progress       | Open the session at claude.ai/code and press **Stop**.                                                               |
-| Stop the device tests        | Ask the Mac's Claude to "stop the Galleon device bridge" (it disables the Deck's timer).                             |
-| Cut the Deck off from GitHub | Ask the Mac's Claude to "remove the Galleon deploy key" (the Deck's; the Nova has none until its run at acceptance). |
-| Cut the agent off completely | github.com -> Settings -> Applications -> Claude -> **Configure** -> remove `galleon`.                               |
+| To                                      | Do                                                                                                                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pause development                       | Pause the Project, and at <https://claude.ai/code/routines> toggle `galleon-heartbeat` off. Turn them on to resume.                                      |
+| Stop the agent's current session        | Open the session at claude.ai/code and press **Stop**.                                                                                                   |
+| Stop a test on the Deck right now       | Press any button on the controller. The test stops and the TV wakes.                                                                                     |
+| Stop the device tests                   | Ask the Mac's Claude to "stop the Galleon device bridge" (it turns off the Deck's timer). To resume, ask it to "start the Galleon device bridge again".  |
+| Remove the tests from the Deck for good | Ask the Mac's Claude to "remove the Galleon device bridge from the Deck". It also turns Steam's debugger off again, after which Steam needs one restart. |
+| Cut the Deck off from GitHub            | Ask the Mac's Claude to "remove the Galleon deploy key" (the Deck's; the Nova has none until its run at acceptance).                                     |
+| Cut the agent off completely            | github.com -> Settings -> Applications -> Claude -> **Configure** -> remove `galleon`.                                                                   |
 
 ---
 
 ## Appendix A: commands the local session runs
 
-For the local Claude session on the Mac, with `gh` signed in as the owner and `ssh dev 'ssh deck true'` working (the Deck is reached through the home server; the Mac's own key is not on the Deck). `ssh nova` is needed only for A3b. Stop and report at the first error.
+For the local Claude session on the Mac, with `gh` signed in as the owner. The Deck is reached through the home server, since the Mac's own key is not on the Deck. In these commands `$HOP` is the home server's SSH name and `$DECK` the Deck's SSH name from there. Both are in the Mac's Claude's own notes and are never written into this repository. Set them first, and check that `ssh "$HOP" "ssh $DECK true"` works. `ssh nova` is needed only for A3b. Stop and report at the first error.
 
 **A1. Lay the kit on the repository** (`main` is RomMix v0.20.0, commit `ea787b98`, with RomMix's tags not pushed):
 
@@ -101,30 +108,34 @@ JSON
 
 The bypass list must stay empty: the agent acts as the owner, and deploy keys are a bypass option. Never add either.
 
-**A3. Install the device bridge on the Steam Deck** ([ADR 0011](docs/decisions/0011-device-tests-on-the-deck.md), [ADR 0012](docs/decisions/0012-deck-bridge-any-hour-never-in-the-way.md)). Everything goes through the home server; never write the Deck's or the server's address anywhere in the repository. The config is written before the install with publishing off, so the first run can be watched before anything is pushed:
+**A3. Install the device bridge on the Steam Deck** ([ADR 0011](docs/decisions/0011-device-tests-on-the-deck.md), [ADR 0012](docs/decisions/0012-deck-bridge-any-hour-never-in-the-way.md)). **Only after M9-01 has merged and a `nightly` carries bridge version 2.** The bridge on `main` before that is version 1, built for the Nova: it looks for the wrong Game Mode unit on the Deck, keeps the Nova's night window, and neither darkens the TV nor stops on input, so every run would skip and the checks below could not hold. Version 2's `deck` profile holds ADR 0012's defaults, and its `config.example` leaves the keys a profile owns commented out, so the config below sets only the repository and publishing. Everything goes through the home server; never write the Deck's or the server's address anywhere in the repository. The config is written before the install with publishing off, so the first run can be watched before anything is pushed:
 
 ```bash
 SRC=$(mktemp -d)/$NAME && git clone -q "https://github.com/$OWNER/$NAME" "$SRC"
-git -C "$SRC" archive HEAD tools/device-bridge | ssh dev 'ssh deck "rm -rf /tmp/gdb && mkdir -p /tmp/gdb && tar -C /tmp/gdb -xf -"'
-ssh dev "ssh deck 'mkdir -p ~/.config/galleon-device-bridge && chmod 700 ~/.config/galleon-device-bridge && sed -e s#^REPO=.*#REPO=$OWNER/$NAME# -e s#^PUBLISH=.*#PUBLISH=0# /tmp/gdb/tools/device-bridge/config.example > ~/.config/galleon-device-bridge/config'"
-ssh dev "ssh deck 'sh /tmp/gdb/tools/device-bridge/install.sh --repo $OWNER/$NAME'"
-ssh dev 'ssh deck cat .config/galleon-device-bridge/deploy_key.pub' > /tmp/galleon-bridge-deck.pub
+git -C "$SRC" archive HEAD tools/device-bridge | ssh "$HOP" "ssh $DECK 'rm -rf /tmp/gdb && mkdir -p /tmp/gdb && tar -C /tmp/gdb -xf -'"
+ssh "$HOP" "ssh $DECK 'mkdir -p ~/.config/galleon-device-bridge && chmod 700 ~/.config/galleon-device-bridge && sed -e s#^REPO=.*#REPO=$OWNER/$NAME# -e s#^PUBLISH=.*#PUBLISH=0# /tmp/gdb/tools/device-bridge/config.example > ~/.config/galleon-device-bridge/config'"
+ssh "$HOP" "ssh $DECK 'sh /tmp/gdb/tools/device-bridge/install.sh --repo $OWNER/$NAME'"
+ssh "$HOP" "ssh $DECK cat .config/galleon-device-bridge/deploy_key.pub" > /tmp/galleon-bridge-deck.pub
 gh repo deploy-key add /tmp/galleon-bridge-deck.pub --repo "$OWNER/$NAME" --allow-write --title "Galleon device bridge (Deck)"
 rm /tmp/galleon-bridge-deck.pub
-ssh dev 'ssh deck "~/.local/bin/galleon-device-bridge doctor"'
+ssh "$HOP" "ssh $DECK '~/.local/bin/galleon-device-bridge doctor'"
 ```
 
 Then, once, with the owner's agreement (given on 2026-12-01, ADR 0012):
 
-- Turn on Steam's CEF debugger, which the test shortcuts need: `ssh dev 'ssh deck "touch ~/.local/share/Steam/.cef-enable-remote-debugging"'`, then restart Steam once (the owner can do it from Steam's power menu). Turn nothing else on in Steam.
-- Pair read-only with RomM, since the Deck has no RomMix sign-in to import: `ssh -t dev 'ssh -t deck "~/.local/bin/galleon-device-bridge pair-readonly"'`, and ask the owner to approve the code it prints.
-- Watch one run with the TV in view: `ssh dev 'ssh deck "~/.local/bin/galleon-device-bridge run --now --force"'`. The TV should stay dark and the run should stop at once when the owner presses a button. Then set `PUBLISH=1` in `~/.config/galleon-device-bridge/config` on the Deck.
+- Turn on Steam's CEF debugger, which the test shortcuts need: `ssh "$HOP" "ssh $DECK 'touch ~/.local/share/Steam/.cef-enable-remote-debugging'"`, then ask the owner to restart Steam once (Steam button -> **Power** -> **Restart Steam**). Turn nothing else on in Steam.
+- Pair read-only with RomM, since the Deck has no RomMix sign-in to import: `ssh -t "$HOP" "ssh -t $DECK '~/.local/bin/galleon-device-bridge pair-readonly'"`, and ask the owner to approve the code it prints.
+- Watch one run with the TV in view: `ssh "$HOP" "ssh $DECK '~/.local/bin/galleon-device-bridge run --now --force'"`. The TV should stay dark and the run should stop at once when the owner presses a button. Then set `PUBLISH=1` in `~/.config/galleon-device-bridge/config` on the Deck.
+- When the owner says yes to the agent's `needs-human` question about the Deck's emulators and mpv ([ADR 0010](docs/decisions/0010-steam-deck-tv-and-watch.md), [ADR 0011](docs/decisions/0011-device-tests-on-the-deck.md)), and not before: install mpv for the desktop user with `ssh "$HOP" "ssh $DECK 'flatpak install --user -y flathub io.mpv.Mpv'"`, and the emulators that issue names the same way (Flatpaks, `--user`). Then say so on the issue and close it. Until then the `watch.*`, `launch.*` and `exit.*` checks skip on the Deck with their reasons.
 
-Every `doctor` line should be `OK`, `INFO`, or a `WARN` you understand. If the Deck is asleep or away, do A3 the next time `ssh dev 'ssh deck true'` works; nothing else waits for it.
+Every `doctor` line should be `OK`, `INFO`, or a `WARN` you understand. If the Deck is asleep or away, do A3 the next time `ssh "$HOP" "ssh $DECK true"` works; nothing else waits for it.
 
 **A3b. The Nova's one run, at the start of the acceptance session** (M9-05; `docs/ACCEPTANCE.md` says when). The Nova on its charger, in Game Mode, at Steam's library:
 
 ```bash
+set -euo pipefail
+OWNER=Rad-Thad NAME=galleon
+SRC=$(mktemp -d)/$NAME && git clone -q "https://github.com/$OWNER/$NAME" "$SRC"
 scp -r "$SRC/tools/device-bridge" nova:/tmp/galleon-device-bridge
 ssh nova "sh /tmp/galleon-device-bridge/install.sh --repo $OWNER/$NAME"
 ssh nova cat .config/galleon-device-bridge/deploy_key.pub > /tmp/galleon-bridge.pub
@@ -147,4 +158,4 @@ part kickoff | pbcopy                                                           
 part routine | pbcopy                                                              # "the routine prompt"
 ```
 
-**A5. Later, on request:** stop the device tests with `ssh dev 'ssh deck "systemctl --user disable --now galleon-device-bridge.timer"'`; remove a deploy key (the Deck's, or the Nova's after A3b) with `gh repo deploy-key list --repo "$OWNER/$NAME"` then `gh repo deploy-key delete <id> --repo "$OWNER/$NAME"`. For the acceptance session, read `docs/ACCEPTANCE.md` on `main` and follow it.
+**A5. Later, on request:** stop the device tests with `ssh "$HOP" "ssh $DECK 'systemctl --user disable --now galleon-device-bridge.timer'"`, and start them again with `ssh "$HOP" "ssh $DECK 'systemctl --user enable --now galleon-device-bridge.timer'"`. To remove the bridge from the Deck for good, copy the folder over as in A3 and run `ssh "$HOP" "ssh $DECK 'sh /tmp/gdb/tools/device-bridge/install.sh --uninstall --purge && rm -f ~/.local/share/Steam/.cef-enable-remote-debugging'"`, ask the owner to restart Steam once, and delete the Deck's key as below; remove a deploy key (the Deck's, or the Nova's after A3b) with `gh repo deploy-key list --repo "$OWNER/$NAME"` then `gh repo deploy-key delete <id> --repo "$OWNER/$NAME"`. For the acceptance session, read `docs/ACCEPTANCE.md` on `main` and follow it.

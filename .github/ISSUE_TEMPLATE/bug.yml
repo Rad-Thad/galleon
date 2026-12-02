@@ -7,8 +7,8 @@ body:
     attributes:
       value: |
         Thanks. Please do **not** paste your RomM server address, tokens or passwords; this page is public.
-        On the Nova there is an easier way: Settings -> System -> *Report a problem* saves a cleaned-up report
-        that reaches the developer automatically the next night the Nova charges in Game Mode.
+        In Galleon there is an easier way: Settings -> System -> *Report a problem* saves a cleaned-up report
+        that reaches the developer automatically the next time that device runs its device tests.
 
   - type: input
     id: build

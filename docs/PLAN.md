@@ -331,7 +331,7 @@ The program and its operation are documented in [tools/device-bridge/README.md](
 2. **A green baseline before anything.** M0-00 makes CI reliably green; a red or flaky build is the next unit of work whenever it happens.
 3. **Device plumbing and saves before polish.** M1 (Armada layer) and M2 (saves) come before M4 (design). M9's harness features (M9-01 to M9-04: the Deck's bridge, armadaOS fixtures, results per device, the Deck's power levels) are device plumbing: once eligible they come before any other feature, because every device result depends on them.
 4. **Stack-independent work first.** M0, M1's main-process work, M2 and M9's Watch engine (M9-09, M9-10) survive a renderer change. M4's UI work, and M9's TV layout and Watch screens, start only after **Gate 1** passes; M9's screens wait for it through `depends_on` (M9-06 needs M1-20 and M4-02).
-5. **One unit of work per session**, smallest eligible id first, unless a regression or an owner-authored issue preempts it. Features waiting only for device results are not blocking: move on to the next eligible feature. If nothing is eligible, do stack-independent work from a later milestone (M2 engine, M6 logic, M7 research, M9's Watch engine). Never start M4 or M9 UI before Gate 1. M9 sorts after M8 in `next.mjs`; apart from its harness features (principle 3) it follows id order.
+5. **One unit of work per session**, smallest eligible id first, unless a regression or an owner-authored issue preempts it. Features waiting only for device results are not blocking: move on to the next eligible feature. If nothing is eligible, do stack-independent work from a later milestone (M2 engine, M6 logic, M7 research, M9's Watch engine). Never start M4 or M9 UI before Gate 1. `next.mjs` lists M9's harness features first (principle 3); the rest of M9 sorts after M8 in id order.
 6. **No feature reaches stable without its own kind of proof:** a device pass for `device` features, the acceptance session for `acceptance` features.
 
 ---
@@ -421,7 +421,7 @@ Each milestone lists its goal, its tasks in order (feature ids; details and acce
 1. **M2-01** `docs/save-sync/SPEC.md` from Argosy's code: legacy handlers in `app/src/main/kotlin/com/nendo/argosy/data/sync/platform/` (`PlatformSaveHandlerRegistry.kt`, `RetroArchSaveHandler.kt`, `FolderSaveHandler.kt`, `PrefixBundleFolderHandler.kt` (PSP), `GciSaveHandler.kt`, `DreamcastSaveHandler.kt`, `Ps2FolderCardSuperblock.kt`), `data/sync/SaveArchiver.kt`, `NegotiateInventory.kt`, `SyncCoordinator.kt`, `data/repository/SaveUploader.kt`, `SaveDownloader.kt`, `docs/save-sync-flow.md`, `docs/save-id-to-path.md`. Clone `rommapp/argosy-launcher` at `2714d5453b6bbef790987071ab0e82068009532b` in the session; never copy code.
 2. **M2-08** Per-system decision (`needs-human`, safe default after 72 hours). **M2-02** Argosy's save shapes read from the owner's server by the bridge, GET only, no bytes kept.
 3. **M2-03** Golden fixtures built from SPEC.md and `npm run test:saves`. **M2-04** Hash. **M2-07** Single writer.
-4. **M2-05** Decision engine (in `src/main/saves-compat/`, behind `SaveSync`'s interface). **M2-06** Transfer semantics (`uploadSave` and `downloadSave` in `src/main/romm/client.ts`). **M2-20** The fake RomM that runs on the Nova.
+4. **M2-05** Decision engine (in `src/main/saves-compat/`, behind `SaveSync`'s interface). **M2-06** Transfer semantics (`uploadSave` and `downloadSave` in `src/main/romm/client.ts`). **M2-20** The fake RomM that runs on the device.
 5. Per system, each with a device check against the on-device fake RomM:
    - **M2-09** SNES/GBA, first
    - **M2-10** PS1
@@ -589,7 +589,7 @@ Each milestone lists its goal, its tasks in order (feature ids; details and acce
    - **M9-04** The Deck's two power levels for the self-test (Gate 1's G1-4).
 2. The Watch engine, which needs no renderer and may start before Gate 1: **M9-09** the Jellyfin client (Docker Jellyfin in CI, a fixture Live TV tuner). **M9-10** Playback in mpv, an external program, never bundled.
 3. After Gate 1 and M4-02: **M9-06** the TV layout note ([design/tv-16x9.md](design/tv-16x9.md)) and `npm run shots:tv`. **M9-07** Home, Browse, Details and Now playing in the TV layout. **M9-08** The layout chosen from the display. **M9-11** The Watch screens.
-4. In the acceptance session: **M9-05** the Nova's one device run, at the start. **M9-12** Watch on the Deck, by eye.
+4. In the acceptance session: **M9-05** the Nova's one device run, at the start; while it runs, the owner checks the Deck on the TV, including **M9-12** Watch on the Deck, by eye.
 
 **Verified by:** CI (3: M9-02, M9-03, M9-09), agent screenshots at 1920x1080 (3: M9-06, M9-07, M9-11), the device bridge on the Deck (4: M9-01, M9-04, M9-08, M9-10), the acceptance session (2: M9-05, M9-12).
 
@@ -657,7 +657,7 @@ Gate 1 passes when **two consecutive complete nightly results** each pass every 
 
 1. **Golden fixtures** built from SPEC.md, which is written from Argosy's code as a specification only (Argosy is GPL; nothing is copied), cross-checked with the read-only shape report from the owner's server (M2-02).
 2. **Docker RomM round trips** in CI on both architectures, 5.2.0 and 5.3.1 (`npm run test:saves`): an Argosy-shaped device and the fork's engine, both directions, with no spurious conflicts and one `autosave` head per game.
-3. **Device filesystem checks** on the Nova (`saves.*`): real emulators in sandboxes, Galleon's real engine, the on-device fake RomM. They never touch the owner's real saves or write to the owner's server.
+3. **Device filesystem checks** on the device, the Deck during development ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)) (`saves.*`): real emulators in sandboxes, Galleon's real engine, the on-device fake RomM. They never touch the owner's real saves or write to the owner's server.
 4. **The real Android-to-Linux-to-Android round trip** (M2-19) is part of the final acceptance session, after the local Claude session has kept a read-only copy of the saves involved. A system marked "do not travel" in SYSTEM-CHOICES.md counts as passed when the app says so plainly.
 
 **A Gate 2 failure never changes the stack**; it reopens that system's M2 feature.

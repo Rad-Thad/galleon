@@ -10,16 +10,18 @@ This file has one short part for the owner and the reference the agent works fro
 
 **One habit, when it suits you.** Leave the Steam Deck **docked, in Game Mode, at Steam's library** when nobody is using it (quit any game or film first). Results then show up by themselves. If the Deck is off or away for days, nothing breaks; the features that need it simply wait. The Nova is not needed until the acceptance session.
 
+**One early question that needs your yes.** The Deck has no emulators and no video player yet. Once, early on, a GitHub e-mail asks whether the Mac's Claude may install a few free emulators and the free mpv video player on the Deck, for the tests and for Watch. Until you tell the Mac's Claude yes, the tests that need them wait, and so does the week-one milestone (Gate 1) that the rest of the work waits for.
+
 **What you may notice.** Usually nothing. At any hour while nobody is using the Deck, it may run Galleon and a few emulators for up to about half an hour, with the TV kept dark and the sound muted. It waits while any game, film or app is in front, and for a few minutes after anyone last touched a controller. **Press any button, move a stick or touch a key** and the test stops at once, the TV wakes and the Deck is yours. Steam gains entries called **Galleon Device Test** and **Galleon Device Test Target**; starting them yourself does nothing. Nothing in your own saves, emulator settings, Steam setup or RomM server is changed, and every run checks that.
 
-**If something goes wrong once you use Galleon,** open Settings -> System -> **Report a problem**. The report reaches the developer automatically the next time that device runs its device tests. There is nothing to file anywhere.
+**If something goes wrong once you use Galleon,** open Settings -> System -> **Report a problem**. The report reaches the developer automatically the next time that device runs its device tests: on the Deck, usually within the hour while nobody is using it; on the Nova, whose tests are off until then, at its run in the acceptance session. There is nothing to file anywhere.
 
 **Near the end** you get one GitHub notification e-mail: _Galleon is ready for your acceptance session_. Open the Claude session on your Mac and say **"start the Galleon acceptance session"**. It walks you through everything and does every terminal and GitHub step for you.
 
 **Getting unstuck** (once Galleon is installed for you):
 
 - **A game will not let go:** hold **Start** for about 1.5 seconds. If nothing happens after 10 seconds, press the Steam button and choose _Exit game_.
-- **After turning on _Start on boot_, something is wrong:** hold **Select** while the Armada splash shows at power-on to land in Desktop Mode, then turn the option off there.
+- **After turning on _Start on boot_, something is wrong:** on the Nova, hold **Select** while the Armada splash shows at power-on to land in Desktop Mode, then turn the option off there. On the Deck, ask the Mac's Claude to turn the option off for you.
 - **A graphics experiment left a black screen:** hold **B** while Galleon starts, to reset the graphics mode.
 
 ---
@@ -119,7 +121,7 @@ For `steam.launch`, run.sh makes sure of a second shortcut the same way and at t
 | `emulators.detected`       | self-test | Every installed emulator listed with its install kind; no Flathub warning                                                                                                                                                                                                   | M1-23              |
 | `bios.targets`             | self-test | BIOS folders resolved; presence read only; fixture BIOS installs into the sandbox                                                                                                                                                                                           | M1-19              |
 | `launch.<emulator>`        | self-test | Emulator (sandboxed, homebrew payload) appears fullscreen with its window and takes focus. Ids: `launch.retroarch`, `launch.duckstation`, `launch.armsx2`, `launch.dolphin`, `launch.ppsspp`, `launch.flycast`, `launch.melonds`                                            | M1-03..M1-08, G1-1 |
-| `exit.<emulator>`          | self-test | Graceful stop: exit code 0 within the grace, Galleon focused within 6 s, no SIGKILL, save folder changed when the payload saves. Ids: `exit.retroarch`, `exit.duckstation`, `exit.armsx2`, `exit.dolphin`, `exit.ppsspp`, `exit.flycast`                                    | M1-11, G1-1        |
+| `exit.<emulator>`          | self-test | Graceful stop: exit code 0 within the grace, Galleon focused within 6 s, no SIGKILL, save folder changed when the payload saves. Ids: `exit.retroarch`, `exit.duckstation`, `exit.armsx2`, `exit.dolphin`, `exit.ppsspp`, `exit.flycast`, `exit.melonds`                    | M1-11, G1-1        |
 | `exit.combo`               | self-test | Synthetic pad holds through Galleon's gamepad layer stop RetroArch and Dolphin with saves intact                                                                                                                                                                            | M1-28              |
 | `focus.return`             | self-test | Galleon is the focused app after every emulator exit                                                                                                                                                                                                                        | M1-13, G1-2        |
 | `focus.no-new-window`      | self-test | A download finishing mid-game maps no window; the notice waits                                                                                                                                                                                                              | M1-13, G1-2        |
@@ -146,7 +148,7 @@ For `steam.launch`, run.sh makes sure of a second shortcut the same way and at t
 | `textures.load`            | run.sh    | Headless gamescope: a dumped, recoloured payload texture replaces the original through the overlay and the screenshot differs in the expected region; PPSSPP may show `[TexReplacement] Texture pack activated` instead                                                     | M7-22              |
 | `pacing.60hz`              | self-test | 60 fps payload presents steadily at 16.7 ms for a minute                                                                                                                                                                                                                    | M7-10              |
 | `deck.tv-layout`           | self-test | On the Deck, docked, the TV layout is chosen automatically at the size gamescope gives the app; screenshot of Home                                                                                                                                                          | M9-08              |
-| `watch.play`               | self-test | A fake Jellyfin on loopback serves a public-domain clip; mpv starts full screen, plays, stops on request, and Galleon is focused again within 6 s; no mpv is `skip` `mpv-missing`                                                                                           | M9-10              |
+| `watch.play`               | self-test | A fake Jellyfin on loopback serves a public-domain clip; mpv starts full screen, plays, stops on request, and Galleon's window is focused again within 6 s; no mpv is `skip` `mpv-missing`                                                                                  | M9-10              |
 | `watch.live`               | self-test | A live HLS or MPEG-TS stream from the fake tuner plays in mpv for 30 s with no stall in its log; no mpv is `skip` `mpv-missing`                                                                                                                                             | M9-10              |
 | `gate1.summary`            | agent     | `gate1.mjs` finds data for every Gate 1 criterion in the newest result                                                                                                                                                                                                      | M1-20              |
 
@@ -159,7 +161,7 @@ Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-th
 - `storage.sdcard` (M1-10): the ext4 card at `/run/media/<user>/NovaSD`.
 - `power.read` and `power.hint` (M1-16): `armada-power` and Armada's profiles.
 - `emulators.detected` (M1-23): Armada's emulator installs.
-- `launch.armsx2` and `exit.armsx2` (M1-03), `launch.melonds` and `exit.melonds` (M1-07), `armsx2.pergame` (M6-07): Armada's AppImages.
+- `launch.armsx2` (M1-03) and `exit.armsx2` (M1-11), `launch.melonds` (M1-07) and `exit.melonds` (run.sh asks for it; no feature names it), `armsx2.pergame` (M6-07): Armada's AppImages.
 - `controllers.listed` (M3-08): the Nova's controller.
 - `import.rommix` (M1-30): stock RomMix's sign-in, which only the Nova has.
 - `pairing.screen` (M1-22): the 4:3 1280x960 screen.
@@ -325,13 +327,13 @@ Written only by the bridge (deploy key) and, during the acceptance session, by t
 
 **What is in it** (the generator orders it to need as few reboots as possible, at most 150 minutes):
 
-1. **Save backup first.** The local session copies the server's saves for the games the session will use, by GET only, to the Mac. Then **the Nova's one device run** (M9-05): the local session installs the bridge on the Nova, runs it once while the owner waits, and removes its key; its results decide the armadaOS-only checks (ADR 0011).
+1. **Save backup first.** The local session copies the server's saves for the games the session will use, by GET only, to the Mac. Then **the Nova's one device run** (M9-05): the local session installs the bridge on the Nova, runs it once, and removes its key; its results decide the armadaOS-only checks (ADR 0011). The run holds the Nova for up to half an hour, so meanwhile the owner checks the Deck on the TV: **the TV layout from the sofa** (M9-08, informational), **Jellyfin** (M6-09, skippable) and **Watch** (M9-12: an episode, a movie and two Live TV channels with sound). The plan marks those items `during` M9-05, and the generator counts them inside its time.
 2. **Install v1.0.0 for real** (M8-01): `install.sh`, the Steam shortcut, the sign-in imported from RomMix. Galleon becomes the owner's launcher; stock RomMix stays installed and untouched.
 3. **Look and feel** (M4-33): ten minutes through every screen.
 4. **Buttons in the hand** (M7-12): each emulator's controls and holding Start to leave.
 5. **Shader picks** (M7-13): two or three looks per system, pick one. Beside them, **4:3 and single-screen** (M7-17): one patched game per system fills the screen, and the DS and 3DS single-screen layout and its swap button. And **HD textures** (M7-23): one game with a pack per system shows them without loading stutter, the per-game switch turns them off, and the owner picks the per-system defaults.
 6. **Gate 2** (M2-19): per system, Argosy on Android to Galleon on Linux and back.
-7. **Decky panel** (M3-01), **start on boot** (M3-02, attended reboot), **installing a Steam game** (M5-04). On the Deck: **the TV layout from the sofa** (M9-08, informational), **Jellyfin** (M6-09, skippable) and **Watch** (M9-12: an episode, a movie and two Live TV channels with sound).
+7. **Decky panel** (M3-01), **start on boot** (M3-02, attended reboot), **installing a Steam game** (M5-04).
 8. The informational items (for example sleeping mid-download), and re-confirming the per-system save choices (M2-08).
 
 **Results.** The local session writes `acceptance/<date>/results.json` and pushes it to `device-results`:

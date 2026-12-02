@@ -15,6 +15,9 @@
 // The session has a fixed length (ADR 0010), so the plan's estimates are
 // summed over every item it will ever hold, not only the ready ones: an
 // estimate that does not fit fails now rather than when the owner is invited.
+// An item marked `during` another is done while that one runs by itself (the
+// owner checks the Deck while the Nova's device run holds the Nova), so it
+// adds nothing to the total, but all of them together must fit inside it.
 //
 // `--check` exits non-zero when docs/ACCEPTANCE.md is not what this would
 // write; `--build <version>` names the build the session installs (the
@@ -35,7 +38,10 @@ function marked(progress, marker) {
 }
 
 function minutesOf(plan) {
-  return [...plan.before, ...plan.items, ...plan.after].reduce((sum, step) => sum + step.minutes, 0)
+  return [...plan.before, ...plan.items.filter((item) => !item.during), ...plan.after].reduce(
+    (sum, step) => sum + step.minutes,
+    0
+  )
 }
 
 /**
@@ -68,6 +74,22 @@ export function planErrors(plan, features) {
         `${item.feature}: has no "${item.informational ? 'Acceptance session (informational)' : 'Acceptance session'}:" line`
       )
     if (!item.informational && !item.passWhen) errors.push(`${item.feature}: no passWhen`)
+  }
+  const position = new Map(plan.items.map((item, at) => [item.feature, at]))
+  const alongside = new Map()
+  plan.items.forEach((item, at) => {
+    if (!item.during) return
+    const host = plan.items[position.get(item.during)]
+    if (!host || position.get(item.during) >= at || host.during)
+      errors.push(`${item.feature}: during "${item.during}", which is no earlier item of its own`)
+    else alongside.set(item.during, (alongside.get(item.during) ?? 0) + item.minutes)
+  })
+  for (const [host, minutes] of alongside) {
+    const limit = plan.items[position.get(host)].minutes
+    if (minutes > limit)
+      errors.push(
+        `${host}: the items done during it take ${minutes} minutes, longer than its ${limit}`
+      )
   }
   for (const feature of features) {
     if (feature.id === plan.wholeSession || seen.has(feature.id)) continue
@@ -115,9 +137,12 @@ function section(lines, heading, minutes, body) {
 
 /** docs/ACCEPTANCE.md for these items. */
 export function render(plan, items, build) {
+  const inScript = new Set(items.map((item) => item.feature))
+  // A `during` item whose host is not in the script yet is done on its own.
+  const alongside = (item) => Boolean(item.during) && inScript.has(item.during)
   const minutes =
     [...plan.before, ...plan.after].reduce((sum, s) => sum + s.minutes, 0) +
-    items.reduce((sum, item) => sum + item.minutes, 0)
+    items.filter((item) => !alongside(item)).reduce((sum, item) => sum + item.minutes, 0)
   const lines = [
     '# Galleon acceptance session',
     '',
@@ -142,8 +167,9 @@ export function render(plan, items, build) {
     lines.push(`## ${place.title} (about ${total} min)`, '')
     for (const item of here) {
       const kind = item.informational ? 'informational, decides nothing' : `decides ${item.feature}`
+      const when = alongside(item) ? ` Done while ${item.during} runs.` : ''
       section(lines, `${item.feature}: ${item.title}`, item.minutes, [
-        `On Galleon ${build}; ${kind}.`,
+        `On Galleon ${build}; ${kind}.${when}`,
         '',
         ...item.steps.map((text, i) => `${i + 1}. ${text}`),
         '',

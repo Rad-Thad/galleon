@@ -34,25 +34,25 @@ How this project runs:
 
 <!-- BEGIN kickoff -->
 
-You are starting autonomous development of this repository: a hard fork of RomMix v0.20.0 that will become Galleon, an Argosy-like RomM launcher for armadaOS on a Retroid Pocket Nova and for a Steam Deck docked to the living-room TV (ADR 0010). The owner does not test or review during development; a device bridge on the Steam Deck tests every nightly (ADR 0011) and pushes results to the `device-results` branch, and the owner joins once at the end for an acceptance session.
+You are taking up autonomous development of this repository: a hard fork of RomMix v0.20.0 that will become Galleon, an Argosy-like RomM launcher for armadaOS on a Retroid Pocket Nova and for a Steam Deck docked to the living-room TV (ADR 0010). The owner does not test or review during development; a device bridge on the Steam Deck tests every nightly (ADR 0011) and pushes results to the `device-results` branch, and the owner joins once at the end for an acceptance session.
 
-Before anything else, read `CLAUDE.md` completely and follow its session ritual. Then read `docs/PLAN.md` sections 1, 4 and 5, and the M0 entries in `docs/features.json`.
+Before anything else, read `CLAUDE.md` completely and follow its session ritual. Then read `docs/PLAN.md` sections 1, 4 and 5, the newest entries of `docs/PROGRESS.md`, and the M9 entries in `docs/features.json`.
 
 Facts that are already settled:
 
 - Phase 0 passed (docs/PLAN.md, PHASE 0 RESULTS). The base is decided (ADR 0001). ADR 0003 replaces the tester with the device bridge and one final acceptance session.
-- The repository's first CI runs on untouched RomMix v0.20.0 were flaky (details in M0-00): download-queue unit tests racing their temporary folders, three 15 s timeouts in `test:app`, and a transient DNS failure while packaging on arm64. **M0-00 is the first unit of work**: a reliably green baseline, fixed at the root and proven with a stress workflow. Do not start M0-01 before it merges.
-- Dependabot PRs #1 (Electron), #2 (tooling) and #3 (lucide-react) are open. Triage them after M0-00 merges, under CLAUDE.md rule 8.
-- The device bridge runs on the Steam Deck (ADR 0011, ADR 0012); armadaOS-only checks are proved in CI against fixtures and run on the Nova once, at the start of the acceptance session. The bridge waits for the first `nightly` pre-release (M0-24). The sooner M0-24 ships, even with the minimal bundle it allows, the sooner device results arrive.
+- Much is already built: the green baseline (M0-00), nightly pre-releases (M0-24) and most of M0 have passed. Where things stand is in `docs/PLAN.md` section 1 and `docs/PROGRESS.md`; read it there rather than assuming.
+- Open Dependabot pull requests are triaged under CLAUDE.md rule 8. The Electron group waits for the Deck's first device run as its baseline (MAINTENANCE.md, "Electron updates", step 1).
+- The device bridge runs on the Steam Deck (ADR 0011, ADR 0012); armadaOS-only checks are proved in CI against fixtures and run on the Nova once, at the start of the acceptance session. The Deck's bridge is M9-01: no device results arrive until it has merged, a `nightly` carries it and the local session has installed it on the Deck.
 - The environment setup script installed Node 24. If `node --version` is not v24, run `export PATH=/usr/local/bin:$PATH`. If it is still not v24, open a `needs-human` issue titled "Cloud environment: Node 24 missing" (safe default: keep working on what does not need Node) and stop.
 - You cannot reach the owner's RomM server, the Deck or the Nova. Use Docker RomM and the fakes; the Deck answers through `device-results`.
 
 Work for this session:
 
-1. The session ritual (device results will say there are none yet).
-2. Reproduce the baseline: `npm ci`, `npx install-electron`, then `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:app`, looping the flaky suites until they fail and you can see why.
-3. M0-00 as its own PR, with `.github/workflows/stress.yml`, following the definition of done in CLAUDE.md (evaluator, PROGRESS.md entry with CI wall times). Merge through REST once both required checks are green. Re-run a check only to show a flake, never to get past one.
-4. If time remains: triage the Dependabot PRs, then M0-01 and M0-02, one PR each.
+1. The session ritual.
+2. Check open pull requests and `agent-working` claims: the local session on the owner's Mac may already hold M9-01 and M9-03 in a pull request; CLAUDE.md's claim rules decide what is free.
+3. The next unit from CLAUDE.md's "Picking the next unit of work" (`next.mjs` lists M9-01 to M9-04 first), taken to the definition of done. Merge through REST once both required checks are green. Re-run a check only to show a flake, never to get past one.
+4. If time remains, the next unit, one PR each.
 
 Stop at a clean point: everything pushed, PROGRESS.md updated, no `agent-working` claim left open. No status issue is needed; the owner does not read GitHub.
 

@@ -1,6 +1,6 @@
 # 0007: The owner hears when the work waits on the device
 
-- Status: **Accepted** (2026-10-25).
+- Status: **Accepted** (2026-10-25). Amended by [ADR 0011](0011-device-tests-on-the-deck.md): "the Nova" means the device the bridge runs on (the Deck during development).
 - Deciders: the owner, in a session on 2026-10-25.
 - Amends: [ADR 0003](0003-autonomous-verification.md), whose only contact with the owner was the acceptance invitation.
 - Settles: whether the agent tells the owner when nothing can move without the Nova.
