@@ -1,6 +1,6 @@
 # 0003: Autonomous verification: a device bridge on the Nova and one acceptance session
 
-- Status: **Accepted** (2026-10-08).
+- Status: **Accepted** (2026-10-08). Decision 1 amended by [ADR 0004](0004-device-tests-any-hour.md). Decisions 4 and 5 amended by [ADR 0010](0010-steam-deck-tv-and-watch.md): the Jellyfin item becomes M9's Watch acceptance on the Deck, and the session may last 150 minutes. Decisions 1 and 6 amended by [ADR 0011](0011-device-tests-on-the-deck.md): device tests and Gate 1 run on the Steam Deck.
 - Deciders: the owner.
 - Amends: [ADR 0001](0001-fork-rommix.md) (the owner as tester) and [ADR 0002](0002-save-sync-compat.md) (decisions 6 and 9).
 

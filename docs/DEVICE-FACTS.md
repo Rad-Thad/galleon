@@ -1,6 +1,6 @@
 # Verified device and environment facts
 
-Everything here was observed directly on the owner's hardware on 2026-10-08, during the session that installed armadaOS and built the `romm-es` prototype, unless a section says otherwise. The cloud agent cannot reach this device or the RomM server. Treat these facts as ground truth. Anything marked _(assumed)_ is confirmed or corrected by the device bridge (its `doctor` command and its device checks), never by asking the owner.
+Everything here was observed directly on the owner's hardware on 2026-10-08, during the session that installed armadaOS and built the `romm-es` prototype, unless a section says otherwise. The [Steam Deck section](#steam-deck-bazzite) was observed on 2026-12-01; the sections before it are about the Nova. The cloud agent cannot reach this device or the RomM server. Treat these facts as ground truth. Anything marked _(assumed)_ is confirmed or corrected by the device bridge (its `doctor` command and its device checks), never by asking the owner.
 
 ## Hardware
 
@@ -211,3 +211,58 @@ These come from Armada's repository at `816091ecff7bebf78d4005175a4e5c3e237e91ab
 - **Stock RomMix's sign-in, as stored:** `~/rommix/config/settings.json` is `{"settings": {...}, "server": {"baseUrl", "authMode", "username"?}}` (`ROMMIX_HOME` or the pointer `~/.config/rommix/root` can move the folder). `config/credentials.bin` is a 4-byte magic, `RAW1` (plain text) or `ENC1` (Electron safeStorage), followed by JSON `{accessToken, refreshToken, clientToken, deviceId}`, written with mode 0600. Phase 0's "no OS keyring available, credentials are stored in plain text" means the Nova's copy is `RAW1`.
 - **Everything RomMix's client can write to RomM**, which the self-test guard must block: `POST /api/devices`, `PUT /api/roms/{id}/props` (status, now playing), the favourites collection (`POST`/`DELETE /api/collections/{id}/roms`, creating it), save and state uploads (`POST /api/saves`, `/api/states`) and deletions (`/api/saves/delete`, `/api/states/delete`), `POST /api/play-sessions`, `POST /api/users/{id}/ra/refresh`, and token exchange or refresh (`POST /api/token`). Refreshing would also rotate the owner's own refresh token.
 - **Reaching the Nova from the Mac:** key-only SSH through the alias `nova`, which resolves by mDNS. It is unreachable while the Nova sleeps, which is why the bridge runs on the Nova and nothing depends on the Mac.
+
+## Steam Deck (Bazzite)
+
+Observed on the Deck on 2026-12-01 in a read-only survey over SSH, unless marked _(assumed)_. Since [ADR 0011](decisions/0011-device-tests-on-the-deck.md) the device bridge runs here. Device node numbers can change across boots; match devices by name.
+
+| Item    | Value                                                                                                                                                                                         |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device  | Steam Deck OLED (DMI product Galileo), docked to the living-room TV                                                                                                                           |
+| CPU     | x86_64; Galleon runs the x86_64 AppImage                                                                                                                                                      |
+| OS      | Bazzite, deck image (rpm-ostree, `bazzite-deck:stable`, Fedora 45 base, build of 2026-11-05), kernel 7.2.15                                                                                   |
+| Display | DisplayPort (`card1-DP-1`) to a 4K TCL TV that offers up to 3840x2160 at 60 Hz. Steam's interface renders at 1920x1080, 60 Hz, HDR on. The internal panel (`card1-eDP-1`) is off while docked |
+| Power   | On mains (`ACAD` online). The battery read 100%, "Not charging"; the owner caps charging with a service of their own                                                                          |
+| Storage | A 476 GB home volume, mostly free                                                                                                                                                             |
+| Tools   | Python 3.15, git, ssh-keygen, systemd 262, jq, socat, evtest, xprop, xdotool, ffmpeg, vainfo, podman, distrobox, Homebrew. Not present: Node, `gh`, `powerprofilesctl`                        |
+
+### Sessions and display (Deck)
+
+- **Game Mode** is `gamescope-session-plus@ogui-steam.service`; on Valve hardware Bazzite's session runs plain Steam. `gamescope-session-plus@steam.service` exists but is inactive, so match the pattern `gamescope-session-plus@*.service`.
+- SDDM logs the desktop user (uid 1000) straight into that session. The user is in `wheel` and not in `input`. Lingering is off, so user timers run while the autologin session lives.
+- Exact `comm` names while Steam's interface is up: `gamescope-wl` (the compositor), `gamescope-sessi`, `Xwayland` (two, `:0` and `:1`), `mangoapp`, `steam` (two), `steamwebhelper`, `steam_notif_dae`, `srt-logger`, `pv-adverb`, `srt-bwrap`. `steamos-manager` runs both as root and as the user.
+- gamescope runs with `--prefer-output *,eDP-1 --xwayland-count 2 --hide-cursor-delay 3000`; its environment is not readable by the user.
+- Steam's environment holds `DISPLAY=:0`, `STEAM_MULTIPLE_XWAYLANDS=1` and `XDG_RUNTIME_DIR=/run/user/1000`. `DISPLAY=:0 xprop -root` works over SSH without `XAUTHORITY`.
+- **What is in front:** on `:0`, `GAMESCOPE_FOCUSED_APP` is 769 while Steam's own interface has focus (its window is "Steam Big Picture Mode"). A running Steam game or shortcut has Steam's `reaper` process. `GAMESCOPECTRL_BASELAYER_APPID` showed a value nothing explained; do not rely on it.
+- **gamescopectl** (3.17) needs `XDG_RUNTIME_DIR`. `gamescopectl help` lists `drm_sleep_external_screen`, `drm_sleep_internal_screen`, `screenshot` and `focus_info` (which writes to the session's journal, not to the caller). Setting `drm_sleep_external_screen 1` works as the desktop user.
+- **Screen state:** `/sys/class/drm/card1-DP-1/dpms` reads `On` while the TV shows Steam; `card1-eDP-1` is disabled and `Off`.
+
+### The owner's screen-idle daemon
+
+- `deck-screen-idle.service` is a system unit of the owner's own, not Galleon's code; its master copy lives on the home server. Its config (`/etc/default/deck-screen-idle`) sets ten idle minutes and skips sleeping while audio plays.
+- After the idle time it sleeps both screens through `gamescopectl`; on input while asleep it wakes both, and it wakes both whenever it starts or stops. Its state is in `/run/deck-screen-idle.state` (`awake` or `asleep`, readable by anyone).
+- It counts every evdev event except sync and misc as input, switch events included. On 2026-12-01 its journal showed it waking the screens about 100 ms after sleeping them, every ten minutes. The likely trigger is the DisplayPort audio jack's switch event as the screen sleeps _(assumed: those nodes are root-only)_. The bridge copes with it ([ADR 0012](decisions/0012-deck-bridge-any-hour-never-in-the-way.md)); fixing it is the owner's follow-up.
+
+### Input (Deck)
+
+- **Readable by the desktop user** (through the seat's ACLs): Power Button (two nodes), Lid Switch, the AT keyboard, the built-in Deck controller (28de:1205) as a keyboard and a mouse node ("lizard mode"), Steam Input's virtual pad (28de:11ff, "Microsoft X-Box 360 pad 0"), and steamos-manager's virtual keyboard. The Deck controller's three hidraw nodes (28DE:1205) are readable and writable.
+- **Not readable:** the Video Bus, the touchscreen (its event nodes and its hidraw), the four HDMI/DP audio jacks, the PC Speaker and the headset jack.
+- `/dev/uinput` is writable by the user. The ACLs belong to the seat session and go if the autologin session ends.
+- With Steam Input active, some buttons reach only the controller's hidraw reports and Steam, not the evdev nodes, so a watcher that wants every press reads hidraw too.
+
+### Steam (Deck)
+
+- `~/.local/share/Steam` (`~/.steam/steam` links to it), one Steam user, no `shortcuts.vdf` yet, and no games installed.
+- Steam's CEF remote debugging was off (no `.cef-enable-remote-debugging`, nothing on 8080). The owner agreed on 2026-12-01 to turn it on ([ADR 0012](decisions/0012-deck-bridge-any-hour-never-in-the-way.md)); after one Steam restart it answers on 127.0.0.1:8080 as on armadaOS _(assumed until the first Deck run)_.
+- Decky Loader is not installed.
+
+### Power, emulators and players (Deck)
+
+- `powerprofilesctl` is absent; tuned and power-profiles-daemon are masked or inactive; the GPU's `power_dpm_force_performance_level` is `auto`. steamos-manager runs and is the way to set the Deck's power limits (M9-04) _(assumed: its interface on Bazzite is confirmed by M9-04's first run)_. Sleep targets are masked.
+- No emulator was seen: the Flatpaks listed hold none, and Steam's library holds no games _(no full search for emulator AppImages was made)_. Installing emulators on the Deck is an owner change.
+- No mpv (neither `/usr/bin/mpv` nor the Flatpak `io.mpv.Mpv`) and no Jellyfin desktop client. The Flatpaks present include Firefox and haruna, an mpv-based player Galleon does not use.
+
+### Reaching the Deck
+
+- github.com answers over SSH (public key refused until a deploy key exists) and HTTPS. There is no private key on the Deck before the bridge's install creates its deploy key.
+- From the Mac: key-only SSH through the home server, then on to the Deck (the SSH names are in the Mac's Claude's own notes, never in this repository); the Mac's own key is not on the Deck. Do not stage multi-gigabyte files there.

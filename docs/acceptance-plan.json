@@ -1,6 +1,7 @@
 {
   "places": [
     { "id": "mac", "title": "At the Mac, with the Nova on Wi-Fi" },
+    { "id": "deck", "title": "The Steam Deck on the TV" },
     { "id": "nova", "title": "The Nova in Game Mode" },
     { "id": "android", "title": "Android with Argosy, the Nova beside you" },
     { "id": "browser", "title": "A browser" }
@@ -23,6 +24,33 @@
   ],
   "wholeSession": "M8-07",
   "items": [
+    {
+      "feature": "M9-05",
+      "place": "mac",
+      "minutes": 35,
+      "passWhen": "The local Claude session says the Nova's results are published on `device-results` and its deploy key is removed again."
+    },
+    {
+      "feature": "M9-08",
+      "place": "deck",
+      "minutes": 4,
+      "informational": true,
+      "during": "M9-05"
+    },
+    {
+      "feature": "M6-09",
+      "place": "deck",
+      "minutes": 5,
+      "passWhen": "Something from your Jellyfin server plays with sound. Mark it skip if you do not use Jellyfin.",
+      "during": "M9-05"
+    },
+    {
+      "feature": "M9-12",
+      "place": "deck",
+      "minutes": 6,
+      "passWhen": "An episode, a movie and two Live TV channels play with sound, and Back brings you to Galleon each time.",
+      "during": "M9-05"
+    },
     {
       "feature": "M8-01",
       "place": "nova",
@@ -88,12 +116,6 @@
       "place": "nova",
       "minutes": 5,
       "passWhen": "Steam starts installing the game, and Galleon shows it as installing, then installed."
-    },
-    {
-      "feature": "M6-09",
-      "place": "nova",
-      "minutes": 5,
-      "passWhen": "Something from your Jellyfin server plays with sound. Mark it skip if you do not use Jellyfin."
     },
     {
       "feature": "M3-02",

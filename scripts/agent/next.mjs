@@ -3,8 +3,10 @@
 // The features a session may pick up next, in the order it should.
 //
 // A feature is eligible when it has not passed and everything it depends on
-// has. Milestones come in order, and within one the ids do; the first line is
-// the default choice in CLAUDE.md's "Picking the next unit of work". Features
+// has. Milestones come in order, and within one the ids do, except that the
+// Deck's harness comes before everything: every device result depends on it
+// (docs/PLAN.md section 6, principle 3). The first line is the default choice
+// in CLAUDE.md's "Picking the next unit of work". Features
 // a gate holds back are listed too, marked, so a session can see why the one
 // it expected is not first: M4's interface work waits for Gate 1 (docs/PLAN.md
 // section 9), which is M1-20 passing on device results.
@@ -17,6 +19,9 @@ import { pathToFileURL } from 'node:url'
 const GATE_1 = 'M1-20'
 const GATED_BY_GATE_1 = 'M4'
 
+/** The Deck's device harness (ADR 0011), taken before any other eligible feature. */
+const HARNESS_FIRST = new Set(['M9-01', 'M9-02', 'M9-03', 'M9-04'])
+
 /** `M1-02` → [1, 2], so ids sort as numbers rather than as text. */
 function order(id) {
   const match = /^M(\d+)-(\d+)$/.exec(id)
@@ -26,7 +31,7 @@ function order(id) {
 function byId(a, b) {
   const [ma, na] = order(a.id)
   const [mb, nb] = order(b.id)
-  return ma - mb || na - nb
+  return Number(HARNESS_FIRST.has(b.id)) - Number(HARNESS_FIRST.has(a.id)) || ma - mb || na - nb
 }
 
 /**
