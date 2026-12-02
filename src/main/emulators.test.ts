@@ -35,8 +35,18 @@ afterEach(() => {
   // The log holds its path into whichever scratch root logged first.
   log.close()
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true })
-  process.env = { ...env }
+  restoreEnv()
 })
+
+/**
+ * Put the environment back in place rather than swap in a copy: the programs
+ * the probe starts (the fake `flatpak`) are looked up on the real environment's
+ * PATH, which a replacement object no longer reaches.
+ */
+function restoreEnv(): void {
+  for (const key of Object.keys(process.env)) if (!(key in env)) delete process.env[key]
+  Object.assign(process.env, env)
+}
 
 /** A home directory of its own, with RomMix's own root inside it. */
 function home(): string {

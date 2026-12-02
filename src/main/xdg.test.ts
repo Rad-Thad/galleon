@@ -16,7 +16,10 @@ import { realHome, xdgConfigHome, xdgDataHome } from './xdg.ts'
 
 const env = { ...process.env }
 afterEach(() => {
-  process.env = { ...env }
+  // In place, as emulators.test.ts does: `os.homedir()` reads the real
+  // environment, which a replacement object no longer reaches.
+  for (const key of Object.keys(process.env)) if (!(key in env)) delete process.env[key]
+  Object.assign(process.env, env)
 })
 
 test('the environment is followed where it says something', () => {
