@@ -40,6 +40,16 @@ function unsent(home: string): number[] {
   return games.map((one) => one.romId)
 }
 
+/** The games played this boot, and whether each has nothing left to send. */
+function played(home: string): { romId: number; settled: boolean }[] {
+  const path = join(home, 'config', 'played_this_boot.json')
+  if (!existsSync(path)) return []
+  const { games } = JSON.parse(readFileSync(path, 'utf8')) as {
+    games: { romId: number; settled: boolean }[]
+  }
+  return games.map(({ romId, settled }) => ({ romId, settled }))
+}
+
 describe('a session whose upload the process did not live to finish', () => {
   let server: FakeRomm
   let first: App
@@ -98,11 +108,13 @@ describe('a session whose upload the process did not live to finish', () => {
       RESUME_MS
     )
     assert.deepEqual(unsent(first.home), [1], 'the upload in flight should be noted on disk')
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
 
     await first.crash()
     release()
     assert.deepEqual(server.uploaded, [], 'nothing should have arrived before the kill')
     assert.deepEqual(unsent(first.home), [1], 'the note should outlive the process')
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
   })
 
   test('and the next start sends it and clears the note', async () => {
@@ -120,6 +132,8 @@ describe('a session whose upload the process did not live to finish', () => {
     // Never forced: the drain asks the server the way the session would have.
     assert.equal(sent[0].overwrite, false)
     await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
+    // Sent by the drain, which leaves the game played this boot settled.
+    assert.deepEqual(played(second!.home), [{ romId: 1, settled: true }])
   })
 })
 
@@ -197,6 +211,8 @@ describe('an approved upload the process did not live to finish', () => {
     )
     // Asked first, nothing sent and nothing noted: the question is the record.
     assert.deepEqual(server.uploaded, [])
+    // But it is not uploaded, so the game played this boot is outstanding.
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
 
     const release = server.holdUploads()
     await first.read(
@@ -223,5 +239,6 @@ describe('an approved upload the process did not live to finish', () => {
     )
     assert.deepEqual(unsent(second.home), [1])
     assert.deepEqual(server.uploaded, [])
+    assert.deepEqual(played(second.home), [{ romId: 1, settled: false }])
   })
 })

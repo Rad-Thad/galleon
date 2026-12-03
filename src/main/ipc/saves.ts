@@ -56,6 +56,7 @@ export function registerSaveIpc(rommix: RomMixApp, handle: Handle): void {
   handle('saves:push', async (romId: number): Promise<SaveSyncResult> => {
     const result = await saveSync.pushNow(await saveContext(rommix, romId), saveProgress(rommix))
     await rommix.recheckUnsentSaves(romId)
+    await rommix.recheckPlayed(romId)
     return result
   })
 
@@ -98,6 +99,7 @@ export function registerSaveIpc(rommix: RomMixApp, handle: Handle): void {
     if (result.failed > 0) rommix.noteUnsentSaves(romId, 0)
     else if (journalled && !earlier) rommix.store.clearUnsentSavesNoted({ romId, since: 0 })
     await rommix.recheckUnsentSaves(romId)
+    await rommix.recheckPlayed(romId)
     return result
   })
 
@@ -118,6 +120,7 @@ export function registerSaveIpc(rommix: RomMixApp, handle: Handle): void {
       )
       if (choice.keep === 'device' && result.failed > 0) rommix.noteUnsentSaves(romId, 0)
       await rommix.recheckUnsentSaves(romId)
+      await rommix.recheckPlayed(romId)
       return result
     }
   )

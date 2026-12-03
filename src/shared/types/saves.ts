@@ -153,6 +153,30 @@ export interface UnsentSaves {
 }
 
 /**
+ * A game played since the machine last started, and whether its saves are all
+ * on RomM.
+ *
+ * Kept per boot because the question it answers is whether this boot can end:
+ * the Nova is rebooted into Android, where Argosy picks the saves up from the
+ * server, and anything played since the last start is what that would strand.
+ */
+export interface PlayedThisBoot {
+  romId: number
+  /** When its latest session started, in epoch millis: what a recheck compares from. */
+  since: number
+  /** True once the latest look at its files found nothing left to send. */
+  settled: boolean
+}
+
+/**
+ * Whether it is safe to stop now, as far as saves go.
+ *
+ * `off` when sending saves up is switched off, because then nothing ever goes
+ * and saying either of the others would be wrong.
+ */
+export type SavesUploadState = 'all-uploaded' | 'waiting' | 'off'
+
+/**
  * A game with saves still on this device, and why they have not gone up.
  *
  * Two reasons, and they read differently to the person answering: one is RomMix

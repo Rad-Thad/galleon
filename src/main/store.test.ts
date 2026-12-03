@@ -576,6 +576,75 @@ describe('writing a state file', () => {
   })
 })
 
+describe('games played since the machine started', () => {
+  const BOOT = 'boot-a'
+
+  test('nothing recorded is an empty list rather than a missing file', () => {
+    assert.deepEqual(new Store(scratch()).playedThisBoot(BOOT), [])
+  })
+
+  test('a record from an earlier boot counts for nothing', () => {
+    const dir = scratch()
+    new Store(dir).notePlayed('boot-before', { romId: 7, since: 1_000, settled: false })
+
+    const store = new Store(dir)
+    assert.deepEqual(store.playedThisBoot(BOOT), [])
+    // And the first game of this boot starts a record of its own.
+    store.notePlayed(BOOT, { romId: 8, since: 2_000, settled: true })
+    assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 8, since: 2_000, settled: true }])
+    assert.deepEqual(store.playedThisBoot('boot-before'), [])
+  })
+
+  test('a game is one entry, and its latest session decides whether it is settled', () => {
+    const store = new Store(scratch())
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })
+    store.notePlayed(BOOT, { romId: 8, since: 1_000, settled: true })
+    store.notePlayed(BOOT, { romId: 7, since: 3_000, settled: true })
+
+    assert.deepEqual(store.playedThisBoot(BOOT), [
+      { romId: 8, since: 1_000, settled: true },
+      { romId: 7, since: 1_000, settled: true }
+    ])
+  })
+
+  test('while outstanding the earliest session wins; once settled the next starts afresh', () => {
+    const store = new Store(scratch())
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })
+    store.notePlayed(BOOT, { romId: 7, since: 3_000, settled: false })
+    assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 7, since: 1_000, settled: false }])
+
+    store.settlePlayed(BOOT, 7)
+    store.notePlayed(BOOT, { romId: 7, since: 5_000, settled: false })
+    assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 7, since: 5_000, settled: false }])
+  })
+
+  test('settling marks a game played this boot, and adds none that was not', () => {
+    const store = new Store(scratch())
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })
+
+    store.settlePlayed(BOOT, 7)
+    store.settlePlayed(BOOT, 9)
+
+    assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 7, since: 1_000, settled: true }])
+  })
+
+  test('entries of the wrong shape are left out', () => {
+    const store = new Store(
+      scratch({
+        'played_this_boot.json': JSON.stringify({
+          bootId: BOOT,
+          games: [
+            { romId: 7, since: 1_000, settled: 'yes' },
+            { romId: 8, settled: true },
+            { romId: 9, since: 1_000, settled: false }
+          ]
+        })
+      })
+    )
+    assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 9, since: 1_000, settled: false }])
+  })
+})
+
 describe('saves this device owes the server', () => {
   test('nothing recorded is an empty list rather than a missing file', () => {
     const store = new Store(scratch())

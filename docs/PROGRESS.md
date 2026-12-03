@@ -5206,3 +5206,25 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none.
 - Next: #462 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes; `test/app/perf.test.ts` is the next candidate.
+
+## 2026-12-03 23:41 UTC session cse_0178hDCAbkfKpLianveLtVG2 (routine run)
+
+- Device results:
+  - DEVICE-RESULTS c752c62480c18e4827e23ce8a9aec5d5e47dd38b@deck complete
+  - No safety failures, no regressions, nothing newly passing.
+- Worked on: closed flaky #467 (8 clean x64 runs of `savejournal.test.ts` since cc85e4b, no recurrence). Then M2-17 part 2a, the main-process half of 'All saves uploaded' (tracking issue #464).
+- Result: PR (this one).
+  - `played_this_boot.json` holds the boot id (`/proc/sys/kernel/random/boot_id`, else the start time worked out from uptime) and, for each game played this boot, the session start and whether the latest look at its files found nothing left to send. A record from an earlier boot counts for nothing.
+  - `Launcher` notes the game as outstanding when the session starts, so a process that dies before the push ends leaves it outstanding. At the end it is settled only when sending up is on, the push failed nothing, no files wait for the player's approval and no earlier session of the game was outstanding.
+  - The drain's "nothing left outstanding" (`App.settleUnsentSaves`) settles it too. After an approved push, Push saves or a conflict answer, `App.recheckPlayed` asks `previewPush` from the outstanding session's start, and an empty list settles it.
+  - `savesUploadState`: `off` with sending up switched off; `all-uploaded` when `unsent_saves.json` is empty and every game played this boot is settled; `waiting` otherwise. `App.savesUploadState()` answers it. Home and its IPC are part 2b.
+- Evidence:
+  - `src/main/savesuploaded.test.ts`: 7 pass (each state, the boot id and its fallback).
+  - `src/main/store.test.ts`: 64 pass (6 new: an earlier boot's record, one entry per game, earliest outstanding start, settling only games played, wrong shapes left out).
+  - test:app, `savejournal.test.ts` and `games.test.ts`: 54 pass. Asserted: a clean session with sending unasked leaves the game settled; a kill mid-upload leaves it outstanding, and the next start's drain settles it; asking first leaves it outstanding across a restart.
+  - Mutation: forcing `settled` true at the session's end fails `savejournal.test.ts:215`.
+  - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: in the PR.
+- CI wall time: #472 x64 9:04, arm64 1:14. This PR's in the next entry.
+- Device / acceptance: none. M2-17 stays `passes: false`.
+- Next: M2-17 part 2b, the state on Home (IPC, the four i18n catalogues, test:app, `shots:nova`), then parts 3 and 4 as #464 lists.

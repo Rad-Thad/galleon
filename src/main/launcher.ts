@@ -20,6 +20,7 @@ import { PlayReporter } from './playtime.ts'
 import type { RommClient } from './romm/index.ts'
 import type { SaveSync } from './saves.ts'
 import { SYNC_TOLERANCE_MS } from './savefiles.ts'
+import { bootId } from './savesuploaded.ts'
 import type { Store } from './store.ts'
 import { t } from './i18n.ts'
 
@@ -226,6 +227,9 @@ export class Launcher {
     readonly play: PlayReporter = new PlayReporter(store, client)
   ) {}
 
+  /** The boot the games played here are counted against. See `Store.playedThisBoot`. */
+  readonly boot = bootId()
+
   /** Build the argv for an emulator, or null when it cannot run this system. */
   buildCommand(options: LaunchOptions): string[] | null {
     const { emulator, system, romPath, variant } = options
@@ -407,6 +411,15 @@ export class Launcher {
        */
       const since = startedAt.getTime() - SYNC_TOLERANCE_MS
 
+      // Counted as played from here, and outstanding until the push at the end
+      // says otherwise, so a process that dies first leaves it outstanding. An
+      // earlier session of the same game left outstanding stays so: this
+      // session's push does not look at that one's files.
+      const earlierOutstanding = this.store
+        .playedThisBoot(this.boot)
+        .some((row) => row.romId === rom.id && !row.settled)
+      this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
+
       // What RomM answers with when asked what is being played, for as long as
       // it is. Raised here rather than when the launch was asked for, so that a
       // session nobody got to start — a core that would not install, a stop
@@ -515,6 +528,20 @@ export class Launcher {
           })
         }
       }
+
+      /**
+       * Whether this session leaves anything on this disk alone, for the 'All
+       * saves uploaded' state (see `savesUploadState`).
+       *
+       * Settled only when the look the push took found nothing it could not
+       * send: everything went, or there was nothing new. Files waiting for the
+       * player's approval are outstanding, and so is everything when sending
+       * up is off, because then nothing was sent at all.
+       */
+      const outstanding = pendingPush !== null && pendingPush.files.length > 0
+      const nothingLeft =
+        this.store.settings.syncSavesUp && pushError === null && !outstanding && !earlierOutstanding
+      this.store.notePlayed(this.boot, { romId: rom.id, since, settled: nothingLeft })
 
       // Not for a launch that never became a session: a zero-second entry in
       // the play history is noise about something that did not happen.

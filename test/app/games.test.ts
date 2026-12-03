@@ -1261,6 +1261,16 @@ describe('saves either side of a session', () => {
     // And under the slot it pairs on, which is the whole of what makes the
     // copy this device sent and the copy it pulled one save rather than two.
     assert.equal(sent[0].slot, 'autosave')
+
+    // Everything went, so the game played this boot has nothing left to send:
+    // what lets Home say all saves are uploaded.
+    const played = JSON.parse(
+      readFileSync(join(saved.home, 'config', 'played_this_boot.json'), 'utf8')
+    ) as { games: { romId: number; settled: boolean }[] }
+    assert.deepEqual(
+      played.games.map(({ romId, settled }) => ({ romId, settled })),
+      [{ romId: 1, settled: true }]
+    )
   })
 
   test('and the save can be deleted from one end without touching the other', async () => {
