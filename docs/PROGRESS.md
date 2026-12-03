@@ -4884,7 +4884,7 @@ Lines the tooling reads (exact forms):
   - `test/app/setup.test.ts`: 15 pass; the pairing test now also declines in RomM, sees the reason, and gets a new code with one press (one more `device/init`).
   - `test/app/layout.test.ts`: 12 pass; the planted controls now include a fixed panel under an overflow box (not an offender) and one under a transformed overflow box (cut off).
   - Whole `test:app` under Xvfb: 286 pass. `check.sh`: all steps green (3046 unit tests) but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+- Evaluator: FAIL on the first round, for one CSS comment: the new block went between the QR plate's comment and `.pair-qr`, so the comment explained the wrong rule. Moved back above `.pair-qr`. Its nit that a quick double press on "Get a new code" asked for two codes is taken up (one renewal at a time). Second round in the PR.
 - CI wall time: #441 final head x64 11:14 (with `test:romm`, since client code changed), arm64 3:08 (with `test:saves`). This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M1-22 part 3, the `pairing.screen` self-test (a fake code, no server call) with its fixture scenario in `test:armada`; then READY-FOR-DEVICE M1-22.

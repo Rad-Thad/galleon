@@ -165,13 +165,19 @@ export function SetupScreen(): JSX.Element {
     }
   }
 
+  const renewing = useRef(false)
   const renewPairing = async (): Promise<void> => {
+    // One new code per press, however fast the presses come.
+    if (renewing.current) return
+    renewing.current = true
     try {
       const next = await window.rommix.server.startPairing(baseUrl)
       setPairingEnded(null)
       setPairing(next)
     } catch (cause) {
       setPairingEnded((cause as Error).message)
+    } finally {
+      renewing.current = false
     }
   }
 

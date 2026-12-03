@@ -126,8 +126,6 @@
   color: var(--text-dim);
 }
 
-/* The QR sits on its own white plate: the code needs a light quiet zone, and a
-   plate keeps that from reading as a rendering glitch against the dark panel. */
 /* The instruction, the QR code, the code and the address on one screen: the
    person approving reads all four at once, and a pairing screen that scrolls
    hides the address on a handheld. Side by side rather than stacked, since
@@ -158,6 +156,8 @@
   font-size: calc(18px * var(--type-scale));
 }
 
+/* The QR sits on its own white plate: the code needs a light quiet zone, and a
+   plate keeps that from reading as a rendering glitch against the dark panel. */
 .pair-qr {
   display: flex;
   justify-content: center;
