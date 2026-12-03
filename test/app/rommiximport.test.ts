@@ -59,6 +59,29 @@ after(async () => {
 })
 
 describe("importing stock RomMix's sign-in", () => {
+  test('the sign-in screen offers it before the form, naming its address', async () => {
+    await app.waitFor(`document.querySelector('[data-offer="rommix"]')`, 'the offer')
+    assert.equal(
+      await app.read<boolean>(`Boolean(document.querySelector('[data-field="server"]'))`),
+      false,
+      'the form waits behind the offer'
+    )
+    assert.ok(
+      (
+        await app.read<string>(`document.querySelector('[data-offer="rommix"]').textContent`)
+      ).includes(server.baseUrl)
+    )
+  })
+
+  test('declining it leads to the normal sign-in form', async () => {
+    await app.choose('[data-action="decline-rommix"]')
+    await app.waitFor(`document.querySelector('[data-field="server"]')`, 'the sign-in form')
+    assert.equal(
+      await app.read<boolean>(`Boolean(document.querySelector('[data-offer="rommix"]'))`),
+      false
+    )
+  })
+
   test('is offered by its address alone while no server is set', async () => {
     assert.deepEqual(await app.read(`window.rommix.server.rommixOffer()`), {
       baseUrl: server.baseUrl
@@ -92,5 +115,39 @@ describe("importing stock RomMix's sign-in", () => {
   test('is offered no longer once a server is set', async () => {
     assert.equal(await app.read(`window.rommix.server.rommixOffer()`), null)
     await assert.rejects(app.read(`window.rommix.server.importRommix()`))
+  })
+})
+
+describe("accepting stock RomMix's sign-in on the screen", () => {
+  let accepting: App
+
+  before(async () => {
+    accepting = await startApp({
+      baseUrl: server.baseUrl,
+      token: server.token,
+      signedOut: true,
+      env: { ROMMIX_HOME: rommixRoot }
+    })
+  })
+
+  after(async () => {
+    await accepting?.stop()
+  })
+
+  test("one press signs in and reaches Home, with RomMix's token", async () => {
+    await accepting.waitFor(`document.querySelector('[data-offer="rommix"]')`, 'the offer')
+    const askedBefore = server.asked.length
+    await accepting.choose('[data-action="import-rommix"]')
+    await accepting.waitFor(`document.querySelector('[data-screen="home"]')`, 'Home')
+    const since = server.asked.slice(askedBefore)
+    assert.ok(
+      since.some((one) => one.path.startsWith('/api/users/me')),
+      'the sign-in was checked'
+    )
+    assert.ok(
+      since.every(
+        (one) => one.authorization === null || one.authorization === `Bearer ${server.token}`
+      )
+    )
   })
 })

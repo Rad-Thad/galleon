@@ -4994,3 +4994,20 @@ Lines the tooling reads (exact forms):
 - CI wall time: #450 x64 9:48, arm64 1:43. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: M1-30 part 3's offer on the sign-in screen, then part 4, `import.rommix` (#446).
+
+## 2026-12-03 15:45 UTC session cse_0178hDC9Swo79GN73PXy2iZt (routine run)
+
+- Device results: nothing new since the last entry.
+- Worked on: #451 (M1-30 part 3a, the self-test privacy fix). Then M1-30 part 3b, the offer on the sign-in screen (tracking issue #446).
+- Result: PR (this one).
+  - The sign-in step (the setup wizard's last page, and the sign-in screen after a sign-out) asks main for `server:rommixOffer` first and, when stock RomMix's sign-in is importable, shows "Use the RomM sign-in from RomMix" with its address in place of the form: "Use this sign-in" (focused) imports and goes Home as any sign-in does; "Sign in another way" shows the normal form, pairing first; an import that fails shows its error on the offer. M4-32's new-look wizard is M4 work after Gate 1; this is the wizard there is.
+  - `connect.rommixTitle`, `connect.rommixSubtitle`, `connect.rommixUse` and `connect.rommixDecline` in all four catalogues (fr, de and es translated).
+  - App tests point `ROMMIX_HOME` into each test home unless a scenario passes its own, so a developer's own signed-in RomMix never puts the offer over the form a scenario drives.
+  - `shots:nova` has `setup-rommix` (all screens only, not the PR subset: x64 is close to its 10-minute target).
+- Evidence:
+  - `test/app/rommiximport.test.ts` under Xvfb: 6 pass (3 new: the offer before the form naming its address; declining leads to the form; one press on the offer reaches Home with RomMix's token). With `test/app/setup.test.ts`: 21 pass.
+  - `shots:nova` (all): 30 screens. Looked at `setup-rommix.png`: step 3 of 3, the title, the address in the subtitle, Back, "Use this sign-in" focused, "Sign in another way", hints Enter/Navigate/Esc; nothing clipped at 1280x960.
+- Evaluator: in the PR.
+- CI wall time: #451 x64 10:12, arm64 1:29. This PR's in the next entry.
+- Device / acceptance: none yet.
+- Next: M1-30 part 4, `import.rommix` (#446).

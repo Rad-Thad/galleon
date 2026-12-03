@@ -205,6 +205,11 @@ export const de: Catalog = {
 
   // -- Verbinden ------------------------------------------------------------
 
+  'connect.rommixTitle': 'Die RomM-Anmeldung von RomMix verwenden',
+  'connect.rommixSubtitle':
+    'RomMix ist auf diesem Gerät bereits bei {address} angemeldet. Galleon kann diese Anmeldung übernehmen, ganz ohne Kopplung.',
+  'connect.rommixUse': 'Diese Anmeldung verwenden',
+  'connect.rommixDecline': 'Anders anmelden',
   'connect.title': 'Mit RomM verbinden',
   'connect.subtitle': 'Richten Sie Galleon auf Ihren RomM-Server.',
   'connect.serverAddress': 'Serveradresse',

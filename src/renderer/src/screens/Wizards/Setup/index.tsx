@@ -102,6 +102,27 @@ export function SetupScreen(): JSX.Element {
   }, [settings, step, status])
 
   /**
+   * Stock RomMix's sign-in on this device, offered ahead of the form so a
+   * player it already signed in never pairs again (M1-30). `undefined` until
+   * main has answered, so the form does not flash up under the offer; `null`
+   * when there is nothing to offer, which main decides (only a client token,
+   * and only while Galleon has no server). Declining shows the form.
+   */
+  const [rommixOffer, setRommixOffer] = useState<{ baseUrl: string } | null | undefined>(undefined)
+  const [rommixDeclined, setRommixDeclined] = useState(false)
+  useEffect(() => {
+    if (step !== 'server' || rommixOffer !== undefined) return
+    let live = true
+    window.rommix.server
+      .rommixOffer()
+      .then((offer) => live && setRommixOffer(offer))
+      .catch(() => live && setRommixOffer(null))
+    return () => {
+      live = false
+    }
+  }, [step, rommixOffer])
+
+  /**
    * B, which means two things on this screen.
    *
    * Inside setup it steps back a page, the same thing the Back button does, so
@@ -144,6 +165,19 @@ export function SetupScreen(): JSX.Element {
     setError(null)
     try {
       await window.rommix.server.connect({ baseUrl, mode, username, password, token })
+      await finish()
+    } catch (cause) {
+      setError((cause as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const importRommix = async (): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await window.rommix.server.importRommix()
       await finish()
     } catch (cause) {
       setError((cause as Error).message)
@@ -250,16 +284,75 @@ export function SetupScreen(): JSX.Element {
     )
   }
 
+  // The same line the two pages before this one carry, and in the same place
+  // — see `WizardPage`. Only during setup: outside it this screen is the
+  // sign-in form and belongs to no sequence.
+  const stepLine = wizard ? (
+    <span className="wizard__step">
+      {t('setup.stepOf', { step: stepNumber, total: SETUP_STEPS.length })}
+    </span>
+  ) : null
+  const hints = (
+    <Hints
+      items={[
+        { key: 'A', label: t('action.select') },
+        { key: '↕', label: t('action.navigate') },
+        { key: 'B', label: wizard ? t('action.back') : t('app.quit') }
+      ]}
+    />
+  )
+
+  if (rommixOffer === undefined) return <div className="content">{quitDialog}</div>
+
+  if (rommixOffer && !rommixDeclined) {
+    return (
+      <div className="content" data-offer="rommix">
+        {stepLine}
+        <PageTitle>{t('connect.rommixTitle')}</PageTitle>
+        <p className="page-subtitle">
+          {t('connect.rommixSubtitle', { address: rommixOffer.baseUrl })}
+        </p>
+        <div className="form">
+          {error ? <div className="notice notice--error">{error}</div> : null}
+          <div className="btn-row">
+            {wizard ? (
+              <FocusButton icon="previous" variant="ghost" onSelect={() => at('storage')}>
+                {t('action.back')}
+              </FocusButton>
+            ) : null}
+            <FocusButton
+              icon="connect"
+              variant="primary"
+              action="import-rommix"
+              onSelect={() => void importRommix()}
+              disabled={busy}
+              autoFocus
+            >
+              {busy ? t('connect.connecting') : t('connect.rommixUse')}
+            </FocusButton>
+            <FocusButton
+              icon="next"
+              variant="ghost"
+              action="decline-rommix"
+              onSelect={() => {
+                setError(null)
+                setRommixDeclined(true)
+              }}
+              disabled={busy}
+            >
+              {t('connect.rommixDecline')}
+            </FocusButton>
+          </div>
+        </div>
+        {quitDialog}
+        {hints}
+      </div>
+    )
+  }
+
   return (
     <div className="content">
-      {/* The same line the two pages before this one carry, and in the same
-          place — see `WizardPage`. Only during setup: outside it this screen is
-          the sign-in form and belongs to no sequence. */}
-      {wizard ? (
-        <span className="wizard__step">
-          {t('setup.stepOf', { step: stepNumber, total: SETUP_STEPS.length })}
-        </span>
-      ) : null}
+      {stepLine}
       <PageTitle>{t('connect.title')}</PageTitle>
       <p className="page-subtitle">{t('connect.subtitle')}</p>
 
@@ -371,13 +464,7 @@ export function SetupScreen(): JSX.Element {
         />
       ) : null}
 
-      <Hints
-        items={[
-          { key: 'A', label: t('action.select') },
-          { key: '↕', label: t('action.navigate') },
-          { key: 'B', label: wizard ? t('action.back') : t('app.quit') }
-        ]}
-      />
+      {hints}
     </div>
   )
 }
