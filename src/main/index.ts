@@ -4,7 +4,7 @@ import { startCoreService, type CoreService } from './core-socket/service.ts'
 import { registerIpc } from './ipc/index.ts'
 import { log, logSession } from './log.ts'
 import { armadaRoot } from './armadaroot.ts'
-import { powerRoot, readArmadaStatus, readPowerState } from './powerstate.ts'
+import { readArmadaStatus, readPowerState } from './powerstate.ts'
 import { ensureRoot, profilePath, resolveRoot, rootPaths } from './root.ts'
 import { RommClient } from './romm/index.ts'
 import { ReadOnlyGuard } from './romm/guard.ts'
@@ -161,17 +161,17 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
     // measure a folder that is still being filled. See `OfflineCache.sweep`.
     await rommix.offline.sweep(rommix.store.installed)
     await rommix.refreshEmulators()
-    registerIpc(rommix)
+    // Every power and card read goes through one root, so a fixture run takes
+    // the same path as a run on the Nova; outside a self-test it is `/`.
+    const fixture = armadaRoot(process.env, selfTest?.kind === 'request')
+    const host = fixture ?? '/'
+    registerIpc(rommix, host)
     const window = rommix.createWindow()
     if (selfTest?.kind === 'request' && guard) {
       // Before anything else is run, so the time is Home's first arrival.
       const reached = watchHome(window.webContents)
       const stop = new AbortController()
       if (selfTest.request.abortOnInput) void watchInput(window.webContents, () => stop.abort())
-      // Every power and card read below goes through one root, so a fixture
-      // run takes the same path as a run on the Nova.
-      const fixture = armadaRoot(process.env, true)
-      const host = fixture ?? powerRoot()
       // None of what follows a normal start: an update check, the launcher
       // beside the image and the catch-up all write somewhere, and the
       // harness, not this app, decides what the run may touch.

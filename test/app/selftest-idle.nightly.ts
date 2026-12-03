@@ -7,6 +7,7 @@ import { EXIT_TIMEOUT_MS, REQUEST, armada, runWithRequest } from './selftestrun.
 import { SUMMARY_FILE, summaryErrors, type Summary } from '../../src/main/selftest.ts'
 import { IDLE_CHECK, IDLE_MS, SETTLE_MS } from '../../src/main/selftestidle.ts'
 import { PROFILE_SET, WANT_PROFILE } from '../../src/main/selftestscroll.ts'
+import { ARMADA_ROOT_VARIABLE } from '../../src/main/armadaroot.ts'
 
 /**
  * `idle.cpu` end to end in the built app, as run.sh asks for it on the Nova:
@@ -37,7 +38,7 @@ test('idle.cpu measures a minute on Balanced and times the press after it, witho
       server,
       EXIT_TIMEOUT_MS + SETTLE_MS + IDLE_MS,
       {
-        GALLEON_POWER_ROOT: machine.root,
+        [ARMADA_ROOT_VARIABLE]: machine.root,
         PATH: `${machine.bin}:${process.env.PATH ?? ''}`
       }
     )

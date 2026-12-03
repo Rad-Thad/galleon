@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
-import type { PowerState } from '@shared/types'
-import { decidePowerHint } from './powerhint.ts'
+import { POWER_HINT_NOTICE, type PowerState } from '@shared/types'
+import { askPowerHint, decidePowerHint } from './powerhint.ts'
 import { UNKNOWN } from './powerstate.ts'
 
 /**
@@ -96,5 +96,46 @@ describe('the power profile hint', () => {
   test('and never changes the profile itself: the module starts nothing and writes nothing', () => {
     const source = readFileSync(join(import.meta.dirname, 'powerhint.ts'), 'utf8')
     assert.doesNotMatch(source, /node:child_process|node:fs|armada-power|execFile|spawn/)
+  })
+})
+
+describe('asking for the hint, as system:powerHint does', () => {
+  /** A store holding only what the hint keeps, as `SettingsStore` would. */
+  const store = (dismissed = false) => {
+    const kept = {
+      settings: { powerProfileSeen: '', dismissedNotices: dismissed ? [POWER_HINT_NOTICE] : [] },
+      updates: 0,
+      updateSettings(patch: { powerProfileSeen: string }) {
+        kept.updates++
+        kept.settings = { ...kept.settings, ...patch }
+      }
+    }
+    return kept
+  }
+
+  test('shows once per change to a slow profile, keeping the profile seen', () => {
+    const kept = store()
+    assert.deepEqual(askPowerHint(on('Balanced'), kept), { show: true, profile: 'Balanced' })
+    assert.equal(kept.settings.powerProfileSeen, 'balanced')
+    // The same profile read again is no change, and nothing is written.
+    assert.deepEqual(askPowerHint(on('Balanced'), kept), { show: false, profile: 'Balanced' })
+    assert.equal(kept.updates, 1)
+    // Performance is a change, but not a slow one; back to Balanced is due again.
+    assert.equal(askPowerHint(on('Performance'), kept).show, false)
+    assert.equal(kept.settings.powerProfileSeen, 'performance')
+    assert.equal(askPowerHint(on('Balanced'), kept).show, true)
+  })
+
+  test('never once dismissed for good, though the profile seen still follows', () => {
+    const kept = store(true)
+    assert.equal(askPowerHint(on('Balanced'), kept).show, false)
+    assert.equal(kept.settings.powerProfileSeen, 'balanced')
+  })
+
+  test('never outside Armada, and nothing is kept', () => {
+    const kept = store()
+    const off = { ...ON_ARMADA, profile: UNKNOWN, profileId: UNKNOWN, defaultProfile: UNKNOWN }
+    assert.deepEqual(askPowerHint(off, kept), { show: false, profile: UNKNOWN })
+    assert.equal(kept.updates, 0)
   })
 })

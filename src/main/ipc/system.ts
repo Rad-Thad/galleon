@@ -10,12 +10,11 @@ import type {
   RootLocation,
   Settings
 } from '@shared/types'
-import { POWER_HINT_NOTICE } from '@shared/types'
 import type { RomMixApp } from '../app.ts'
 import { drivesOf } from '../disk.ts'
 import { power, powerActions } from '../power.ts'
-import { decidePowerHint } from '../powerhint.ts'
-import { powerRoot, readArmadaStatus, readPowerState } from '../powerstate.ts'
+import { askPowerHint } from '../powerhint.ts'
+import { readArmadaStatus, readPowerState } from '../powerstate.ts'
 import { commandVersion, flatpakAvailable, flathubConfigured, isWritable } from '../host.ts'
 import { setLanguage, t } from '../i18n.ts'
 import { log } from '../log.ts'
@@ -33,7 +32,7 @@ import { isWebAddress } from '../weblink.ts'
 import type { Handle } from './handler.ts'
 
 /** Settings, the pre-flight check, and the app itself. */
-export function registerSystemIpc(rommix: RomMixApp, handle: Handle): void {
+export function registerSystemIpc(rommix: RomMixApp, handle: Handle, host = '/'): void {
   const { store, library } = rommix
 
   handle('system:settings', () => store.settings)
@@ -313,16 +312,9 @@ export function registerSystemIpc(rommix: RomMixApp, handle: Handle): void {
    * than starts.
    */
   handle('system:powerHint', async (): Promise<PowerHint> => {
-    const state = await readPowerState(powerRoot(), { status: readArmadaStatus })
-    const { settings } = store
-    const { show, profile, seen } = decidePowerHint(
-      state,
-      settings.powerProfileSeen,
-      settings.dismissedNotices.includes(POWER_HINT_NOTICE)
-    )
-    if (seen !== settings.powerProfileSeen) store.updateSettings({ powerProfileSeen: seen })
-    if (show) log.info('power', 'profile hint shown', { profile })
-    return { show, profile }
+    const hint = askPowerHint(await readPowerState(host, { status: readArmadaStatus }), store)
+    if (hint.show) log.info('power', 'profile hint shown', { profile: hint.profile })
+    return hint
   })
 
   /**
