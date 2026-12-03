@@ -49,8 +49,12 @@ updates:
           - qrcode-generator
           - yauzl
 
+  # `/` covers the workflows only; a composite action's pins are watched from
+  # its own directory, so every one under .github/actions is listed too.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
     groups:

@@ -4599,3 +4599,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: #421 x64 9:33, arm64 1:05. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: #409, #410 (owner-authored, with evaluator rounds in progress), then M9-02 part 2.
+
+## 2026-12-03 03:20 UTC session cse_0178hDCDb5KRewyKLZnaXuze (routine run)
+
+- Device results: none new since 9957445@deck.
+- Worked on: #422 (#408) merged at 9cd980695b61d1a06d7c35c3ac78866e6bc0ccce; #408 closed by it, `agent-working` removed. Then #409 (owner-authored).
+- Result: PR (this one). Dependabot's `github-actions` entry now lists `directories: ['/', '/.github/actions/*']`. `directory: /` covered only the workflows and a root `action.yml`, so the composite action `publish-nightly`'s pinned `softprops/action-gh-release` was never proposed an update. GitHub's options reference says `directories` takes globs. The pin stays a full SHA with its version comment.
+- Evidence: `agent.test.ts`, "Dependabot watches the composite actions' pinned actions as well as the workflows". It reads the real config and checks that every folder under `.github/actions` is covered. It fails on main's config and with only `/` listed. `check.sh` as for #422 (the install-script step fails on the VM only, because of the session's `rm` guard; CI runs it).
+- Evaluator: PASS (quoted in the PR).
+- CI wall time: #422 x64 9:10, arm64 1:14. This PR's in the next entry.
+- Device / acceptance: none.
+- Next: #410 (bridge back-off, evaluated PASS), then M9-02 part 2 (evaluated PASS).
