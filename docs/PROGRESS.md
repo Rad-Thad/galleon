@@ -4545,7 +4545,7 @@ Lines the tooling reads (exact forms):
   - `armadaroot.test.ts` 3 pass: "a self-test reads the host from the fixture root", "outside a self-test the fixture root is ignored", "unset or blank, the host is read as it is".
   - `test/app/selftest.test.ts` under Xvfb on the VM, 23 pass. `power.read` now runs on `GALLEON_ARMADA_ROOT` alone and agrees with `armada-power` and sysfs on both profiles. `power.hint` still runs on `GALLEON_POWER_ROOT` and passes. Running as root on the VM needs Electron wrapped with `--no-sandbox` (`ELECTRON_EXEC_PATH`, in the scratchpad, not in the repo).
   - `format:check`, `lint`, `typecheck`.
-- Evaluator: see the PR.
+- Evaluator: PASS (quoted in the PR). Its notes are taken up: `idle.cpu` added to TESTING.md's list of power reads, and the parts in #418 gain one. `GALLEON_POWER_ROOT` is still read outside a self-test (`system:powerHint`) and is the self-test's fallback, so M9-02's "one override" holds only once it is folded into `armadaRoot` or confined to tests, with an app-level test that a normal launch ignores `GALLEON_ARMADA_ROOT`.
 - CI wall time: #417 x64 9:24, arm64 1:12. This PR's in the next entry.
 - Device / acceptance: none (M9-02 is `ci`). Its parts are in #418.
-- Next: M9-02 part 2, the mount table and the card's media root through `armadaRoot`.
+- Next: M9-02 part 2, the mount table and the card's media root through `armadaRoot`; then `GALLEON_POWER_ROOT` folded in (#418).
