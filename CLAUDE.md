@@ -133,6 +133,7 @@ Pull-request legs: target 10 minutes, hard limit 20. Nightly: 30. Expensive chec
 | `npm run test:romm`, `npm run test:saves`, `npm run shots:nova`   | Docker RomM; saves (M2); 1280x960 shots into `artifacts/shots/`  |
 | `npm run shots:tv`                                                | 1920x1080 TV shots (from M9-06)                                  |
 | `npm run smoke:app`                                               | Packaged app starts, reaches Home, quits (arm64 leg)             |
+| `npm run test:armada`                                             | armadaOS-only checks against the fixture root (both legs)        |
 | `python3 -m unittest discover -s tools/device-bridge`             | Device bridge unit tests                                         |
 | `python3 -B -m unittest discover -s test/device`                  | Device bundle helper tests (owner state, sign-in, shortcuts)     |
 | `node scripts/agent/device-results.mjs --summary`                 | Newest device results, regressions, reports, bridge last seen    |

@@ -4750,3 +4750,24 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none (M9-02 is `ci`).
 - Next: M9-02 part 5, second half: `npm run test:armada` on both architectures, running the armadaOS-only checks against `armadaFixture()` with the failing variants. Then part 6, the drift test.
 - Notes: on this VM, run the app tests with `ELECTRON_DISABLE_SANDBOX=1` (root). `npm ci` and `npx install-electron` were needed; init.sh found Docker's daemon down (started with `dockerd`).
+
+## 2026-12-03 08:05 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results: nothing new since the last entry (`--summary`: no safety failures, no regressions).
+- Worked on: #433 (M9-02 part 5a), merged at f565b4950cc43db6302cf00f93418015b4a52ba5. Then M9-02 part 5b, `npm run test:armada` on both architectures (tracking issue #418).
+- Result: PR (this one).
+  - The armadaOS-only app tests move from `test/app/selftest.test.ts` to `test/app/selftest.armada.ts`: `power.read`, `power.hint`, `storage.sdcard` on the fixture root, Armada's launch and exit pair, and the `missing-bios` skip.
+  - Two failing fixtures join them: no `armada-power` (`--no-power`) makes `power.read` a skip as `not-armada`; an unmounted card (`--no-card`) makes `storage.sdcard` a skip as `card-no-card`, with no card made up.
+  - `npm run test:armada` runs them (`scripts/test-app.sh 'test/app/**/*.armada.ts'`); `test:app`'s glob leaves them out, so x64 runs them once.
+  - release.yml runs `npm run test:armada` on both legs, inside `build`, with no condition.
+  - TESTING.md, PLAN.md section 4 and CLAUDE.md's commands say so.
+- Evidence:
+  - `npm run test:armada` under Xvfb on the VM: 7 pass in about 22 s, twice in a row. `test/app/selftest.test.ts`: 21 pass (the 26 before, less the 5 moved).
+  - The launch pair that failed `exited-early` inside the whole `selftest.test.ts` on this VM (last entry) passes in the armada suite, twice.
+  - `check.sh`: all steps green but `test:install` (the VM's `rm` guard, as before).
+  - On CI, `test:armada` ran 7 pass on both legs (arm64 26 s, x64 24 s).
+  - The nightly runs `test:armada` after `test:app` too, so it still runs these on both architectures.
+- Evaluator: PASS (quoted in the PR). Its note that the nightly no longer ran the moved tests is taken up above.
+- CI wall time: #433 x64 9:55, arm64 1:07. The PR legs' 10-run medians were x64 9:36 and arm64 1:12 before this PR. This PR's first green run: x64 9:55, arm64 1:29; it moves about 20 s from x64's `test:app` into `test:armada` on x64 and adds about as much to arm64.
+- Device / acceptance: none (M9-02 is `ci`).
+- Next: M9-02 part 6, the drift test against TESTING.md's armadaOS-only list. Then M9-02 waits on the checks other features add (`emulators.detected`, `armsx2.pergame`, `controllers.listed`, `import.rommix`, `pairing.screen`).

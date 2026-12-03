@@ -27,6 +27,7 @@
     "schema:fetch": "node scripts/fetch-openapi.mjs",
     "test:app": "./scripts/test-app.sh",
     "test:app:nightly": "./scripts/test-app.sh 'test/app/**/*.nightly.ts'",
+    "test:armada": "./scripts/test-app.sh 'test/app/**/*.armada.ts'",
     "test:install": "node --import ./scripts/test-resolve.mjs --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/install/*.test.ts",
     "test:romm": "node test/romm/run.mjs",
     "test:romm-real": "node --import ./scripts/test-resolve.mjs --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/romm/*.real.ts",

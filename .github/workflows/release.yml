@@ -295,6 +295,12 @@ jobs:
       - if: matrix.arch == 'x64'
         run: npm run test:app
 
+      # The armadaOS-only checks against the fixture root (M9-02), on both
+      # legs: they stand in for the Nova, an arm64 device, until its one run
+      # at acceptance, and they are kept out of `test:app` so x64 runs them
+      # once.
+      - run: npm run test:armada
+
       # The arm64 leg proves the image the Nova gets rather than the code, which
       # x64 has just driven: the AppImage's own tree starts, reaches Home against
       # the fake server and quits — see test/app/smoke.ts. Extracted first so
