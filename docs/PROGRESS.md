@@ -5154,4 +5154,8 @@ Lines the tooling reads (exact forms):
 - Evaluator: the first review FAILed because the approved-upload path was not journalled; fixed above.
 - CI wall time: #463 x64 9:23, arm64 2:46. This PR's in the next entry.
 - Device / acceptance: none yet. M2-17 stays `passes: false`. Still to come: 'All saves uploaded' on Home, the overlay's Cancel, and the device check `saves.journal`. Whether an approved upload cut off by a kill should resume without asking again (by remembering the approval) is left open for line 1; today it is kept and asked again.
+- Notes: the PR's first CI run failed in `savejournal.test.ts`. The x64 leg was then cancelled at its 20-minute limit, which took the failure messages with it. It did not reproduce here, even sandboxed as a non-root user over the whole suite (296 pass).
+  - A start that never prints its debugger port is now killed, so a failure reports its output instead of holding the run open.
+  - A crashed start runs in its own process group (`crashable`), so `App.crash` takes Chromium's helpers with it.
+  - The asking-first scenario waits for the play-session report, not for a cover curtain that a quick session can end before it is seen.
 - Next: M2-17 part 2, 'All saves uploaded' on Home.

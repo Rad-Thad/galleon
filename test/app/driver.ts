@@ -259,7 +259,8 @@ export interface App {
   stop: () => Promise<void>
   /**
    * End it the way a crash or a flat battery does: SIGKILL, with no chance
-   * to finish anything, and the home left as it was for `resume`.
+   * to finish anything, and the home left as it was for `resume`. Only for
+   * a start made `crashable`.
    */
   crash: () => Promise<void>
 }
@@ -376,6 +377,13 @@ export interface StartOptions {
    * See `App.crash`.
    */
   resume?: string
+  /**
+   * Start it in a process group of its own, so `App.crash` takes Chromium's
+   * helpers with it. Killed alone, the main process leaves them holding the
+   * output pipes and the profile, and neither the run nor a restart in the
+   * same home gets past them.
+   */
+  crashable?: boolean
   /**
    * A packaged build to run in place of `out/` under the development Electron:
    * the AppImage, for `npm run smoke:app`. It is started the way
@@ -639,12 +647,14 @@ export async function startApp(options: StartOptions): Promise<App> {
   // these run at once; the debugger prints the one it took on stderr.
   const program = options.executable ?? electronBinary()
   const args = options.executable ? [] : ['.']
+  const grouped = Boolean(options.executable || options.crashable)
   const child: ChildProcess = spawn(program, [...args, '--remote-debugging-port=0'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     // A group of its own when it is an AppImage: the runtime forks Electron
     // rather than becoming it, so a signal to the runtime alone leaves Electron
-    // running with the output pipes open and the run never ends. See `signal`.
-    detached: Boolean(options.executable),
+    // running with the output pipes open and the run never ends. The same for
+    // one a test will crash. See `signal`.
+    detached: grouped,
     env: {
       ...process.env,
       ...(options.executable ? { APPIMAGE_EXTRACT_AND_RUN: '1' } : {}),
@@ -686,10 +696,19 @@ export async function startApp(options: StartOptions): Promise<App> {
 
   let output = ''
   const port = await new Promise<number>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error(`the application never printed a debugger port:\n${output}`)),
-      READY_TIMEOUT_MS
-    )
+    // Killed as it is given up on: one left running holds the output pipes,
+    // and the run then waits on it until the job is cancelled, which takes
+    // this message with it.
+    const timer = setTimeout(() => {
+      if (grouped && child.pid !== undefined) {
+        try {
+          process.kill(-child.pid, 'SIGKILL')
+        } catch {
+          // The group has already gone.
+        }
+      } else child.kill('SIGKILL')
+      reject(new Error(`the application never printed a debugger port:\n${output}`))
+    }, READY_TIMEOUT_MS)
     const watch = (chunk: Buffer): void => {
       output += chunk.toString()
       const found = /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/.exec(output)
@@ -755,9 +774,9 @@ export async function startApp(options: StartOptions): Promise<App> {
     return result.result?.value as T
   }
 
-  /** The process this started, and with an AppImage everything in its group. */
+  /** The process this started, and where it leads a group everything in it. */
   const signal = (name: NodeJS.Signals): void => {
-    if (options.executable && child.pid !== undefined) {
+    if (grouped && child.pid !== undefined) {
       try {
         process.kill(-child.pid, name)
       } catch {
@@ -1359,9 +1378,10 @@ export async function startApp(options: StartOptions): Promise<App> {
       session.close()
     },
     crash: async () => {
+      if (!grouped) throw new Error('crash() needs a start made with crashable: true')
       session.close()
       if (child.exitCode !== null || child.signalCode !== null) return
-      const gone = new Promise((resolve) => child.once('exit', resolve))
+      const gone = new Promise((resolve) => child.once('close', resolve))
       signal('SIGKILL')
       await gone
     },

@@ -55,6 +55,7 @@ describe('a session whose upload the process did not live to finish', () => {
     mkdirSync(coreDir, { recursive: true })
     writeFileSync(join(coreDir, `${CORE}_libretro.so`), '')
     options = {
+      crashable: true,
       baseUrl: server.baseUrl,
       token: server.token,
       settings: {
@@ -145,6 +146,7 @@ describe('an approved upload the process did not live to finish', () => {
     writeFileSync(join(coreDir, `${CORE}_libretro.so`), '')
     savePath = join(configHome, 'retroarch', 'saves', 'cavestory.srm')
     options = {
+      crashable: true,
       baseUrl: server.baseUrl,
       token: server.token,
       settings: {
@@ -177,10 +179,17 @@ describe('an approved upload the process did not live to finish', () => {
       'the game to arrive'
     )
     await first.choose('[data-action="play"]')
-    // Over, as `games.test.ts`'s session waits for it: the approval comes
-    // after the emulator has closed, never while it has the file open.
-    await first.waitFor(`document.querySelector('.curtain')`, 'the session to start')
-    await first.waitFor(`!document.querySelector('.curtain')`, 'the session to end', RESUME_MS)
+    // Over: the play session is told to RomM after the session's save is
+    // listed for approval, so the approval below comes after the emulator has
+    // closed, never while it has the file open.
+    await until(
+      'the session to end',
+      () =>
+        server.asked.some(
+          (one) => one.method === 'POST' && one.path.startsWith('/api/play-sessions')
+        ),
+      RESUME_MS
+    )
     await first.waitFor(
       `(await window.rommix.saves.pushPreview(1)).files.some((one) => one.path === ${JSON.stringify(savePath)})`,
       'the session to leave its save waiting to be approved',
