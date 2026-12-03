@@ -5,10 +5,11 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  symlinkSync,
   writeFileSync
 } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { tmpdir, userInfo } from 'node:os'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { SETTLE_TIMEOUT_MS, atHome, startApp } from './driver.ts'
 import { EXIT_TIMEOUT_MS, REQUEST, armada, homes, runWithRequest } from './selftestrun.ts'
@@ -688,6 +689,55 @@ test('storage.sdcard in the real app: with no card, a card that is out keeps its
     }
     assert.deepEqual(index.roms, [])
     const settings = JSON.parse(readFileSync(join(config, 'settings.json'), 'utf8')) as {
+      libraryRoot?: string
+    }
+    assert.equal(settings.libraryRoot ?? '', '')
+    assert.deepEqual(
+      server.asked.filter((a) => a.method !== 'GET' && a.method !== 'HEAD'),
+      []
+    )
+  } finally {
+    await server.close()
+  }
+})
+
+test('storage.sdcard on the fixture root armadaOS runs set: the ext4 card is chosen, a game lands on it, and nothing is left', async () => {
+  const server = await startFakeRomm({ gba: true })
+  const root = mkdtempSync(join(tmpdir(), 'galleon-selftest-card-'))
+  homes.push(root)
+  const user = userInfo().username
+  const card = join(root, 'run', 'media', user, 'NovaSD')
+  mkdirSync(card, { recursive: true })
+  mkdirSync(join(root, 'proc', 'self'), { recursive: true })
+  writeFileSync(
+    join(root, 'proc', 'self', 'mounts'),
+    `/dev/mmcblk0p9 / ext4 rw 0 0\n/dev/mmcblk1p1 /run/media/${user}/NovaSD ext4 rw,nosuid,nodev 0 0\n`
+  )
+  mkdirSync(join(root, 'dev', 'disk', 'by-label'), { recursive: true })
+  writeFileSync(join(root, 'dev', 'mmcblk1p1'), '')
+  symlinkSync('../../mmcblk1p1', join(root, 'dev', 'disk', 'by-label', 'NovaSD'))
+  try {
+    const { code, home, results } = await runWithRequest(
+      { ...REQUEST, checks: [RUN_CHECKS.complete, 'storage.sdcard'] },
+      server,
+      EXIT_TIMEOUT_MS,
+      { [ARMADA_ROOT_VARIABLE]: root }
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    assert.deepEqual(summaryErrors(summary), [])
+    const check = summary.checks.find((c) => c.id === 'storage.sdcard')
+    assert.equal(check?.result, 'pass', `${check?.reason} ${JSON.stringify(check?.metrics)}`)
+    // Named as on the Nova, though read under the fixture root.
+    assert.equal(check?.metrics.mountPoint, `/run/media/${user}/NovaSD`)
+    assert.equal(check?.metrics.label, 'NovaSD')
+    assert.equal(check?.metrics.fsType, 'ext4')
+    assert.ok(Number(check?.metrics.downloadBytes) > 0)
+    assert.equal(check?.metrics.cardMissing, 1)
+    // The run's folder on the card is gone, and the made-up card was never made.
+    assert.deepEqual(readdirSync(card), [])
+    assert.deepEqual(readdirSync(dirname(card)), ['NovaSD'])
+    const settings = JSON.parse(readFileSync(join(home, 'config', 'settings.json'), 'utf8')) as {
       libraryRoot?: string
     }
     assert.equal(settings.libraryRoot ?? '', '')

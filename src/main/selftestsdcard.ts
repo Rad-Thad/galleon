@@ -5,6 +5,7 @@ import type { Volume } from '@shared/librarycard'
 import { SHARED_LIBRARY, type InstalledRom, type Settings } from '@shared/types'
 import { CARD_LIBRARY_PATH, chooseDefaultLibrary } from './librarydefault.ts'
 import { log } from './log.ts'
+import { onDisk } from './volumes.ts'
 import type { CheckResult, Scenario } from './selftest.ts'
 
 /**
@@ -39,6 +40,12 @@ export const ABSENT_GAME_ID = -2_000_000
 const SCRATCH_PREFIX = '.galleon-selftest-'
 
 export interface SdCardScenarioDeps {
+  /**
+   * A folder standing in for `/` (`armadaRoot`), as `volumes` read it: the
+   * card's paths stay the machine's, and the run's folders on it are made and
+   * looked for under this.
+   */
+  root?: string | null
   volumes: () => Promise<Volume[]>
   user: string
   /** `missingCardTest` as it is now. Replaceable so tests need no card. */
@@ -145,7 +152,8 @@ export function sdCardScenario(deps: SdCardScenarioDeps): Scenario {
       user: deps.user,
       // Only asked whether the card would take the folder: making it would
       // leave a folder on the owner's card that the run did not need.
-      prepare: (dir) => writable(resolve(dir, ...CARD_LIBRARY_PATH.map(() => '..')))
+      prepare: (dir) =>
+        writable(onDisk(deps.root, resolve(dir, ...CARD_LIBRARY_PATH.map(() => '..'))))
     })
     metrics.defaultRoot = chosen.libraryRoot || null
     metrics.mountPoint = chosen.volume?.mountPoint ?? null
@@ -170,8 +178,9 @@ export function sdCardScenario(deps: SdCardScenarioDeps): Scenario {
     if (card !== null && onCard[0] === 'pass' && !context.signal.aborted) {
       let scratch: string | null = null
       try {
-        await (deps.sweep ?? sweepScratch)(card.mountPoint)
-        scratch = await makeScratch(card.mountPoint)
+        const cardOnDisk = onDisk(deps.root, card.mountPoint)
+        await (deps.sweep ?? sweepScratch)(cardOnDisk)
+        scratch = await makeScratch(cardOnDisk)
         deps.store.updateSettings({ libraryRoot: scratch })
         const answers = await deps.download(scratch)(context)
         const answer = Array.isArray(answers) ? answers[0] : answers
@@ -250,6 +259,6 @@ async function absentCard(
   if (deps.store.getInstalled(ABSENT_GAME_ID)) return ['fail', 'absent-entry-left']
   if (deps.store.settings.libraryRoot !== before) return ['fail', 'library-root-not-restored']
   // Nothing may be made where the card would be mounted.
-  if (existsSync(mount)) return ['fail', 'absent-mount-created']
+  if (existsSync(onDisk(deps.root, mount))) return ['fail', 'absent-mount-created']
   return outcome
 }

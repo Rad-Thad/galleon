@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync } from 'node:fs'
 import { readdir, readFile, realpath, statfs } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 import type { Volume } from '@shared/librarycard'
 import type { DriveVolume } from '@shared/types'
 import { log } from './log.ts'
@@ -28,6 +28,23 @@ const BY_LABEL_DIR = '/dev/disk/by-label'
 
 /** Where removable media is mounted, the only place a card can be. */
 const MEDIA_ROOT = '/run/media'
+
+/**
+ * Where a path of the machine is on disk when a folder stands in for `/`
+ * (a self-test's fixture root, `armadaRoot`): under that folder.
+ *
+ * Paths the mount table names stay the machine's own, so a fixture run takes
+ * the same decisions as the Nova does; only reading and writing go under it.
+ */
+export function onDisk(root: string | null | undefined, path: string): string {
+  return root ? join(root, path) : path
+}
+
+/** The machine's path for a path on disk under `root`, the reverse of `onDisk`. */
+function offDisk(root: string, path: string): string {
+  const inside = relative(root, path)
+  return inside.startsWith('..') ? path : join('/', inside)
+}
 
 /**
  * A field of the mount table with the kernel's escapes undone.
@@ -188,6 +205,19 @@ export function missingCardTest(
 }
 
 /**
+ * `missingCardTest` with `root` standing in for `/`: its mount table, and each
+ * path resolved on disk under it, then named as the machine's again.
+ */
+export function missingCardTestUnder(root: string): (path: string) => boolean {
+  // Resolved like the paths under it, so a root reached through a link (a
+  // linked temporary folder) still contains what they resolve to.
+  const real = resolveExisting(root)
+  return missingCardTest(onDisk(real, MOUNTS_FILE), (path) =>
+    offDisk(real, resolveExisting(onDisk(real, path)))
+  )
+}
+
+/**
  * Names the volume behind any folder, for pre-flight.
  *
  * The mount table and the labels are read once, and each folder asked about is
@@ -195,7 +225,7 @@ export function missingCardTest(
  * without a mount table, answers null: pre-flight then shows the room alone.
  */
 export async function volumeNamer(
-  sources: Omit<VolumeSources, 'include'> = {}
+  sources: Omit<VolumeSources, 'include' | 'root'> = {}
 ): Promise<(path: string) => Promise<DriveVolume | null>> {
   let mounts: MountEntry[] = []
   try {
@@ -218,6 +248,11 @@ export async function volumeNamer(
 
 /** Where `readVolumes` reads from, replaceable so tests read fixtures. */
 export interface VolumeSources {
+  /**
+   * A folder standing in for `/`. The mount table, the label links and each
+   * mount point are read under it, and the volumes keep the machine's paths.
+   */
+  root?: string | null
   mountsFile?: string
   byLabelDir?: string
   /** Which mount points are measured. Only removable media unless stated. */
@@ -239,7 +274,7 @@ export async function readVolumes(sources: VolumeSources = {}): Promise<Volume[]
   const include = sources.include ?? isMediaMount
   let text: string
   try {
-    text = await readFile(sources.mountsFile ?? MOUNTS_FILE, 'utf8')
+    text = await readFile(sources.mountsFile ?? onDisk(sources.root, MOUNTS_FILE), 'utf8')
   } catch (cause) {
     log.debug('volumes', 'mount table unreadable', { reason: (cause as Error).message })
     return []
@@ -247,15 +282,15 @@ export async function readVolumes(sources: VolumeSources = {}): Promise<Volume[]
   const mounts = parseMounts(text).filter((mount) => include(mount.mountPoint))
   if (mounts.length === 0) return []
 
-  const labels = await labelsByDevice(sources.byLabelDir ?? BY_LABEL_DIR)
+  const labels = await labelsByDevice(sources.byLabelDir ?? onDisk(sources.root, BY_LABEL_DIR))
   const volumes: Volume[] = []
   for (const mount of mounts) {
     try {
-      const fs = await statfs(mount.mountPoint)
+      const fs = await statfs(onDisk(sources.root, mount.mountPoint))
       volumes.push({
         mountPoint: mount.mountPoint,
         fsType: mount.fsType,
-        label: labels.get(await resolvePath(mount.device)) ?? null,
+        label: labels.get(await resolvePath(onDisk(sources.root, mount.device))) ?? null,
         readOnly: mount.readOnly,
         // See `spaceOf`: free to the user, not to root.
         freeBytes: fs.bavail * fs.bsize,
