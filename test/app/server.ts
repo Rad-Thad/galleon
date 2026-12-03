@@ -127,6 +127,8 @@ export interface FakeRomm {
    * nobody has said yes, which is what the screen polls against.
    */
   approvePairing: () => void
+  /** The person at RomM says no: polls are answered `access_denied` from now on. */
+  denyPairing: () => void
   /** The code the screen should be showing, once pairing has been started. */
   pairing: () => { userCode: string; deviceCode: string } | null
   /**
@@ -962,7 +964,12 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
    * kept several would be modelling RomM's bookkeeping rather than answering
    * the question a scenario asks it.
    */
-  let pairing: { userCode: string; deviceCode: string; approved: boolean } | null = null
+  let pairing: {
+    userCode: string
+    deviceCode: string
+    approved: boolean
+    denied?: boolean
+  } | null = null
 
   let saveListingDelay = 0
   let romListingDelay = 0
@@ -1019,6 +1026,7 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
         // 428 is what RomM answers while the code is still waiting to be
         // approved, and the client reads it as "not yet" rather than as a
         // failure — see `pollDevicePairing`.
+        if (pairing.denied) return json({ detail: 'access_denied' }, 400)
         if (!pairing.approved) return json({ detail: 'Not approved yet' }, 428)
         const answer: RommDeviceAuthToken = {
           access_token: TOKEN,
@@ -1626,6 +1634,9 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
     },
     approvePairing: () => {
       if (pairing) pairing.approved = true
+    },
+    denyPairing: () => {
+      if (pairing) pairing.denied = true
     },
     pairing: () =>
       pairing ? { userCode: pairing.userCode, deviceCode: pairing.deviceCode } : null,

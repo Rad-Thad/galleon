@@ -222,14 +222,14 @@ export const es: Catalog = {
   'connect.someone': 'usuario',
   'connect.pairTitle': 'Aprobar este dispositivo',
   'connect.pairExplainer':
-    'Escanea esto con el móvil, o abre la dirección de abajo en cualquier dispositivo, y luego ' +
-    'introduce el código para dejar entrar a Galleon en tu biblioteca.',
+    'Abre la dirección de abajo en un navegador donde ya hayas iniciado sesión en RomM, o escanea el código con un teléfono que lo esté, y aprueba el código que se muestra aquí.',
   'connect.pairOpen': 'Abrir en un navegador',
   'connect.pairExpiresIn': 'El código caduca en',
   'connect.pairTimeLeft': '{minutes} min {seconds} s',
   'connect.pairDenied':
     'El emparejamiento se rechazó en RomM. Vuelve a empezar para obtener un código nuevo.',
   'connect.pairExpired': 'El código de emparejamiento ha caducado. Inténtalo de nuevo.',
+  'connect.pairNewCode': 'Obtener un código nuevo',
 
   // -- inicio ---------------------------------------------------------------
 

@@ -295,6 +295,20 @@ describe('pairing from an address typed without its scheme', () => {
       shown.includes(`${server.baseUrl}/pair/device?user_code=${code}`),
       `the direct approval address over http; shown: ${JSON.stringify(shown)}`
     )
+    // Declined in RomM: the screen says so, and a new code is one press away.
+    const inits = (): number =>
+      server.asked.filter((one) => one.path === '/api/auth/device/init').length
+    const initsBefore = inits()
+    server.denyPairing()
+    await app.waitFor(`document.querySelector('.pair-ended')`, 'the pairing to stop')
+    assert.match(
+      await app.read<string>(`document.querySelector('.pair-ended').textContent`),
+      /declined/
+    )
+    await app.choose('[data-action="pairing-new-code"]')
+    await app.waitFor(`document.querySelector('.pair-code')`, 'a new code')
+    assert.equal(inits(), initsBefore + 1, 'a new code is asked for once')
+
     await app.press('Escape')
     await app.waitFor(`!document.querySelector('.pair-code')`, 'the pairing to be cancelled')
 

@@ -99,6 +99,17 @@ export const MEASURE_LAYOUT = `(() => {
 
   const placed = controls.map((element) => {
     const clips = []
+    // A fixed box is clipped only by ancestors that hold it: one with a
+    // transform, filter, backdrop filter, perspective or paint containment.
+    // Other ancestors' overflow does not reach it, as a dialog shown over a
+    // screen is not cut by that screen's box.
+    const holdsFixed = (style) =>
+      style.transform !== 'none' ||
+      style.filter !== 'none' ||
+      style.backdropFilter !== 'none' ||
+      style.perspective !== 'none' ||
+      /paint|layout|strict|content/.test(style.contain)
+    let fixed = getComputedStyle(element).position === 'fixed'
     // The page's own box is the window, judged below.
     for (
       let node = element.parentElement;
@@ -106,8 +117,10 @@ export const MEASURE_LAYOUT = `(() => {
       node = node.parentElement
     ) {
       const style = getComputedStyle(node)
-      const clipsX = style.overflowX !== 'visible'
-      const clipsY = style.overflowY !== 'visible'
+      if (fixed && holdsFixed(style)) fixed = false
+      const clipsX = !fixed && style.overflowX !== 'visible'
+      const clipsY = !fixed && style.overflowY !== 'visible'
+      if (style.position === 'fixed') fixed = true
       if (!clipsX && !clipsY) continue
       clips.push({
         handle: handleOf(node),

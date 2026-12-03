@@ -262,6 +262,44 @@ async function setup(): Promise<void> {
   }
 }
 
+/**
+ * The pairing screen as the owner approves it (M1-22): the instruction, QR
+ * code, code and address together; then the same screen once RomM said no,
+ * with the way to a new code.
+ */
+async function pairingScreens(): Promise<void> {
+  const server = await startFakeRomm()
+  const app = await startApp({
+    baseUrl: server.baseUrl,
+    token: server.token,
+    signedOut: true,
+    viewport: NOVA,
+    home: join(HOMES, 'pairing')
+  })
+  try {
+    await attempt('setup-pairing', async () => {
+      await app.waitFor(`document.querySelector('[data-screen="setup"]')`, 'the sign-in screen')
+      await app.choose('[data-field="server"]')
+      await app.waitFor(`document.activeElement?.tagName === 'INPUT'`, 'the caret in the address')
+      await app.type(server.baseUrl)
+      await app.press('Escape')
+      await app.waitFor(`document.activeElement?.tagName !== 'INPUT'`, 'the caret to come back')
+      await app.choose('[data-option="device"]')
+      await app.choose('[data-action="start-pairing"]')
+      await app.waitFor(`document.querySelector('.pair-code')`, 'the code')
+      await shoot(app, 'setup-pairing')
+    })
+    await attempt('setup-pairing-declined', async () => {
+      server.denyPairing()
+      await app.waitFor(`document.querySelector('.pair-ended')`, 'the pairing to stop')
+      await shoot(app, 'setup-pairing-declined')
+    })
+  } finally {
+    await app.stop()
+    await server.close().catch(() => undefined)
+  }
+}
+
 /** One page with every picture and its name, for looking at the lot at once. */
 function contactSheet(): void {
   const cards = taken
@@ -693,6 +731,7 @@ if (wanted('settings-library-move')) await libraryMove()
 if (wanted('settings-stock')) await stockLibrary()
 if (wanted('library-steam') || wanted('running-steam')) await steamRunning()
 await setup()
+if (wanted('setup-pairing')) await pairingScreens()
 contactSheet()
 
 const failures = taken.filter((one) => one.failed)

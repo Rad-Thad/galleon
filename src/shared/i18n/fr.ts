@@ -223,14 +223,14 @@ export const fr: Catalog = {
   'connect.someone': 'utilisateur',
   'connect.pairTitle': 'Approuver cet appareil',
   'connect.pairExplainer':
-    'Scannez ceci avec votre téléphone, ou ouvrez l’adresse ci-dessous sur n’importe quel ' +
-    'appareil, puis saisissez le code pour laisser Galleon entrer dans votre bibliothèque.',
+    'Ouvrez l’adresse ci-dessous dans un navigateur déjà connecté à RomM, ou scannez le code avec un téléphone qui l’est, puis approuvez le code affiché ici.',
   'connect.pairOpen': 'Ouvrir dans un navigateur',
   'connect.pairExpiresIn': 'Le code expire dans',
   'connect.pairTimeLeft': '{minutes} min {seconds} s',
   'connect.pairDenied':
     'L’appairage a été refusé dans RomM. Recommencez pour obtenir un nouveau code.',
   'connect.pairExpired': 'Le code d’appairage a expiré. Réessayez.',
+  'connect.pairNewCode': 'Obtenir un nouveau code',
 
   // -- accueil --------------------------------------------------------------
 

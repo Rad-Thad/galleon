@@ -230,13 +230,13 @@ export const en = {
   'connect.someone': 'user',
   'connect.pairTitle': 'Approve this device',
   'connect.pairExplainer':
-    'Scan this with your phone, or open the address below on any device, then enter the code to ' +
-    'let Galleon into your library.',
+    'Open the address below in a browser where you are already signed in to RomM, or scan the code with a phone that is, and approve the code shown here.',
   'connect.pairOpen': 'Open in a browser',
   'connect.pairExpiresIn': 'Code expires in',
   'connect.pairTimeLeft': '{minutes}m {seconds}s',
   'connect.pairDenied': 'The pairing was declined in RomM. Start again to get a new code.',
   'connect.pairExpired': 'The pairing code expired. Try again.',
+  'connect.pairNewCode': 'Get a new code',
 
   // -- home -----------------------------------------------------------------
 
