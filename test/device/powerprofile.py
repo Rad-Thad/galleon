@@ -59,6 +59,8 @@ TIMEOUT_SECONDS = 10
 # afterwards, so a late answer never files numbers under the wrong profile.
 SETTLE_SECONDS = 10
 POLL_SECONDS = 0.5
+# Enough distinct read-backs to tell a set that never took from one undone.
+MAX_SEEN = 8
 
 WANT_PROFILE = "want-profile"
 PROFILE_SET = "profile-set"
@@ -183,6 +185,8 @@ class DeckPower:
 
     def __init__(self, steamosctl="steamosctl"):
         self.steamosctl = steamosctl
+        # The limits read during the last switch (see switch).
+        self.seen = []
 
     def limit(self):
         """The TDP limit in force, in watts; ProfileError when steamosctl gives none."""
@@ -203,11 +207,24 @@ class DeckPower:
         _run(self.steamosctl, ["set-tdp-limit", str(watts)])
 
     def switch(self, name):
-        """Set `name`'s limit; whether it reads back within SETTLE_SECONDS."""
+        """Set `name`'s limit; whether it reads back within SETTLE_SECONDS.
+
+        Each limit read while it settles goes into `seen`, a repeat only once,
+        so a run that fails shows whether the set never took or took and was
+        undone by something else that holds the limit.
+        """
+        self.seen = []
         if name not in self.LEVELS:
             return False
         self._set(self.LEVELS[name])
-        return _settles(self.in_force, name)
+
+        def read_back(_):
+            watts = self.limit()
+            if (not self.seen or self.seen[-1] != watts) and len(self.seen) < MAX_SEEN:
+                self.seen.append(watts)
+            return watts == self.LEVELS[name]
+
+        return _settles(read_back, name)
 
     def snapshot(self):
         watts = self.limit()
@@ -295,6 +312,8 @@ def answer(power, state_file, handshake, allowed):
     if name is None:
         return None
     switched = False
+    if isinstance(power, DeckPower):
+        power.seen = []
     if name in allowed and os.path.lexists(state_file):
         try:
             # A record that does not read is not one to switch away from.
@@ -356,6 +375,22 @@ def _limit_or_none(power):
         return None
 
 
+def _seen_watts(asked):
+    """Each level asked for and the limits read back while it settled, as
+    `performance:6>15>6 balanced:6`; None when nothing was asked. Built from
+    level names and numbers only, so nothing else from the journal reaches the
+    summary."""
+    parts = []
+    for entry in asked:
+        if not isinstance(entry, dict) or entry.get("profile") not in DeckPower.LEVELS:
+            continue
+        seen = entry.get("seen") if isinstance(entry.get("seen"), list) else []
+        watts = [str(w) for w in seen[:MAX_SEEN]
+                 if isinstance(w, int) and not isinstance(w, bool)]
+        parts.append(f"{entry['profile']}:{'>'.join(watts) or '-'}")
+    return " ".join(parts) or None
+
+
 def deck_check(noted):
     """`power.deck-profile` from a run's journal: each level asked for applied, and the limit put back."""
     asked = noted.get("asked") if isinstance(noted.get("asked"), list) else []
@@ -383,6 +418,7 @@ def deck_check(noted):
             "afterWatts": after if isinstance(after, int) else None,
             "levelsAsked": len(asked),
             "levelsApplied": len(applied),
+            "seenWatts": _seen_watts(asked),
         },
         "thresholds": {},
         "reason": reason,
@@ -428,7 +464,13 @@ def main(argv=None):
             wanted = _request(args.handshake) if os.path.isdir(args.handshake) else None
             said = answer(power, args.state, args.handshake, set(args.allow))
             if journal and said and wanted:
-                entry = {"profile": wanted, "answer": said, "tdpWatts": _limit_or_none(power)}
+                now = _limit_or_none(power)
+                # The limit once answered ends what was seen, so a level that
+                # took and was undone straight after shows as both.
+                seen = list(power.seen)
+                if isinstance(now, int) and (not seen or seen[-1] != now):
+                    seen.append(now)
+                entry = {"profile": wanted, "answer": said, "tdpWatts": now, "seen": seen}
                 earlier = _journal(journal).get("asked")
                 _note(journal, asked=[*(earlier if isinstance(earlier, list) else []), entry])
             print(f"profile request answered {said}" if said else "no profile request")

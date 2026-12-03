@@ -434,6 +434,18 @@ fact_command() {
     echo "(not installed)"
   fi
 }
+# steamos-manager answers over D-Bus too; the same guard against a hung daemon.
+fact_steamosctl() {
+  echo "== steamosctl $1"
+  if command -v steamosctl >/dev/null 2>&1; then
+    out=$(timeout 10 steamosctl "$1" 2>&1)
+    code=$?
+    printf '%s\n' "$out" | head -c "$cap"
+    echo "(exit $code)"
+  else
+    echo "(not installed)"
+  fi
+}
 {
   fact_file /run/armada/perf-state.json
   fact_file /etc/armada/power-profiles.conf
@@ -449,6 +461,10 @@ fact_command() {
   done
   fact_command profile
   fact_command status
+  # On the Deck, what steamos-manager offers and the limit as it prints it, so
+  # a power.deck-profile result can be read against the real subcommands.
+  fact_steamosctl --help
+  fact_steamosctl get-tdp-limit
 } >"$facts" 2>&1
 
 # The start (PLAN.md section 5.3, steps 8 and 9): only this build, only with
