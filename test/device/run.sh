@@ -471,6 +471,23 @@ fact_steamosctl() {
     get-performance-profile suggested-default-performance-profile; do
     fact_steamosctl "$getter"
   done
+  # The GPU's own power caps, which steamos-manager's limit stands for, read
+  # from sysfs: they tell a limit the hardware holds from one only steamosctl
+  # reports. Matched by the hwmon's name, since its number changes across boots.
+  for hwmon in "$root"/sys/class/hwmon/hwmon*; do
+    [ "$(head -c 64 "$hwmon/name" 2>/dev/null)" = amdgpu ] || continue
+    for name in power1_cap power1_cap_min power1_cap_max power2_cap power2_cap_max; do
+      fact_file "/sys/class/hwmon/${hwmon##*/}/$name"
+    done
+  done
+  # Which programs known to set the limit are running, by process name only:
+  # never a command line, and nothing is signalled.
+  echo "== power managers running"
+  for comm in "$root"/proc/[0-9]*/comm; do
+    head -c 64 "$comm" 2>/dev/null
+  done | grep -x -e steam -e steamos-manager -e hhd -e powerstation -e inputplumber \
+    -e tuned -e power-profiles- -e ryzenadj -e PluginLoader -e jupiter-fan-con \
+    -e mangoapp -e gamescope-wl | sort | uniq -c
 } >"$facts" 2>&1
 
 # The start (PLAN.md section 5.3, steps 8 and 9): only this build, only with
