@@ -1,0 +1,581 @@
+{
+  "checks": [
+    {
+      "evidence": [
+        "logs/harness.log",
+        "logs/power-facts.txt"
+      ],
+      "id": "harness.run",
+      "metrics": {},
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "logs/owner-state.txt"
+      ],
+      "id": "safety.owner-state",
+      "metrics": {},
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "logs/harness.log"
+      ],
+      "id": "deck.screen-dark",
+      "metrics": {
+        "darkPercent": 100,
+        "samples": 138,
+        "woken": "yes"
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "darkPercentMin": 90
+      }
+    },
+    {
+      "evidence": [
+        "logs/harness.log"
+      ],
+      "id": "power.deck-profile",
+      "metrics": {
+        "afterWatts": 6,
+        "beforeWatts": 6,
+        "levelsApplied": 0,
+        "levelsAsked": 3
+      },
+      "reason": "level-not-applied",
+      "result": "fail",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "logs/argosy-shapes.json"
+      ],
+      "id": "argosy.shapes",
+      "metrics": {},
+      "reason": "the server could not be read",
+      "result": "fail",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "build.identity",
+      "metrics": {
+        "commit": "5f4a27867efb31c604c8fe465e2fde1152729ef9",
+        "expectedCommit": "5f4a27867efb31c604c8fe465e2fde1152729ef9",
+        "expectedVersion": "0.20.0",
+        "version": "0.20.0"
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "startup.cold",
+      "metrics": {
+        "cpuGovernor": "powersave",
+        "measuredFrom": "process",
+        "profileObserved": "unknown",
+        "startupMs": 7280
+      },
+      "reason": "over-threshold",
+      "result": "fail",
+      "thresholds": {
+        "startupMs": 4000
+      }
+    },
+    {
+      "evidence": [],
+      "id": "grid.scroll@performance",
+      "metrics": {
+        "games": 1106,
+        "platform": "psp",
+        "profileAnswer": "unchanged",
+        "profileObserved": "unknown"
+      },
+      "reason": "profile-not-set",
+      "result": "skip",
+      "thresholds": {
+        "droppedPct": 3,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "evidence": [],
+      "id": "grid.scroll@balanced",
+      "metrics": {
+        "games": 1106,
+        "platform": "psp",
+        "profileAnswer": "unchanged",
+        "profileObserved": "unknown"
+      },
+      "reason": "profile-not-set",
+      "result": "skip",
+      "thresholds": {
+        "droppedPct": 5,
+        "p95Ms": 16.7
+      }
+    },
+    {
+      "evidence": [],
+      "id": "server.heartbeat",
+      "metrics": {
+        "heartbeatMs": 50,
+        "meMs": 15,
+        "serverVersion": "5.2.0"
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "download.small",
+      "metrics": {
+        "bytes": 262144,
+        "downloadMs": 172,
+        "hashAlgorithm": "md5",
+        "platform": "snes",
+        "progressEvents": 3
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "maxBytes": 16777216
+      }
+    },
+    {
+      "evidence": [],
+      "id": "update.verify",
+      "metrics": {
+        "bytes": 120791027,
+        "image": "Galleon-x86_64.AppImage"
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "app/report.bundle/environment.json",
+        "app/report.bundle/graphics.json",
+        "app/report.bundle/launches.log",
+        "app/report.bundle/logs/app.log",
+        "app/report.bundle/logs/launcher.log",
+        "app/report.bundle/perf.log",
+        "app/report.bundle/power.json",
+        "app/report.bundle/preflight.json",
+        "app/report.bundle/settings.json",
+        "app/report.bundle/system.json",
+        "app/report.bundle/versions.json"
+      ],
+      "id": "report.bundle",
+      "metrics": {
+        "bundle": "reports/2026-12-03T15-11-01Z.zip",
+        "files": 11
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "storage.sdcard",
+      "metrics": {
+        "cardMissing": 1,
+        "defaultRoot": null,
+        "fsType": null,
+        "label": null,
+        "mountPoint": null,
+        "pruned": 0
+      },
+      "reason": "card-not-ext4",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "focus.return",
+      "metrics": {
+        "exits": 0,
+        "missed": null,
+        "refocused": 0,
+        "worstRefocusMs": null
+      },
+      "reason": "no-exit-measured",
+      "result": "skip",
+      "thresholds": {
+        "worstRefocusMs": 6000
+      }
+    },
+    {
+      "evidence": [],
+      "id": "focus.no-new-window",
+      "metrics": {
+        "browserWindowsBefore": 1,
+        "windowsBefore": 2
+      },
+      "reason": "no-game-shown",
+      "result": "skip",
+      "thresholds": {
+        "noticeMs": 5000,
+        "windowsChanged": 0
+      }
+    },
+    {
+      "evidence": [],
+      "id": "steam.list",
+      "metrics": {
+        "listMs": 151,
+        "shortcutListsUnreadable": 0,
+        "shortcuts": 0,
+        "shortcutsWithCover": 0,
+        "steamFilesUnreadable": 0,
+        "steamGames": 0,
+        "steamGamesWithCover": 0,
+        "testShortcuts": 2
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "shortcutListsUnreadable": 0,
+        "steamFilesUnreadable": 0,
+        "testShortcuts": 1
+      }
+    },
+    {
+      "evidence": [],
+      "id": "power.read",
+      "metrics": {},
+      "reason": "not-armada",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "power.hint",
+      "metrics": {},
+      "reason": "not-armada",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "download.progress",
+      "metrics": {
+        "bytes": 524484608,
+        "cancelMs": 100,
+        "firstByteMs": 201,
+        "measuredBps": 13222035,
+        "platform": "psp",
+        "rateTrace": "58.7 0.0 32.8 23.6 12.1 6.3 13.4",
+        "receivedBytes": 83023957,
+        "shownBps": 15065280,
+        "shownSecondsLeft": 30,
+        "shownTrace": "19.5 14.4",
+        "speedOffPct": 13.9,
+        "timeLeftOffPct": 10.2
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "maxBytes": 419430400,
+        "minBytes": 524288000,
+        "settleMs": 3000,
+        "tolerancePct": 20
+      }
+    },
+    {
+      "evidence": [],
+      "id": "server.scheme-probe",
+      "metrics": {
+        "attempts": 2,
+        "importedScheme": "http",
+        "probeMs": 48,
+        "scheme": "http"
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "auth.storage",
+      "metrics": {
+        "backend": "file",
+        "fileMode": "600",
+        "folderMode": "700",
+        "keyringAvailable": "no",
+        "restartMs": 23,
+        "tokenKind": "client"
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "app/shots/manual-page.png"
+      ],
+      "id": "manual.open",
+      "metrics": {
+        "dominant": 0.18,
+        "drawnMs": 1335,
+        "platform": "dc",
+        "tones": 1018,
+        "viewer": "success"
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "maxDominant": 0.99,
+        "minTones": 8
+      }
+    },
+    {
+      "evidence": [],
+      "id": "idle.cpu",
+      "metrics": {
+        "governor": "powersave",
+        "profileAnswer": "unchanged",
+        "profileObserved": "unknown"
+      },
+      "reason": "profile-not-set",
+      "result": "skip",
+      "thresholds": {
+        "cpuSeconds": 3,
+        "latencySlackMs": 50
+      }
+    },
+    {
+      "evidence": [],
+      "id": "steam.shortcut-roundtrip",
+      "metrics": {
+        "addFailed": 0,
+        "duplicated": 0,
+        "entries": 2,
+        "lists": 1,
+        "notByteForByte": 0,
+        "notExact": 0,
+        "notUpdated": 0,
+        "othersChanged": 0,
+        "roundtripMs": 13
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "notByteForByte": 0,
+        "notExact": 0,
+        "othersChanged": 0
+      }
+    },
+    {
+      "evidence": [
+        "app/shots/pairing-screen.png"
+      ],
+      "id": "pairing.screen",
+      "metrics": {
+        "codeInside": 1,
+        "height": 720,
+        "qrInside": 1,
+        "scrolls": 0,
+        "urlInside": 1,
+        "width": 1280,
+        "windowHeight": 720,
+        "windowWidth": 1280
+      },
+      "reason": "not-the-nova-screen",
+      "result": "skip",
+      "thresholds": {
+        "height": 960,
+        "width": 1280
+      }
+    },
+    {
+      "evidence": [],
+      "id": "launch.retroarch",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "exit.retroarch",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "launch.armsx2",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "exit.armsx2",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "launch.dolphin",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "exit.dolphin",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "launch.ppsspp",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "exit.ppsspp",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "launch.flycast",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "exit.flycast",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "launch.melonds",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "exit.melonds",
+      "metrics": {},
+      "reason": "not-installed",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "steam.launch",
+      "metrics": {
+        "galleonSurvived": 1,
+        "prompt": "none",
+        "startMs": 1639,
+        "started": 1,
+        "targetEnded": 1
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "saves.fake-server",
+      "metrics": {
+        "bytes": 32768,
+        "downloadMs": 8,
+        "uploadMs": 61
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [],
+      "id": "safety.server-readonly",
+      "metrics": {
+        "deviceIdOnSaveRequests": 0,
+        "deviceIdsRemoved": 0,
+        "serverWritesAttempted": 0
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "serverWritesAttempted": 0
+      }
+    },
+    {
+      "evidence": [
+        "app/shots/settings.png",
+        "app/shots/bios.png",
+        "app/shots/emulators.png"
+      ],
+      "id": "selftest.complete",
+      "metrics": {
+        "checks": 36,
+        "notRun": 0,
+        "screenshots": 3,
+        "screenshotsMissing": 0,
+        "screenshotsWithheld": 0
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "notRun": 0,
+        "screenshotsMissing": 0
+      }
+    }
+  ],
+  "device": {},
+  "finishedAt": "2026-12-03T15:12:54Z",
+  "notes": [
+    "harness checks: harness.run and safety.owner-state; the app's follow once it has started",
+    "sign-in: bridge-readonly-token",
+    "audio: muted and put back",
+    "app: exited 0",
+    "app summary: complete"
+  ],
+  "power": {},
+  "reason": null,
+  "safety": {
+    "deviceIdOnSaveRequests": 0,
+    "ownerStateChanged": [],
+    "romsDownloadedBytes": 83286101,
+    "romsLeft": 0,
+    "serverWritesAttempted": 0
+  },
+  "schema": 1,
+  "sha": "5f4a27867efb31c604c8fe465e2fde1152729ef9",
+  "startedAt": "2026-12-03T15:09:51Z",
+  "status": "complete",
+  "version": "0.20.0"
+}
