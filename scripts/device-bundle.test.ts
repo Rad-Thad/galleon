@@ -865,7 +865,7 @@ describe('device-bundle', () => {
     assert.ok(request?.checks.includes('saves.fake-server'))
     // Only the app can report these, so a request without them leaves the
     // features that name them unable to pass on the device.
-    for (const id of ['build.identity', 'update.verify']) {
+    for (const id of ['build.identity', 'update.verify', 'import.rommix']) {
       assert.ok(request?.checks.includes(id), id)
     }
     assert.deepEqual(request?.profiles, ['performance', 'balanced'])

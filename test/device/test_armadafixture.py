@@ -157,6 +157,13 @@ class ArmadaFixtureTest(unittest.TestCase):
         self.assertEqual(server["baseUrl"], "http://127.0.0.1:40123")
         self.assertEqual(tokens["accessToken"], "fake-token")
 
+    def test_stock_rommix_can_hold_a_client_token_instead(self):
+        made = self.make(server="http://127.0.0.1:40123", token="rmm_fake", rommix_client_token=True)
+        source, server, tokens = signin.find_signin(made["home"], None, {})
+        self.assertEqual(source, "rommix")
+        self.assertEqual(server["authMode"], "token")
+        self.assertEqual((tokens.get("clientToken"), tokens.get("accessToken")), ("rmm_fake", None))
+
     def test_without_rommix_there_is_nothing_to_import(self):
         made = self.make(rommix=False)
         self.assertEqual(signin.find_signin(made["home"], None, {})[0], None)

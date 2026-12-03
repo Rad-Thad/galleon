@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -10,6 +10,7 @@ import { ARMADA_ROOT_VARIABLE } from '../../src/main/armadaroot.ts'
 import { POWER_READ_CHECK } from '../../src/main/selftestpower.ts'
 import { POWER_HINT_CHECK, hintShot } from '../../src/main/selftesthint.ts'
 import { PAIRING_SCREEN_CHECK, PAIRING_SHOT } from '../../src/main/selftestpairing.ts'
+import { IMPORT_CHECK, IMPORT_REASON } from '../../src/main/selftestimport.ts'
 import { RUN_CHECKS, SUMMARY_FILE, summaryErrors, type Summary } from '../../src/main/selftest.ts'
 
 /**
@@ -286,6 +287,67 @@ test("pairing.screen on the Nova's 1280x960 screen: the made-up code, its QR and
       [],
       'no pairing was asked of the server'
     )
+  } finally {
+    await server.close()
+  }
+})
+
+/** RomMix's two files under the fixture's home, as bytes, times and modes. */
+function rommixState(home: string): string {
+  return ['settings.json', 'credentials.bin']
+    .map((name) => {
+      const path = join(home, 'rommix', 'config', name)
+      const { mtimeMs, mode } = statSync(path)
+      return `${name}:${mtimeMs}:${mode}:${readFileSync(path, 'base64')}`
+    })
+    .join('\n')
+}
+
+test("import.rommix: stock RomMix's client token, accepted on the sign-in screen, reaches Home with reads only", async () => {
+  const server = await startFakeRomm()
+  const fixture = armadaFixture({ rommixClientToken: true }, server)
+  const before = rommixState(fixture.home)
+  try {
+    const { code, home, results } = await runWithRequest(
+      { ...REQUEST, checks: [RUN_CHECKS.complete, IMPORT_CHECK] },
+      server,
+      EXIT_TIMEOUT_MS,
+      { [ARMADA_ROOT_VARIABLE]: fixture.root, HOME: fixture.home }
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    assert.deepEqual(summaryErrors(summary), [])
+    const check = summary.checks.find((c) => c.id === IMPORT_CHECK)
+    assert.equal(check?.result, 'pass', `${check?.reason} ${JSON.stringify(check?.metrics)}`)
+    assert.equal(check?.metrics.tokenFromRommix, 'yes')
+    assert.equal(check?.metrics.deviceIdStored, 'no')
+    assert.equal(check?.metrics.rommixUnchanged, 'yes')
+    assert.equal(summary.checks.find((c) => c.id === RUN_CHECKS.serverReadOnly)?.result, 'pass')
+    assert.deepEqual(
+      server.asked.filter((a) => a.method !== 'GET' && a.method !== 'HEAD'),
+      []
+    )
+    assert.equal(rommixState(fixture.home), before, "RomMix's folder is as it was")
+    assert.ok(!readFileSync(join(home, 'config', 'credentials.bin')).includes('fixture-device'))
+  } finally {
+    await server.close()
+  }
+})
+
+test('import.rommix on a fixture root without stock RomMix is a skip as no-rommix', async () => {
+  const server = await startFakeRomm()
+  const fixture = armadaFixture({ rommix: false }, server)
+  try {
+    const { code, results } = await runWithRequest(
+      { ...REQUEST, checks: [IMPORT_CHECK] },
+      server,
+      EXIT_TIMEOUT_MS,
+      { [ARMADA_ROOT_VARIABLE]: fixture.root, HOME: fixture.home }
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    const check = summary.checks.find((c) => c.id === IMPORT_CHECK)
+    assert.deepEqual([check?.result, check?.reason], ['skip', IMPORT_REASON.noRommix])
   } finally {
     await server.close()
   }
