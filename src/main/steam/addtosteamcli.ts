@@ -2,7 +2,7 @@ import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { t } from '../i18n.ts'
-import type { GalleonShortcut } from './addshortcut.ts'
+import { APPLICATIONS, type GalleonShortcut, galleonShortcutExe } from './addshortcut.ts'
 import { type AddToSteamResult, addToSteam } from './registersteam.ts'
 
 /**
@@ -16,9 +16,7 @@ import { type AddToSteamResult, addToSteam } from './registersteam.ts'
 
 export const ADD_TO_STEAM_FLAG = '--add-to-steam'
 
-/** Where install.sh puts the script Steam starts, and the icon beside its menu entry. */
-const APPLICATIONS = 'Applications'
-const STEAM_SCRIPT = 'galleon-steam.sh'
+/** The icon install.sh puts beside its menu entry. */
 const ICON = join('.local', 'share', 'applications', 'io.github.Rad-Thad.Galleon.svg')
 /** armadaOS's wrapper for a game started from Steam; only there on armadaOS. */
 export const ARMADA_LAUNCH = '/usr/libexec/armada/armada-game-launch'
@@ -27,7 +25,7 @@ export function galleonShortcut(home: string, armada: boolean): GalleonShortcut 
   const apps = join(home, APPLICATIONS)
   return {
     name: 'Galleon',
-    exe: `"${join(apps, STEAM_SCRIPT)}"`,
+    exe: galleonShortcutExe(home),
     startDir: `"${apps}/"`,
     launchOptions: armada ? `${ARMADA_LAUNCH} %command%` : '',
     icon: join(home, ICON)

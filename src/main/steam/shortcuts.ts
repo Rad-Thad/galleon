@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { log } from '../log.ts'
+import { galleonShortcutExe } from './addshortcut.ts'
 import { STEAM_ROOT } from './library.ts'
 
 /**
@@ -87,8 +88,22 @@ export interface SteamShortcut {
   /** Unsigned, in decimal, as Steam names the shortcut's art. */
   appid: string
   name: string
+  /** The program, as Steam stores it (often quoted); empty when the entry has none. */
+  exe: string
+  launchOptions: string
+  /** The 64-bit id `steam://rungameid/` starts it by, in decimal. See `shortcutGameid`. */
+  gameid: string
   /** The Steam user folder whose list holds it. */
   user: string
+}
+
+/**
+ * The id Steam launches a non-Steam shortcut by: its unsigned appid in the
+ * high 32 bits and the shortcut type flag in the low ones. Beyond what a
+ * JavaScript number holds exactly, so worked in BigInt and kept as text.
+ */
+export function shortcutGameid(appid: number): string {
+  return ((BigInt(appid >>> 0) << 32n) | 0x02000000n).toString()
 }
 
 export interface ShortcutList {
@@ -99,6 +114,8 @@ export interface ShortcutList {
 
 export interface ShortcutSources {
   home?: string
+  /** Galleon's own shortcut's program, hidden from the list; `galleonShortcutExe` by default. */
+  ownExe?: string
   readBytes?: (path: string) => Promise<Uint8Array>
   listDir?: (path: string) => Promise<string[]>
 }
@@ -113,6 +130,9 @@ export async function nonSteamShortcuts(sources: ShortcutSources = {}): Promise<
   const home = sources.home ?? homedir()
   const readBytes = sources.readBytes ?? ((path: string) => readFile(path))
   const listDir = sources.listDir ?? ((path: string) => readdir(path))
+  // Compared without its quotes: Steam stores the program quoted, but an
+  // entry added by hand may not be.
+  const own = unquote(sources.ownExe ?? galleonShortcutExe(home))
   const userdata = join(home, ...STEAM_ROOT, 'userdata')
 
   const shortcuts: SteamShortcut[] = []
@@ -139,10 +159,29 @@ export async function nonSteamShortcuts(sources: ShortcutSources = {}): Promise<
       const appid = field(entry, 'appid')
       const name = field(entry, 'AppName')
       if (typeof appid !== 'number' || typeof name !== 'string') continue
-      shortcuts.push({ appid: String(appid >>> 0), name, user })
+      const exe = field(entry, 'Exe')
+      const launchOptions = field(entry, 'LaunchOptions')
+      const program = typeof exe === 'string' ? exe : ''
+      // The launcher is not one of the games it launches.
+      if (program !== '' && unquote(program) === own) continue
+      shortcuts.push({
+        appid: String(appid >>> 0),
+        name,
+        exe: program,
+        launchOptions: typeof launchOptions === 'string' ? launchOptions : '',
+        gameid: shortcutGameid(appid),
+        user
+      })
     }
   }
   return { shortcuts, unreadable }
+}
+
+function unquote(text: string): string {
+  const trimmed = text.trim()
+  return trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')
+    ? trimmed.slice(1, -1)
+    : trimmed
 }
 
 /** A field by name, without regard to case: Steam has written `AppName` and `appname`. */

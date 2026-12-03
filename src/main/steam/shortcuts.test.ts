@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { binaryVdf, type Field, shortcut } from '../fixtures/steam/binaryvdf.ts'
-import { coverArt, nonSteamShortcuts, parseBinaryVdf } from './shortcuts.ts'
+import { galleonShortcutExe } from './addshortcut.ts'
+import { coverArt, nonSteamShortcuts, parseBinaryVdf, shortcutGameid } from './shortcuts.ts'
 
 const HOME = '/home/deck'
 const STEAM = '/home/deck/.local/share/Steam'
+
+/** What the list says of a fixture `shortcut`. */
+function listed(appid: number, name: string, user: string) {
+  return {
+    appid: String(appid),
+    name,
+    exe: `"/home/deck/${name}.sh"`,
+    launchOptions: '',
+    gameid: shortcutGameid(appid),
+    user
+  }
+}
 
 function files(contents: Record<string, Uint8Array>, folders: Record<string, string[]> = {}) {
   return {
@@ -84,9 +97,9 @@ describe('nonSteamShortcuts', () => {
     )
     assert.deepEqual(await nonSteamShortcuts(machine), {
       shortcuts: [
-        { appid: '3000000000', name: 'Galleon Device Test', user: '1001' },
-        { appid: '12345', name: 'Owner Game', user: '1001' },
-        { appid: '4000000000', name: 'Second User', user: '1002' }
+        listed(3000000000, 'Galleon Device Test', '1001'),
+        listed(12345, 'Owner Game', '1001'),
+        listed(4000000000, 'Second User', '1002')
       ],
       unreadable: 0
     })
@@ -103,7 +116,7 @@ describe('nonSteamShortcuts', () => {
       { [`${STEAM}/userdata`]: ['1', '2', '3'] }
     )
     assert.deepEqual(await nonSteamShortcuts(machine), {
-      shortcuts: [{ appid: '1', name: 'Kept', user: '1' }],
+      shortcuts: [listed(1, 'Kept', '1')],
       unreadable: 1
     })
   })
@@ -124,8 +137,61 @@ describe('nonSteamShortcuts', () => {
       { [`${STEAM}/userdata`]: ['1', '2'] }
     )
     assert.deepEqual(await nonSteamShortcuts(machine), {
-      shortcuts: [{ appid: '6', name: 'Six', user: '2' }],
+      shortcuts: [listed(6, 'Six', '2')],
       unreadable: 1
+    })
+  })
+
+  test('the gameid is the unsigned appid in the high 32 bits with the shortcut flag', () => {
+    assert.equal(shortcutGameid(12345), ((12345n << 32n) | 0x02000000n).toString())
+    // Stored signed in the file: the same shortcut whichever way it is read.
+    assert.equal(shortcutGameid(-1294967296), shortcutGameid(3000000000))
+    assert.equal(shortcutGameid(3000000000), '12884901888033554432')
+  })
+
+  test('reads the program and launch options, past keys it does not know', async () => {
+    const machine = files(
+      {
+        [`${STEAM}/userdata/1/config/shortcuts.vdf`]: binaryVdf({
+          shortcuts: {
+            '0': {
+              ...shortcut(-1294967296, 'Signed'),
+              LaunchOptions: '-fullscreen %command%',
+              SomethingNewer: 'x',
+              NewerBlock: { a: 1 }
+            },
+            '1': { appid: 7, AppName: 'No program' }
+          }
+        })
+      },
+      { [`${STEAM}/userdata`]: ['1'] }
+    )
+    assert.deepEqual(await nonSteamShortcuts(machine), {
+      shortcuts: [
+        { ...listed(3000000000, 'Signed', '1'), launchOptions: '-fullscreen %command%' },
+        { ...listed(7, 'No program', '1'), exe: '' }
+      ],
+      unreadable: 0
+    })
+  })
+
+  test("Galleon's own shortcut is hidden, quoted or not; another named Galleon is not", async () => {
+    const own = galleonShortcutExe(HOME)
+    const machine = files(
+      {
+        [`${STEAM}/userdata/1/config/shortcuts.vdf`]: binaryVdf({
+          shortcuts: {
+            '0': { ...shortcut(1, 'Galleon'), Exe: own },
+            '1': { ...shortcut(2, 'Galleon by hand'), Exe: own.slice(1, -1) },
+            '2': shortcut(3, 'Galleon')
+          }
+        })
+      },
+      { [`${STEAM}/userdata`]: ['1'] }
+    )
+    assert.deepEqual(await nonSteamShortcuts(machine), {
+      shortcuts: [listed(3, 'Galleon', '1')],
+      unreadable: 0
     })
   })
 
