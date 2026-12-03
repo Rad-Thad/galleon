@@ -4962,7 +4962,7 @@ Lines the tooling reads (exact forms):
 
 - Device results: nothing new since the last entry (`--summary`: no safety failures, no regressions; the Deck last skipped with "no new nightly").
 - Worked on: #448 (M1-30 part 2), merged at 4cd1d231cd74d89c6cb6df4c7749d08a8f99f0a6. #446 parked with its next steps.
-- Result: this run merged #433 to #448 (14 pull requests): M9-02 parts 5 and 6, M9-04 (READY-FOR-DEVICE), M1-22 (READY-FOR-DEVICE), flaky #442, `ci-times.mjs`, and M1-30 parts 1 and 2.
+- Result: this run merged 12 pull requests, #433 to #448 (#436, #440, #442 and #446 are issues): M9-02 parts 5 and 6, M9-04 (READY-FOR-DEVICE), M1-22 (READY-FOR-DEVICE), flaky #442, `ci-times.mjs`, and M1-30 parts 1 and 2.
 - Evidence: in each PR and the entries above.
 - Evaluator: PASS on #448 (quoted in the PR). Its note on self-test privacy is the first step of M1-30 part 3 (in #446).
 - CI wall time: #448 x64 9:50, arm64 1:38. This PR's in the next entry. x64's median over the last 10 pull requests is close to the 10-minute target (9:49 at #445); watch it.
