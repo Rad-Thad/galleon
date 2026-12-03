@@ -4589,7 +4589,7 @@ Lines the tooling reads (exact forms):
   - The read-back after the `held by` comment waits for the lock's number the same way.
   - An existing lock costs no waits. The command line sleeps with `Atomics.wait`, since the CLI is synchronous.
 - Evidence:
-  - `lock.test.ts`: 34 pass. Its fake GitHub now lags by time, and fake waits advance the fake clock.
+  - `lock.test.ts`: 33 pass. Its fake GitHub now lags by time, and fake waits advance the fake clock.
   - New tests: "a list that lags a create by seconds still lets the first acquire hold the lock (#408)" (lag equal to all the waits together); "a lock issue still missing from the list after every wait exits 2 cleanly" (nothing commented); "a run that creates the lock as another does, while the list lags, waits for its own issue and closes it as the duplicate"; "an existing lock is never waited for"; "on the command line a wait blocks for at least the time asked".
   - The #408 test, the exit-2 test and the race test fail on the old `lock.mjs`.
   - `check.sh`: format, lint, typecheck, unit tests with coverage (`lock.mjs` 100% lines) and features-check are green. Its install-script step fails on this VM only: the session's `rm` guard comes first on `PATH`, and the test builds its PATH from `which`. CI runs that step.
