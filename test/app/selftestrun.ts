@@ -24,7 +24,8 @@ export async function runWithRequest(
   request: Record<string, unknown>,
   server?: { baseUrl: string; token: string; settings?: Record<string, unknown> },
   timeoutMs = EXIT_TIMEOUT_MS,
-  env: Record<string, string> = {}
+  env: Record<string, string> = {},
+  files: Record<string, string> = {}
 ): Promise<{
   code: number | null
   home: string
@@ -36,6 +37,10 @@ export async function runWithRequest(
   if (server)
     seed(home, { baseUrl: server.baseUrl, token: server.token, settings: server.settings })
   writeFileSync(join(home, REQUEST_FILE), JSON.stringify({ ...request, resultsDir: results }))
+  for (const [path, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(home, path)), { recursive: true })
+    writeFileSync(join(home, path), body)
+  }
   const child = spawn(electronBinary(), ['.'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
@@ -114,4 +119,47 @@ export function armada(): { root: string; bin: string; setProfile: (name: string
   )
   chmodSync(join(bin, 'armada-power'), 0o755)
   return { root, bin, setProfile }
+}
+
+/**
+ * Armada's emulator installs under a fixture root: `ARMSX2.AppImage` and
+ * `melonDS.AppImage` in `~/Applications` of a home inside the root, as the
+ * catalog leaves them (docs/DEVICE-FACTS.md), each a stub that starts
+ * `stubemulator.cjs` and notes the arguments it was given beside the root's
+ * home. With `bios`, the owner's ARMSX2 BIOS folder holds a file, which is
+ * all the sandbox asks of it; the file is no BIOS.
+ *
+ * Emulator discovery reads the user's home, so the app is run with `HOME` set
+ * to the one returned.
+ */
+export function armadaEmulators(root: string, { bios }: { bios: boolean }): { home: string } {
+  const home = join(root, 'home', 'nova')
+  const apps = join(home, 'Applications')
+  mkdirSync(apps, { recursive: true })
+  mkdirSync(join(root, 'stub-args'), { recursive: true })
+  const main = join(import.meta.dirname, 'stubemulator.cjs')
+  for (const name of ['ARMSX2', 'melonDS']) {
+    const path = join(apps, `${name}.AppImage`)
+    writeFileSync(
+      path,
+      [
+        '#!/bin/sh',
+        `printf '%s\\n' "$@" > '${join(root, 'stub-args', name)}'`,
+        // The shell leads the group and answers the stop as an emulator does,
+        // exit 0 once its window has gone. Electron's own status is not that
+        // answer: the stop reaches its helper processes too, and which of them
+        // goes first decides whether it ends with 0, 1 or a trap.
+        `'${electronBinary()}' --no-sandbox --in-process-gpu '${main}' &`,
+        'window=$!',
+        `trap 'kill "$window" 2>/dev/null; wait "$window"; exit 0' TERM`,
+        'wait "$window"'
+      ].join('\n') + '\n'
+    )
+    chmodSync(path, 0o755)
+  }
+  if (bios) {
+    mkdirSync(join(home, '.config', 'ARMSX2', 'bios'), { recursive: true })
+    writeFileSync(join(home, '.config', 'ARMSX2', 'bios', 'fixture-bios.bin'), 'not a bios\n')
+  }
+  return { home }
 }
