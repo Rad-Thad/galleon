@@ -7,6 +7,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync
@@ -296,6 +297,26 @@ describe('the Stop hook', () => {
       if (saved === undefined) delete process.env.GIT_INDEX_FILE
       else process.env.GIT_INDEX_FILE = saved
     }
+  })
+})
+
+describe('dependency updates', () => {
+  test("Dependabot watches the composite actions' pinned actions as well as the workflows", () => {
+    const config = readFileSync(join(root, '.github/dependabot.yml'), 'utf8')
+    const entry = config.slice(config.indexOf('package-ecosystem: github-actions'))
+    const directories = [...entry.matchAll(/^\s+- (\/\S*)$/gm)].map((match) => match[1])
+    assert.ok(directories.includes('/'), 'the workflows')
+    const actions = readdirSync(join(root, '.github/actions'))
+    assert.ok(actions.length > 0)
+    for (const action of actions)
+      assert.ok(
+        directories.some((directory) =>
+          directory.endsWith('/*')
+            ? `/.github/actions/${action}`.startsWith(directory.slice(0, -1))
+            : directory === `/.github/actions/${action}`
+        ),
+        `.github/actions/${action}`
+      )
   })
 })
 
