@@ -145,6 +145,28 @@ export function offByPct(shown: number, measured: number): number {
   return Math.round((Math.abs(shown - measured) / measured) * 1000) / 10
 }
 
+/** The span of each step of `rateTrace`. */
+export const TRACE_MS = 500
+
+/**
+ * The rate the bytes arrived at in each `TRACE_MS` from the first look, in
+ * MB/s to one decimal, space-separated. Kept with the result so a reading off
+ * the shown speed can be told apart: a network that swung within the window
+ * against a smoothing that lags.
+ */
+export function rateTrace(looks: readonly { at: number; bytes: number }[]): string {
+  if (looks.length === 0) return ''
+  const steps: string[] = []
+  let from = looks[0]
+  for (const one of looks) {
+    if (one.at - from.at < TRACE_MS) continue
+    const mbps = ((one.bytes - from.bytes) * 1000) / (one.at - from.at) / (1024 * 1024)
+    steps.push(mbps.toFixed(1))
+    from = one
+  }
+  return steps.join(' ')
+}
+
 /**
  * How far a time left shown in whole seconds is from the measured one, in
  * percent of the latter. `transferRate` rounds the time left up, so a shown
@@ -297,6 +319,7 @@ export function progressScenario(deps: ProgressDeps): Scenario {
 
       let speedOff = 0
       let timeOff = 0
+      const shown: string[] = []
       for (let reading = 0; reading < READINGS; reading += 1) {
         await watch(looks[0].at + SETTLE_MS + reading * READING_MS - clock.now())
         if (signal.aborted) return ['skip', PROGRESS_FAILED.aborted]
@@ -311,6 +334,9 @@ export function progressScenario(deps: ProgressDeps): Scenario {
         metrics.measuredBps = Math.round(measured)
         metrics.shownBps = now.rate?.speed == null ? null : Math.round(now.rate.speed)
         metrics.shownSecondsLeft = now.rate?.secondsLeft ?? null
+        shown.push(now.rate?.speed == null ? '-' : (now.rate.speed / (1024 * 1024)).toFixed(1))
+        metrics.shownTrace = shown.join(' ')
+        metrics.rateTrace = rateTrace(looks)
         if (!now.rate?.speed || now.rate.stalled || measured <= 0)
           return ['fail', PROGRESS_FAILED.noSpeed]
         if (now.rate.secondsLeft === null) return ['fail', PROGRESS_FAILED.noTimeLeft]

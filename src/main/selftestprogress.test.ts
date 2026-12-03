@@ -14,6 +14,7 @@ import {
   offByPct,
   partPaths,
   progressScenario,
+  rateTrace,
   secondsLeftOffPct,
   smallestLargeGame,
   type ProgressDeps
@@ -230,6 +231,19 @@ describe('download.progress', () => {
     assert.ok(Number(check.metrics.shownSecondsLeft) <= 4, JSON.stringify(check.metrics))
   })
 
+  test('a speed off the mark keeps the rate per step and the speed shown at each reading', async () => {
+    const h = harness(rom(7, 3800 * MB), { rate: 20 * MB, shownFactor: 1.3 })
+    const { check } = await run(h)
+    assert.equal(check.reason, PROGRESS_FAILED.speed)
+    assert.equal(check.metrics.shownTrace, '26.0 26.0')
+    const steps = String(check.metrics.rateTrace).split(' ')
+    assert.ok(steps.length >= 6, String(check.metrics.rateTrace))
+    assert.ok(
+      steps.every((one) => one === '20.0'),
+      String(check.metrics.rateTrace)
+    )
+  })
+
   test('a time left shown too far from the measured one fails time-left-off', async () => {
     const h = harness(rom(7, 3800 * MB), { leftFactor: 1.3 })
     const { check } = await run(h)
@@ -409,5 +423,14 @@ describe('the pieces', () => {
     assert.equal(secondsLeftOffPct(5, 6), offByPct(5, 6))
     assert.equal(secondsLeftOffPct(5, 3), offByPct(4, 3))
     assert.equal(secondsLeftOffPct(1, 0.5), 0)
+  })
+
+  test('rateTrace gives MB/s per step from the first look, and nothing without looks', () => {
+    assert.equal(rateTrace([]), '')
+    const looks = [0, 100, 500, 900, 1000, 1400].map((at) => ({ at, bytes: (at / 1000) * 10 * MB }))
+    looks[3].bytes = looks[2].bytes
+    looks[4].bytes = looks[2].bytes + 1 * MB
+    looks[5].bytes = looks[4].bytes
+    assert.equal(rateTrace(looks), '10.0 2.0')
   })
 })
