@@ -1572,8 +1572,13 @@ describe('device-bundle', () => {
       beforeWatts: 12,
       afterWatts: 12,
       levelsAsked: 2,
-      levelsApplied: 2
+      levelsApplied: 2,
+      seenWatts: 'performance:15 balanced:10'
     })
+    // What steamos-manager offers and prints, to read the check against.
+    const facts = readFileSync(join(results, 'logs/power-facts.txt'), 'utf8')
+    assert.ok(facts.includes('== steamosctl get-tdp-limit\nTDP limit: 12\n(exit 0)'), facts)
+    assert.ok(facts.includes('== steamosctl --help\n'), facts)
   })
 
   test('power.deck-profile is reported only on the Deck', () => {

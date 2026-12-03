@@ -62,7 +62,8 @@ CONF = textwrap.dedent(
 )
 
 # steamosctl as far as powerprofile.py asks it: the TDP limit lives beside it,
-# a set takes unless `stuck`, and every call is logged.
+# a set takes unless `stuck`, is put back to `undo` once it has been read
+# (as something else holding the limit would), and every call is logged.
 FAKE_STEAMOSCTL = textwrap.dedent(
     """\
     #!{python}
@@ -76,9 +77,14 @@ FAKE_STEAMOSCTL = textwrap.dedent(
         sys.exit(1)
     if sys.argv[1:] == ["get-tdp-limit"]:
         print(f"TDP limit: {{world['tdp']}}")
+        if world.get("undoing"):
+            world["tdp"], world["undoing"] = world["undo"], False
+            with open(os.path.join(here, "deck.json"), "w") as f:
+                json.dump(world, f)
     elif sys.argv[1] == "set-tdp-limit" and len(sys.argv) == 3:
         if not world.get("stuck"):
             world["tdp"] = int(sys.argv[2])
+            world["undoing"] = "undo" in world
         with open(os.path.join(here, "deck.json"), "w") as f:
             json.dump(world, f)
     else:
@@ -435,7 +441,45 @@ class DeckProfileTest(unittest.TestCase):
         self.assertEqual(self.a_run(journal, ["performance", "balanced"]), 0)
         check = self.check(journal)
         self.assertEqual((check["id"], check["result"], check["reason"]), ("power.deck-profile", "pass", None))
-        self.assertEqual(check["metrics"], {"beforeWatts": 12, "afterWatts": 12, "levelsAsked": 2, "levelsApplied": 2})
+        self.assertEqual(check["metrics"], {"beforeWatts": 12, "afterWatts": 12, "levelsAsked": 2,
+                                            "levelsApplied": 2,
+                                            "seenWatts": "performance:15 balanced:10"})
+
+    def test_power_deck_profile_shows_a_set_that_never_took(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.set_world(tdp=6)
+        self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.set_world(tdp=6, stuck=True)
+        self.ask("performance\n")
+        self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                     "--journal", journal, "--allow", "performance")
+        self.run_cli("restore", "--state", self.state, "--journal", journal)
+        check = self.check(journal)
+        self.assertEqual(check["reason"], "level-not-applied")
+        self.assertEqual(check["metrics"]["seenWatts"], "performance:6")
+
+    def test_power_deck_profile_shows_a_set_that_took_and_was_undone(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.set_world(tdp=6)
+        self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.set_world(tdp=6, undo=6)
+        self.ask("performance\n")
+        self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                     "--journal", journal, "--allow", "performance")
+        self.run_cli("restore", "--state", self.state, "--journal", journal)
+        check = self.check(journal)
+        self.assertEqual(check["reason"], "level-not-applied")
+        self.assertEqual(check["metrics"]["seenWatts"], "performance:15>6")
+
+    def test_seen_watts_carries_only_level_names_and_numbers(self):
+        asked = [
+            {"profile": "performance", "seen": [15, "x; rm", True, 6]},
+            {"profile": "eco", "seen": [3]},
+            {"profile": "balanced", "seen": "10"},
+            "not an entry",
+        ]
+        self.assertEqual(power_profile._seen_watts(asked), "performance:15>6 balanced:-")
+        self.assertIsNone(power_profile._seen_watts([]))
 
     def test_power_deck_profile_fails_when_a_level_did_not_take(self):
         journal = os.path.join(self.tmp.name, "deck-power.json")
