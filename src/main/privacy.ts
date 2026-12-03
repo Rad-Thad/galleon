@@ -11,6 +11,9 @@ import type { ServerConfig } from '@shared/types'
  * bridge, and its sanitiser reads text, not pixels.
  */
 
+/** A server's address and account, as far as either names the owner. */
+export type KnownServer = Pick<ServerConfig, 'baseUrl' | 'username'>
+
 /** What a hidden value is drawn as. Symbols, so no language needs it. */
 export const MASK = '••••'
 
@@ -42,7 +45,15 @@ export class Privacy {
   /** Values met in a secret field, so the same value in other text is hidden too. */
   private readonly learned = new Set<string>()
 
-  constructor(private readonly server: () => ServerConfig | null) {}
+  /**
+   * `also` names servers the page may be shown although Galleon is not signed
+   * in to them, such as stock RomMix's sign-in offered for import: they are
+   * the owner's as much as Galleon's own server is.
+   */
+  constructor(
+    private readonly server: () => ServerConfig | null,
+    private readonly also: readonly KnownServer[] = []
+  ) {}
 
   /** A copy of the value with every secret in it replaced. The value is left alone. */
   hide<T>(value: T): T {
@@ -53,11 +64,11 @@ export class Privacy {
   private secrets(): string[] {
     const found = new Set(this.learned)
     const server = this.server()
-    if (server) {
-      found.add(server.baseUrl)
-      if (server.username) found.add(server.username)
+    for (const known of server ? [server, ...this.also] : this.also) {
+      found.add(known.baseUrl)
+      if (known.username) found.add(known.username)
       try {
-        const url = new URL(server.baseUrl)
+        const url = new URL(known.baseUrl)
         found.add(url.host)
         found.add(url.hostname)
       } catch {

@@ -120,3 +120,16 @@ test('an address that is not a URL is still hidden whole', () => {
   const hide = privacy({ baseUrl: 'not a url', authMode: 'token' })
   assert.equal(hide.hide('tried not a url'), `tried ${MASK}`)
 })
+
+test("a server offered but not signed in to, such as stock RomMix's, is hidden too", () => {
+  const rommix = { baseUrl: 'http://rommix.lan:8080', username: 'rommix-owner' }
+  const hide = new Privacy(() => null, [rommix])
+  assert.deepEqual(hide.hide({ baseUrl: rommix.baseUrl }), { baseUrl: MASK })
+  assert.equal(
+    hide.hide('could not reach rommix.lan:8080 as rommix-owner'),
+    `could not reach ${MASK} as ${MASK}`
+  )
+  const both = new Privacy(() => SERVER, [rommix])
+  assert.equal(hide.hide('rommix.lan'), MASK)
+  assert.equal(both.hide(`${SERVER.baseUrl} or ${rommix.baseUrl}`), `${MASK} or ${MASK}`)
+})

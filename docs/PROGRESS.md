@@ -4981,3 +4981,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M9-04 stays READY-FOR-DEVICE; the next Deck nightly shows why the limit does not take.
 - Next: read that run's `seenWatts` and facts, then fix M9-04's switch; otherwise M1-30 part 3 (#446).
+
+## 2026-12-03 15:25 UTC session cse_0178hDC9Swo79GN73PXy2iZt (routine run)
+
+- Device results: nothing new since the last entry (`--summary`: no safety failures, no regressions).
+- Worked on: #450 (M9-04 diagnostics), merged at 4961f8162733b71c5d880f584ce65bfbebfaa49b; #436 parked with what the next Deck nightly shows. Then M1-30 part 3, step 1, the self-test privacy fix from #448's evaluator (tracking issue #446).
+- Result: PR (this one). `Privacy` takes the servers the page may be shown without Galleon being signed in to them; `hideIdentity` reads stock RomMix's sign-in once and passes its address and account, so in a self-test the import offer (`server:rommixOffer`) and a failed import's error never draw RomMix's address. Nothing in the self-test calls those channels yet; part 4's `import.rommix` will.
+- Evidence:
+  - `src/main/privacy.test.ts`: 10 pass (1 new: RomMix's address, host and account are masked with no server set, and beside the signed-in server's).
+  - `test/app/rommiximport.test.ts` and `test/app/selftest.test.ts` under Xvfb: 25 pass (Electron with `--no-sandbox`, the VM runs as root). The commit hook's format, lint, 3069 unit tests and build passed; `check.sh` as before (`test:install` fails on the VM's `rm` guard, same on main).
+- Evaluator: in the PR.
+- CI wall time: #450 x64 9:48, arm64 1:43. This PR's in the next entry.
+- Device / acceptance: none.
+- Next: M1-30 part 3's offer on the sign-in screen, then part 4, `import.rommix` (#446).
