@@ -421,7 +421,6 @@ function PairingOverlay({
 }): JSX.Element {
   const { t } = useI18n()
   const [secondsLeft, setSecondsLeft] = useState(pairing.expires_in)
-  const settled = useRef(false)
 
   // Read at fire time rather than closed over. The two callbacks are rebuilt
   // on every render of the screen behind this overlay, and an effect depending
@@ -434,7 +433,9 @@ function PairingOverlay({
   })
 
   useEffect(() => {
-    settled.current = false
+    // This run's own: a poll answered after it was torn down, or after it
+    // settled, is never acted on, even when a new run has started since.
+    let settled = false
     const deadline = Date.now() + pairing.expires_in * 1000
     let poll = 0
 
@@ -443,22 +444,22 @@ function PairingOverlay({
     }, 1000)
 
     const stop = (message: string): void => {
-      settled.current = true
+      settled = true
       handlers.current.onError(message)
     }
     // One poll at a time, each waiting the interval the last answer left, so a
     // slow server never has two in flight and `slow_down` lasts.
     const wait = (intervalSeconds: number): void => {
       poll = window.setTimeout(() => {
-        if (settled.current) return
+        if (settled) return
         if (Date.now() > deadline) return stop(handlers.current.t('connect.pairExpired'))
         void window.rommix.server
           .pollPairing(pairing.device_code, baseUrl)
           .then((answer) => {
-            if (settled.current) return
+            if (settled) return
             const step = nextStep(intervalSeconds, answer)
             if (step.kind === 'paired') {
-              settled.current = true
+              settled = true
               handlers.current.onPaired()
             } else if (step.kind === 'stopped') {
               stop(
@@ -470,14 +471,16 @@ function PairingOverlay({
               wait(step.intervalSeconds)
             }
           })
-          .catch((cause: Error) => stop(cause.message))
+          .catch((cause: Error) => {
+            if (!settled) stop(cause.message)
+          })
       }, intervalSeconds * 1000)
     }
     const first = firstStep(pairing.interval)
     if (first.kind === 'poll') wait(first.intervalSeconds)
 
     return () => {
-      settled.current = true
+      settled = true
       window.clearInterval(tick)
       window.clearTimeout(poll)
     }

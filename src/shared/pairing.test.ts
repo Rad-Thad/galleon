@@ -53,13 +53,40 @@ describe('pairingUrl', () => {
     )
   })
 
-  test('an absolute address from the server is kept as it is', () => {
+  test('an absolute address on the same server is kept', () => {
     assert.equal(
       pairingUrl('http://10.0.0.2:8080', {
         ...INIT_520,
-        verification_path_complete: 'https://romm.example/pair/device?user_code=WXYZ-1234'
+        verification_path_complete: 'http://10.0.0.2:8080/pair/device?user_code=WXYZ-1234'
       }),
-      'https://romm.example/pair/device?user_code=WXYZ-1234'
+      'http://10.0.0.2:8080/pair/device?user_code=WXYZ-1234'
+    )
+  })
+
+  test('an address off the server, or not http, falls back to the page on the server', () => {
+    for (const given of [
+      'https://elsewhere.example/pair/device?user_code=WXYZ-1234',
+      '//elsewhere.example/pair/device',
+      '/login?next=//elsewhere.example/x',
+      'javascript:alert(1)',
+      '/login?next=javascript:alert(1)',
+      '/login'
+    ]) {
+      assert.equal(
+        pairingUrl('http://10.0.0.2:8080', { ...INIT_520, verification_path_complete: given }),
+        'http://10.0.0.2:8080/pair/device?user_code=WXYZ-1234',
+        given
+      )
+    }
+  })
+
+  test('a path that already carries the prefix is not given it twice', () => {
+    assert.equal(
+      pairingUrl('http://h:8080/romm', {
+        ...INIT_520,
+        verification_path_complete: '/romm/pair/device?user_code=WXYZ-1234'
+      }),
+      'http://h:8080/romm/pair/device?user_code=WXYZ-1234'
     )
   })
 

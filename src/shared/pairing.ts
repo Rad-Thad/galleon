@@ -18,28 +18,45 @@ export interface PairingStarted extends RommDeviceAuthInit {
 
 const USER_CODE = 'user_code'
 
+/** The approval page, where the server gives nothing usable. */
+const APPROVAL_PATH = '/pair/device'
+
 /**
  * The direct approval address for a pairing on the server at `baseUrl`.
  *
  * `verification_path_complete` is used when it names the page, unwrapped when
  * it is a login redirect to it (`/login?next=…`), and the code is added when
- * the path RomM gave carries none.
+ * the path RomM gave carries none. Whatever it says, the address stays on the
+ * server pairing started on and on http or https: the QR code is followed by a
+ * phone the owner trusts with their RomM session.
  */
 export function pairingUrl(
   baseUrl: string,
   init: Pick<RommDeviceAuthInit, 'user_code' | 'verification_path' | 'verification_path_complete'>
 ): string {
   const server = new URL(baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`)
-  const given = init.verification_path_complete || init.verification_path
-  // Resolved against the server's root, never its own path: RomM's paths are
-  // absolute, and an address saved with a path (a RomM behind a prefix) keeps
-  // it through `base`.
+  // Resolved under the server's own path: RomM's paths start at its root, and
+  // an address saved with a path (a RomM behind a prefix) keeps it.
   const base = server.pathname.replace(/\/+$/, '')
-  const resolve = (path: string): URL =>
-    /^https?:\/\//i.test(path) ? new URL(path) : new URL(`${base}${path}`, server.origin)
-  let url = resolve(given)
-  const next = url.pathname.endsWith('/login') ? url.searchParams.get('next') : null
-  if (next) url = resolve(next.startsWith('/') ? next : `/${next}`)
+  const onServer = (path: string): URL | null => {
+    const url = new URL(path.startsWith(`${base}/`) && base ? path : `${base}${path}`, server)
+    return url.origin === server.origin ? url : null
+  }
+  const resolve = (path: string): URL | null => {
+    try {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//')) {
+        const url = new URL(path, server)
+        return url.origin === server.origin ? url : null
+      }
+      return onServer(path.startsWith('/') ? path : `/${path}`)
+    } catch {
+      return null
+    }
+  }
+  let url = resolve(init.verification_path_complete || init.verification_path || APPROVAL_PATH)
+  const next = url?.pathname.endsWith('/login') ? url.searchParams.get('next') : null
+  if (next) url = resolve(next)
+  if (!url || url.pathname.endsWith('/login')) url = onServer(APPROVAL_PATH) as URL
   if (!url.searchParams.get(USER_CODE)) url.searchParams.set(USER_CODE, init.user_code)
   url.hash = ''
   return url.toString()
