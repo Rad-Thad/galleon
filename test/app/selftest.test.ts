@@ -18,6 +18,7 @@ import { SYNTHETIC_GAMES } from '../../src/main/selftestlibrary.ts'
 import { ROUNDTRIP_DIR, SHORTCUT_ROUNDTRIP_CHECK } from '../../src/main/selftestshortcut.ts'
 import { STEAM_LIST_CHECK, TEST_SHORTCUT } from '../../src/main/selfteststeam.ts'
 import { IDLE_MS, PROFILE_SET, SCROLL_MS, WANT_PROFILE } from '../../src/main/selftestscroll.ts'
+import { ARMADA_ROOT_VARIABLE } from '../../src/main/armadaroot.ts'
 import { POWER_READ_CHECK } from '../../src/main/selftestpower.ts'
 import { POWER_HINT_CHECK, hintShot } from '../../src/main/selftesthint.ts'
 import { CAP_BYTES, PROGRESS_CHECK } from '../../src/main/selftestprogress.ts'
@@ -390,7 +391,9 @@ test('power.read agrees with armada-power and sysfs on both profiles run.sh sets
       undefined,
       EXIT_TIMEOUT_MS,
       {
-        GALLEON_POWER_ROOT: machine.root,
+        // The fixture root M9-02's armadaOS runs set; power.hint below keeps
+        // the app tests' power root, which a self-test also honours.
+        [ARMADA_ROOT_VARIABLE]: machine.root,
         PATH: `${machine.bin}:${process.env.PATH ?? ''}`
       }
     )
