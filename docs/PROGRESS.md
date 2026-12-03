@@ -5088,3 +5088,22 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none.
 - Notes: the image also carries six libraries from electron-builder's AppImage toolset in `usr/lib/`. Two of them are GPL-3.0-only (libindicator3, and part of libappindicator3) and two are LGPL (libnotify, libgconf-2), with no notices, and nothing in Galleon or Electron 45 uses them. That breaks rail 8 as written. #457 (claimed by local-owner) is fixed by #458, which merges after this PR.
 - Next: #458.
+
+## 2026-12-03 17:31 UTC session local (interactive)
+
+- Device results: nothing new since the last entry.
+- Worked on: #457 (claimed by local-owner). The AppImage carried six libraries from electron-builder's AppImage toolset in `usr/lib/`, two of them GPL-3.0-only in whole or part, and two LGPL. That breaks rail 8, and nothing in Galleon or Electron 45 uses them.
+- Result: PR (this one).
+  - `npm run package` is `scripts/package-appimage.mjs`. It fetches the same pinned, checksummed toolset (`getAppImageTools`, as `warm-package-cache.mjs` does), makes `node_modules/.cache/galleon-appimage-tools-<version>` from it with links to its tools and runtimes and every `lib/<arch>` empty, and runs electron-builder with its arguments and `APPIMAGE_TOOLS_PATH` naming that directory. That override is electron-builder's only supported one: `afterPack` runs before the libraries are copied, and editing the finished image would leave its update metadata describing another file.
+  - `scripts/agent/appimage-contents.mjs` reads an extracted image. It fails on anything in `usr/lib/`, on a missing `LICENSE.electron.txt` or `LICENSES.chromium.html` at the root, and on any shared library other than Electron's own (`libffmpeg.so`, `libvk_swiftshader.so`, `libvulkan.so.1`, the three the Electron 45 image holds). A new CI step on both legs, `AppImage contents`, extracts the image it just packaged and runs it, whenever the leg packages; it prints the shared libraries it saw. The nightly gets the change through `npm run package`.
+  - `package-appimage.mjs` refuses the legacy FUSE2 toolset (0.0.0, another layout), ignores an `APPIMAGE_TOOLS_PATH` the caller set, and says when electron-builder could not start. `warm-package-cache.mjs` reads the toolset version through its `toolsetVersion`.
+  - PLAN.md's CI spec and the Package row name the new gate. MAINTENANCE.md's Electron chore says what to do when a new Electron adds a shared library, and a new item says an electron-builder or toolset update needs the script re-checked.
+- Evidence:
+  - `scripts/agent/appimage-contents.test.ts` 4 and `scripts/package-appimage.test.ts` 3, all pass. The first fails on each of the six toolset files and on a link to one, on a foreign library anywhere, and on a missing notice. The second shows the mirror's tools are links, each `lib/<arch>` is empty, the download is untouched, and a stale mirror is replaced.
+  - oxlint and prettier clean on the new files; `npm run typecheck` covers `scripts/agent/` only, so it checks `appimage-contents.test.ts` but not `scripts/package-appimage.test.ts`, like the other root-level script tests.
+  - CI on both legs (run of 2343e2e): `npm run package` logged "resolved APPIMAGE_TOOLS_PATH" naming the mirror, and `AppImage contents` printed "notices present; shared libraries: libffmpeg.so, libvk_swiftshader.so, libvulkan.so.1". Nothing is in `usr/lib`. The arm64 smoke test started the packaged image and reached Home; x64's `test:app` passed.
+  - Why removal is safe: the Electron 45.5.0 linux-x64 binary neither links nor names libXss, libXtst, libgconf, libappindicator or libindicator. libnotify is only `dlopen`ed by Electron's notification presenter, which disables notifications without it. Galleon uses no `Notification` or `Tray`.
+- Evaluator: the correctness review PASSed. The rules review FAILed: the CI wall time line was wrong, ADR 0016 was cited before #459 merged, PLAN.md and MAINTENANCE.md did not name the gate, and the device line used READY-FOR-DEVICE without a feature. The second round FAILed on a toolset version in a comment and this entry saying the script refuses a caller's `APPIMAGE_TOOLS_PATH` (it ignores it). The third FAILed because the test named only two of the six toolset files this entry claimed; it now names all six. Then see the PR.
+- CI wall time: #459 x64 11:18, arm64 1:11. This PR's in the next entry.
+- Device / acceptance: none. The next Deck nightly must show no newly failing check against the last baseline.
+- Next: watch the next Deck run.
