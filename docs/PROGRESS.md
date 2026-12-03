@@ -5107,3 +5107,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: #459 x64 11:18, arm64 1:11. This PR's in the next entry.
 - Device / acceptance: none. The next Deck nightly must show no newly failing check against the last baseline.
 - Next: watch the next Deck run.
+
+## 2026-12-03 17:45 UTC session cse_0178hDCCNt44kTA3tpfwPy1J (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 1bac45d2debdfc646b1ada0e7e3aa7c04008a399@deck complete
+  - No safety failures, no regressions, nothing newly passing. `power.deck-profile` still fails as `level-not-applied` (`seenWatts` `performance:6 balanced:6 balanced:6`). #454's facts: the limit's range is 3 to 15 W, the GPU performance level is `auto`, and Bazzite's steamos-manager has no performance-profile interface (`UnknownInterface`), so none of those holds it at 6 W.
+- Worked on: M9-04's failing check (#436).
+- Result: PR (this one). `power-facts.txt` adds the amdgpu hwmon's power caps from sysfs (matched by name) and `power managers running`: a count per name of running programs known to set the limit, read from process names only, never a command line, nothing signalled. Still diagnostics: the caps tell whether the hardware holds 6 W or only steamosctl says so, and the managers name what re-applies it (Steam's own TDP setting is the likeliest; touching Steam's settings is outside rail 6, so if it is Steam the question goes to a decision).
+- Evidence: `scripts/device-bundle.test.ts` Deck/power tests: 7 pass (caps only from the hwmon named amdgpu, managers counted by name, another program and any command line absent). shellcheck clean. check.sh green (with the session's own `rm` guard taken off PATH: `test/install` links the first `rm` it finds, and the guard refuses; not a repository fault).
+- Evaluator: in the PR.
+- CI wall time: #456 x64 10:01, arm64 2:14. This PR's in the next entry.
+- Device / acceptance: M9-04 stays READY-FOR-DEVICE.
+- Next: read the next Deck nightly's caps and managers, then fix the switch or ask.

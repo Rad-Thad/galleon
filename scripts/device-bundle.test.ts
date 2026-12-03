@@ -1551,11 +1551,30 @@ describe('device-bundle', () => {
   test("on the Deck, run.sh sets each level through steamosctl, puts the owner's limit back and passes power.deck-profile", () => {
     const deck = fakeSteamosctl(12)
     const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'answers')
+    const root = mkdtempSync(join(tmpdir(), 'bundle-deck-facts-'))
+    const put = (path: string, text: string) => {
+      mkdirSync(join(root, path, '..'), { recursive: true })
+      writeFileSync(join(root, path), text)
+    }
+    put('sys/class/hwmon/hwmon2/name', 'nvme\n')
+    put('sys/class/hwmon/hwmon2/power1_cap', '1\n')
+    put('sys/class/hwmon/hwmon5/name', 'amdgpu\n')
+    put('sys/class/hwmon/hwmon5/power1_cap', '6000000\n')
+    put('sys/class/hwmon/hwmon5/power1_cap_max', '15000000\n')
+    put('proc/101/comm', 'steam\n')
+    put('proc/102/comm', 'steam\n')
+    put('proc/103/comm', 'hhd\n')
+    put('proc/104/comm', 'kate\n')
+    put('proc/105/cmdline', 'hhd --secret\0')
     const { run, results, testRoot } = runHarness(
       unpackLikeTheBridge(built()),
       SHA,
       profileAskingApp(seen, ['performance', 'balanced']),
-      { PATH: `${deck}:${process.env.PATH}`, GALLEON_DEVICE_PROFILE: 'deck' }
+      {
+        PATH: `${deck}:${process.env.PATH}`,
+        GALLEON_DEVICE_PROFILE: 'deck',
+        GALLEON_FACTS_ROOT: root
+      }
     )
     assert.equal(run.status, 0, run.stderr)
     assert.equal(readFileSync(seen, 'utf8'), 'performance balanced')
@@ -1587,6 +1606,24 @@ describe('device-bundle', () => {
     ]) {
       assert.ok(facts.includes(`== steamosctl ${getter}\n`), getter)
     }
+    // The GPU's caps from sysfs, only from the hwmon named amdgpu.
+    assert.ok(facts.includes('== /sys/class/hwmon/hwmon5/power1_cap\n6000000'), facts)
+    assert.ok(facts.includes('== /sys/class/hwmon/hwmon5/power1_cap_max\n15000000'), facts)
+    assert.ok(facts.includes('== /sys/class/hwmon/hwmon5/power2_cap\n(unreadable)'), facts)
+    assert.ok(!facts.includes('hwmon2'), facts)
+    // Known managers of the limit by process name, counted; nothing else that runs.
+    const managers = facts.split('== power managers running\n')[1] ?? ''
+    assert.deepEqual(
+      managers
+        .trim()
+        .split('\n')
+        .map((line) => line.trim().split(/\s+/)),
+      [
+        ['1', 'hhd'],
+        ['2', 'steam']
+      ]
+    )
+    assert.ok(!facts.includes('kate') && !facts.includes('--secret'), facts)
     const calls = readFileSync(join(deck, 'steamosctl.log'), 'utf8').split('\n').filter(Boolean)
     assert.deepEqual(
       calls.filter((call) => call.startsWith('set-') && !call.startsWith('set-tdp-limit ')),
