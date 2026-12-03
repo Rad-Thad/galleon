@@ -103,10 +103,12 @@ esac
 # stand-in as soon as they appear and that stop must still exit cleanly. The
 # window is watched with short sleeps rather than `wait`: dash can take a stop
 # after starting the window but before blocking in `wait`, and then runs the
-# trap only once the window ends, while a trap always runs after a sleep.
+# trap only once the window ends, while a trap always runs after a sleep. The
+# trap signals the window until it has gone, because a stop that reaches the
+# window before it has replaced the forked shell is lost.
 APPIMAGE = """#!/bin/sh
 window=
-trap 'if [ -n "$window" ]; then kill "$window" 2>/dev/null; wait "$window" 2>/dev/null; fi; exit 0' TERM
+trap 'if [ -n "$window" ]; then while kill "$window" 2>/dev/null; do sleep 0.05; done; wait "$window" 2>/dev/null; fi; exit 0' TERM
 printf '%s\\n' "$@" > __ARGS__
 __WINDOW__ &
 window=$!
