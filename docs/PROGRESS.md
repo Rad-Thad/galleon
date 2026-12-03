@@ -4549,3 +4549,19 @@ Lines the tooling reads (exact forms):
 - CI wall time: #417 x64 9:24, arm64 1:12. This PR's in the next entry.
 - Device / acceptance: none (M9-02 is `ci`). Its parts are in #418.
 - Next: M9-02 part 2, the mount table and the card's media root through `armadaRoot`; then `GALLEON_POWER_ROOT` folded in (#418).
+
+## 2026-12-03 01:14 UTC session cse_0178hDCBnv9SeeVVycaadpaU (routine run)
+
+- Device results:
+  - DEVICE-RESULTS e95a58320de4002a1c52b621415604eef94d61ed@deck complete
+  - e95a583 is #417, the first Deck run with the traces. There are no safety failures and no regressions.
+  - `download.progress` passes. Speed is off by 1.3% (74.9 MB/s shown against 74.2 measured), and time left by 0% (4 s shown). `rateTrace` is `66.7 65.6 69.7 68.1 66.6 68.4` and `shownTrace` is `69.9 71.4`: a steady network, and a smoothing that follows it.
+  - Still failing as before: `argosy.shapes` (the Nova's to decide, ADR 0014) and `startup.cold`.
+- Worked on: #419 (M9-02 part 1) merged at 9957445c2bfda9702556f4a197ba0bd769f4c881. Then this ingestion, before M9-02 part 2.
+- Result: PR (this one): M1-18's flip by `device-results.mjs --apply`.
+- Evidence: `device-results.mjs --apply` under `lock.mjs check`.
+- Evaluator: see the PR.
+- CI wall time: #419 x64 9:17, arm64 0:59. This PR's in the next entry.
+- Device / acceptance:
+  - PASSES M1-18 device:e95a58320de4002a1c52b621415604eef94d61ed@deck
+- Next: close regression #411 once this merges. #414 can be closed too: Electron 45.2.1 may come back through Dependabot, and its next Deck run is the test. #407 (flaky) stays open. 1f84944's 23.9% speed-off was one run among five; if it comes back, the traces will show whether the network swung or the smoothing lagged. Then M9-02 part 2.
