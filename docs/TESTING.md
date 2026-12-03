@@ -158,7 +158,7 @@ Adding a check: add it here, to the self-test or `run.sh`, and to the feature's 
 
 ### armadaOS-only checks
 
-Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)). These checks are about armadaOS itself, so a Deck run cannot decide them. Their features are proved in CI against armadaOS fixtures (M9-02), marked READY-FOR-DEVICE as usual, and flipped by the Nova's one device run at the start of the acceptance session (M9-05). A feature waiting only for that run blocks nothing. M9-02's test keeps this list and the fixtures in step.
+Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)). These checks are about armadaOS itself, or about the Nova's own sign-in (`argosy.shapes`, [ADR 0014](decisions/0014-argosy-shapes-from-the-nova.md)), so a Deck run cannot decide them. Their features are proved in CI against armadaOS fixtures (M9-02), marked READY-FOR-DEVICE as usual, and flipped by the Nova's one device run at the start of the acceptance session (M9-05). A feature waiting only for that run blocks nothing. M9-02's test keeps this list and the fixtures in step.
 
 - `storage.sdcard` (M1-10): the ext4 card at `/run/media/<user>/NovaSD`.
 - `power.read` and `power.hint` (M1-16): `armada-power` and Armada's profiles.
@@ -166,6 +166,7 @@ Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-th
 - `launch.armsx2` (M1-03) and `exit.armsx2` (M1-11), `launch.melonds` (M1-07) and `exit.melonds` (run.sh asks for it; no feature names it), `armsx2.pergame` (M6-07): Armada's AppImages.
 - `controllers.listed` (M3-08): the Nova's controller.
 - `import.rommix` (M1-30): stock RomMix's sign-in, which only the Nova has.
+- `argosy.shapes` (M2-02): the owner's server read with the Nova's sign-in, which may list devices; the Deck's read-only token may not ([ADR 0014](decisions/0014-argosy-shapes-from-the-nova.md)).
 - `pairing.screen` (M1-22): the 4:3 1280x960 screen.
 - `tune.snes` and `tune.gba` (M7-03), `tune.gc` (M7-06), `tune.dc` (M7-08), `tune.nds` (M7-09), `aspect.psp` (M7-15) and `pacing.60hz` (M7-10): the 4:3 1280x960 120 Hz panel and the Nova's emulators.
 
