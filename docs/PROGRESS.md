@@ -4922,3 +4922,18 @@ Lines the tooling reads (exact forms):
 - CI wall time: #444 x64 10:09, arm64 1:28. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: the next feature from `next.mjs`. Keep an eye on x64's median; over 10 minutes makes CI the next unit.
+
+## 2026-12-03 13:07 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results: nothing new (`--summary`: no safety failures, no regressions).
+- Worked on: #445 (`ci-times.mjs`), merged at d5c2df50d5100fbbcfe95e103917172d65a1c045. Then M1-30 part 1, reading stock RomMix's sign-in (tracking issue #446).
+- Result: PR (this one).
+  - `src/main/rommiximport.ts`: `rommixRoot` finds RomMix's folder as RomMix does (`ROMMIX_HOME`, the absolute path in `~/.config/rommix/root`, else `~/rommix`). `parseRommixSignin` reads `config/settings.json`'s `server` and `config/credentials.bin`: `RAW1` gives the client token or the OAuth pair, `ENC1` is `encrypted` (only pairing gets past the keyring), and anything unusable is `none` with a reason. RomMix's device id is never carried over. `readRommixSignin` opens both files read-only, never through a link, and reads nothing larger than RomMix would write.
+  - Nothing uses it yet: the import (checked with heartbeat and `users/me`, stored in Galleon's own store), the offer on the sign-in screen and `import.rommix` are parts 2 to 4 in #446. M4-32's new-look wizard is M4 work, after Gate 1; the offer goes on the sign-in screen there is.
+- Evidence:
+  - `src/main/rommiximport.test.ts`: 13 pass. The fixtures acceptance line 1 names: a `RAW1` client token, a `RAW1` OAuth pair (with username), `ENC1`, a truncated file, a missing (and a relative) pointer. RomMix's files read twice keep their bytes, modification times and modes; a linked `settings.json` is not followed; the device id never appears in what is returned.
+  - `check.sh`: all steps green (3065 unit tests; `rommiximport.ts` 99.3% lines) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: in the PR.
+- CI wall time: #445 x64 9:39, arm64 1:32. This PR's in the next entry.
+- Device / acceptance: none yet.
+- Next: M1-30 part 2, the import.
