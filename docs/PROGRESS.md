@@ -5065,4 +5065,5 @@ Lines the tooling reads (exact forms):
 - Evaluator: PASS on #456 (quoted in the PR).
 - CI wall time: #456 x64 10:01, arm64 2:14. x64's median over the last 10 pull requests is 9:55, at the 10-minute target; watch it.
 - Device / acceptance: M9-04 waits for the next Deck nightly's power facts (TDP range, GPU level, performance profiles), then a fix. M1-30 waits for the Nova's run at acceptance; if the Nova's RomMix holds an OAuth pair, `import.rommix` skips.
+- Notes: this entry's own PR first failed "Check the pull-request body": a docs-only PR still needs `Feature: none (<why>)`, as #449's did. The owner's local session claimed #457 (GPL libraries in the AppImage) with PRs #458 and #459; this run left them alone.
 - Next: M2-17 (next in `next.mjs`): design the on-disk upload journal in `src/main/saves.ts` first (save-sync rails: golden round-trip tests and an evaluator PASS). Stopped here at a clean boundary: everything merged, no claim held.
