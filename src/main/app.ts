@@ -1,5 +1,6 @@
 import { BrowserWindow, protocol, screen, shell } from 'electron'
 import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { resolveEmulator } from '@config/emulators'
@@ -17,6 +18,7 @@ import { runMigrations } from './migrations.ts'
 import { RommClient } from './romm/index.ts'
 import type { ReadOnlyGuard } from './romm/guard.ts'
 import { Privacy } from './privacy.ts'
+import { readRommixSignin } from './rommiximport.ts'
 import { SaveSync } from './saves.ts'
 import { homeFromEnvironment, libraryFolder, rootPaths } from './root.ts'
 import {
@@ -285,7 +287,14 @@ export class RomMixApp {
    * now on. See `Privacy`.
    */
   hideIdentity(): void {
-    this.privacy = new Privacy(() => this.store.server)
+    // Stock RomMix's sign-in can be offered for import (server:rommixOffer)
+    // while Galleon has no server of its own, so its address is the owner's
+    // too. Read once: nothing in a run changes RomMix's files.
+    const rommix = readRommixSignin(homedir())
+    this.privacy = new Privacy(
+      () => this.store.server,
+      rommix.kind === 'found' ? [rommix.signin.server] : []
+    )
   }
 
   /**
