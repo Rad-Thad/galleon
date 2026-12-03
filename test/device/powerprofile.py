@@ -28,6 +28,11 @@ name through the profile definitions, and, where the definition names a CPU
 governor, policy7's governor in sysfs agreeing: the daemon answers before the
 clocks have followed, and the app's numbers are taken on the clocks.
 
+On a device without `armada-power` (the Steam Deck, ADR 0011) the same
+handshake goes through steamos-manager instead (`DeckPower`): each profile name
+the self-test asks for stands for a TDP limit, set and read back with
+`steamosctl`, and the record holds the limit to put back.
+
 Exits ERROR_EXIT when the profile cannot be read or put back.
 """
 
@@ -36,6 +41,7 @@ import configparser
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -66,6 +72,30 @@ class ProfileError(RuntimeError):
     pass
 
 
+def _run(program, args):
+    """What `program args` printed; ProfileError when it could not be run or failed."""
+    name = os.path.basename(program)
+    try:
+        done = subprocess.run([program, *args], capture_output=True, text=True,
+                              timeout=TIMEOUT_SECONDS)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ProfileError(f"{name} {' '.join(args)}: {error}") from error
+    if done.returncode != 0:
+        raise ProfileError(f"{name} {' '.join(args)} exited {done.returncode}")
+    return done.stdout
+
+
+def _settles(in_force, name):
+    """Whether `in_force(name)` holds within SETTLE_SECONDS."""
+    until = time.monotonic() + SETTLE_SECONDS
+    while True:
+        if in_force(name):
+            return True
+        if time.monotonic() >= until:
+            return False
+        time.sleep(POLL_SECONDS)
+
+
 class Power:
     """Armada's power profiles as the harness sees them; `root` prefixes every file, for tests."""
 
@@ -74,14 +104,7 @@ class Power:
         self.root = root
 
     def _run(self, *args):
-        try:
-            done = subprocess.run([self.armada_power, *args], capture_output=True, text=True,
-                                  timeout=TIMEOUT_SECONDS)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise ProfileError(f"armada-power {' '.join(args)}: {error}") from error
-        if done.returncode != 0:
-            raise ProfileError(f"armada-power {' '.join(args)} exited {done.returncode}")
-        return done.stdout
+        return _run(self.armada_power, args)
 
     def definitions(self):
         """{name: {"label", "governor"}} from the first profile definitions that read."""
@@ -127,20 +150,91 @@ class Power:
     def switch(self, name):
         """Switch to `name`; whether it is in force within SETTLE_SECONDS."""
         self._run("profile", name)
-        until = time.monotonic() + SETTLE_SECONDS
-        while True:
-            if self.in_force(name):
-                return True
-            if time.monotonic() >= until:
-                return False
-            time.sleep(POLL_SECONDS)
+        return _settles(self.in_force, name)
+
+    def snapshot(self):
+        """The record of what to put back."""
+        name = self.current()
+        if name is None:
+            raise ProfileError("armada-power names no profile")
+        return {"profile": name}
+
+    def valid(self, record):
+        return set(record) == {"profile"}
+
+    def put_back(self, record):
+        """Whether the recorded profile is in force again; a run that never switched switches nothing."""
+        return self.in_force(record["profile"]) or self.switch(record["profile"])
 
 
-def _read(state_file):
+class DeckPower:
+    """The Deck's power limit through steamos-manager, under the self-test's profile names.
+
+    There is no armada-power on the Deck, so a profile the app asks for is a
+    TDP limit: Performance the Deck's full default, Balanced a lower cap that
+    stands in for Armada's underclock (see LEVELS). steamos-manager answers
+    once the limit is set, so read back is enough to count it in force.
+    """
+
+    LEVELS = {"performance": 15, "balanced": 10}
+
+    def __init__(self, steamosctl="steamosctl"):
+        self.steamosctl = steamosctl
+
+    def limit(self):
+        """The TDP limit in force, in watts; ProfileError when steamosctl gives none."""
+        found = re.search(r"\d+", _run(self.steamosctl, ["get-tdp-limit"]))
+        if not found:
+            raise ProfileError("steamosctl get-tdp-limit gave no limit")
+        return int(found.group())
+
+    def current(self):
+        """The profile whose limit is in force, or None for a limit no profile sets."""
+        watts = self.limit()
+        return next((name for name, level in self.LEVELS.items() if level == watts), None)
+
+    def in_force(self, name):
+        return name in self.LEVELS and self.limit() == self.LEVELS[name]
+
+    def _set(self, watts):
+        _run(self.steamosctl, ["set-tdp-limit", str(watts)])
+
+    def switch(self, name):
+        """Set `name`'s limit; whether it reads back within SETTLE_SECONDS."""
+        if name not in self.LEVELS:
+            return False
+        self._set(self.LEVELS[name])
+        return _settles(self.in_force, name)
+
+    def snapshot(self):
+        watts = self.limit()
+        name = next((n for n, level in self.LEVELS.items() if level == watts), "custom")
+        return {"profile": name, "tdpWatts": watts}
+
+    def valid(self, record):
+        watts = record.get("tdpWatts")
+        return (set(record) == {"profile", "tdpWatts"} and isinstance(watts, int)
+                and not isinstance(watts, bool) and watts > 0)
+
+    def put_back(self, record):
+        watts = record["tdpWatts"]
+        if self.limit() == watts:
+            return True
+        self._set(watts)
+        return _settles(lambda _: self.limit() == watts, None)
+
+
+def backend(armada_power="armada-power", steamosctl="steamosctl", root=""):
+    """Armada's profiles where armada-power is found, else the Deck's limit where steamosctl is."""
+    if shutil.which(armada_power) or not shutil.which(steamosctl):
+        return Power(armada_power, root)
+    return DeckPower(steamosctl)
+
+def _read(power, state_file):
     with open(state_file, encoding="utf-8") as handle:
         record = json.load(handle)
     if not (isinstance(record, dict) and isinstance(record.get("profile"), str)
-            and NAME.fullmatch(record["profile"])):
+            and NAME.fullmatch(record["profile"]) and power.valid(record)):
         raise ProfileError("the profile record is not one this wrote")
     return record
 
@@ -159,11 +253,8 @@ def _write(path, text):
 def record(power, state_file):
     """The record of the profile to put back, kept or new."""
     if os.path.lexists(state_file):
-        return _read(state_file)
-    name = power.current()
-    if name is None:
-        raise ProfileError("armada-power names no profile")
-    kept = {"profile": name}
+        return _read(power, state_file)
+    kept = power.snapshot()
     _write(state_file, json.dumps(kept))
     return kept
 
@@ -203,7 +294,7 @@ def answer(power, state_file, handshake, allowed):
     if name in allowed and os.path.lexists(state_file):
         try:
             # A record that does not read is not one to switch away from.
-            _read(state_file)
+            _read(power, state_file)
             switched = power.in_force(name) or power.switch(name)
         except (ProfileError, OSError, ValueError) as error:
             print(f"powerprofile.py: {error}", file=sys.stderr)
@@ -222,9 +313,8 @@ def restore(power, state_file):
     """Put the recorded profile back; the record, or None when there was none."""
     if not os.path.lexists(state_file):
         return None
-    kept = _read(state_file)
-    # A run that never switched asks the daemon for nothing that changes it.
-    if not power.in_force(kept["profile"]) and not power.switch(kept["profile"]):
+    kept = _read(power, state_file)
+    if not power.put_back(kept):
         raise ProfileError(f"{kept['profile']} is not in force after the switch back")
     os.unlink(state_file)
     return kept
@@ -233,13 +323,14 @@ def restore(power, state_file):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--armada-power", default="armada-power")
+    parser.add_argument("--steamosctl", default="steamosctl")
     parser.add_argument("--root", default=os.environ.get("GALLEON_FACTS_ROOT", ""))
     parser.add_argument("command", choices=("record", "answer", "restore"))
     parser.add_argument("--state", required=True)
     parser.add_argument("--handshake")
     parser.add_argument("--allow", action="append", default=[])
     args = parser.parse_args(argv)
-    power = Power(args.armada_power, args.root)
+    power = backend(args.armada_power, args.steamosctl, args.root)
     try:
         if args.command == "record":
             print(f"recorded profile {record(power, args.state)['profile']}")

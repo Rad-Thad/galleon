@@ -4787,3 +4787,20 @@ Lines the tooling reads (exact forms):
 - CI wall time: #434's first green run x64 9:55, arm64 1:29; its final head x64 9:10, arm64 1:36. This PR's in the next entry.
 - Device / acceptance: none. M9-02 stays `passes: false`: acceptance line 3 also names `emulators.detected`, `armsx2.pergame`, `controllers.listed`, `import.rommix` and `pairing.screen`, which have no checks yet, and a no-RomMix-sign-in fixture for `import.rommix`. Each arrives with its feature (M1-23, M6-07, M3-08, M1-30, M1-22), and the drift test makes it bring its fixture scenario.
 - Next: the next feature from `next.mjs`.
+
+## 2026-12-03 08:55 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results: nothing new (`--summary`: no safety failures, no regressions).
+- Worked on: #435 (M9-02 part 6), merged at 52b79f66a90abd5e4f35a5f73ab47535a712de07; #418 parked with M9-02's remaining checks and the evaluator's follow-ups. Then M9-04 part 1, the Deck's power levels in `powerprofile.py` (tracking issue #436).
+- Result: PR (this one).
+  - `powerprofile.py` picks its backend: `armada-power` where it is found (the Nova, unchanged), else `steamosctl` (`DeckPower`), else Armada's as before (so a device with neither still fails to record and switches nothing).
+  - `DeckPower`: each allowed profile name stands for a TDP limit (`LEVELS`); `answer` sets it with `steamosctl set-tdp-limit` and counts it in force once `get-tdp-limit` reads it back, else `unchanged:<current>` (the level's name, or `unknown`). `record` keeps the limit read before the run (`tdpWatts`), and `restore` (also what `run.sh --cleanup` runs) sets it again when it differs, keeping the record while it cannot.
+  - The record is validated per backend, so a record of the other kind puts nothing back.
+  - TESTING.md's `powerprofile.py` paragraph says so; the steamosctl subcommands are _(assumed)_ until the Deck's first run with this bundle.
+- Evidence:
+  - `test_powerprofile.py`: 29 pass (10 new in `DeckProfileTest`, with a fake `steamosctl`); the 19 Armada tests unchanged and passing.
+  - `check.sh`: all steps green (3023 unit tests, 280 bundle helper tests) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: in the PR.
+- CI wall time: #435 x64 9:23, arm64 1:33. This PR's in the next entry.
+- Device / acceptance: none yet. On the Deck the next nightly's run.sh will record and switch the TDP limit and put it back.
+- Next: M9-04 part 2, the app side: on a device the self-test cannot read Armada on, `grid.scroll@<profile>` takes the handshake's `set` answer as the profile in force (today it skips as `profile-not-set`); then part 3, the `power.deck-profile` device check in run.sh.
