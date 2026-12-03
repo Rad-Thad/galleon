@@ -1,5 +1,5 @@
 import { type JSX, useEffect, useState } from 'react'
-import { POWER_HINT_NOTICE, THEMES_NOTICE } from '@shared/types'
+import { POWER_HINT_NOTICE, THEMES_NOTICE, type Settings } from '@shared/types'
 import { FocusButton, Overlay } from './components'
 import { useApp, useI18n } from './state'
 
@@ -14,8 +14,24 @@ import { useApp, useI18n } from './state'
  * after the themes notice, so two dialogs never open over each other.
  */
 export function PowerHint(): JSX.Element | null {
-  const { t } = useI18n()
   const { settings, saveSettings } = useApp()
+  return <PowerHintFor settings={settings} saveSettings={saveSettings} />
+}
+
+/**
+ * The hint given the settings it reads and the way to save them, rather than
+ * the whole app's state: what it does with each button is then rendered and
+ * pressed on its own (`PowerHint.test.tsx`), since no launch on a machine
+ * that is not armadaOS ever makes it due.
+ */
+export function PowerHintFor({
+  settings,
+  saveSettings
+}: {
+  settings: Pick<Settings, 'setupComplete' | 'dismissedNotices'> | null
+  saveSettings: (patch: Partial<Settings>) => Promise<void>
+}): JSX.Element | null {
+  const { t } = useI18n()
   const [profile, setProfile] = useState<string | null>(null)
 
   const dismissed = settings?.dismissedNotices ?? []

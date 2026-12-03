@@ -776,6 +776,14 @@ export function useToasts(): Toast[] {
  * see `I18nContext`. `const { t } = useI18n()` stays the one line every screen
  * starts with; what changed is what it costs.
  */
+/**
+ * The language alone, for a component rendered without the rest of the app's
+ * state, as a render test does.
+ */
+export function I18nProvider({ i18n, children }: { i18n: I18n; children: ReactNode }): JSX.Element {
+  return <I18nContext.Provider value={i18n}>{children}</I18nContext.Provider>
+}
+
 export function useI18n(): I18n {
   const ctx = useContext(I18nContext)
   if (!ctx) throw new Error('useI18n must be used inside an AppProvider')

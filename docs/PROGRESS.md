@@ -4712,17 +4712,20 @@ Lines the tooling reads (exact forms):
 - Result: PR (this one), and [ADR 0015](decisions/0015-one-armada-root.md).
   - `GALLEON_POWER_ROOT` and `powerRoot()` are gone. `index.ts` computes the root once (`armadaRoot(env, selfTest)`, else `/`) and passes it to `registerIpc`. `system:powerHint` reads through it, so it reads the fixture only in a self-test.
   - `askPowerHint` (`src/main/powerhint.ts`) is `system:powerHint` without the read: the decision plus the profile seen being kept.
-  - `test/app/powerhint.test.ts` now proves that a normal launch ignores the root. The hint's showing and OK are proved by the `power.hint` self-test on the fixture root. When the hint is due is proved by `askPowerHint`'s unit tests.
+  - `test/app/powerhint.test.ts` now proves that a normal launch ignores the root. The hint's showing and OK on a real window are proved by the `power.hint` self-test on the fixture root. When the hint is due is proved by `askPowerHint`'s unit tests.
+  - Its buttons are proved by `src/renderer/src/PowerHint.test.tsx` under happy-dom: the text, OK, and "Don't show again" saving `POWER_HINT_NOTICE`. To make that possible, `PowerHint` now passes its settings to `PowerHintFor`, and `state.tsx` exports `I18nProvider` for rendering without the whole app.
   - The `power-hint` shot leaves `shots:nova`. `power.hint`'s panel capture is its picture.
   - The `power.read`, `power.hint` and nightly `idle.cpu` app tests set `GALLEON_ARMADA_ROOT`.
   - TESTING.md's armadaOS-only section says so.
 - Evidence:
-  - `src/main/powerhint.test.ts`: 11 pass (3 new).
+  - `src/main/powerhint.test.ts`: 11 pass (3 new). `src/renderer/src/PowerHint.test.tsx`: 3 pass.
+  - After the renderer split, the hint's app tests (`powerhint.test.ts`, and `power.read` and `power.hint` in `selftest.test.ts`) pass again: 5. The hint draws as before, and `power.hint` captured its panel. No shots were taken, since nothing on screen changed.
   - `test/app/powerhint.test.ts` and `selftest.test.ts` under Xvfb on the VM: 28 pass.
   - With `armadaRoot(process.env, true)` (the root honoured at every launch), "ignores the fixture root, which only a self-test honours" fails, as it should.
   - Unit tests with coverage: 3016 pass, 97.35/94.73/96.35. Format, lint, typecheck, feature list and the licence guard are green. `test:install` is not run here (the VM's `rm` guard).
   - The nightly `selftest-idle.nightly.ts` is typechecked, not run (it waits through `IDLE_MS`).
-- Evaluator: see the PR.
+- Evaluator: FAIL on the first round. "Don't show again" had lost its only test (M1-16, "can be dismissed for good"). That is fixed with the render test: it fails when the dismissed list is saved without the notice. Second round: see the PR.
+- Also: the first x64 run failed features-check, because this entry's heading carried a time after the check ran. The heading is fixed.
 - CI wall time: #431 x64 9:18, arm64 1:23. This PR's in the next entry.
 - Device / acceptance: none (M9-02 is `ci`).
 - Next: M9-02 part 5, the fixture tree in `test/device/` and `npm run test:armada`. Its fixture run must set `HOME` inside the root, as the app tests do. Then part 6, the drift test.
