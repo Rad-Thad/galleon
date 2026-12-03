@@ -5029,3 +5029,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: #452 x64 9:54, arm64 1:32. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-30. `import.rommix` is armadaOS-only, so it waits for the Nova's run at acceptance; on the Deck it skips unless stock RomMix is signed in there with a client token. Whether the Nova's RomMix holds a client token or an OAuth pair is not known; with an OAuth pair the check skips as `rommix-not-client-token` and the owner pairs once.
 - Next: the next feature from `next.mjs`.
+
+## 2026-12-03 16:30 UTC session cse_0178hDC9Swo79GN73PXy2iZt (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 5f4a27867efb31c604c8fe465e2fde1152729ef9@deck complete
+  - DEVICE-RESULTS 4fd176fffd45ec789ddd7dd9433798efedac8b2c@deck complete
+  - No safety failures, no regressions, nothing newly passing. `power.deck-profile` still fails as `level-not-applied`; with #450's diagnostics 4fd176f shows `seenWatts` `performance:6 balanced:6 balanced:6`: `set-tdp-limit` exits 0 and the limit never moves from 6 W. `steamosctl --help` confirms the two subcommands, and `get-tdp-limit` prints `TDP limit: 6`. `argosy.shapes` and `startup.cold` fail as before.
+- Worked on: #453 (M1-30 part 4), merged at b2d80703edc34e363de31f0ed4b90ecd87fe6982; M1-30 READY-FOR-DEVICE, #446 parked. Then M9-04's failing check again (#436).
+- Result: PR (this one). `power-facts.txt` adds the steamosctl getters for the limit's range and for what else may hold it (GPU performance level, performance profiles); nothing new is set. Still diagnostics, not a fix: the next nightly says whether the limit is pinned by its range, a manual GPU level or a performance profile, and the fix follows from that.
+- Evidence: `scripts/device-bundle.test.ts` Deck tests: 6 pass (the getters are in the facts, and nothing but the limit is ever set); shellcheck clean.
+- Evaluator: in the PR.
+- CI wall time: #453 x64 10:03, arm64 1:38 (x64's 10-PR median 9:52). This PR's in the next entry.
+- Device / acceptance: M9-04 stays READY-FOR-DEVICE; M1-30 READY-FOR-DEVICE (the Nova's run at acceptance).
+- Next: read the next Deck nightly's facts and fix M9-04's switch.

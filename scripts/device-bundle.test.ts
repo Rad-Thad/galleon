@@ -1579,6 +1579,20 @@ describe('device-bundle', () => {
     const facts = readFileSync(join(results, 'logs/power-facts.txt'), 'utf8')
     assert.ok(facts.includes('== steamosctl get-tdp-limit\nTDP limit: 12\n(exit 0)'), facts)
     assert.ok(facts.includes('== steamosctl --help\n'), facts)
+    // What else can hold the limit, each asked with a getter only.
+    for (const getter of [
+      'get-tdp-limit-max',
+      'get-gpu-performance-level',
+      'get-performance-profile'
+    ]) {
+      assert.ok(facts.includes(`== steamosctl ${getter}\n`), getter)
+    }
+    const calls = readFileSync(join(deck, 'steamosctl.log'), 'utf8').split('\n').filter(Boolean)
+    assert.deepEqual(
+      calls.filter((call) => call.startsWith('set-') && !call.startsWith('set-tdp-limit ')),
+      [],
+      'nothing but the limit is ever set'
+    )
   })
 
   test('power.deck-profile is reported only on the Deck', () => {
