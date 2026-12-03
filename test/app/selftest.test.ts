@@ -370,6 +370,22 @@ test('off Armada, power.read is a skip', async () => {
   assert.deepEqual([check?.result, check?.reason], ['skip', 'not-armada'])
 })
 
+test("pairing.screen on any screen but the Nova's is a skip, never a pass", async () => {
+  const server = await startFakeRomm()
+  try {
+    const { code, results } = await runWithRequest(
+      { ...REQUEST, checks: [RUN_CHECKS.complete, 'pairing.screen'] },
+      server
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    const check = summary.checks.find((c) => c.id === 'pairing.screen')
+    assert.deepEqual([check?.result, check?.reason], ['skip', 'not-the-nova-screen'])
+  } finally {
+    await server.close()
+  }
+})
+
 test('a request without privacy is refused with an error summary and exit 1', async () => {
   const { code, results } = await runWithRequest({ ...REQUEST, privacy: false })
   assert.equal(code, 1)

@@ -1220,6 +1220,9 @@ const bridge: RomMixBridge = {
         errorListeners.delete(listener)
       }
     }
+  },
+  selfTest: {
+    onPairingPreview: noSubscription
   }
 }
 

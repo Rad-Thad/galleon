@@ -4888,3 +4888,24 @@ Lines the tooling reads (exact forms):
 - CI wall time: #441 final head x64 11:14 (with `test:romm`, since client code changed), arm64 3:08 (with `test:saves`). This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M1-22 part 3, the `pairing.screen` self-test (a fake code, no server call) with its fixture scenario in `test:armada`; then READY-FOR-DEVICE M1-22.
+
+## 2026-12-03 12:12 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results: nothing new (`--summary`: no safety failures, no regressions).
+- Worked on: #443 (M1-22 part 2), merged at 45f62b97930a181582c94569fb7c56036071a22a. Then M1-22 part 3, the `pairing.screen` device check (tracking issue #440).
+- Result: PR (this one).
+  - `src/main/selftestpairing.ts`: `pairing.screen` pushes a made-up pairing (`TEST-CODE` on `http://romm.invalid`) to the page once its shell is up, measures, captures only the dialog, and puts it away. It passes when the code, the QR code and the address are drawn whole inside the dialog and the window, nothing in the dialog scrolls, the code is the made-up one, and the display is 1280x960; on any other display it is a skip as `not-the-nova-screen`.
+  - The pairing dialog moves to `src/renderer/src/components/pairing.tsx` with a `preview` mode that polls nothing; `PairingPreview` in the shell shows it when `selftest:pairing` is pushed (`window.rommix.selfTest.onPairingPreview`, new on the bridge).
+  - run.sh asks for `pairing.screen`.
+  - `test:armada` runs on a 1280x960 screen (`ROMMIX_SCREEN`), the fixture's display, with the check's fixture scenario. The drift test (#435) now holds `pairing.screen` to it.
+  - TESTING.md's armadaOS-only section says so.
+- Evidence:
+  - `src/main/selftestpairing.test.ts`: 6 pass (pass and capture; each part outside, a scrolling dialog, a wrong code, no capture; never shown, still put away; another display is a skip; aborted shows nothing).
+  - `npm run test:armada` under Xvfb at 1280x960: 8 pass. New: "pairing.screen on the Nova's 1280x960 screen…": pass, the capture narrower than the window, and no `/api/auth/device` request reached the fake server.
+  - `test/app/selftest.test.ts` at 1920x1080: 22 pass. New: "pairing.screen on any screen but the Nova's is a skip, never a pass".
+  - `armada-drift.test.ts`: 4 pass.
+  - Whole `test:app` under Xvfb: 287 pass. `shots:nova`: 29 screens, none failed; `setup-pairing.png` opened, the dialog draws as before its move. `check.sh`: all steps green (3052 unit tests) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: PASS (quoted in the PR). Its note that TESTING.md's privacy rule said every push is masked, while `selftest:pairing` is not, is taken up in TESTING.md.
+- CI wall time: #443 x64 9:36, arm64 1:34. This PR's in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M1-22. `pairing.screen` is armadaOS-only, so it waits for the Nova's run at acceptance (M9-05); on the Deck it reports a skip.
+- Next: the next feature from `next.mjs`.
