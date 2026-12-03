@@ -684,6 +684,40 @@ describe('scrollScenario', () => {
     assert.deepEqual(f.scrolls, [])
   })
 
+  test("off Armada, the harness's `set` names the profile the grid is measured on", async () => {
+    const f = fake({})
+    let level = 'unknown'
+    f.deps.power = async () => power('unknown', { defaultProfile: 'unknown' })
+    f.deps.askForProfile = async (wanted): Promise<ProfileAnswer> => {
+      level = wanted
+      return 'set'
+    }
+    const [result] = await run(f, ['balanced'])
+    assert.equal(level, 'balanced')
+    assert.equal(result.result, 'pass', String(result.reason))
+    assert.equal(result.metrics.profileSource, 'harness')
+    assert.deepEqual(f.scrolls, [5])
+  })
+
+  test('off Armada, an answer other than `set` still skips as profile-not-set', async () => {
+    const f = fake({ switches: false })
+    f.deps.power = async () => power('unknown', { defaultProfile: 'unknown' })
+    const [result] = await run(f, ['performance'])
+    assert.deepEqual([result.result, result.reason], ['skip', 'profile-not-set'])
+    assert.equal(result.metrics.profileAnswer, 'unchanged')
+    assert.deepEqual(f.scrolls, [])
+  })
+
+  test("on Armada, the harness's `set` never overrules a profile Armada does not name", async () => {
+    const f = fake({})
+    // Armada's profiles are read, but the clocks match none of them.
+    f.deps.power = async () => power('unknown')
+    f.deps.askForProfile = async () => 'set'
+    const [result] = await run(f, ['performance'])
+    assert.deepEqual([result.result, result.reason], ['skip', 'profile-not-set'])
+    assert.equal(result.metrics.profileSource, undefined)
+  })
+
   test('no platform large enough: every requested check is skipped', async () => {
     const results = await run(fake({ platforms: [platform(1, 'gba', 12)] }), ['performance', 'eco'])
     assert.deepEqual(

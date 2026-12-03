@@ -48,7 +48,7 @@ import sys
 import time
 
 ERROR_EXIT = 3
-# A hung armada-powerd must not hold up the run.
+# A hung armada-powerd or steamos-manager must not hold up the run.
 TIMEOUT_SECONDS = 10
 # How long a switch has to show in the governor before it counts as not done,
 # kept short of the app's own wait (PROFILE_WAIT_MS) while the daemon answers.
@@ -229,6 +229,7 @@ def backend(armada_power="armada-power", steamosctl="steamosctl", root=""):
     if shutil.which(armada_power) or not shutil.which(steamosctl):
         return Power(armada_power, root)
     return DeckPower(steamosctl)
+
 
 def _read(power, state_file):
     with open(state_file, encoding="utf-8") as handle:
