@@ -11,16 +11,13 @@ import { pathToFileURL } from 'node:url'
 /**
  * The shared libraries Electron itself ships at the image root, whose
  * licences are in LICENSES.chromium.html: FFmpeg (LGPL-2.1-or-later, allowed
- * by ADR 0016), SwiftShader and the Vulkan loader. ANGLE's two are listed
- * because Electron's Linux builds have carried them too. A library outside this list is a
- * licence question before it ships.
+ * by ADR 0016), SwiftShader and the Vulkan loader. A library outside this list
+ * is a licence question before it ships.
  */
 export const ELECTRON_LIBRARIES = new Set([
   'libffmpeg.so',
   'libvk_swiftshader.so',
-  'libvulkan.so.1',
-  'libEGL.so',
-  'libGLESv2.so'
+  'libvulkan.so.1'
 ])
 
 /** The notices Electron's distribution carries, which the image must keep. */

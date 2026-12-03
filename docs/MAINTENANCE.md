@@ -59,7 +59,7 @@ An Electron update is a new Chromium on the devices' graphics drivers, which CI 
 2. A runtime dependency's licence must stay MIT, BSD, ISC, Apache-2.0 or MPL-2.0 (rule 8). The licence guard fails the build otherwise; never override it.
 3. Every version recorded in `docs/DEPENDENCIES.md` is updated in the same pull request.
 4. An electron-builder update, or a new `toolsets.appimage` in `electron-builder.yml`, needs `scripts/package-appimage.mjs` checked against it. That script relies on `getAppImageTools` in `app-builder-lib/out/toolsets/linux.js` and on the static-runtime toolset layout that `APPIMAGE_TOOLS_PATH` names: tools at the root, `runtimes/`, `lib/<arch>`. CI's `AppImage contents` step fails if the toolset's libraries come back.
-5. Pinned GitHub Actions (`uses: …@<sha>`) and Docker digests in `test/romm/compose.yml` are bumped the same way: one pull request, the new pin and its version in the trailing comment.
+5. Pinned GitHub Actions (`uses: …@<sha>`) and Docker digests in `test/romm/compose.yml` are bumped the same way as items 1 to 3: one pull request, the new pin and its version in the trailing comment.
 
 ## Scheduled workflows
 
