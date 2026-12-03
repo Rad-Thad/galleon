@@ -35,7 +35,7 @@
     "test:saves-real": "node --import ./scripts/test-resolve.mjs --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/saves/*.real.ts",
     "build": "npm run typecheck && electron-vite build",
     "pack:dir": "npm run build && electron-builder --linux dir",
-    "package": "electron-builder --linux AppImage --publish never",
+    "package": "node scripts/package-appimage.mjs --linux AppImage --publish never",
     "appimage": "npm run build && npm run package",
     "release": "release-it",
     "release:rc": "release-it --preRelease=rc",

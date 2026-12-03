@@ -236,6 +236,18 @@ jobs:
         env:
           ELECTRON_ZIP: ${{ steps.warm.outputs.electron-zip }}
 
+      # What the image itself carries, which the licence guard above cannot
+      # see: Electron's notices kept, no shared library beyond Electron's own,
+      # and none of the AppImage toolset's in usr/lib (ADR 0016, #457). On both
+      # legs, since each packages its own image.
+      - name: AppImage contents
+        if: steps.changes.outputs.package == 'true'
+        run: |
+          work=$(mktemp -d)
+          image=$(ls "$GITHUB_WORKSPACE"/dist/Galleon-*.AppImage)
+          (cd "$work" && "$image" --appimage-extract >/dev/null)
+          node scripts/agent/appimage-contents.mjs "$work/squashfs-root"
+
       # The one check that runs the renderer, the IPC wiring and the preload
       # bridge together — see test/app/. It needs somewhere to put a window,
       # which a runner has not got; xvfb is the whole of what that takes.
