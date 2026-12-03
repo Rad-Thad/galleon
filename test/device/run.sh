@@ -463,9 +463,14 @@ fact_steamosctl() {
   fact_command profile
   fact_command status
   # On the Deck, what steamos-manager offers and the limit as it prints it, so
-  # a power.deck-profile result can be read against the real subcommands.
+  # a power.deck-profile result can be read against the real subcommands,
+  # and what else steamos-manager says can hold the limit. Getters only.
   fact_steamosctl --help
-  fact_steamosctl get-tdp-limit
+  for getter in get-tdp-limit get-tdp-limit-min get-tdp-limit-max \
+    get-gpu-performance-level get-available-performance-profiles \
+    get-performance-profile suggested-default-performance-profile; do
+    fact_steamosctl "$getter"
+  done
 } >"$facts" 2>&1
 
 # The start (PLAN.md section 5.3, steps 8 and 9): only this build, only with
