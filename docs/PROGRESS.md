@@ -4905,7 +4905,7 @@ Lines the tooling reads (exact forms):
   - `test/app/selftest.test.ts` at 1920x1080: 22 pass. New: "pairing.screen on any screen but the Nova's is a skip, never a pass".
   - `armada-drift.test.ts`: 4 pass.
   - Whole `test:app` under Xvfb: 287 pass. `shots:nova`: 29 screens, none failed; `setup-pairing.png` opened, the dialog draws as before its move. `check.sh`: all steps green (3052 unit tests) but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+- Evaluator: PASS (quoted in the PR). Its note that TESTING.md's privacy rule said every push is masked, while `selftest:pairing` is not, is taken up in TESTING.md.
 - CI wall time: #443 x64 9:36, arm64 1:34. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-22. `pairing.screen` is armadaOS-only, so it waits for the Nova's run at acceptance (M9-05); on the Deck it reports a skip.
 - Next: the next feature from `next.mjs`.
