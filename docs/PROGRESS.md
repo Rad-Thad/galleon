@@ -5104,6 +5104,6 @@ Lines the tooling reads (exact forms):
   - CI on both legs (run of 2343e2e): `npm run package` logged "resolved APPIMAGE_TOOLS_PATH" naming the mirror, and `AppImage contents` printed "notices present; shared libraries: libffmpeg.so, libvk_swiftshader.so, libvulkan.so.1". Nothing is in `usr/lib`. The arm64 smoke test started the packaged image and reached Home; x64's `test:app` passed.
   - Why removal is safe: the Electron 45.5.0 linux-x64 binary neither links nor names libXss, libXtst, libgconf, libappindicator or libindicator. libnotify is only `dlopen`ed by Electron's notification presenter, which disables notifications without it. Galleon uses no `Notification` or `Tray`.
 - Evaluator: the correctness review PASSed. The rules review FAILed: the CI wall time line was wrong, ADR 0016 was cited before #459 merged, PLAN.md and MAINTENANCE.md did not name the gate, and the device line used READY-FOR-DEVICE without a feature. Then see the PR.
-- CI wall time: #459 x64 11:18, arm64 1:11 (x64 is over its 10-minute target on a docs-only PR; the leg's own tests set that). This PR's in the next entry.
+- CI wall time: #459 x64 11:18, arm64 1:11. This PR's in the next entry.
 - Device / acceptance: none. The next Deck nightly must show no newly failing check against the last baseline.
 - Next: watch the next Deck run.
