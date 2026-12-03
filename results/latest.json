@@ -1,5 +1,5 @@
 {
-  "bridgeVersion": 3,
+  "bridgeVersion": 4,
   "counts": {
     "error": 0,
     "fail": 2,
@@ -10,9 +10,9 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-03T04:13:34Z",
-  "path": "results/b87463e23e84e403378746c4485fe725dd1d1e6f@deck/summary.json",
-  "runSeconds": 163,
-  "sha": "b87463e23e84e403378746c4485fe725dd1d1e6f",
+  "finishedAt": "2026-12-03T05:10:27Z",
+  "path": "results/caffaf7fc7bb5121f10c08c4c95375b739f9f3d5@deck/summary.json",
+  "runSeconds": 156,
+  "sha": "caffaf7fc7bb5121f10c08c4c95375b739f9f3d5",
   "status": "complete"
 }

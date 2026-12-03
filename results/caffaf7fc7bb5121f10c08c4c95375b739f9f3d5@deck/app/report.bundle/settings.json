@@ -1,0 +1,36 @@
+{
+  "settings": {
+    "systemEmulators": {},
+    "emulatorPaths": {},
+    "systemLaunchers": {},
+    "emulatorRoots": {},
+    "systemOverrides": {},
+    "emulatorPriority": [],
+    "romStorage": "rommix",
+    "libraryRoot": "",
+    "setupComplete": true,
+    "syncSavesDown": false,
+    "syncSavesUp": false,
+    "navigationSounds": true,
+    "confirmUninstall": true,
+    "confirmSavePush": true,
+    "dismissedNotices": [
+      "themes",
+      "power-profile-hint"
+    ],
+    "powerProfileSeen": "",
+    "perfOverlay": false,
+    "uiScale": 0,
+    "theme": "midnight",
+    "language": "auto",
+    "dateFormat": "dmy",
+    "updates": "auto",
+    "updatePrereleases": false,
+    "deviceId": "",
+    "deviceName": "Galleon @ bazzite"
+  },
+  "server": {
+    "baseUrl": "http://<server>:8998",
+    "authMode": "device"
+  }
+}
