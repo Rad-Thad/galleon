@@ -5177,3 +5177,17 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M9-04 READY-FOR-DEVICE (decision #468). M2-17 `passes: false`.
 - Notes: this entry's own PR first failed on `src/main/childenv.test.ts`, a race unrelated to the change: `spawn` returns once the exec has begun, and until the kernel has laid out the new program's stack `/proc/<pid>/environ` reads empty, even though the name, parent and session are already the new ones. Flaky #470. The test now waits until the environment reads non-empty and then asserts it as before. The failure never reproduced here, so local passes prove nothing either way.
 - Next: M2-17 part 2, 'All saves uploaded' on Home (#464 has the steps). Stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-03 21:50 UTC session cse_0178hDCDbS9dC4zUz2J1DYEL (routine run)
+
+- Device results:
+  - DEVICE-RESULTS f905641bcba315fd05388958cd89b9a1d45be31a@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current (no new nightly).
+- Worked on: #462 (the x64 pull-request leg over the 10-minute target; `ci-times.mjs` median 10:02).
+- Result: PR (this one). On 7952dfd's x64 run, `test:coverage` took 98.7 s and `scripts/device-bundle.test.ts` alone 91 s of it, its 75 run.sh scenarios one after another in one file. The file is split by theme into `device-bundle.test.ts`, `device-bundle-requests.test.ts`, `device-bundle-screen.test.ts` and `device-bundle-power.test.ts`, the way `-stops` and `-steam` already were. No test body changed.
+- Evidence: the six `scripts/device-bundle*.test.ts` files together: 82 pass, 64 s here (the old file alone took 108 s). On this PR's CI the longest is now 37 s (`late starts and stops`). `test:coverage` there: 3092 pass, 93.0 s against 98.7 s. The gain is small because the runner's four cores are busy for the whole suite; the long pole is gone, the CPU total is not. check.sh green except `test:install`, which fails here only because the session's `rm` guard leaves `install.sh` without `rm`; it is untouched and CI runs it.
+- Evaluator: PASS (in the PR).
+- CI wall time: 7952dfd (#469, push to main) x64 9:59, arm64 1:38. This PR's in the next entry.
+- Device / acceptance: none.
+- Notes: `test:app`'s largest file is `test/app/perf.test.ts` (75.5 s). Its 30 s scroll and the on/off cost rounds are M0-10's acceptance; nine of its toggles hold the L3+R3 chord, which has no quicker route in the app. #462 stays open until the 10-PR median is under the target.
+- Next: the next unit.
