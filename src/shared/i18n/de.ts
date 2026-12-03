@@ -1224,6 +1224,8 @@ export const de: Catalog = {
   'error.emptyAssetBody': 'Leerer Dateiinhalt',
   'error.credentialsRequired': 'Benutzername und Passwort sind erforderlich',
   'error.tokenRequired': 'Ein API-Token ist erforderlich',
+  'error.noRommixSignin':
+    'Hier gibt es keine RomMix-Anmeldung zum Übernehmen. Koppeln Sie stattdessen dieses Gerät.',
   'error.couldNotSignIn': 'Anmeldung nicht möglich',
 
   'error.notDownloadedForEmulator':

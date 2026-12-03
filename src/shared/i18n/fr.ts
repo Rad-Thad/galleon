@@ -1211,6 +1211,7 @@ export const fr: Catalog = {
   'error.emptyAssetBody': 'Corps de fichier vide',
   'error.credentialsRequired': 'L’identifiant et le mot de passe sont obligatoires',
   'error.tokenRequired': 'Un jeton API est obligatoire',
+  'error.noRommixSignin': 'Aucune connexion RomMix utilisable ici. Appairez plutôt cet appareil.',
   'error.couldNotSignIn': 'Connexion impossible',
 
   'error.notDownloadedForEmulator':

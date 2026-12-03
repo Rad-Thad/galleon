@@ -1185,6 +1185,7 @@ export const en = {
   'error.emptyAssetBody': 'Empty asset body',
   'error.credentialsRequired': 'Username and password are required',
   'error.tokenRequired': 'An API token is required',
+  'error.noRommixSignin': 'There is no RomMix sign-in to use here. Pair this device instead.',
   'error.couldNotSignIn': 'Could not sign in',
 
   'error.notDownloadedForEmulator':

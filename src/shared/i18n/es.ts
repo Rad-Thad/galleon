@@ -1195,6 +1195,8 @@ export const es: Catalog = {
   'error.emptyAssetBody': 'Cuerpo de archivo vacío',
   'error.credentialsRequired': 'El usuario y la contraseña son obligatorios',
   'error.tokenRequired': 'Hace falta un token de API',
+  'error.noRommixSignin':
+    'No hay ningún inicio de sesión de RomMix que usar aquí. Empareja este dispositivo.',
   'error.couldNotSignIn': 'No se ha podido iniciar sesión',
 
   'error.notDownloadedForEmulator':

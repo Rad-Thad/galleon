@@ -181,6 +181,10 @@ export interface RomMixBridge {
     disconnect(): Promise<void>
     startPairing(baseUrl: string): Promise<PairingStarted>
     pollPairing(deviceCode: string, baseUrl: string): Promise<PairingPoll>
+    /** Stock RomMix's sign-in to offer, while no server is set; null when there is none. */
+    rommixOffer(): Promise<{ baseUrl: string } | null>
+    /** Sign in with stock RomMix's sign-in, its files only read. */
+    importRommix(): Promise<ConnectionStatus>
     /**
      * Every change in whether RomM is reachable, pushed rather than asked for.
      *

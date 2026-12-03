@@ -11,7 +11,13 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
-import { parseRommixSignin, readRommixSignin, rommixRoot } from './rommiximport.ts'
+import {
+  parseRommixSignin,
+  readRommixSignin,
+  rommixImportable,
+  rommixRoot,
+  type RommixImport
+} from './rommiximport.ts'
 
 const dirs: string[] = []
 after(() => {
@@ -146,6 +152,9 @@ describe('rommixRoot', () => {
   test('ROMMIX_HOME, then the pointer, then ~/rommix', () => {
     const h = home()
     assert.equal(rommixRoot(h, { ROMMIX_HOME: '/elsewhere' }), '/elsewhere')
+    // Trimmed, and blank is unset, as RomMix reads it.
+    assert.equal(rommixRoot(h, { ROMMIX_HOME: ' /elsewhere\n' }), '/elsewhere')
+    assert.equal(rommixRoot(h, { ROMMIX_HOME: '  ' }), join(h, 'rommix'))
     mkdirSync(join(h, '.config', 'rommix'), { recursive: true })
     writeFileSync(join(h, '.config', 'rommix', 'root'), '/run/media/nova/NovaSD/rommix\n')
     assert.equal(rommixRoot(h, {}), '/run/media/nova/NovaSD/rommix')
@@ -216,5 +225,30 @@ describe('readRommixSignin', () => {
     assert.deepEqual(readRommixSignin(h, {}), { kind: 'none', reason: 'no-credentials' })
     rommix(join(h, 'rommix'), Buffer.concat([Buffer.from('ENC1'), Buffer.from('x')]))
     assert.deepEqual(readRommixSignin(h, {}), { kind: 'encrypted', root: join(h, 'rommix') })
+  })
+})
+
+describe('rommixImportable', () => {
+  const found = (credentials: Buffer): RommixImport => {
+    const parsed = parseRommixSignin(JSON.stringify({ server: SERVER }), credentials)
+    assert.equal(parsed.kind, 'found')
+    return { ...(parsed as Extract<typeof parsed, { kind: 'found' }>), root: '/r' }
+  }
+
+  test('a client token is offered, by its address alone, while no server is set', () => {
+    assert.deepEqual(rommixImportable(found(CLIENT), false), {
+      offer: { baseUrl: 'http://romm.test:8080' },
+      token: 'rmm_client'
+    })
+  })
+
+  test('never once a server is set', () => {
+    assert.equal(rommixImportable(found(CLIENT), true), null)
+  })
+
+  test('an OAuth pair is left to pairing, as is a keyring or nothing at all', () => {
+    assert.equal(rommixImportable(found(OAUTH), false), null)
+    assert.equal(rommixImportable({ kind: 'encrypted', root: '/r' }, false), null)
+    assert.equal(rommixImportable({ kind: 'none', reason: 'no-rommix' }, false), null)
   })
 })

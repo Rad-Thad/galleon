@@ -4937,3 +4937,23 @@ Lines the tooling reads (exact forms):
 - CI wall time: #445 x64 9:39, arm64 1:32. This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M1-30 part 2, the import.
+
+## 2026-12-03 13:26 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results:
+  - DEVICE-RESULTS ecdf2b50f1e6ccb9671cf762fc4780b5953f5095@deck complete
+  - No safety failures, no regressions, nothing newly passing.
+- Worked on: #447 (M1-30 part 1), merged at 0641058dc9351a25547032f29c425a4e07c489fc. Then M1-30 part 2, the import (tracking issue #446).
+- Result: PR (this one).
+  - `server:rommixOffer` answers the address stock RomMix is signed in to, only while Galleon has no server; the token stays in the main process. `server:importRommix` reads RomMix's files again and signs in the way a typed token does (`server:connect`, now a function both use): heartbeat, then `users/me`, then Galleon's own store, with RomMix's files only read.
+  - Only a client token is imported (`rommixImportable`). An OAuth pair would have to be refreshed, and RomM rotates a refresh token as it is used, so refreshing RomMix's from Galleon would sign RomMix out; that RomMix is left to pairing, as an encrypted one is.
+  - From #447's evaluator: `ROMMIX_HOME` is trimmed and blank means unset, as RomMix reads it, and the header no longer overclaims about links.
+  - `error.noRommixSignin` in all four catalogues.
+- Evidence:
+  - `src/main/rommiximport.test.ts`: 16 pass (3 new for `rommixImportable`: a client token is offered by its address; never once a server is set; an OAuth pair, a keyring or nothing is left to pairing; and `ROMMIX_HOME` trimmed).
+  - `test/app/rommiximport.test.ts` (new) under Xvfb: 3 pass. Offered by address while signed out; `importRommix()` connects to the fake RomM, `users/me` carries RomMix's token, RomMix's two files keep their bytes and mtimes, and RomMix's device id never reaches the server; afterwards nothing is offered and an import is refused.
+  - Whole `test:app` under Xvfb: 290 pass. `check.sh`: all steps green (3068 unit tests) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: in the PR.
+- CI wall time: #447 x64 9:11, arm64 1:38. This PR's in the next entry.
+- Device / acceptance: none yet.
+- Next: M1-30 part 3, the offer on the sign-in screen (before pairing; declining leads to the normal sign-in), then part 4, `import.rommix`.
