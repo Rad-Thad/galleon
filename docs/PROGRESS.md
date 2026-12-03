@@ -4634,3 +4634,22 @@ Lines the tooling reads (exact forms):
 - CI wall time: #423 x64 9:16, arm64 1:10. This PR's in the next entry.
 - Device / acceptance: none. Once the Deck has updated itself, `device-results.mjs --summary` shows its bridge as version 4, and `deck.screen-dark` keeps reporting the dark share.
 - Next: M9-02 part 2 (#418, evaluated PASS), then M9-02's later parts.
+
+## 2026-12-03 03:45 UTC session cse_0178hDCDb5KRewyKLZnaXuze (routine run)
+
+- Device results: none new since c41623c@deck.
+- Worked on: #426 (#410, bridge 4) merged at 6db5ec4027229c7532a5ff71d9f00161fa0a10b4; #410 closed by it, `agent-working` removed. Then M9-02 part 2 (tracking issue #418).
+- Result: PR (this one).
+  - `storage.sdcard` reads the mount table, udev's label links and `statfs` of each mount point under the fixture root (`readVolumes({ root })`, `missingCardTestUnder`), and makes and sweeps its run folder on the card under it.
+  - Every volume keeps the machine's path (`/run/media/<user>/NovaSD`), so the choice, the `card-outside-user-media` rule and the metrics are those of a run on the Nova. Only disk access goes under the root (`onDisk`).
+  - `index.ts` passes the root only in the self-test branch.
+  - TESTING.md's armadaOS-only section says so.
+- Evidence:
+  - `volumes.test.ts`: 27 pass (6 new).
+  - `selftestsdcard.test.ts`: 21 pass (2 new).
+  - `test/app/selftest.test.ts` under Xvfb on the VM, filtered to `storage.sdcard`: 2 pass. The new "storage.sdcard on the fixture root armadaOS runs set" passes end to end: the ext4 card is chosen, a game lands on it, the card's folder is empty afterwards, settings are restored, and only GET or HEAD reach the server. With main's `index.ts` it fails `skip` / `card-no-card`.
+  - Unit tests with coverage: 3013 pass. Format, lint, typecheck, bridge and bundle tests.
+- Evaluator: PASS (quoted in the PR). Its notes taken up: the root is resolved once, for a linked temporary folder (new test), and TESTING.md says what falls back to `/`.
+- CI wall time: #426 x64 9:41, arm64 1:01. #420's, from #418's park note: x64 9:09, arm64 0:40. This PR's in the next entry.
+- Device / acceptance: none (M9-02 is `ci`; `passes` stays false until its last part).
+- Next: M9-02 part 3, Armada's emulator paths and the stub AppImages (#418). Dependabot #424 (the composite action's pin, which shows #409 working) and #425 (Electron 45.5.0) are being triaged.
