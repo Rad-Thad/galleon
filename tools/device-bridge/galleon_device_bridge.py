@@ -43,7 +43,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-BRIDGE_VERSION = 3
+BRIDGE_VERSION = 4
 USER_AGENT = f"galleon-device-bridge/{BRIDGE_VERSION}"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
@@ -981,10 +981,12 @@ SCREEN_MARKER = "screen-dark"
 
 # The kernel's connectors, each with its "status" and "dpms" (run.sh reads the same).
 DRM_ROOT = Path("/sys/class/drm")
-# A lit screen put back to sleep this many times in a row without ever reading
-# Off is left to the daemon's wakes and the DARK_SCREEN_REASSERT_SECONDS timer,
-# until it reads Off again, so a screen gamescope cannot sleep is not asked every 2 s all run.
-LIT_RESLEEP_TRIES = 5
+# The longest wait between re-sleeps of a screen that stays lit. Each re-sleep
+# that does not take doubles the wait from DARK_SCREEN_MIN_REASSERT_SECONDS up
+# to this, until the screen reads Off again: a screen gamescope cannot sleep is
+# not asked on every poll all run, and one that sleeps late is still kept dark
+# far sooner than the DARK_SCREEN_REASSERT_SECONDS timer would (ADR 0012).
+LIT_RESLEEP_MAX_SECONDS = 30
 
 
 def connector_states(drm_root: Path = DRM_ROOT) -> dict[str, str]:
@@ -1008,8 +1010,9 @@ class DarkScreen:
     screen again during a run, and `tick` puts it back to sleep: Steam lights it
     when it launches the app and when it returns to the library, which `tick`
     sees in the kernel's DPMS state of the connected external screens
-    (`connector_states`, what run.sh's deck.screen-dark reads) and undoes within
-    about 2 s (at most every DARK_SCREEN_MIN_REASSERT_SECONDS); the owner's
+    (`connector_states`, what run.sh's deck.screen-dark reads) and undoes at the
+    next look after DARK_SCREEN_MIN_REASSERT_SECONDS, waiting longer after each
+    re-sleep that does not take (`lit_wait`); the owner's
     screen-idle daemon wakes it after its own sleep, undone at once when its
     state file turns "awake"; and in any case it is put to sleep again at the
     latest every DARK_SCREEN_REASSERT_SECONDS.
@@ -1050,9 +1053,11 @@ class DarkScreen:
         self.last_stamp = None
         self.last_assert = 0.0
         # Times a lit screen was put back to sleep this run, and of those, how
-        # many in a row since it last read Off.
+        # many in a row since it last read Off; and whether that streak has
+        # reached the longest wait (logged once a streak).
         self.lit_resleeps = 0
         self.unheeded = 0
+        self.slowed = False
 
     def _set(self, value: int) -> bool:
         return set_screen_sleep(self.convars, value, self.runner, self.log)
@@ -1109,9 +1114,10 @@ class DarkScreen:
         next step, so any write to its state file that leaves it "awake" counts
         as a wake, not only an "asleep" seen in between. Steam lighting the
         screen leaves the daemon's file as it was, so the kernel's DPMS state is
-        read as well (`_lit`); that re-sleep waits DARK_SCREEN_MIN_REASSERT_SECONDS
-        after the last one, so a screen that will not sleep is not asked on every
-        poll, and only the first of a run is logged (the count at the end).
+        read as well (`_lit`); that re-sleep waits `lit_wait` after the last one,
+        longer after each that did not take, so a screen that will not sleep is
+        not asked on every poll, and only the first of a run is logged (the count
+        at the end).
         """
         if not self.active or self.released or self.handing_back:
             return
@@ -1121,18 +1127,27 @@ class DarkScreen:
         self.last_state, self.last_stamp = state, stamp
         lit = self._lit()
         since = self.clock() - self.last_assert
-        if lit and not woken and since >= self.min_interval and self.unheeded < LIT_RESLEEP_TRIES:
+        if lit and not woken and since >= self.lit_wait():
             self.lit_resleeps += 1
             self.unheeded += 1
             if self.lit_resleeps == 1:
                 self.log(f"dark screen: {', '.join(lit)} lit; put back to sleep")
-            elif self.unheeded == LIT_RESLEEP_TRIES:
-                self.log(f"dark screen: {', '.join(lit)} still lit after {LIT_RESLEEP_TRIES} tries; "
-                         "left to the timer until it reads Off")
+            elif self.lit_wait() == LIT_RESLEEP_MAX_SECONDS and not self.slowed:
+                self.slowed = True
+                self.log(f"dark screen: {', '.join(lit)} still lit after {self.unheeded} tries; "
+                         "asked less often until it reads Off")
             woken = True
         if woken or since >= self.interval:
             self._set(1)
             self.last_assert = self.clock()
+
+    def lit_wait(self) -> float:
+        """How long after the last sleep a lit screen is put back to sleep: the
+        rate limit, doubled for each re-sleep in a row that has not taken, up to
+        LIT_RESLEEP_MAX_SECONDS."""
+        ceiling = max(self.min_interval, LIT_RESLEEP_MAX_SECONDS)
+        first = max(self.min_interval, 1)
+        return min(first * 2 ** min(self.unheeded, 16), ceiling) if self.unheeded else self.min_interval
 
     def _lit(self) -> list[str]:
         """The connected external screens the kernel reports lit ("On").
@@ -1149,6 +1164,7 @@ class DarkScreen:
         lit = [name for name, state in connector_states(self.drm_root).items() if state == "On"]
         if not lit:
             self.unheeded = 0
+            self.slowed = False
         return lit
 
     def wake(self) -> None:
