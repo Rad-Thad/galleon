@@ -167,6 +167,12 @@ export interface FakeRomm {
    * app busy with it.
    */
   holdContent: (romId: number) => () => void
+  /**
+   * Answer no save upload until the returned function is called. One that
+   * arrives while held is never stored and is closed on release: what RomM
+   * makes of an upload whose client went away before it was answered.
+   */
+  holdUploads: () => () => void
   close: () => Promise<void>
 }
 
@@ -973,6 +979,8 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
 
   let saveListingDelay = 0
   let romListingDelay = 0
+  /** Uploads waiting while `holdUploads` holds them; null when they flow. */
+  let uploadsHeld: ServerResponse[] | null = null
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -990,6 +998,11 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
       const json = (body: unknown, status = 200): void => {
         res.writeHead(status, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify(body))
+      }
+
+      if (uploadsHeld && req.method === 'POST' && url.pathname === '/api/saves') {
+        uploadsHeld.push(res)
+        return
       }
 
       // The one endpoint that answers before there are credentials: it is how
@@ -1617,6 +1630,14 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
       },
       flow: () => {
         slowAllowance = Infinity
+      }
+    },
+    holdUploads: () => {
+      const waiting: ServerResponse[] = []
+      uploadsHeld = waiting
+      return () => {
+        if (uploadsHeld === waiting) uploadsHeld = null
+        for (const res of waiting) res.destroy()
       }
     },
     holdContent: (romId) => {

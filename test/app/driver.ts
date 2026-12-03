@@ -257,6 +257,11 @@ export interface App {
    */
   quit: (timeoutMs: number) => Promise<void>
   stop: () => Promise<void>
+  /**
+   * End it the way a crash or a flat battery does: SIGKILL, with no chance
+   * to finish anything, and the home left as it was for `resume`.
+   */
+  crash: () => Promise<void>
 }
 
 /**
@@ -365,6 +370,12 @@ export interface StartOptions {
    * same one each time.
    */
   home?: string
+  /**
+   * A home a crashed application left, to start again in as it is: nothing
+   * emptied and nothing seeded, which is what a restart after a crash finds.
+   * See `App.crash`.
+   */
+  resume?: string
   /**
    * A packaged build to run in place of `out/` under the development Electron:
    * the AppImage, for `npm run smoke:app`. It is started the way
@@ -606,14 +617,16 @@ export async function downloadAnyway(app: App): Promise<void> {
 
 /** Start the built application against a fake server, and wait for its window. */
 export async function startApp(options: StartOptions): Promise<App> {
-  const home = options.home ?? mkdtempSync(join(tmpdir(), 'rommix-app-test-'))
-  if (options.home) {
-    rmSync(home, { recursive: true, force: true })
-    mkdirSync(home, { recursive: true })
-  }
-  seed(home, options)
-  for (const [path, text] of Object.entries(options.files ?? {})) {
-    writeFileSync(join(home, path), text)
+  const home = options.resume ?? options.home ?? mkdtempSync(join(tmpdir(), 'rommix-app-test-'))
+  if (!options.resume) {
+    if (options.home) {
+      rmSync(home, { recursive: true, force: true })
+      mkdirSync(home, { recursive: true })
+    }
+    seed(home, options)
+    for (const [path, text] of Object.entries(options.files ?? {})) {
+      writeFileSync(join(home, path), text)
+    }
   }
 
   // Once for the run rather than once per application: several scenarios start
@@ -1344,6 +1357,13 @@ export async function startApp(options: StartOptions): Promise<App> {
       void read('window.rommix.system.quit()').catch(() => undefined)
       await gone
       session.close()
+    },
+    crash: async () => {
+      session.close()
+      if (child.exitCode !== null || child.signalCode !== null) return
+      const gone = new Promise((resolve) => child.once('exit', resolve))
+      signal('SIGKILL')
+      await gone
     },
     stop: async () => {
       session.close()

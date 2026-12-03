@@ -5131,3 +5131,24 @@ Lines the tooling reads (exact forms):
 - CI wall time: #461 x64 10:53, arm64 1:47. This PR's in the next entry.
 - Device / acceptance: none. `grid.scroll@<profile>` gains the `scrollMs` metric on the next Deck run (30000).
 - Next: the next unit; M9-04 waits for the next Deck nightly's power facts.
+
+## 2026-12-03 19:30 UTC session cse_0178hDCCNt44kTA3tpfwPy1J (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 53b83860b9dc1dba48e75fbcafae1ac9cc02fae3@deck complete
+  - No safety failures, no regressions, nothing newly passing. This build predates #461, so it has no GPU caps yet.
+- Worked on: #463 (CI, #462), merged at ded3f3a3edfb70ffd95b5ff1a5591f61713f0dd5. Its x64 leg ran 9:23; #462 stays open until the 10-PR median is under 10 minutes. Then M2-17 part 1, the upload journal (tracking issue #464).
+- Result: PR (this one).
+  - Before a session's automatic push starts, `Launcher` notes the game in `unsent_saves.json`, the record the catch-up already drains. It clears the note only after a push that sent everything, and only when no earlier session's note was already there.
+  - A process killed mid-upload therefore leaves the note, and the next start's catch-up sends the files through `SaveSync.drain` (never `overwrite`; what is safe is worked out against the server as it is then).
+  - The catch-up never reaches a game whose own push is still running, because it passes over `playing`, which stays set until the push is done.
+  - Test seams: `holdUploads` on the fake server, `App.crash` (SIGKILL, home kept) and `StartOptions.resume`.
+- Evidence:
+  - `test/app/savejournal.test.ts` under Xvfb: 2 pass. The note is on disk while the upload is held and after a SIGKILL. The next start sends `cavestory.srm` with the session's bytes, tagged with the core, without overwrite, and clears the note.
+  - With `launcher.ts` from `main` the same file fails both tests: no note, and the restart never sends the save.
+  - `games.test.ts`, `offline.test.ts`, `conflicts.test.ts`, `launch.test.ts` and the new file: 75 pass.
+  - check.sh green (the session's `rm` guard off PATH; Electron through a `--no-sandbox` wrapper).
+- Evaluator: in the PR.
+- CI wall time: #463 x64 9:23, arm64 2:46. This PR's in the next entry.
+- Device / acceptance: none yet. M2-17 stays `passes: false`. Still to come: 'All saves uploaded' on Home, the overlay's Cancel, and the device check `saves.journal`.
+- Next: M2-17 part 2, 'All saves uploaded' on Home.
