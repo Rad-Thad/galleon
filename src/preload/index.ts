@@ -47,6 +47,8 @@ const bridge: RomMixBridge = {
     startPairing: (baseUrl: string) => ipcRenderer.invoke('server:startPairing', baseUrl),
     pollPairing: (deviceCode: string, baseUrl: string) =>
       ipcRenderer.invoke('server:pollPairing', deviceCode, baseUrl),
+    rommixOffer: () => ipcRenderer.invoke('server:rommixOffer'),
+    importRommix: () => ipcRenderer.invoke('server:importRommix'),
     onStatus: (listener: (status: ConnectionStatus) => void) =>
       subscribe<ConnectionStatus>('server:status', listener)
   },

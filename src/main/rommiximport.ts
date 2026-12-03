@@ -11,9 +11,9 @@ import { AUTH_MODES, type AuthMode } from '@shared/types'
  * found the way RomMix finds it: `ROMMIX_HOME`, else the path written in
  * `~/.config/rommix/root`, else `~/rommix` (docs/DEVICE-FACTS.md).
  *
- * Its files are only ever read, never through a link, and nothing here keeps
- * RomMix's device id: Galleon registers as a device of its own, so the two
- * apps' save-sync records stay apart.
+ * Its files are only ever read, and are never links themselves; nothing here
+ * keeps RomMix's device id: Galleon registers as a device of its own, so the
+ * two apps' save-sync records stay apart.
  */
 
 /** What an import can carry over. The device id is never among it. */
@@ -45,7 +45,8 @@ export function rommixRoot(
   env: Readonly<Record<string, string | undefined>>,
   readPointer: (path: string) => string | null = readSmall
 ): string {
-  if (env.ROMMIX_HOME) return env.ROMMIX_HOME
+  const named = env.ROMMIX_HOME?.trim()
+  if (named) return named
   const pointed = readPointer(join(home, '.config', 'rommix', 'root'))?.trim()
   if (pointed && isAbsolute(pointed)) return pointed
   return join(home, 'rommix')
@@ -148,4 +149,26 @@ function readSmallBytes(path: string): Buffer | null {
   } finally {
     closeSync(fd)
   }
+}
+
+/** What the sign-in screen may offer: the address an import would sign in to. */
+export interface RommixOffer {
+  baseUrl: string
+}
+
+/**
+ * Whether to offer the import, and what it would sign in with.
+ *
+ * Only a client token is imported. An OAuth pair would have to be refreshed,
+ * and RomM rotates a refresh token as it is used, so refreshing RomMix's from
+ * here would sign RomMix out; a RomMix signed in that way is left to pairing,
+ * as an encrypted one is. Nothing is offered once Galleon has a server.
+ */
+export function rommixImportable(
+  found: RommixImport,
+  serverConfigured: boolean
+): { offer: RommixOffer; token: string } | null {
+  if (serverConfigured || found.kind !== 'found') return null
+  const token = found.signin.credentials.clientToken
+  return token ? { offer: { baseUrl: found.signin.server.baseUrl }, token } : null
 }

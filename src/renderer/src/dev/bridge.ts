@@ -817,6 +817,8 @@ const bridge: RomMixBridge = {
     disconnect: () => Promise.resolve(),
     startPairing: () => Promise.reject(new Error(say('demo.notAvailable'))),
     pollPairing: () => Promise.resolve('pending' as const),
+    rommixOffer: () => later(null),
+    importRommix: () => Promise.reject(new Error(say('demo.notAvailable'))),
     onStatus: noSubscription
   },
   library: {

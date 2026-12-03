@@ -1,7 +1,9 @@
 import type { ConnectPayload } from '@shared/api'
 import type { ConnectionStatus } from '@shared/types'
 import type { RomMixApp } from '../app.ts'
+import { homedir } from 'node:os'
 import { log } from '../log.ts'
+import { readRommixSignin, rommixImportable } from '../rommiximport.ts'
 import { RommError, hasScheme, normaliseBaseUrl, resolveBaseUrl } from '../romm/index.ts'
 import { t } from '../i18n.ts'
 import type { Handle } from './handler.ts'
@@ -29,7 +31,7 @@ export function registerServerIpc(rommix: RomMixApp, handle: Handle): void {
   const resolve = (typed: string): Promise<string> =>
     resolveBaseUrl(typed, (baseUrl) => client.probe(baseUrl))
 
-  handle('server:connect', async (payload: ConnectPayload): Promise<ConnectionStatus> => {
+  const connect = async (payload: ConnectPayload): Promise<ConnectionStatus> => {
     const baseUrl = await resolve(payload.baseUrl)
     const previousServer = store.server
     /**
@@ -81,6 +83,28 @@ export function registerServerIpc(rommix: RomMixApp, handle: Handle): void {
       store.setCredentials(previousCredentials)
       throw cause
     }
+  }
+  handle('server:connect', connect)
+
+  /**
+   * Stock RomMix's sign-in, offered while Galleon has no server (M1-30). Only
+   * the address crosses to the page; the token stays here.
+   */
+  handle(
+    'server:rommixOffer',
+    async () => rommixImportable(readRommixSignin(homedir()), store.server !== null)?.offer ?? null
+  )
+
+  /**
+   * Signs in with RomMix's client token, read again here rather than taken from
+   * the page, the way a token typed in signs in: checked against the server and
+   * stored in Galleon's own store. RomMix's files are only read.
+   */
+  handle('server:importRommix', async () => {
+    const importable = rommixImportable(readRommixSignin(homedir()), store.server !== null)
+    if (!importable) throw new RommError(t('error.noRommixSignin'))
+    log.info('server', 'importing the sign-in from RomMix', { baseUrl: importable.offer.baseUrl })
+    return connect({ baseUrl: importable.offer.baseUrl, mode: 'token', token: importable.token })
   })
 
   handle('server:disconnect', async () => {
