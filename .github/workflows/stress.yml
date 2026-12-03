@@ -70,7 +70,17 @@ jobs:
       - run: |
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
-      - run: sudo apt-get update && sudo apt-get install -y xvfb
+      # apt can hang on a mirror in a way its own timeouts and retries do not
+      # catch, and then it holds the leg until the job times out. Each attempt
+      # is capped by wall time and tried again, so a hang costs one attempt.
+      - run: |
+          for attempt in 1 2 3; do
+            timeout -k 10 180 sudo apt-get update &&
+            timeout -k 10 180 sudo apt-get install -y xvfb &&
+            exit 0
+            echo "apt attempt $attempt did not finish"
+          done
+          exit 1
 
       - name: Run the suites back to back
         env:
