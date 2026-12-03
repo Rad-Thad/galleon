@@ -4610,3 +4610,27 @@ Lines the tooling reads (exact forms):
 - CI wall time: #422 x64 9:10, arm64 1:14. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: #410 (bridge back-off, evaluated PASS), then M9-02 part 2 (evaluated PASS).
+
+## 2026-12-03 03:33 UTC session cse_0178hDCDb5KRewyKLZnaXuze (routine run)
+
+- Device results:
+  - DEVICE-RESULTS c41623ce0a77463e5b76ee8b2e644b7d0a5ce02a@deck complete
+  - c41623c is #421, the apt-step fix. There are no safety failures, no regressions, and nothing newly passing. `download.progress` passes again. The checks that fail or skip are the same as on 9957445: `startup.cold` over its threshold, and the Nova-only and not-installed skips.
+- Worked on: #423 (#409) merged at abdd84ecbc518a2067b4fe8f47e6d2eb62322d3e; #409 closed by it, `agent-working` removed. Then #410 (owner-authored).
+- Result: PR (this one), device bridge 4.
+  - Before, `DarkScreen.tick` left a TV lit after `LIT_RESLEEP_TRIES` re-sleeps in a row that did not take, and the TV then waited for the reassert timer. #405's device review simulated that leaving it lit about 50 s.
+  - Now the wait before the next lit re-sleep (`lit_wait`) starts at the rate limit and doubles for each re-sleep in a row that did not take, up to `LIT_RESLEEP_MAX_SECONDS`. It starts again once the screen reads Off, and it is logged once per streak at the longest wait.
+  - A rate limit of 0 still backs off from 1 s.
+  - `BRIDGE_VERSION` and `VERSION.json` are 4. `minBridge` stays, because run.sh needs nothing new. The Deck updates itself from the next clean nightly.
+  - The README ("Dark screen"), the docstrings and TESTING.md's `deck.screen-dark` paragraph are updated.
+- Evidence:
+  - `python3 -m unittest discover -s tools/device-bridge`: 112 OK, 1 skipped. `test/device`: 256 OK.
+  - New or replaced tests:
+    - "a screen that will not sleep is asked less often but never given up on"
+    - "a TV Steam keeps lit for a while is dark soon after it lets go": Steam holds the TV lit 15 s, after which it is dark within `LIT_RESLEEP_MAX_SECONDS`; the old bridge took 55 s.
+    - "with no rate limit a screen that will not sleep still backs off"
+  - The first two fail against main's bridge.
+- Evaluator: FAIL on the first round: `tick`'s docstring still described the fixed rate limit. Fixed, along with its notes (TESTING.md's sentence, the zero rate limit, the bounded loop in the Steam test). Second round PASS, quoted in the PR.
+- CI wall time: #423 x64 9:16, arm64 1:10. This PR's in the next entry.
+- Device / acceptance: none. Once the Deck has updated itself, `device-results.mjs --summary` shows its bridge as version 4, and `deck.screen-dark` keeps reporting the dark share.
+- Next: M9-02 part 2 (#418, evaluated PASS), then M9-02's later parts.
