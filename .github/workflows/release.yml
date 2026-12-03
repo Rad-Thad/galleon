@@ -270,7 +270,18 @@ jobs:
       # size the suite needs — see scripts/test-app.sh — so this job runs the
       # same line a contributor does. desktop-file-utils is for the install
       # script's step below.
-      - run: sudo apt-get update && sudo apt-get install -y xvfb desktop-file-utils
+      #
+      # apt can hang on a mirror in a way its own timeouts and retries do not
+      # catch, and then it holds the leg until the job times out. Each attempt
+      # is capped by wall time and tried again, so a hang costs one attempt.
+      - run: |
+          for attempt in 1 2 3; do
+            timeout -k 10 180 sudo apt-get update &&
+            timeout -k 10 180 sudo apt-get install -y xvfb desktop-file-utils &&
+            exit 0
+            echo "apt attempt $attempt did not finish"
+          done
+          exit 1
 
       # install.sh is what a person pipes into bash on the handheld, so it is
       # run here the same way: fetched with curl, against a stand-in for the

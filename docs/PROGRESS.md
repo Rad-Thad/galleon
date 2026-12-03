@@ -4565,3 +4565,16 @@ Lines the tooling reads (exact forms):
 - Device / acceptance:
   - PASSES M1-18 device:e95a58320de4002a1c52b621415604eef94d61ed@deck
 - Next: close regression #411 once this merges. #414 can be closed too: Electron 45.2.1 may come back through Dependabot, and its next Deck run is the test. #407 (flaky) stays open. 1f84944's 23.9% speed-off was one run among five; if it comes back, the traces will show whether the network swung or the smoothing lagged. Then M9-02 part 2.
+
+## 2026-12-03 02:35 UTC session cse_0178hDCDb5KRewyKLZnaXuze (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 9957445c2bfda9702556f4a197ba0bd769f4c881@deck complete
+  - 9957445 is #419 (M9-02 part 1). No safety failures, no regressions, nothing newly passing; `download.progress` passes again. The checks that fail or skip are the same as on e95a583.
+- Worked on: a red required check on `main` (picking rule 1). On 1915b90 (#420) the x64 `build` leg was cancelled at the job's timeout. `apt-get update` stalled for 17 minutes on `archive.ubuntu.com noble-security InRelease` and never failed (run 47011652852). The arm64 leg passed.
+- Result: PR (this one): the `apt-get` step in `release.yml`, `nightly.yml` and `stress.yml` is now tried up to three times. Each `apt-get update` and `apt-get install` is capped by wall time (`timeout`, signalled to `sudo`, which passes it on to apt, then a kill). A hang now costs one attempt instead of the leg. apt's own request timeouts and retries (on by default since apt 2.3) were already in place during the stall and did not catch it. The job timeout is unchanged.
+- Evidence: Prettier, YAML parse, and shellcheck on the step's script. On the VM, `timeout -k 2 2 sudo sleep 30` returns 124 after 2 s. Under Actions' `bash -e`, a failed command inside the `&&` list does not end the loop. This PR's own `build` legs run the changed step.
+- Evaluator: FAIL on the first round. Request timeouts and `Acquire::Retries` change nothing for a hang that apt's own inactivity timeout had not caught. Replaced with the capped and retried attempt above. Final verdict in the PR.
+- CI wall time: #420 x64 cancelled at 20:15 (the stall), arm64 1:04. This PR's in the next entry.
+- Device / acceptance: none.
+- Next: #408 (lock.mjs's first acquire on a new lock issue), then #409 and #410 (owner-authored), then M9-02 part 2.
