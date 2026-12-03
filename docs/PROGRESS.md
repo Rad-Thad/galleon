@@ -5175,5 +5175,5 @@ Lines the tooling reads (exact forms):
 - Evaluator: PASS on #461, #463 and #465 (#465 after one FAIL, fixed), quoted in each PR.
 - CI wall time: #465 x64 10:42, arm64 1:34. x64's 10-PR median is still at the target. #462 stays open, and `test/app/perf.test.ts` (76 s of fixed waits) is the next candidate if it does not come down.
 - Device / acceptance: M9-04 READY-FOR-DEVICE (decision #468). M2-17 `passes: false`.
-- Notes: this entry's own PR first failed on `src/main/childenv.test.ts`, a race unrelated to the change: it read the spawned emulator's `/proc/<pid>/environ` before `sleep` had exec'd. Flaky #470; the test now waits for `/proc/<pid>/comm` to read `sleep` first (5 of 5 runs pass here).
+- Notes: this entry's own PR first failed on `src/main/childenv.test.ts`, a race unrelated to the change: `spawn` returns once the exec has begun, and until the kernel has laid out the new program's stack `/proc/<pid>/environ` reads empty, even though the name, parent and session are already the new ones. Flaky #470. The test now waits until the environment reads non-empty and then asserts it as before. The failure never reproduced here, so local passes prove nothing either way.
 - Next: M2-17 part 2, 'All saves uploaded' on Home (#464 has the steps). Stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
