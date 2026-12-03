@@ -4677,3 +4677,27 @@ Lines the tooling reads (exact forms):
   - M9-02 part 3: Armada's emulator paths and the stub AppImages. `launch.*` and `exit.*` are run.sh steps, so this part works in the device harness against the fixture's `~/Applications`.
   - M9-02 part 4 needs a design choice, recorded in #418. `GALLEON_POWER_ROOT` is read outside a self-test (`system:powerHint`), and the normal-launch power-hint app tests (`test/app/powerhint.test.ts`) and the `power-hint` shot depend on it. Folding it into the one self-test-only override means proving the hint's UI through `power.hint` (which already captures the panel) or another self-test route.
 - Notes: this VM's session puts an `rm` guard first on `PATH`. `test:install` builds its PATH from `which rm`, so it fails here with "rm: command not found" on any branch; CI runs it. Worktrees under `/tmp` also fail one `savewriter.test.ts` case, which assumes the working directory is outside the temp folder. Run `check.sh` from `/home/user/galleon`.
+
+## 2026-12-03 04:50 UTC session cse_0178hDC9g6KvTweUdcH6ZnNs (routine run)
+
+- Device results:
+  - DEVICE-RESULTS b87463e23e84e403378746c4485fe725dd1d1e6f@deck complete
+  - No safety failures, no regressions, nothing newly passing. `startup.cold` still fails as before; the rest of the non-passes are the usual skips.
+  - `download.progress` passed with 3 s left and 0% off, its fourth pass in a row since #415 and #417. Flaky #407 closed with that table.
+- Worked on: M9-02 part 3, Armada's AppImages on the fixture root (tracking issue #418).
+- Result: PR (this one).
+  - `armadaEmulators(root, { bios })` in `test/app/selftestrun.ts` puts `ARMSX2.AppImage` and `melonDS.AppImage` in `~/Applications` of a home inside the root (DEVICE-FACTS.md), and with `bios` a file in `~/.config/ARMSX2/bios`.
+  - Each AppImage is a stub that starts `test/app/stubemulator.cjs` in Electron: one fullscreen window, focused, exit 0 on SIGTERM. Its GPU runs in-process, because a stop reaches the whole group and Chromium otherwise ends with a trap once its GPU process has gone.
+  - Emulator discovery reads `HOME`, as on the Nova, so the run sets `HOME` (and `XDG_CONFIG_HOME`) inside the root. No app code changed.
+  - `runWithRequest` takes files to put in the test home (the payloads, where `payloads.py` puts them).
+  - TESTING.md's armadaOS-only section says so.
+- Evidence:
+  - `test/app/selftest.test.ts` under Xvfb on the VM, 26 pass (98 s). New:
+    - "Armada's ARMSX2 and melonDS AppImages on the fixture root launch, show a focused window and exit": the four checks pass; each stub was given its payload from the test home (and ARMSX2 `-datapath`); melonDS's placed save was found and removed; ARMSX2's BIOS was copied into the sandbox and left in place.
+    - "ARMSX2 on a fixture root with no PS2 BIOS skips as missing-bios and starts nothing".
+  - The pair ran four times in a row green. The first stub, without `--in-process-gpu`, failed `exit.armsx2` with `exit-code` (SIGTRAP).
+  - `check.sh`: format, lint, typecheck, unit tests with coverage (3013 pass), feature list, bridge and bundle tests, shellcheck and the licence guard. `test:install` fails here only on the VM's `rm` guard (noted in the last entry); CI runs it.
+- Evaluator: see the PR.
+- CI wall time: #430's in #430. This PR's in the next entry. The new tests add about 16 s to the x64 leg.
+- Device / acceptance: none (M9-02 is `ci`; `passes` stays false until its last part).
+- Next: M9-02 part 4, `GALLEON_POWER_ROOT` folded into the one override (the design choice in #418), then the fixture tree in `test/device/`, `npm run test:armada` and the drift test.
