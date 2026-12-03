@@ -5043,3 +5043,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: #453 x64 10:03, arm64 1:38 (x64's 10-PR median 9:52). This PR's in the next entry.
 - Device / acceptance: M9-04 stays READY-FOR-DEVICE; M1-30 READY-FOR-DEVICE (the Nova's run at acceptance).
 - Next: read the next Deck nightly's facts and fix M9-04's switch.
+
+## 2026-12-03 16:45 UTC session cse_0178hDC9Swo79GN73PXy2iZt (routine run)
+
+- Device results: nothing new since the last entry.
+- Worked on: #454 (M9-04 power facts), merged at 1bac45d2debdfc646b1ada0e7e3aa7c04008a399; #436 parked. Then M5-05, reading non-Steam shortcuts (tracking issue #455).
+- Result: PR (this one). `nonSteamShortcuts` lists each shortcut's program, launch options and 64-bit `gameid` (`shortcutGameid`: the unsigned appid in the high 32 bits with `0x02000000`, in BigInt, kept as text). Galleon's own shortcut, found by its program (`galleonShortcutExe`, as `upsertShortcut` finds it, quoted or not), is not listed. Its path moved into `addshortcut.ts`, so the reader loads nothing of Electron. `passes` flips for M5-05 (a `ci` feature).
+  - `steam.list`'s `shortcuts` and `shortcutsWithCover` counts on a device where Galleon was added to Steam drop by one from earlier runs: the launcher is no longer counted. Those metrics have no threshold; the check's pass condition (the harness's shortcut, a different program) is unchanged. Not a regression.
+- Evidence: `src/main/steam/shortcuts.test.ts`: 15 pass (3 new: the gameid, signed and unsigned the same; program and launch options read past unknown keys, including a nested one, and an entry with no program; Galleon's own shortcut hidden quoted or not, another named Galleon kept). Steam tests and `selfteststeam.test.ts`: 52 pass. Commit hook: format, lint, unit tests, build.
+- Evaluator: PASS (in the PR).
+- CI wall time: #454 x64 9:55, arm64 1:33. This PR's in the next entry.
+- Device / acceptance: none.
+- Next: the next feature from `next.mjs`.
