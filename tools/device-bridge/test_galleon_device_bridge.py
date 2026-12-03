@@ -727,37 +727,80 @@ class DarkScreenTests(unittest.TestCase):
         self.assertEqual(sum("lit; put back to sleep" in line for line in self.logged), 1, "the first one only")
         self.assertIn("dark screen: put back to sleep 2 time(s) after the screen was lit", self.logged)
 
-    def test_a_screen_that_will_not_sleep_is_asked_at_the_rate_limit_then_left_to_the_timer(self):
+    def lit_asks(self, dark, runner, seconds):
+        """Ticks once a second for `seconds`; the times the screen was asked to sleep."""
+        asked = []
+        for _ in range(seconds):
+            self.now[0] += 1
+            before = len(runner.calls)
+            dark.tick()
+            if len(runner.calls) > before:
+                asked.append(self.now[0])
+        return asked
+
+    def test_a_screen_that_will_not_sleep_is_asked_less_often_but_never_given_up_on(self):
         runner = RecordingRunner()
         self.state.write_text("awake\n")
         self.connector("card1-HDMI-A-1", dpms="On")
         minimum = int(self.cfg["DARK_SCREEN_MIN_REASSERT_SECONDS"])
+        longest = bridge.LIT_RESLEEP_MAX_SECONDS
+        self.assertLess(longest, as_seconds(self.cfg), "the wait tops out short of the timer")
+        start = self.now[0]
         with self.dark(runner) as dark:
-            asked = []
-            for _ in range(minimum * bridge.LIT_RESLEEP_TRIES * 3):
-                self.now[0] += 1
-                before = len(runner.calls)
-                dark.tick()
-                if len(runner.calls) > before:
-                    asked.append(self.now[0])
-            self.assertEqual(len(asked), bridge.LIT_RESLEEP_TRIES)
-            self.assertTrue(all(b - a >= minimum for a, b in zip(asked, asked[1:])), asked)
+            asked = self.lit_asks(dark, runner, as_seconds(self.cfg) * 5)
+            gaps = [b - a for a, b in zip(asked, asked[1:])]
+            self.assertEqual(asked[0] - start, minimum, "the first at the rate limit")
+            self.assertTrue(all(later >= earlier for earlier, later in zip(gaps, gaps[1:])), gaps)
+            self.assertEqual(gaps[0], 2 * minimum, "doubled after one that did not take")
+            self.assertEqual(max(gaps), longest, "and no longer than the longest wait")
+            self.assertGreaterEqual(gaps.count(longest), 3, "it keeps asking at the longest wait")
             self.assertEqual(sum("dark screen:" in line for line in self.logged), 3,
-                             "asleep, the first re-sleep, and giving up: no line a second")
-            self.assertIn("left to the timer", self.logged[-1])
-            # The timer still asks.
-            self.now[0] = asked[-1] + as_seconds(self.cfg)
-            dark.tick()
-            self.assertEqual(len(runner.calls), 2 + 2 * (bridge.LIT_RESLEEP_TRIES + 1))
-            # Once it reads Off, a lit screen is put back again.
+                             "asleep, the first re-sleep, and slowing down: no line a second")
+            self.assertIn("asked less often until it reads Off", self.logged[-1])
+            # Once it reads Off, a lit screen is put back at the rate limit again.
             self.connector("card1-HDMI-A-1", dpms="Off")
             self.now[0] += 1
             dark.tick()
             self.connector("card1-HDMI-A-1", dpms="On")
-            self.now[0] += minimum
+            self.now[0] = max(self.now[0], asked[-1] + minimum)
             calls = len(runner.calls)
             dark.tick()
             self.assertEqual(len(runner.calls), calls + 2)
+
+    def test_with_no_rate_limit_a_screen_that_will_not_sleep_still_backs_off(self):
+        self.cfg["DARK_SCREEN_MIN_REASSERT_SECONDS"] = "0"
+        runner = RecordingRunner()
+        self.state.write_text("awake\n")
+        self.connector("card1-DP-1", dpms="On")
+        with self.dark(runner) as dark:
+            asked = self.lit_asks(dark, runner, as_seconds(self.cfg) * 2)
+        gaps = [b - a for a, b in zip(asked, asked[1:])]
+        self.assertEqual(max(gaps), bridge.LIT_RESLEEP_MAX_SECONDS, gaps)
+        self.assertLess(len(asked), as_seconds(self.cfg) // 4, "not asked on every poll")
+
+    def test_a_tv_steam_keeps_lit_for_a_while_is_dark_soon_after_it_lets_go(self):
+        # Steam can hold the screen lit for a while (#405's device review
+        # simulated 15 s). Once it lets go, the screen must go dark at the next
+        # re-sleep, well before the timer would ask.
+        runner = RecordingRunner()
+        self.state.write_text("awake\n")
+        self.connector("card1-DP-1", dpms="On")
+        with self.dark(runner) as dark:
+            held = 15
+            self.lit_asks(dark, runner, held)
+            # Steam lets go: the next re-sleep takes.
+            def sleeps(argv, timeout, **kwargs):
+                self.connector("card1-DP-1", dpms="Off")
+                return runner(argv, timeout, **kwargs)
+            dark.runner = sleeps
+            lit_for = 0
+            while (self.drm / "card1-DP-1" / "dpms").read_text().strip() == "On":
+                self.assertLess(lit_for, as_seconds(self.cfg) * 2, "never put back to sleep")
+                self.now[0] += 1
+                lit_for += 1
+                dark.tick()
+            self.assertLessEqual(lit_for, bridge.LIT_RESLEEP_MAX_SECONDS)
+            self.assertLess(lit_for, as_seconds(self.cfg) - held)
 
     def test_a_lit_screen_is_left_alone_once_handing_back_begins_or_when_not_active(self):
         self.connector("card1-DP-1", dpms="On")
