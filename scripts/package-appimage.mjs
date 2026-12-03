@@ -4,9 +4,10 @@
 // no libraries of its own (ADR 0016, #457).
 //
 // electron-builder's AppImage toolset copies its own copies of some desktop
-// libraries into every image's `usr/lib`. Those of the toolset electron-builder.yml pins include GPL-3
-// and LGPL ones (#457 lists them), which rail 8 keeps out of the AppImage, and
-// nothing in Galleon or Electron loads them. No electron-builder option leaves
+// libraries into every image's `usr/lib`. Those of the toolset
+// electron-builder.yml pins include GPL-3 and LGPL ones (#457 lists them),
+// which rail 8 keeps out of the AppImage, and nothing in Galleon or Electron
+// loads them. No electron-builder option leaves
 // them out. `APPIMAGE_TOOLS_PATH` is the one supported override: it names a
 // toolset directory to use instead of the downloaded one. This script makes
 // that directory from the same pinned, checksummed download, with every

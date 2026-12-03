@@ -45,14 +45,23 @@ describe('imageProblems', () => {
     assert.deepEqual(imageProblems(root), [])
   })
 
-  test("the AppImage toolset's libraries in usr/lib fail, each named, links too", () => {
-    const root = image([...ELECTRON, 'usr/lib/libindicator3.so.7.0.0', 'usr/lib/libXss.so.1.0.0'])
+  test("each of the AppImage toolset's six libraries in usr/lib fails, links too", () => {
+    const toolset = [
+      'libappindicator3.so.1.0.0',
+      'libindicator3.so.7.0.0',
+      'libgconf-2.so.4.1.5',
+      'libnotify.so.4.0.0',
+      'libXss.so.1.0.0',
+      'libXtst.so.6.1.0'
+    ]
+    const root = image([...ELECTRON, ...toolset.map((file) => `usr/lib/${file}`)])
     symlinkSync('libindicator3.so.7.0.0', join(root, 'usr/lib/libindicator3.so.7'))
-    assert.deepEqual(imageProblems(root).sort(), [
-      "usr/lib/libXss.so.1.0.0: the AppImage toolset's libraries must stay out (#457)",
-      "usr/lib/libindicator3.so.7.0.0: the AppImage toolset's libraries must stay out (#457)",
-      "usr/lib/libindicator3.so.7: the AppImage toolset's libraries must stay out (#457)"
-    ])
+    assert.deepEqual(
+      imageProblems(root).sort(),
+      [...toolset, 'libindicator3.so.7']
+        .map((file) => `usr/lib/${file}: the AppImage toolset's libraries must stay out (#457)`)
+        .sort()
+    )
   })
 
   test("a shared library that is not Electron's fails wherever it is", () => {
