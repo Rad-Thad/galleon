@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url'
  * The shared libraries Electron itself ships at the image root, whose
  * licences are in LICENSES.chromium.html: FFmpeg (LGPL-2.1-or-later, allowed
  * by ADR 0016), SwiftShader and the Vulkan loader. ANGLE's two are listed
- * because some Electron builds carry them. A library outside this list is a
+ * because Electron's Linux builds have carried them too. A library outside this list is a
  * licence question before it ships.
  */
 export const ELECTRON_LIBRARIES = new Set([
@@ -58,7 +58,7 @@ export function imageProblems(root) {
   return problems
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [root] = process.argv.slice(2)
   if (!root) {
     console.error('usage: appimage-contents.mjs <extracted squashfs-root>')
@@ -66,5 +66,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   }
   const problems = imageProblems(root)
   for (const problem of problems) console.error(problem)
-  process.exit(problems.length ? 1 : 0)
+  if (problems.length) process.exit(1)
+  const libraries = walk(root).filter((file) => SHARED_LIBRARY.test(file))
+  console.log(`appimage-contents: notices present; shared libraries: ${libraries.join(', ')}`)
 }

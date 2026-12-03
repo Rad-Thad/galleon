@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   existsSync,
+  rmSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -10,12 +11,24 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { describe, test } from 'node:test'
+import { after, describe, test } from 'node:test'
 import { toolsetVersion, toolsetWithoutLibraries } from './package-appimage.mjs'
+
+/** Temporary directories made by these tests, removed when they finish. */
+const made: string[] = []
+after(() => {
+  for (const dir of made) rmSync(dir, { recursive: true, force: true })
+})
+
+function temp(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix))
+  made.push(dir)
+  return dir
+}
 
 /** A toolset laid out like electron-builder's static-runtime one. */
 function toolset(): string {
-  const root = mkdtempSync(join(tmpdir(), 'galleon-toolset-'))
+  const root = temp('galleon-toolset-')
   writeFileSync(join(root, 'mksquashfs'), 'tool')
   writeFileSync(join(root, 'desktop-file-validate'), 'tool')
   mkdirSync(join(root, 'runtimes'))
@@ -30,7 +43,7 @@ function toolset(): string {
 describe('toolsetWithoutLibraries', () => {
   test('links every tool and runtime, and leaves each lib/<arch> empty', () => {
     const from = toolset()
-    const into = join(mkdtempSync(join(tmpdir(), 'galleon-mirror-')), 'tools')
+    const into = join(temp('galleon-mirror-'), 'tools')
     assert.equal(toolsetWithoutLibraries(from, into), into)
     assert.equal(readlinkSync(join(into, 'mksquashfs')), join(from, 'mksquashfs'))
     assert.equal(readFileSync(join(into, 'runtimes', 'runtime-x64'), 'utf8'), 'runtime')
@@ -45,7 +58,7 @@ describe('toolsetWithoutLibraries', () => {
 
   test('replaces what an earlier run left', () => {
     const from = toolset()
-    const into = join(mkdtempSync(join(tmpdir(), 'galleon-mirror-')), 'tools')
+    const into = join(temp('galleon-mirror-'), 'tools')
     mkdirSync(join(into, 'lib', 'x64'), { recursive: true })
     writeFileSync(join(into, 'lib', 'x64', 'libnotify.so.4'), 'stale')
     toolsetWithoutLibraries(from, into)

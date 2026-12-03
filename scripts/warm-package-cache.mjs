@@ -26,6 +26,7 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { downloadArtifact } from '@electron/get'
+import { toolsetVersion } from './package-appimage.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -46,14 +47,11 @@ const BACKOFF_MS = [10_000, 30_000]
 const { version } = require('electron/package.json')
 
 /**
- * The toolset version electron-builder.yml asks for. Read with a pattern rather
- * than a YAML parser, which would be a dependency for one line; a file that no
- * longer has the line stops this with a message instead of warming the wrong
- * thing.
+ * The toolset version electron-builder.yml asks for, as `npm run package`
+ * reads it. A file that no longer names one stops this with a message instead
+ * of warming the wrong thing.
  */
-const toolset = /^toolsets:\s*\n\s+appimage:\s*(\S+)/m.exec(
-  readFileSync('electron-builder.yml', 'utf8')
-)?.[1]
+const toolset = toolsetVersion(readFileSync('electron-builder.yml', 'utf8'))
 if (!toolset) {
   console.error('electron-builder.yml names no `toolsets.appimage`; nothing to warm')
   process.exit(1)

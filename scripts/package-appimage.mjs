@@ -3,12 +3,11 @@
 // `npm run package`: electron-builder, handed an AppImage toolset that brings
 // no libraries of its own (ADR 0016, #457).
 //
-// electron-builder's AppImage toolset copies six Ubuntu 18.04 libraries into
-// every image's `usr/lib`: libappindicator3, libindicator3, libnotify,
-// libgconf-2, libXss and libXtst. Two of them are GPL-3.0-only in part or
-// whole and two are LGPL, which rail 8 keeps out of the AppImage, and nothing
-// in Galleon or Electron loads them. No electron-builder option leaves them
-// out. `APPIMAGE_TOOLS_PATH` is the one supported override: it names a
+// electron-builder's AppImage toolset copies its own copies of some desktop
+// libraries into every image's `usr/lib`. Those of toolset 1.0.3 include GPL-3
+// and LGPL ones (#457 lists them), which rail 8 keeps out of the AppImage, and
+// nothing in Galleon or Electron loads them. No electron-builder option leaves
+// them out. `APPIMAGE_TOOLS_PATH` is the one supported override: it names a
 // toolset directory to use instead of the downloaded one. This script makes
 // that directory from the same pinned, checksummed download, with every
 // `lib/<arch>` emptied, and runs electron-builder with the arguments it was
@@ -55,6 +54,17 @@ async function main(args) {
     console.error('electron-builder.yml names no `toolsets.appimage`; refusing to package')
     process.exit(1)
   }
+  // 0.0.0 is the legacy FUSE2 toolset, laid out differently (tools under
+  // linux-<arch>/), which the mirror below does not reproduce.
+  if (version === '0.0.0') {
+    console.error(
+      'toolsets.appimage 0.0.0 has another layout; package-appimage.mjs mirrors 1.x only'
+    )
+    process.exit(1)
+  }
+  // Fetched as electron-builder would fetch it, never through an override set
+  // by the caller: that could name the mirror itself, which is rebuilt below.
+  delete process.env.APPIMAGE_TOOLS_PATH
   const require = createRequire(import.meta.url)
   const { getAppImageTools } = require('app-builder-lib/out/toolsets/linux.js')
   const { Arch } = require('builder-util')
@@ -70,7 +80,8 @@ async function main(args) {
     stdio: 'inherit',
     env: { ...process.env, APPIMAGE_TOOLS_PATH: tools }
   })
+  if (result.error) console.error(`electron-builder did not start: ${result.error.message}`)
   process.exit(result.status ?? 1)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2))
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main(process.argv.slice(2))
