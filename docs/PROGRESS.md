@@ -4702,7 +4702,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none (M9-02 is `ci`; `passes` stays false until its last part).
 - Next: M9-02 part 4, `GALLEON_POWER_ROOT` folded into the one override (the design choice in #418), then the fixture tree in `test/device/`, `npm run test:armada` and the drift test.
 
-## 2026-12-03 06:20 UTC session cse_0178hDC9g6KvTweUdcH6ZnNs (routine run)
+## 2026-12-03 05:50 UTC session cse_0178hDC9g6KvTweUdcH6ZnNs (routine run)
 
 - Device results:
   - DEVICE-RESULTS caffaf7fc7bb5121f10c08c4c95375b739f9f3d5@deck complete
