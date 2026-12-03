@@ -16,6 +16,9 @@ the recorded profile back once the app has gone.
       `unchanged:<current>` when it did not switch
   powerprofile.py restore --state FILE
       puts the recorded profile back and removes FILE; nothing to do without FILE
+  powerprofile.py check --journal FILE
+      prints the `power.deck-profile` check from what the three above noted
+      in FILE (each takes `--journal FILE` too; only the Deck's are noted)
 
 Nothing is switched without a record to put back, so a run whose record could
 not be taken answers every request `unchanged`. The record lives where
@@ -321,27 +324,120 @@ def restore(power, state_file):
     return kept
 
 
+DECK_CHECK = "power.deck-profile"
+
+
+def _journal(path):
+    """What a run noted about the Deck's limit so far, or {}."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            noted = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return noted if isinstance(noted, dict) else {}
+
+
+def _write_journal(path, noted):
+    """A journal that cannot be written loses the check, never the switch."""
+    try:
+        _write(path, json.dumps(noted))
+    except OSError as error:
+        print(f"powerprofile.py: the journal was not written: {error}", file=sys.stderr)
+
+
+def _note(path, **changes):
+    _write_journal(path, {**_journal(path), **changes})
+
+
+def _limit_or_none(power):
+    try:
+        return power.limit()
+    except ProfileError:
+        return None
+
+
+def deck_check(noted):
+    """`power.deck-profile` from a run's journal: each level asked for applied, and the limit put back."""
+    asked = noted.get("asked") if isinstance(noted.get("asked"), list) else []
+    before, after = noted.get("before"), noted.get("after")
+    applied = [
+        entry for entry in asked
+        if isinstance(entry, dict) and entry.get("answer") == entry.get("profile")
+        and entry.get("tdpWatts") == DeckPower.LEVELS.get(entry.get("profile"))
+    ]
+    if not isinstance(before, int):
+        result, reason = "skip", "not-recorded"
+    elif after != before:
+        result, reason = "fail", "limit-not-restored"
+    elif not asked:
+        result, reason = "skip", "no-level-asked"
+    elif len(applied) != len(asked):
+        result, reason = "fail", "level-not-applied"
+    else:
+        result, reason = "pass", None
+    return {
+        "id": DECK_CHECK,
+        "result": result,
+        "metrics": {
+            "beforeWatts": before if isinstance(before, int) else None,
+            "afterWatts": after if isinstance(after, int) else None,
+            "levelsAsked": len(asked),
+            "levelsApplied": len(applied),
+        },
+        "thresholds": {},
+        "reason": reason,
+        "evidence": ["logs/harness.log"],
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--armada-power", default="armada-power")
     parser.add_argument("--steamosctl", default="steamosctl")
     parser.add_argument("--root", default=os.environ.get("GALLEON_FACTS_ROOT", ""))
-    parser.add_argument("command", choices=("record", "answer", "restore"))
-    parser.add_argument("--state", required=True)
+    parser.add_argument("command", choices=("record", "answer", "restore", "check"))
+    parser.add_argument("--state")
+    parser.add_argument("--journal")
     parser.add_argument("--handshake")
     parser.add_argument("--allow", action="append", default=[])
     args = parser.parse_args(argv)
+    if args.command == "check":
+        if not args.journal:
+            parser.error("check needs --journal")
+        print(json.dumps(deck_check(_journal(args.journal))))
+        return 0
+    if not args.state:
+        parser.error(f"{args.command} needs --state")
     power = backend(args.armada_power, args.steamosctl, args.root)
+    # Only the Deck's limit is the check's to judge; Armada's has its own.
+    journal = args.journal if isinstance(power, DeckPower) else None
     try:
         if args.command == "record":
-            print(f"recorded profile {record(power, args.state)['profile']}")
+            if journal:
+                # A run starts its own journal, so a run of the same build
+                # before it is never read as this one.
+                _write_journal(journal, {})
+            kept = record(power, args.state)
+            if journal:
+                _note(journal, before=kept["tdpWatts"], asked=[])
+            print(f"recorded profile {kept['profile']}")
         elif args.command == "answer":
             if not args.handshake:
                 parser.error("answer needs --handshake")
+            # Read before the answer, which leaves the request for the app to remove.
+            wanted = _request(args.handshake) if os.path.isdir(args.handshake) else None
             said = answer(power, args.state, args.handshake, set(args.allow))
+            if journal and said and wanted:
+                entry = {"profile": wanted, "answer": said, "tdpWatts": _limit_or_none(power)}
+                earlier = _journal(journal).get("asked")
+                _note(journal, asked=[*(earlier if isinstance(earlier, list) else []), entry])
             print(f"profile request answered {said}" if said else "no profile request")
         else:
-            kept = restore(power, args.state)
+            try:
+                kept = restore(power, args.state)
+            finally:
+                if journal:
+                    _note(journal, after=_limit_or_none(power))
             print(f"restored profile {kept['profile']}" if kept else "nothing to restore")
     except (ProfileError, OSError, ValueError) as error:
         print(f"powerprofile.py: {error}", file=sys.stderr)

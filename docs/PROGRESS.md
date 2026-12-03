@@ -4820,3 +4820,23 @@ Lines the tooling reads (exact forms):
 - CI wall time: #437 x64 9:42, arm64 1:39. This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M9-04 part 3, the `power.deck-profile` device check in run.sh (each level asked for applied and read back; the limit after the run equals the one before).
+
+## 2026-12-03 09:33 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 52b79f66a90abd5e4f35a5f73ab47535a712de07@deck complete
+  - No safety failures, no regressions, nothing newly passing.
+- Worked on: #438 (M9-04 part 2), merged at 28a658b7e00ebf32f3a23aa4602c37ffd2e8a139. Then M9-04 part 3, the `power.deck-profile` device check (tracking issue #436).
+- Result: PR (this one).
+  - `powerprofile.py` takes `--journal FILE`. On the Deck, `record` starts it afresh with the limit before, `answer` adds each level asked for with its answer and the limit read back, and `restore` adds the limit after (also when it fails). Armada's runs note nothing.
+  - `powerprofile.py check --journal FILE` prints `power.deck-profile`: `pass` when each level asked for was answered with its name at its limit and the limit after equals the one before; `fail` as `limit-not-restored` or `level-not-applied`; `skip` as `not-recorded` or `no-level-asked`, never a pass.
+  - run.sh passes `--journal "$GALLEON_TEST_DIR/deck-power.json"` to all three and, on the Deck only (`GALLEON_DEVICE_PROFILE=deck`), adds the check to the harness summary after the restore (an `error` when it cannot be read).
+  - TESTING.md's `powerprofile.py` paragraph says so; the catalogue row was already there.
+- Evidence:
+  - `test_powerprofile.py`: 35 pass (6 new): pass after both levels and the limit back; `level-not-applied` when a level does not take; `limit-not-restored` when the restore cannot put it back; `not-recorded` and `no-level-asked` skips; a new run's journal never reads the last one's; Armada's runs write no journal.
+  - `shellcheck test/device/*.sh` clean.
+  - `check.sh`: all steps green (3026 unit tests, 286 bundle helper tests) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: in the PR.
+- CI wall time: #438 x64 9:59, arm64 1:43. This PR's in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M9-04. The Deck's next nightly with this bundle runs `power.deck-profile`, and `grid.scroll@performance`/`@balanced` at the two levels (informational, G1-4). The steamosctl subcommands are _(assumed)_ until then; if they differ, recording fails, nothing is switched, and the check skips as `not-recorded`.
+- Next: the next feature from `next.mjs`.

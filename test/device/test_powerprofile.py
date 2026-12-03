@@ -406,6 +406,87 @@ class DeckProfileTest(unittest.TestCase):
             power_profile.restore(self.power, self.state)
         self.assertEqual(self.tdp(), 12)
 
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = power_profile.main(["--armada-power", self.missing, "--steamosctl", self.steamosctl, *args])
+        return code, out.getvalue(), err.getvalue()
+
+    def check(self, journal):
+        code, out, _ = self.run_cli("check", "--journal", journal)
+        self.assertEqual(code, 0)
+        return json.loads(out)
+
+    def a_run(self, journal, asks, stuck_after=None):
+        """What run.sh does on the Deck: record, answer each request, restore."""
+        self.assertEqual(self.run_cli("record", "--state", self.state, "--journal", journal)[0], 0)
+        for name in asks:
+            self.ask(f"{name}\n")
+            self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                         "--journal", journal, "--allow", "performance", "--allow", "balanced")
+            for left in ("want-profile", "profile-set"):
+                os.unlink(os.path.join(self.handshake, left))
+        if stuck_after is not None:
+            self.set_world(tdp=stuck_after, stuck=True)
+        return self.run_cli("restore", "--state", self.state, "--journal", journal)[0]
+
+    def test_power_deck_profile_passes_when_each_level_took_and_the_limit_came_back(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.assertEqual(self.a_run(journal, ["performance", "balanced"]), 0)
+        check = self.check(journal)
+        self.assertEqual((check["id"], check["result"], check["reason"]), ("power.deck-profile", "pass", None))
+        self.assertEqual(check["metrics"], {"beforeWatts": 12, "afterWatts": 12, "levelsAsked": 2, "levelsApplied": 2})
+
+    def test_power_deck_profile_fails_when_a_level_did_not_take(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.set_world(tdp=12, stuck=True)
+        self.ask("performance\n")
+        self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                     "--journal", journal, "--allow", "performance")
+        self.run_cli("restore", "--state", self.state, "--journal", journal)
+        check = self.check(journal)
+        self.assertEqual((check["result"], check["reason"]), ("fail", "level-not-applied"))
+        self.assertEqual(check["metrics"]["levelsApplied"], 0)
+
+    def test_power_deck_profile_fails_when_the_limit_was_not_put_back(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.assertEqual(self.a_run(journal, ["performance"], stuck_after=self.levels["performance"]),
+                         power_profile.ERROR_EXIT)
+        check = self.check(journal)
+        self.assertEqual((check["result"], check["reason"]), ("fail", "limit-not-restored"))
+        self.assertEqual(check["metrics"]["afterWatts"], self.levels["performance"])
+
+    def test_power_deck_profile_is_a_skip_without_a_record_or_a_request_never_a_pass(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.assertEqual(self.check(journal)["reason"], "not-recorded")
+        self.set_world(tdp=12, broken=True)
+        self.assertEqual(self.run_cli("record", "--state", self.state, "--journal", journal)[0],
+                         power_profile.ERROR_EXIT)
+        self.assertEqual((self.check(journal)["result"], self.check(journal)["reason"]), ("skip", "not-recorded"))
+        self.set_world(tdp=12)
+        self.assertEqual(self.a_run(journal, []), 0)
+        self.assertEqual((self.check(journal)["result"], self.check(journal)["reason"]), ("skip", "no-level-asked"))
+
+    def test_a_new_run_starts_its_own_journal(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.a_run(journal, ["performance"])
+        self.set_world(tdp=12, broken=True)
+        self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.assertEqual(self.check(journal)["reason"], "not-recorded")
+
+    def test_armadas_runs_note_nothing(self):
+        armada = os.path.join(self.bin, "armada-power")
+        with open(armada, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\necho Balanced\n")
+        os.chmod(armada, 0o755)
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = power_profile.main(["--armada-power", armada, "--steamosctl", self.steamosctl,
+                                       "record", "--state", self.state, "--journal", journal])
+        self.assertEqual(code, 0)
+        self.assertFalse(os.path.exists(journal))
+
     def test_command_line_through_cleanup(self):
         def run(*args):
             out, err = io.StringIO(), io.StringIO()
