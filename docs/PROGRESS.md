@@ -4532,3 +4532,20 @@ Lines the tooling reads (exact forms):
 - CI wall time: #416 x64 9:37, arm64 1:23. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-18 (the next Deck nightly; its traces decide the fix).
 - Next: read the traces from the next Deck run and fix #411 from them. Meanwhile M9-02, M9-04.
+
+## 2026-12-03 00:53 UTC session cse_0178hDCBnv9SeeVVycaadpaU (routine run)
+
+- Device results: none new since 1f84944@deck.
+- Worked on: #417 merged at e95a58320de4002a1c52b621415604eef94d61ed, and `agent-working` removed from #411. Then M9-02 part 1 (tracking issue #418, which lists the parts). M9-04 comes after it in `next.mjs`, and it needs steamos-manager facts DEVICE-FACTS.md does not have yet.
+- Result: PR (this one).
+  - `armadaRoot` (`src/main/armadaroot.ts`) reads `GALLEON_ARMADA_ROOT`, the one fixture-root override M9-02 asks for. It is honoured only in a self-test: `index.ts` asks for it only inside the self-test branch, and the function returns null when not in a self-test.
+  - Every self-test power read goes through that root, falling back to `GALLEON_POWER_ROOT` and then `/`. That includes three reads that used to bypass the power root: `startup.cold` and `grid.scroll` read `/` directly, and `grid.scroll`'s sample called `readPowerState()`. They now follow the same root as `power.read` and `power.hint`.
+  - TESTING.md's armadaOS-only section names the override.
+- Evidence:
+  - `armadaroot.test.ts` 3 pass: "a self-test reads the host from the fixture root", "outside a self-test the fixture root is ignored", "unset or blank, the host is read as it is".
+  - `test/app/selftest.test.ts` under Xvfb on the VM, 23 pass. `power.read` now runs on `GALLEON_ARMADA_ROOT` alone and agrees with `armada-power` and sysfs on both profiles. `power.hint` still runs on `GALLEON_POWER_ROOT` and passes. Running as root on the VM needs Electron wrapped with `--no-sandbox` (`ELECTRON_EXEC_PATH`, in the scratchpad, not in the repo).
+  - `format:check`, `lint`, `typecheck`.
+- Evaluator: PASS (quoted in the PR). Its notes are taken up: `idle.cpu` added to TESTING.md's list of power reads, and the parts in #418 gain one. `GALLEON_POWER_ROOT` is still read outside a self-test (`system:powerHint`) and is the self-test's fallback, so M9-02's "one override" holds only once it is folded into `armadaRoot` or confined to tests, with an app-level test that a normal launch ignores `GALLEON_ARMADA_ROOT`.
+- CI wall time: #417 x64 9:24, arm64 1:12. This PR's in the next entry.
+- Device / acceptance: none (M9-02 is `ci`). Its parts are in #418.
+- Next: M9-02 part 2, the mount table and the card's media root through `armadaRoot`; then `GALLEON_POWER_ROOT` folded in (#418).

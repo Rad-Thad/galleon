@@ -3,6 +3,7 @@ import { IMAGE_SCHEME, RomMixApp } from './app.ts'
 import { startCoreService, type CoreService } from './core-socket/service.ts'
 import { registerIpc } from './ipc/index.ts'
 import { log, logSession } from './log.ts'
+import { armadaRoot } from './armadaroot.ts'
 import { powerRoot, readArmadaStatus, readPowerState } from './powerstate.ts'
 import { ensureRoot, profilePath, resolveRoot, rootPaths } from './root.ts'
 import { RommClient } from './romm/index.ts'
@@ -167,6 +168,9 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       const reached = watchHome(window.webContents)
       const stop = new AbortController()
       if (selfTest.request.abortOnInput) void watchInput(window.webContents, () => stop.abort())
+      // Every power read below goes through one root, so a fixture run takes
+      // the same path as a run on the Nova.
+      const host = armadaRoot(process.env, true) ?? powerRoot()
       // None of what follows a normal start: an update check, the launcher
       // beside the image and the catch-up all write somewhere, and the
       // harness, not this app, decides what the run may touch.
@@ -178,7 +182,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             startupScenario({
               reached,
               start: startupStart(process.env, performance.timeOrigin),
-              power: () => readPowerState('/', { status: readArmadaStatus })
+              power: () => readPowerState(host, { status: readArmadaStatus })
             })
           ],
           [IDENTITY_CHECK, identityScenario({ version: app.getVersion(), commit: buildStamp() })],
@@ -219,8 +223,8 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
               client: rommix.client,
               synthetic: () => rommix.client.offerSynthetic(),
               scroll: (platformId, signal) => runScroll(window.webContents, platformId, signal),
-              power: () => readPowerState('/', { status: readArmadaStatus }),
-              sample: () => readPowerState(),
+              power: () => readPowerState(host, { status: readArmadaStatus }),
+              sample: () => readPowerState(host),
               askForProfile: (profile, signal) =>
                 askForProfile(selfTest.request.handshakeDir, profile, signal),
               displayHz: () => screen.getPrimaryDisplay().displayFrequency || 60,
@@ -230,9 +234,9 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [
             POWER_READ_CHECK,
             powerReadScenario({
-              power: () => readPowerState(powerRoot()),
+              power: () => readPowerState(host),
               status: readArmadaStatus,
-              sysfs: () => readSysfsPower(powerRoot()),
+              sysfs: () => readSysfsPower(host),
               askForProfile: (profile, signal) =>
                 askForProfile(selfTest.request.handshakeDir, profile, signal)
             })
@@ -240,7 +244,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [
             POWER_HINT_CHECK,
             powerHintScenario({
-              power: () => readPowerState(powerRoot(), { status: readArmadaStatus }),
+              power: () => readPowerState(host, { status: readArmadaStatus }),
               askForProfile: (profile, signal) =>
                 askForProfile(selfTest.request.handshakeDir, profile, signal),
               store: rommix.store,
@@ -262,7 +266,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
               processes: () => app.getAppMetrics().map(({ pid, type }) => ({ pid, type })),
               ticks: readTicks,
               page: idlePage(window.webContents),
-              power: () => readPowerState(powerRoot(), { status: readArmadaStatus }),
+              power: () => readPowerState(host, { status: readArmadaStatus }),
               askForProfile: (profile, signal) =>
                 askForProfile(selfTest.request.handshakeDir, profile, signal)
             })

@@ -160,6 +160,8 @@ Adding a check: add it here, to the self-test or `run.sh`, and to the feature's 
 
 Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)). These checks are about armadaOS itself, or about the Nova's own sign-in (`argosy.shapes`, [ADR 0014](decisions/0014-argosy-shapes-from-the-nova.md)), so a Deck run cannot decide them. Their features are proved in CI against armadaOS fixtures (M9-02), marked READY-FOR-DEVICE as usual, and flipped by the Nova's one device run at the start of the acceptance session (M9-05). A feature waiting only for that run blocks nothing. M9-02's test keeps this list and the fixtures in step.
 
+The fixture root is named by `GALLEON_ARMADA_ROOT`, which only a self-test honours (`src/main/armadaroot.ts`); the self-test's power reads (`startup.cold`, `grid.scroll`, `power.read`, `power.hint`, `idle.cpu`) go through it, and without it through `GALLEON_POWER_ROOT` or `/`. The mount table, the card and Armada's emulator paths are M9-02's next parts.
+
 - `storage.sdcard` (M1-10): the ext4 card at `/run/media/<user>/NovaSD`.
 - `power.read` and `power.hint` (M1-16): `armada-power` and Armada's profiles.
 - `emulators.detected` (M1-23): Armada's emulator installs.
