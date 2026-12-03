@@ -4968,3 +4968,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: #448 x64 9:50, arm64 1:38. This PR's in the next entry. x64's median over the last 10 pull requests is close to the 10-minute target (9:49 at #445); watch it.
 - Device / acceptance: READY-FOR-DEVICE M9-04 waits for a Deck nightly with a bundle from f8371be or later; M1-22 waits for the Nova's run at acceptance.
 - Next: M1-30 part 3, starting with the self-test privacy fix (#446). Stopped here at a clean boundary: everything merged, no claim held.
+
+## 2026-12-03 14:40 UTC session cse_0178hDC9Swo79GN73PXy2iZt (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 4cd1d231cd74d89c6cb6df4c7749d08a8f99f0a6@deck complete
+  - No safety failures, no regressions, nothing newly passing. `power.deck-profile` (M9-04, first Deck run with its bundle) failed as `level-not-applied`: 0 of 3 levels applied, 6 W before and after, no steamosctl error in `harness.log`. `argosy.shapes` and `startup.cold` failed as before.
+- Worked on: M9-04's failing device check (#436, reopened as this unit).
+- Result: PR (this one). Diagnostics only, not a fix: each `set-tdp-limit` exited 0 but never read back at its level, and the results cannot say whether the set never took or took and was put back by something else that holds the limit. `DeckPower.switch` now keeps each distinct limit read while it settles, the answer adds the limit read once answered, and `power.deck-profile` reports them as `seenWatts` (level names and numbers only). `power-facts.txt` adds `steamosctl --help` and `steamosctl get-tdp-limit` as printed.
+- Evidence: `test/device/test_powerprofile.py` (3 new: a set that never took reads `performance:6`, one taken and undone `performance:15>6`, and `seenWatts` carries only level names and numbers); device bundle helper tests OK; `scripts/device-bundle.test.ts` Deck test checks `seenWatts` and the two new facts. `check.sh` all green but `test:install` (the VM's `rm` guard, same on main).
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: M9-04 stays READY-FOR-DEVICE; the next Deck nightly shows why the limit does not take.
+- Next: read that run's `seenWatts` and facts, then fix M9-04's switch; otherwise M1-30 part 3 (#446).

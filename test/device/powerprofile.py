@@ -59,7 +59,8 @@ TIMEOUT_SECONDS = 10
 # afterwards, so a late answer never files numbers under the wrong profile.
 SETTLE_SECONDS = 10
 POLL_SECONDS = 0.5
-# Enough distinct read-backs to tell a set that never took from one undone.
+# Enough distinct read-backs to tell a set that never took from one undone;
+# the switch keeps one fewer, so the limit once answered always fits.
 MAX_SEEN = 8
 
 WANT_PROFILE = "want-profile"
@@ -220,7 +221,7 @@ class DeckPower:
 
         def read_back(_):
             watts = self.limit()
-            if (not self.seen or self.seen[-1] != watts) and len(self.seen) < MAX_SEEN:
+            if (not self.seen or self.seen[-1] != watts) and len(self.seen) < MAX_SEEN - 1:
                 self.seen.append(watts)
             return watts == self.LEVELS[name]
 
