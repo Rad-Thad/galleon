@@ -35,7 +35,13 @@ import {
 } from './selfteststeam.ts'
 import { watchInput } from './selftestinput.ts'
 import { takeScreenshots } from './selftestshots.ts'
-import { GRID_CHECK, askForProfile, runScroll, scrollScenario } from './selftestscroll.ts'
+import {
+  GRID_CHECK,
+  askForProfile,
+  runScroll,
+  scrollLength,
+  scrollScenario
+} from './selftestscroll.ts'
 import { POWER_READ_CHECK, powerReadScenario, readSysfsPower } from './selftestpower.ts'
 import { POWER_HINT_CHECK, hintPage, powerHintScenario } from './selftesthint.ts'
 import { PAIRING_SCREEN_CHECK, pairingPage, pairingScreenScenario } from './selftestpairing.ts'
@@ -227,7 +233,9 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             scrollScenario({
               client: rommix.client,
               synthetic: () => rommix.client.offerSynthetic(),
-              scroll: (platformId, signal) => runScroll(window.webContents, platformId, signal),
+              scroll: (platformId, signal, scrollMs) =>
+                runScroll(window.webContents, platformId, signal, scrollMs),
+              scrollMs: scrollLength(process.env),
               power: () => readPowerState(host, { status: readArmadaStatus }),
               sample: () => readPowerState(host),
               askForProfile: (profile, signal) =>

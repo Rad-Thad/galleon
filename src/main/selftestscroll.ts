@@ -25,6 +25,24 @@ export const GRID_CHECK = 'grid.scroll'
 export const SCROLL_MS = 30_000
 
 /**
+ * Lets the app's own tests shorten the scroll. A CI runner is not the device:
+ * its scroll proves the mechanism, and pass or fail is the device's to say,
+ * so a full-length scroll there only spends the pull-request budget. The
+ * device's run never sets it, and the length used is reported as `scrollMs`.
+ */
+export const SCROLL_MS_VARIABLE = 'GALLEON_SELFTEST_SCROLL_MS'
+
+/**
+ * The scroll's length: `SCROLL_MS`, or a shorter whole number of milliseconds
+ * when `SCROLL_MS_VARIABLE` asks for one. Never longer, so nothing set by
+ * mistake can hold a device run past its budget.
+ */
+export function scrollLength(env: Readonly<Record<string, string | undefined>>): number {
+  const asked = Number(env[SCROLL_MS_VARIABLE]?.trim() || NaN)
+  return Number.isInteger(asked) && asked > 0 && asked < SCROLL_MS ? asked : SCROLL_MS
+}
+
+/**
  * How long the page is timed at rest, before the first key. A page that
  * already misses refreshes while idle is held back by how its frames are
  * paced, not by what a move costs.
@@ -416,8 +434,10 @@ export interface ScrollScenarioDeps {
    * with no platform of `MIN_GAMES`. See `selftestlibrary.ts`.
    */
   synthetic?: () => RommPlatform
-  /** The page to scroll in. */
-  scroll: (platformId: number, signal: AbortSignal) => Promise<ScrollRun | null>
+  /** The page to scroll in, for `scrollMs`. */
+  scroll: (platformId: number, signal: AbortSignal, scrollMs: number) => Promise<ScrollRun | null>
+  /** How long each scroll runs; `SCROLL_MS` when left out. See `scrollLength`. */
+  scrollMs?: number
   power: () => Promise<PowerState>
   /**
    * The clocks read while the grid scrolls; `power` when left out. Lighter
@@ -525,12 +545,14 @@ async function measure(
   // The first with `power`, before anything is timed, so the profile is
   // named by the best source there is.
   sample(deps.power)
+  const scrollMs = deps.scrollMs ?? SCROLL_MS
+  metrics.scrollMs = scrollMs
   const sampler = setInterval(() => sample(), deps.sampleMs ?? SAMPLE_MS)
   let run: ScrollRun | null
   let pages: PageTime[] = []
   deps.pageTimes?.start()
   try {
-    run = await deps.scroll(platformId, signal)
+    run = await deps.scroll(platformId, signal, scrollMs)
   } finally {
     clearInterval(sampler)
     pages = deps.pageTimes?.stop() ?? []

@@ -12,6 +12,8 @@ import {
   GRID_END,
   MIN_GAMES,
   PROFILE_SET,
+  SCROLL_MS,
+  SCROLL_MS_VARIABLE,
   THRESHOLDS,
   WANT_PROFILE,
   askForProfile,
@@ -19,6 +21,7 @@ import {
   largestPlatform,
   powerMetrics,
   runScroll,
+  scrollLength,
   scrollProbe,
   scrollScenario,
   type ProfileAnswer,
@@ -117,6 +120,7 @@ interface Fake {
   deps: ScrollScenarioDeps
   asked: string[]
   scrolls: number[]
+  lengths: number[]
 }
 
 function fake(options: {
@@ -129,10 +133,12 @@ function fake(options: {
   let profile = options.profile ?? 'Balanced'
   const asked: string[] = []
   const scrolls: number[] = []
+  const lengths: number[] = []
   const deps: ScrollScenarioDeps = {
     client: { platforms: async () => options.platforms ?? [platform(5, 'nes', 1300)] },
-    scroll: async (platformId) => {
+    scroll: async (platformId, _signal, scrollMs) => {
       scrolls.push(platformId)
+      lengths.push(scrollMs)
       return options.run === undefined ? scrolled(1000) : options.run
     },
     power: async () => power(profile),
@@ -145,7 +151,7 @@ function fake(options: {
     displayHz: () => 120,
     sampleMs: 1
   }
-  return { deps, asked, scrolls }
+  return { deps, asked, scrolls, lengths }
 }
 
 async function run(f: Fake, profiles: string[], signal?: AbortSignal): Promise<CheckResult[]> {
@@ -526,6 +532,31 @@ describe('powerMetrics', () => {
   })
 })
 
+describe('scrollLength', () => {
+  test('the full length unless the variable asks for a shorter whole number of milliseconds', () => {
+    const length = (value?: string): number => scrollLength({ [SCROLL_MS_VARIABLE]: value })
+    assert.equal(scrollLength({}), SCROLL_MS)
+    assert.equal(length('8000'), 8000)
+    assert.equal(length(' 8000\n'), 8000)
+    assert.equal(length('1'), 1)
+    // Never longer than the device's own, and nothing that is not a length.
+    for (const value of [
+      String(SCROLL_MS),
+      String(SCROLL_MS + 1),
+      '0',
+      '-5',
+      '1.5',
+      '8e3x',
+      '',
+      ' ',
+      'NaN',
+      'Infinity',
+      undefined
+    ])
+      assert.equal(length(value), SCROLL_MS, JSON.stringify(value))
+  })
+})
+
 describe('scrollScenario', () => {
   test('once per requested profile, switching to each, on the largest platform', async () => {
     const f = fake({
@@ -553,6 +584,21 @@ describe('scrollScenario', () => {
     assert.equal(first.metrics.displayHz, 120)
     assert.deepEqual(first.thresholds, THRESHOLDS.performance)
     assert.deepEqual(results[1].thresholds, THRESHOLDS.balanced)
+  })
+
+  test("each scroll runs for the device's full length unless asked for a shorter one, and says how long", async () => {
+    const full = fake({})
+    const [fullRun] = await run(full, [])
+    assert.deepEqual(full.lengths, [SCROLL_MS])
+    assert.equal(fullRun.metrics.scrollMs, SCROLL_MS)
+    const short = fake({ profile: 'Performance' })
+    short.deps.scrollMs = 5000
+    const results = await run(short, ['performance', 'balanced'])
+    assert.deepEqual(short.lengths, [5000, 5000])
+    assert.deepEqual(
+      results.map((r) => r.metrics.scrollMs),
+      [5000, 5000]
+    )
   })
 
   test('no profile requested: one check on the profile in force, held to the strictest', async () => {
@@ -781,8 +827,8 @@ describe('scrollScenario', () => {
     const stop = new AbortController()
     const f = fake({})
     const scroll = f.deps.scroll
-    f.deps.scroll = async (id, signal) => {
-      const answer = await scroll(id, signal)
+    f.deps.scroll = async (id, signal, scrollMs) => {
+      const answer = await scroll(id, signal, scrollMs)
       stop.abort()
       return answer
     }

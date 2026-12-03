@@ -17,7 +17,7 @@ import { binaryVdf, shortcut } from '../../src/main/fixtures/steam/binaryvdf.ts'
 import { SYNTHETIC_GAMES } from '../../src/main/selftestlibrary.ts'
 import { ROUNDTRIP_DIR, SHORTCUT_ROUNDTRIP_CHECK } from '../../src/main/selftestshortcut.ts'
 import { STEAM_LIST_CHECK, TEST_SHORTCUT } from '../../src/main/selfteststeam.ts'
-import { IDLE_MS, SCROLL_MS } from '../../src/main/selftestscroll.ts'
+import { IDLE_MS, SCROLL_MS_VARIABLE } from '../../src/main/selftestscroll.ts'
 import { POWER_READ_CHECK } from '../../src/main/selftestpower.ts'
 import { CAP_BYTES, PROGRESS_CHECK } from '../../src/main/selftestprogress.ts'
 import { MANUAL_CHECK, MANUAL_SHOT, MOSAIC_WIDTH } from '../../src/main/selftestmanual.ts'
@@ -37,6 +37,11 @@ import {
  * start-up path that reaches them, and the exit code the harness reads.
  */
 
+/**
+ * How long these scenarios scroll: long enough to page well past the first
+ * page, far short of the device's own. See `SCROLL_MS_VARIABLE`.
+ */
+const SCROLL_MS = 8_000
 /** One page of the grid, which the renderer's build owns (see `PAGE_SIZE` in paging.ts). */
 const PAGE_SIZE = 60
 
@@ -175,7 +180,8 @@ test(`signed in, grid.scroll scrolls the ${GAMES}-game platform and times its fr
     const { code, results } = await runWithRequest(
       { ...REQUEST, checks: [RUN_CHECKS.complete, 'grid.scroll'], profiles: [] },
       server,
-      EXIT_TIMEOUT_MS + SCROLL_MS
+      EXIT_TIMEOUT_MS + SCROLL_MS,
+      { [SCROLL_MS_VARIABLE]: String(SCROLL_MS) }
     )
     assert.equal(code, 0)
     const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
@@ -187,6 +193,7 @@ test(`signed in, grid.scroll scrolls the ${GAMES}-game platform and times its fr
       JSON.stringify(scroll)
     )
     console.log(`grid.scroll: ${JSON.stringify(scroll.metrics)}`)
+    assert.equal(scroll.metrics.scrollMs, SCROLL_MS)
     assert.equal(scroll.metrics.platform, 'nes')
     assert.equal(scroll.metrics.games, GAMES)
     // Far more games than one screen holds: the grid really moved.
@@ -222,7 +229,8 @@ test('signed in to a library with no large platform, grid.scroll scrolls the syn
     const { code, results } = await runWithRequest(
       { ...REQUEST, checks: ['grid.scroll'], profiles: [] },
       server,
-      EXIT_TIMEOUT_MS + SCROLL_MS
+      EXIT_TIMEOUT_MS + SCROLL_MS,
+      { [SCROLL_MS_VARIABLE]: String(SCROLL_MS) }
     )
     assert.equal(code, 0)
     const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
@@ -233,6 +241,7 @@ test('signed in to a library with no large platform, grid.scroll scrolls the syn
       JSON.stringify(scroll)
     )
     console.log(`grid.scroll (synthetic): ${JSON.stringify(scroll.metrics)}`)
+    assert.equal(scroll.metrics.scrollMs, SCROLL_MS)
     assert.equal(scroll.metrics.platform, 'galleon-synthetic')
     assert.equal(scroll.metrics.games, SYNTHETIC_GAMES)
     assert.ok((scroll.metrics.visited as number) > 50, JSON.stringify(scroll.metrics))
