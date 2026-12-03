@@ -5191,3 +5191,17 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none.
 - Notes: `test:app`'s largest file is `test/app/perf.test.ts` (75.5 s). Its 30 s scroll and the on/off cost rounds are M0-10's acceptance; nine of its toggles hold the L3+R3 chord, which has no quicker route in the app. #462 stays open until the 10-PR median is under the target.
 - Next: the next unit.
+
+## 2026-12-03 22:50 UTC session cse_0178hDCAbkfKpLianveLtVG2 (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 53b8386aca84431bb2280601c7ed514cb239dff1@deck complete
+  - DEVICE-RESULTS 7952dfdea9f0614333160baca9417ec4fb8cf413@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: #462 (the x64 pull-request leg's 10-PR median is 10:13, over the 10-minute target).
+- Result: PR #472. On c752c62's x64 leg the "Device bundle helper tests" step took 33 s; here it is 32.6 s of wall time for 6.9 s of CPU, because the modules wait on the child processes and clocks they test. `scripts/py-tests.sh` runs each `test*.py` module in its own process, all at once, prints each module's output whole in name order, and fails when any module fails or none is found. The workflow step and check.sh call it.
+- Evidence: `scripts/py-tests.sh test/device`: 16 modules, the same 290 tests, 7.7 s wall. A failing module gives exit 1 and is named; an empty directory exits 1. shellcheck clean. check.sh green except `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: PASS once this entry was added (its only finding).
+- CI wall time: in the next entry.
+- Device / acceptance: none.
+- Next: #462 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes; `test/app/perf.test.ts` is the next candidate.
