@@ -741,6 +741,17 @@ export class Store {
     writeJsonAtomic(this.unsentPath, { games: [...kept, { romId: entry.romId, since }] })
   }
 
+  /**
+   * Forget the note an upload wrote before it started, once it has sent
+   * everything: only while the note is still the one it wrote. Another note
+   * made for the same game meanwhile, by a push that failed, moves `since`
+   * (see `noteUnsentSaves`) and is kept.
+   */
+  clearUnsentSavesNoted(entry: UnsentSaves): void {
+    const held = this.unsentSaves.find((row) => row.romId === entry.romId)
+    if (held?.since === entry.since) this.clearUnsentSaves(entry.romId)
+  }
+
   /** Forget one — its saves went up, or the game was uninstalled. */
   clearUnsentSaves(romId: number): void {
     const kept = this.unsentSaves.filter((row) => row.romId !== romId)

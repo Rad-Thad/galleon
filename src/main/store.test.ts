@@ -616,6 +616,21 @@ describe('saves this device owes the server', () => {
     )
   })
 
+  test("an upload's own note is cleared, and one moved on by a failure meanwhile is kept", () => {
+    const store = new Store(scratch())
+    store.noteUnsentSaves({ romId: 7, since: 5_000 })
+    store.noteUnsentSaves({ romId: 8, since: 5_000 })
+    // A push of game 8 failed while its upload ran, noting everything on disk.
+    store.noteUnsentSaves({ romId: 8, since: 0 })
+
+    store.clearUnsentSavesNoted({ romId: 7, since: 5_000 })
+    store.clearUnsentSavesNoted({ romId: 8, since: 5_000 })
+    // Nothing noted is nothing to clear.
+    store.clearUnsentSavesNoted({ romId: 9, since: 5_000 })
+
+    assert.deepEqual(store.unsentSaves, [{ romId: 8, since: 0 }])
+  })
+
   test('it survives being written and read again', () => {
     const dir = scratch()
     new Store(dir).noteUnsentSaves({ romId: 7, since: 1_000 })

@@ -505,7 +505,7 @@ export class Launcher {
             pushError = t('error.savesNotSent', { count: pushed.failed })
             this.rememberUnsent(rom.id, since)
           } else if (journalled && !earlier) {
-            this.store.clearUnsentSaves(rom.id)
+            this.store.clearUnsentSavesNoted({ romId: rom.id, since })
           }
         } catch (cause) {
           pushError = (cause as Error).message
