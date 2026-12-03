@@ -117,6 +117,7 @@ jobs:
           exit 1
 
       - run: npm run test:app
+      - run: npm run test:armada
 
       # Too long for a pull request's leg: the application left alone on Home
       # for a long window, its CPU time added up (test/app/idle.nightly.ts),

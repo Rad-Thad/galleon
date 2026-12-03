@@ -4764,8 +4764,10 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `npm run test:armada` under Xvfb on the VM: 7 pass in about 22 s, twice in a row. `test/app/selftest.test.ts`: 21 pass (the 26 before, less the 5 moved).
   - The launch pair that failed `exited-early` inside the whole `selftest.test.ts` on this VM (last entry) passes in the armada suite, twice.
-  - `check.sh`: see the PR.
-- Evaluator: in the PR.
-- CI wall time: #433 x64 9:55, arm64 1:07. The PR legs' 10-run medians were x64 9:36 and arm64 1:12 before this PR. This PR's in the next entry; it moves about 20 s from x64's `test:app` into `test:armada` on x64 and adds about as much to arm64.
+  - `check.sh`: all steps green but `test:install` (the VM's `rm` guard, as before).
+  - On CI, `test:armada` ran 7 pass on both legs (arm64 26 s, x64 24 s).
+  - The nightly runs `test:armada` after `test:app` too, so it still runs these on both architectures.
+- Evaluator: PASS (quoted in the PR). Its note that the nightly no longer ran the moved tests is taken up above.
+- CI wall time: #433 x64 9:55, arm64 1:07. The PR legs' 10-run medians were x64 9:36 and arm64 1:12 before this PR. This PR's first green run: x64 9:55, arm64 1:29; it moves about 20 s from x64's `test:app` into `test:armada` on x64 and adds about as much to arm64.
 - Device / acceptance: none (M9-02 is `ci`).
 - Next: M9-02 part 6, the drift test against TESTING.md's armadaOS-only list. Then M9-02 waits on the checks other features add (`emulators.detected`, `armsx2.pergame`, `controllers.listed`, `import.rommix`, `pairing.screen`).
