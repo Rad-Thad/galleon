@@ -1,6 +1,7 @@
 // An emulator stand-in for the AppImages of the armadaOS fixture root: it
-// puts up one fullscreen window, takes the focus and leaves on SIGTERM with
-// code 0, which is all a launch cycle asks of an emulator. CommonJS, since
+// puts up one fullscreen window, takes the focus and leaves on SIGTERM, which
+// with the stub AppImage's exit status is all a launch cycle asks of an
+// emulator. CommonJS, since
 // Electron loads it as its main script with no build step in between.
 const { app, BrowserWindow } = require('electron')
 

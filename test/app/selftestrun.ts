@@ -145,10 +145,14 @@ export function armadaEmulators(root: string, { bios }: { bios: boolean }): { ho
       [
         '#!/bin/sh',
         `printf '%s\\n' "$@" > '${join(root, 'stub-args', name)}'`,
-        // The GPU runs inside the stub's main process: a stop reaches the whole
-        // group, and Chromium ends a browser whose GPU process has gone with a
-        // trap rather than the stop's exit code.
-        `exec '${electronBinary()}' --no-sandbox --in-process-gpu '${main}'`
+        // The shell leads the group and answers the stop as an emulator does,
+        // exit 0 once its window has gone. Electron's own status is not that
+        // answer: the stop reaches its helper processes too, and which of them
+        // goes first decides whether it ends with 0, 1 or a trap.
+        `'${electronBinary()}' --no-sandbox --in-process-gpu '${main}' &`,
+        'window=$!',
+        `trap 'kill "$window" 2>/dev/null; wait "$window"; exit 0' TERM`,
+        'wait "$window"'
       ].join('\n') + '\n'
     )
     chmodSync(path, 0o755)

@@ -4687,7 +4687,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M9-02 part 3, Armada's AppImages on the fixture root (tracking issue #418).
 - Result: PR (this one).
   - `armadaEmulators(root, { bios })` in `test/app/selftestrun.ts` puts `ARMSX2.AppImage` and `melonDS.AppImage` in `~/Applications` of a home inside the root (DEVICE-FACTS.md), and with `bios` a file in `~/.config/ARMSX2/bios`.
-  - Each AppImage is a stub that starts `test/app/stubemulator.cjs` in Electron: one fullscreen window, focused, exit 0 on SIGTERM. Its GPU runs in-process, because a stop reaches the whole group and Chromium otherwise ends with a trap once its GPU process has gone.
+  - Each AppImage is a stub shell that starts `test/app/stubemulator.cjs` in Electron (one fullscreen window, focused) and answers SIGTERM by waiting for it and exiting 0. Electron's own status on a group stop is not reliable: with the GPU in its own process it ended with a trap on the VM, and with the GPU in-process it ended with 1 on CI's first green-bodied x64 run (`exit.armsx2` `exit-code`, code 1), since which helper the stop reaches first decides it.
   - Emulator discovery reads `HOME`, as on the Nova, so the run sets `HOME` (and `XDG_CONFIG_HOME`) inside the root. No app code changed.
   - `runWithRequest` takes files to put in the test home (the payloads, where `payloads.py` puts them).
   - TESTING.md's armadaOS-only section says so.
@@ -4698,6 +4698,6 @@ Lines the tooling reads (exact forms):
   - The pair ran four times in a row green. The first stub, without `--in-process-gpu`, failed `exit.armsx2` with `exit-code` (SIGTRAP).
   - `check.sh`: format, lint, typecheck, unit tests with coverage (3013 pass), feature list, bridge and bundle tests, shellcheck and the licence guard. `test:install` fails here only on the VM's `rm` guard (noted in the last entry); CI runs it.
 - Evaluator: PASS on 9229bc3 (quoted in the PR). Its note that `src/main/armadaroot.ts`'s header had every host read going through the root is taken up (the emulator installs come through `HOME`). Its other note, that the bundle's fixture run must set `HOME` the same way, belongs to part 5.
-- CI wall time: #430's in #430. This PR's first x64 run failed only the body check (no `Feature:` line), fixed in the body. This PR's in the next entry. The new tests add about 16 s to the x64 leg.
+- CI wall time: #430's in #430. This PR's first x64 run failed only the body check (no `Feature:` line), fixed in the body. Its second failed `exit.armsx2` with code 1, fixed as above; the pair then passed four runs in a row on the VM. This PR's in the next entry. The new tests add about 16 s to the x64 leg.
 - Device / acceptance: none (M9-02 is `ci`; `passes` stays false until its last part).
 - Next: M9-02 part 4, `GALLEON_POWER_ROOT` folded into the one override (the design choice in #418), then the fixture tree in `test/device/`, `npm run test:armada` and the drift test.
