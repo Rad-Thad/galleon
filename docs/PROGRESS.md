@@ -4857,6 +4857,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `src/shared/pairing.test.ts`: 12 pass (5.2.0's path, login redirects plain and encoded, a missing code, a path prefix (never doubled), an absolute address on the same server, other hosts, `//host`, `javascript:` and a bare login page all falling back to the server's page, never a login page; the interval, `slow_down` twice, pending after it, denied/expired/approved).
   - `src/main/romm.test.ts` pairing: 5 pass (2 new: `slow_down`, `access_denied` and `expired_token` told apart; an unnamed or unreadable detail is still waiting).
+  - `npm run test:romm` against Docker RomM 5.2.0, 5.3.1 and 5.4.0: 25 pass on each. `pairing.real.ts` now also checks `pairingUrl` on each version's real init answer: `/pair/device?user_code=` on the server, never a login page. CI's first x64 run of this PR failed there, still expecting the old boolean from `pollDevicePairing`; `test:romm` had not been run locally. `npm run test:saves`: 58 pass.
   - `test/app/setup.test.ts` under Xvfb: 15 pass. New: "shows the approval page on the scheme that answered, never a login page" (an address typed without a scheme shows `http://…/pair/device?user_code=…`).
   - The whole `test:app` under Xvfb: 286 pass. `check.sh`: all steps green (3043 unit tests, coverage 97.35/94.74/96.37) but `test:install` (the VM's `rm` guard, as before).
   - No shots: the overlay draws as before but for the address it shows. `shots:nova` gains the pairing screen in part 2.
