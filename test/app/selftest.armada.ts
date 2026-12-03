@@ -9,6 +9,7 @@ import { PROFILE_SET, WANT_PROFILE } from '../../src/main/selftestscroll.ts'
 import { ARMADA_ROOT_VARIABLE } from '../../src/main/armadaroot.ts'
 import { POWER_READ_CHECK } from '../../src/main/selftestpower.ts'
 import { POWER_HINT_CHECK, hintShot } from '../../src/main/selftesthint.ts'
+import { PAIRING_SCREEN_CHECK, PAIRING_SHOT } from '../../src/main/selftestpairing.ts'
 import { RUN_CHECKS, SUMMARY_FILE, summaryErrors, type Summary } from '../../src/main/selftest.ts'
 
 /**
@@ -255,6 +256,36 @@ test('storage.sdcard on a fixture root with the card unmounted is a skip as card
     assert.deepEqual([check?.result, check?.reason], ['skip', 'card-no-card'])
     assert.equal(check?.metrics.cardMissing, 1)
     assert.ok(!existsSync(join(fixture.root, 'run', 'media')), 'a card was made up')
+  } finally {
+    await server.close()
+  }
+})
+
+test("pairing.screen on the Nova's 1280x960 screen: the made-up code, its QR and address fit, and nothing is asked of the server", async () => {
+  const server = await startFakeRomm()
+  try {
+    const { code, results } = await runWithRequest(
+      { ...REQUEST, checks: [RUN_CHECKS.complete, PAIRING_SCREEN_CHECK] },
+      server
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    assert.deepEqual(summaryErrors(summary), [])
+    const check = summary.checks.find((c) => c.id === PAIRING_SCREEN_CHECK)
+    assert.equal(check?.result, 'pass', JSON.stringify(check))
+    assert.deepEqual([check.metrics.width, check.metrics.height], [1280, 960])
+    // No window manager makes it fullscreen here, so it fits a smaller window still.
+    assert.ok(Number(check.metrics.windowHeight) <= 960)
+    assert.deepEqual(check.evidence, [PAIRING_SHOT])
+    const png = readFileSync(join(results, PAIRING_SHOT))
+    assert.equal(png.subarray(1, 4).toString(), 'PNG')
+    // Only the panel: narrower than the window it is drawn in.
+    assert.ok(png.readUInt32BE(16) < 1280, `the capture is ${png.readUInt32BE(16)} wide`)
+    assert.deepEqual(
+      server.asked.filter((a) => a.path.startsWith('/api/auth/device')),
+      [],
+      'no pairing was asked of the server'
+    )
   } finally {
     await server.close()
   }

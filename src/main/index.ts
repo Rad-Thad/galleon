@@ -35,6 +35,7 @@ import { takeScreenshots } from './selftestshots.ts'
 import { GRID_CHECK, askForProfile, runScroll, scrollScenario } from './selftestscroll.ts'
 import { POWER_READ_CHECK, powerReadScenario, readSysfsPower } from './selftestpower.ts'
 import { POWER_HINT_CHECK, hintPage, powerHintScenario } from './selftesthint.ts'
+import { PAIRING_SCREEN_CHECK, pairingPage, pairingScreenScenario } from './selftestpairing.ts'
 import { IDLE_CHECK, idlePage, idleScenario, readTicks } from './selftestidle.ts'
 import { SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario } from './selftestshortcut.ts'
 import { FAKE_SERVER_CHECK, fakeServerScenario } from './selftestfakeromm.ts'
@@ -250,6 +251,13 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
                 askForProfile(selfTest.request.handshakeDir, profile, signal),
               store: rommix.store,
               ...hintPage(window.webContents),
+              resultsDir: selfTest.request.resultsDir
+            })
+          ],
+          [
+            PAIRING_SCREEN_CHECK,
+            pairingScreenScenario({
+              ...pairingPage(window.webContents),
               resultsDir: selfTest.request.resultsDir
             })
           ],

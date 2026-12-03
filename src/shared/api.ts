@@ -475,4 +475,11 @@ export interface RomMixBridge {
      */
     onError(listener: (message: string) => void): () => void
   }
+  selfTest: {
+    /**
+     * The pairing screen to show with a made-up code, or null to put it away.
+     * Pushed only by the self-test's `pairing.screen`; see `selftestpairing.ts`.
+     */
+    onPairingPreview(listener: (pairing: PairingStarted | null) => void): () => void
+  }
 }

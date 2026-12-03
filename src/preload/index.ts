@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { PairingStarted } from '@shared/pairing'
 import type {
   BiosProgress,
   ConnectPayload,
@@ -176,6 +177,10 @@ const bridge: RomMixBridge = {
     perfSummary: (summary: PerfSummary) => ipcRenderer.invoke('system:perfSummary', summary),
     openExternal: (url: string) => ipcRenderer.invoke('system:openExternal', url),
     onError: (listener: (message: string) => void) => subscribe<string>('app:error', listener)
+  },
+  selfTest: {
+    onPairingPreview: (listener: (pairing: PairingStarted | null) => void) =>
+      subscribe<PairingStarted | null>('selftest:pairing', listener)
   }
 }
 
