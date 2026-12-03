@@ -1,4 +1,8 @@
-"""argosy-shapes.py: read-only by construction, and a report with shapes only."""
+"""argosy-shapes.py: read-only by construction, and a report with shapes only.
+
+This is the CI fixture scenario for `argosy.shapes`, which run.sh reports from
+this report on the Nova (TESTING.md, "armadaOS-only checks").
+"""
 
 import hashlib
 import importlib.util

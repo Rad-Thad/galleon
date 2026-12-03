@@ -4771,3 +4771,19 @@ Lines the tooling reads (exact forms):
 - CI wall time: #433 x64 9:55, arm64 1:07. The PR legs' 10-run medians were x64 9:36 and arm64 1:12 before this PR. This PR's first green run: x64 9:55, arm64 1:29; it moves about 20 s from x64's `test:app` into `test:armada` on x64 and adds about as much to arm64.
 - Device / acceptance: none (M9-02 is `ci`).
 - Next: M9-02 part 6, the drift test against TESTING.md's armadaOS-only list. Then M9-02 waits on the checks other features add (`emulators.detected`, `armsx2.pergame`, `controllers.listed`, `import.rommix`, `pairing.screen`).
+
+## 2026-12-03 08:37 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results: nothing new (`--summary`: no safety failures, no regressions; the Deck last skipped with "no new nightly").
+- Worked on: #434 (M9-02 part 5b), merged at 0b4d38a8507465a0f39e0bbfa2d1bac06254617c. Then M9-02 part 6, the drift test (tracking issue #418).
+- Result: PR (this one).
+  - `scripts/agent/armada-drift.test.ts` (in `npm test`) fails when TESTING.md's armadaOS-only list and `ARMADA_ONLY_CHECKS` differ, and when a listed check is named by the self-test (`src/main`) or the bundle (`test/device`) but by no fixture scenario (`test/app/*.armada.ts`, or `test/device/test_*.py` for a check the bundle reports).
+  - `test_argosy_shapes.py` says it is `argosy.shapes`'s CI fixture scenario, which it is.
+  - TESTING.md's armadaOS-only section says so.
+- Evidence:
+  - `armada-drift.test.ts`: 4 pass. With `test/app/selftest.armada.ts` moved away it fails, naming `storage.sdcard`, `power.read`, `power.hint` and the four launch and exit checks.
+  - `check.sh`: all steps green (3023 unit tests) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: in the PR.
+- CI wall time: #434's first green run x64 9:55, arm64 1:29; its final head x64 9:10, arm64 1:36. This PR's in the next entry.
+- Device / acceptance: none. M9-02 stays `passes: false`: acceptance line 3 also names `emulators.detected`, `armsx2.pergame`, `controllers.listed`, `import.rommix` and `pairing.screen`, which have no checks yet, and a no-RomMix-sign-in fixture for `import.rommix`. Each arrives with its feature (M1-23, M6-07, M3-08, M1-30, M1-22), and the drift test makes it bring its fixture scenario.
+- Next: the next feature from `next.mjs`.
