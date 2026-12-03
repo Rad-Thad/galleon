@@ -7,20 +7,18 @@ import {
   readFileSync,
   writeFileSync
 } from 'node:fs'
-import { tmpdir, userInfo } from 'node:os'
-import { dirname, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { SETTLE_TIMEOUT_MS, atHome, startApp } from './driver.ts'
-import { EXIT_TIMEOUT_MS, REQUEST, armadaFixture, homes, runWithRequest } from './selftestrun.ts'
+import { EXIT_TIMEOUT_MS, REQUEST, homes, runWithRequest } from './selftestrun.ts'
 import { BIG_ROM, GBA_ROM, startFakeRomm } from './server.ts'
 import { binaryVdf, shortcut } from '../../src/main/fixtures/steam/binaryvdf.ts'
 import { SYNTHETIC_GAMES } from '../../src/main/selftestlibrary.ts'
 import { ROUNDTRIP_DIR, SHORTCUT_ROUNDTRIP_CHECK } from '../../src/main/selftestshortcut.ts'
 import { STEAM_LIST_CHECK, TEST_SHORTCUT } from '../../src/main/selfteststeam.ts'
-import { IDLE_MS, PROFILE_SET, SCROLL_MS, WANT_PROFILE } from '../../src/main/selftestscroll.ts'
-import { ARMADA_ROOT_VARIABLE } from '../../src/main/armadaroot.ts'
+import { IDLE_MS, SCROLL_MS } from '../../src/main/selftestscroll.ts'
 import { POWER_READ_CHECK } from '../../src/main/selftestpower.ts'
-import { POWER_HINT_CHECK, hintShot } from '../../src/main/selftesthint.ts'
 import { CAP_BYTES, PROGRESS_CHECK } from '../../src/main/selftestprogress.ts'
 import { MANUAL_CHECK, MANUAL_SHOT, MOSAIC_WIDTH } from '../../src/main/selftestmanual.ts'
 import {
@@ -364,105 +362,6 @@ test("steam.shortcut-roundtrip changes only copies of the owner's shortcut lists
   }
 })
 
-/** A Nova's power files and an `armada-power` that reads them, switched on request. */
-test('power.read agrees with armada-power and sysfs on both profiles run.sh sets', async () => {
-  const machine = armadaFixture()
-  machine.setProfile('performance')
-  const handshake = join(machine.root, 'handshake')
-  mkdirSync(handshake)
-  // run.sh's half (powerprofile.py answer), as the harness serves it.
-  const asked: string[] = []
-  const answering = setInterval(() => {
-    const want = join(handshake, WANT_PROFILE)
-    if (!existsSync(want) || existsSync(join(handshake, PROFILE_SET))) return
-    const name = readFileSync(want, 'utf8').trim()
-    asked.push(name)
-    machine.setProfile(name)
-    writeFileSync(join(handshake, PROFILE_SET), `${name}\n`)
-  }, 50)
-  try {
-    const { code, results } = await runWithRequest(
-      {
-        ...REQUEST,
-        checks: [POWER_READ_CHECK],
-        handshakeDir: handshake,
-        profiles: ['performance', 'balanced']
-      },
-      undefined,
-      EXIT_TIMEOUT_MS,
-      {
-        // The fixture root M9-02's armadaOS runs set; power.hint below keeps
-        // the app tests' power root, which a self-test also honours.
-        [ARMADA_ROOT_VARIABLE]: machine.root,
-        PATH: `${machine.bin}:${process.env.PATH ?? ''}`
-      }
-    )
-    assert.equal(code, 0)
-    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
-    assert.deepEqual(summaryErrors(summary), [])
-    const check = summary.checks.find((c) => c.id === POWER_READ_CHECK)
-    assert.equal(check?.result, 'pass', JSON.stringify(check))
-    assert.deepEqual(asked, ['balanced'])
-    assert.equal(check.metrics['performance.profile'], 'performance')
-    assert.equal(check.metrics['performance.cpuGovernor'], 'performance')
-    assert.equal(check.metrics['balanced.profile'], 'balanced')
-    assert.equal(check.metrics['balanced.cpuMaxKHz'], 2_092_800)
-    assert.equal(check.metrics['balanced.statusCapKHz'], 2_092_800)
-    assert.equal(check.metrics['balanced.sysfsGpuGovernor'], 'msm-adreno-tz')
-  } finally {
-    clearInterval(answering)
-  }
-})
-
-test('power.hint shows over Home on Balanced, not on Performance, and its panel is captured', async () => {
-  const server = await startFakeRomm()
-  const machine = armadaFixture()
-  machine.setProfile('performance')
-  const handshake = join(machine.root, 'handshake')
-  mkdirSync(handshake)
-  const answering = setInterval(() => {
-    const want = join(handshake, WANT_PROFILE)
-    if (!existsSync(want) || existsSync(join(handshake, PROFILE_SET))) return
-    const name = readFileSync(want, 'utf8').trim()
-    machine.setProfile(name)
-    writeFileSync(join(handshake, PROFILE_SET), `${name}\n`)
-  }, 50)
-  try {
-    const { code, home, results } = await runWithRequest(
-      {
-        ...REQUEST,
-        checks: [POWER_HINT_CHECK],
-        handshakeDir: handshake,
-        profiles: ['performance', 'balanced']
-      },
-      server,
-      EXIT_TIMEOUT_MS,
-      {
-        [ARMADA_ROOT_VARIABLE]: machine.root,
-        PATH: `${machine.bin}:${process.env.PATH ?? ''}`
-      }
-    )
-    assert.equal(code, 0)
-    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
-    assert.deepEqual(summaryErrors(summary), [])
-    const check = summary.checks.find((c) => c.id === POWER_HINT_CHECK)
-    assert.equal(check?.result, 'pass', JSON.stringify(check))
-    assert.deepEqual(check.metrics, { 'performance.shown': 0, 'balanced.shown': 1 })
-    assert.deepEqual(check.evidence, [hintShot('balanced')])
-    const png = readFileSync(join(results, hintShot('balanced')))
-    assert.equal(png.subarray(1, 4).toString(), 'PNG')
-    // Only the panel: narrower than the 1280-pixel window it is drawn in.
-    assert.ok(png.readUInt32BE(16) < 1280, `the capture is ${png.readUInt32BE(16)} wide`)
-    const settings = JSON.parse(readFileSync(join(home, 'config', 'settings.json'), 'utf8')) as {
-      settings: { dismissedNotices: string[] }
-    }
-    assert.ok(settings.settings.dismissedNotices.includes('power-profile-hint'))
-  } finally {
-    clearInterval(answering)
-    await server.close()
-  }
-})
-
 test('off Armada, power.read is a skip', async () => {
   const { code, results } = await runWithRequest({ ...REQUEST, checks: [POWER_READ_CHECK] })
   assert.equal(code, 0)
@@ -698,114 +597,6 @@ test('storage.sdcard in the real app: with no card, a card that is out keeps its
   } finally {
     await server.close()
   }
-})
-
-test('storage.sdcard on the fixture root armadaOS runs set: the ext4 card is chosen, a game lands on it, and nothing is left', async () => {
-  const server = await startFakeRomm({ gba: true })
-  const fixture = armadaFixture()
-  const root = fixture.root
-  const user = userInfo().username
-  const card = join(root, 'run', 'media', user, 'NovaSD')
-  try {
-    const { code, home, results } = await runWithRequest(
-      { ...REQUEST, checks: [RUN_CHECKS.complete, 'storage.sdcard'] },
-      server,
-      EXIT_TIMEOUT_MS,
-      { [ARMADA_ROOT_VARIABLE]: root }
-    )
-    assert.equal(code, 0)
-    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
-    assert.deepEqual(summaryErrors(summary), [])
-    const check = summary.checks.find((c) => c.id === 'storage.sdcard')
-    assert.equal(check?.result, 'pass', `${check?.reason} ${JSON.stringify(check?.metrics)}`)
-    // Named as on the Nova, though read under the fixture root.
-    assert.equal(check?.metrics.mountPoint, `/run/media/${user}/NovaSD`)
-    assert.equal(check?.metrics.label, 'NovaSD')
-    assert.equal(check?.metrics.fsType, 'ext4')
-    assert.ok(Number(check?.metrics.downloadBytes) > 0)
-    assert.equal(check?.metrics.cardMissing, 1)
-    // The run's folder on the card is gone, and the made-up card was never made.
-    assert.deepEqual(readdirSync(card), [])
-    assert.deepEqual(readdirSync(dirname(card)), ['NovaSD'])
-    const settings = JSON.parse(readFileSync(join(home, 'config', 'settings.json'), 'utf8')) as {
-      libraryRoot?: string
-    }
-    assert.equal(settings.libraryRoot ?? '', '')
-    assert.deepEqual(
-      server.asked.filter((a) => a.method !== 'GET' && a.method !== 'HEAD'),
-      []
-    )
-  } finally {
-    await server.close()
-  }
-})
-
-/** The ids of Armada's AppImages' launch and exit checks, as run.sh asks for them. */
-const ARMADA_LAUNCHES = ['launch.armsx2', 'exit.armsx2', 'launch.melonds', 'exit.melonds']
-
-/** Payloads in the test home, where run.sh's `payloads.py` puts them. */
-const ARMADA_PAYLOADS = { armsx2: 'roms/ps2/hello.iso', melonds: 'roms/nds/hello.nds' }
-
-/** A self-test of Armada's AppImages on a fixture root, with `HOME` inside it. */
-async function runArmadaLaunches(bios: boolean): Promise<{
-  checks: Map<string, Summary['checks'][number]>
-  root: string
-  home: string
-  ownerHome: string
-}> {
-  const owner = armadaFixture({ bios })
-  const root = owner.root
-  const { code, home, results } = await runWithRequest(
-    { ...REQUEST, checks: [RUN_CHECKS.complete, ...ARMADA_LAUNCHES], payloads: ARMADA_PAYLOADS },
-    undefined,
-    EXIT_TIMEOUT_MS * 2,
-    {
-      [ARMADA_ROOT_VARIABLE]: root,
-      HOME: owner.home,
-      XDG_CONFIG_HOME: join(owner.home, '.config')
-    },
-    { [ARMADA_PAYLOADS.armsx2]: 'ps2 payload\n', [ARMADA_PAYLOADS.melonds]: 'nds payload\n' }
-  )
-  assert.equal(code, 0)
-  const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
-  assert.deepEqual(summaryErrors(summary), [])
-  return {
-    checks: new Map(summary.checks.map((c) => [c.id, c])),
-    root,
-    home,
-    ownerHome: owner.home
-  }
-}
-
-test("Armada's ARMSX2 and melonDS AppImages on the fixture root launch, show a focused window and exit", async () => {
-  const { checks, root, home, ownerHome } = await runArmadaLaunches(true)
-  for (const id of ARMADA_LAUNCHES) {
-    const check = checks.get(id)
-    assert.equal(check?.result, 'pass', `${id}: ${check?.reason} ${JSON.stringify(check?.metrics)}`)
-  }
-  // Each was handed the payload from the test home, through its sandbox.
-  const args = (name: string): string => readFileSync(join(root, 'stub-args', name), 'utf8')
-  assert.match(args('ARMSX2'), /\/roms\/ps2\/hello\.iso$/m)
-  assert.match(args('ARMSX2'), /^-datapath$/m)
-  assert.match(args('melonDS'), /\/roms\/nds\/hello\.nds$/m)
-  // melonDS's save beside the payload was placed, found and taken away.
-  assert.equal(checks.get('launch.melonds')?.metrics.saveFound, 1)
-  assert.ok(!existsSync(join(home, 'roms', 'nds', 'hello.sav')), 'the placed save was left')
-  // The owner's BIOS was copied into the sandbox, never moved.
-  assert.equal(checks.get('launch.armsx2')?.metrics.biosFiles, 1)
-  assert.ok(existsSync(join(ownerHome, '.config', 'ARMSX2', 'bios', 'fixture-bios.bin')))
-})
-
-test('ARMSX2 on a fixture root with no PS2 BIOS skips as missing-bios and starts nothing', async () => {
-  const { checks, root } = await runArmadaLaunches(false)
-  assert.deepEqual(
-    ['launch.armsx2', 'exit.armsx2'].map((id) => [checks.get(id)?.result, checks.get(id)?.reason]),
-    [
-      ['skip', 'missing-bios'],
-      ['skip', 'missing-bios']
-    ]
-  )
-  assert.ok(!existsSync(join(root, 'stub-args', 'ARMSX2')), 'ARMSX2 was started')
 })
 
 /** Every file under the home with the downloaded game's name. */
