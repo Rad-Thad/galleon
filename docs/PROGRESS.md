@@ -4578,3 +4578,24 @@ Lines the tooling reads (exact forms):
 - CI wall time: #420 x64 cancelled at 20:15 (the stall), arm64 1:04. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: #408 (lock.mjs's first acquire on a new lock issue), then #409 and #410 (owner-authored), then M9-02 part 2.
+
+## 2026-12-03 02:58 UTC session cse_0178hDCDb5KRewyKLZnaXuze (routine run)
+
+- Device results: none new since 9957445@deck.
+- Worked on: #421 merged at c41623ce0a77463e5b76ee8b2e644b7d0a5ce02a. Then #408 (owner-authored): the first `lock.mjs acquire` after creating the lock issue exited 2 while GitHub's issue list lagged the create. It listed twice with no wait.
+- Result: PR (this one).
+  - After a create, `acquire` lists again after each of `LIST_WAITS_MS` (growing waits) until the issue it created is listed, and only then gives up with exit 2.
+  - It waits for its own issue, not for any. A newer issue from another run therefore cannot stand in for this run's older one, and the run closes its own lagging duplicate.
+  - The read-back after the `held by` comment waits for the lock's number the same way.
+  - An existing lock costs no waits. The command line sleeps with `Atomics.wait`, since the CLI is synchronous.
+- Evidence:
+  - `lock.test.ts`: 33 pass. Its fake GitHub now lags by time, and fake waits advance the fake clock.
+  - New tests: "a list that lags a create by seconds still lets the first acquire hold the lock (#408)" (lag equal to all the waits together); "a lock issue still missing from the list after every wait exits 2 cleanly" (nothing commented); "a run that creates the lock as another does, while the list lags, waits for its own issue and closes it as the duplicate"; "an existing lock is never waited for"; "on the command line a wait blocks for at least the time asked".
+  - The #408 test, the exit-2 test and the race test fail on the old `lock.mjs`.
+  - `check.sh`: format, lint, typecheck, unit tests with coverage (`lock.mjs` 100% lines) and features-check are green. Its install-script step fails on this VM only: the session's `rm` guard comes first on `PATH`, and the test builds its PATH from `which`. CI runs that step.
+- Evaluator:
+  - First round FAIL: a comment named the heartbeat's interval, a duration. Its hardening note was taken up: wait for the created issue, not for any.
+  - Second round PASS, quoted in the PR.
+- CI wall time: #421 x64 9:33, arm64 1:05. This PR's in the next entry.
+- Device / acceptance: none.
+- Next: #409, #410 (owner-authored, with evaluator rounds in progress), then M9-02 part 2.

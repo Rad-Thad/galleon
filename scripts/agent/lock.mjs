@@ -38,6 +38,15 @@ export const ROTATE_COMMENTS = 500
 
 export const EXIT = { ok: 0, usage: 2, busy: 3, lost: 4 }
 
+/**
+ * The waits, in milliseconds, between listings of a lock issue this run has
+ * just created and the list does not show yet. GitHub's issue list can lag a
+ * create by seconds, and a run that gave up while it lagged would stop as busy
+ * whenever the lock issue is new, losing its turn of the heartbeat. Growing
+ * waits keep the calls few.
+ */
+export const LIST_WAITS_MS = [1_000, 2_000, 4_000, 8_000]
+
 const MINUTE = 60_000
 const COMMANDS = ['acquire', 'refresh', 'check', 'release', 'status', 'name']
 const RUN = /^(?!--)\S+$/
@@ -174,17 +183,32 @@ function github(gh, repo) {
 }
 
 /**
- * The lock issue's number, creating it if there is none and closing duplicates.
- * GitHub's issue list can lag a moment behind a create, so after creating it
- * lists once more before giving up with an error (exit 2).
+ * The lock issues once the list shows issue `number`, listing again after each
+ * of LIST_WAITS_MS while it does not. Waiting for that issue, not for any,
+ * keeps a newer issue another run created from standing in for this run's
+ * older one. Gives up with whatever the last listing showed.
  */
-function ensure(api) {
+function listed(api, sleep, number) {
+  let found = api.issues()
+  for (const wait of LIST_WAITS_MS) {
+    if (found.some((issue) => issue.number === number)) break
+    sleep(wait)
+    found = api.issues()
+  }
+  return found
+}
+
+/**
+ * The lock issue's number, creating it if there is none and closing duplicates.
+ * A lock issue still missing from the list after the waits is an error (exit 2):
+ * without the list this run cannot tell whether another run's issue is older.
+ */
+function ensure(api, sleep) {
   let found = api.issues()
   if (found.length === 0) {
     const created = api.create()
-    found = api.issues()
-    if (found.length === 0) found = api.issues()
-    if (found.length === 0)
+    found = listed(api, sleep, created)
+    if (!found.some((issue) => issue.number === created))
       throw new Error(`created lock issue #${created}, but the issue list does not show it yet`)
   }
   for (const duplicate of found.slice(1)) api.close(duplicate.number)
@@ -193,8 +217,8 @@ function ensure(api) {
 
 /**
  * Runs one command and returns its exit code. `io` supplies `gh(args)`, `now()`
- * in milliseconds, `env`, `repo()` for when `--repo` is not given, and `log`
- * and `error` for output.
+ * in milliseconds, `sleep(ms)`, `env`, `repo()` for when `--repo` is not given,
+ * and `log` and `error` for output.
  */
 export function main(argv, io) {
   const [command] = argv
@@ -241,7 +265,7 @@ export function main(argv, io) {
  * next one starts on the current lock.
  */
 function acquire(api, run, io) {
-  const number = ensure(api)
+  const number = ensure(api, io.sleep)
   const before = api.state(number)
   if (busy(before, run, io.now())) {
     io.error(`busy: ${before.holder} holds the lock`)
@@ -250,7 +274,7 @@ function acquire(api, run, io) {
   const takeover = before.holder !== null && before.holder !== run
   api.comment(number, `held by ${run}${takeover ? `\ntaking over from ${before.holder}` : ''}`)
   const after = api.state(number)
-  const current = api.issues()[0]?.number ?? null
+  const current = listed(api, io.sleep, number)[0]?.number ?? null
   if (current !== number) {
     io.error(
       `busy: the lock moved from #${number} while acquiring; stop, the next run starts clean`
@@ -286,10 +310,14 @@ export function repoFrom(remote) {
 
 const shell = (command, args) => execFileSync(command, args, { encoding: 'utf8' })
 
+/** Blocks the thread for `ms`: the CLI is synchronous end to end. */
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
 /** The real `gh`, clock, environment and console, for the command line. */
 export const IO = {
   gh: (args) => shell('gh', ['api', ...args]),
   now: Date.now,
+  sleep,
   env: process.env,
   repo: () => repoFrom(shell('git', ['remote', 'get-url', 'origin'])),
   log: console.log,
