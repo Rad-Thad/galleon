@@ -300,6 +300,54 @@ async function pairingScreens(): Promise<void> {
   }
 }
 
+/**
+ * The sign-in screen offering stock RomMix's sign-in (M1-30), as the Nova
+ * shows it on a first run after Phase 0 left RomMix signed in.
+ */
+async function rommixOffer(): Promise<void> {
+  const server = await startFakeRomm()
+  const rommixRoot = join(HOMES, 'stock-rommix')
+  mkdirSync(join(rommixRoot, 'config'), { recursive: true })
+  writeFileSync(
+    join(rommixRoot, 'config', 'settings.json'),
+    JSON.stringify({ settings: {}, server: { baseUrl: server.baseUrl, authMode: 'token' } })
+  )
+  writeFileSync(
+    join(rommixRoot, 'config', 'credentials.bin'),
+    Buffer.concat([
+      Buffer.from('RAW1'),
+      Buffer.from(
+        JSON.stringify({ clientToken: server.token, accessToken: null, refreshToken: null })
+      )
+    ])
+  )
+  const app = await startApp({
+    baseUrl: server.baseUrl,
+    token: server.token,
+    signedOut: true,
+    settings: { setupComplete: false },
+    viewport: NOVA,
+    home: join(HOMES, 'rommix-offer'),
+    env: { ROMMIX_HOME: rommixRoot }
+  })
+  try {
+    await attempt('setup-rommix', async () => {
+      await app.waitFor(`document.querySelector('[data-screen="setup"]')`, 'the setup wizard')
+      await app.choose('[data-action="setup-next"]')
+      await app.choose('[data-action="setup-next"]')
+      await app.waitFor(`document.querySelector('[data-offer="rommix"]')`, 'the offer')
+      await app.waitFor(
+        `document.querySelector('[data-action="import-rommix"]')?.dataset.focused === 'true'`,
+        'the offer focused'
+      )
+      await shoot(app, 'setup-rommix')
+    })
+  } finally {
+    await app.stop()
+    await server.close().catch(() => undefined)
+  }
+}
+
 /** One page with every picture and its name, for looking at the lot at once. */
 function contactSheet(): void {
   const cards = taken
@@ -732,6 +780,7 @@ if (wanted('settings-stock')) await stockLibrary()
 if (wanted('library-steam') || wanted('running-steam')) await steamRunning()
 await setup()
 if (wanted('setup-pairing')) await pairingScreens()
+if (wanted('setup-rommix')) await rommixOffer()
 contactSheet()
 
 const failures = taken.filter((one) => one.failed)

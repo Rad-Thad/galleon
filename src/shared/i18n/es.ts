@@ -199,6 +199,11 @@ export const es: Catalog = {
 
   // -- conexión -------------------------------------------------------------
 
+  'connect.rommixTitle': 'Usar el inicio de sesión de RomM de RomMix',
+  'connect.rommixSubtitle':
+    'En este dispositivo, RomMix ya ha iniciado sesión en {address}. Galleon puede usar esa misma sesión, sin emparejar nada.',
+  'connect.rommixUse': 'Usar esta sesión',
+  'connect.rommixDecline': 'Iniciar sesión de otra forma',
   'connect.title': 'Conectar con RomM',
   'connect.subtitle': 'Apunta Galleon a tu servidor RomM.',
   'connect.serverAddress': 'Dirección del servidor',

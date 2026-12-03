@@ -207,6 +207,11 @@ export const en = {
 
   // -- connect --------------------------------------------------------------
 
+  'connect.rommixTitle': 'Use the RomM sign-in from RomMix',
+  'connect.rommixSubtitle':
+    'RomMix on this device is already signed in to {address}. Galleon can use the same sign-in, with nothing to pair.',
+  'connect.rommixUse': 'Use this sign-in',
+  'connect.rommixDecline': 'Sign in another way',
   'connect.title': 'Connect to RomM',
   'connect.subtitle': 'Point Galleon at your RomM server.',
   'connect.serverAddress': 'Server address',

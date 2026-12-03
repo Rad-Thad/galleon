@@ -200,6 +200,11 @@ export const fr: Catalog = {
 
   // -- connexion ------------------------------------------------------------
 
+  'connect.rommixTitle': 'Utiliser la connexion RomM de RomMix',
+  'connect.rommixSubtitle':
+    'Sur cet appareil, RomMix est déjà connecté à {address}. Galleon peut reprendre cette connexion, sans appairage.',
+  'connect.rommixUse': 'Utiliser cette connexion',
+  'connect.rommixDecline': 'Se connecter autrement',
   'connect.title': 'Se connecter à RomM',
   'connect.subtitle': 'Pointez Galleon vers votre serveur RomM.',
   'connect.serverAddress': 'Adresse du serveur',

@@ -657,6 +657,13 @@ export async function startApp(options: StartOptions): Promise<App> {
        */
       FLATPAK_SYSTEM_DIR: join(home, 'flatpak-system'),
       FLATPAK_USER_DIR: join(home, 'flatpak-user'),
+      /**
+       * Stock RomMix's folder, empty: a signed-out scenario on a machine where
+       * the developer's own RomMix is signed in would otherwise be offered its
+       * sign-in (M1-30) instead of the form it drives. The import's own
+       * scenarios pass a RomMix of theirs.
+       */
+      ROMMIX_HOME: join(home, 'stock-rommix'),
       // The run must not touch the developer's own RomMix, and must not ask a
       // keyring to encrypt anything it will then be unable to read.
       ROMMIX_LOG: 'debug',
