@@ -997,8 +997,9 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
         const answer: RommDeviceAuthInit = {
           device_code: pairing.deviceCode,
           user_code: pairing.userCode,
-          verification_path: '/devices/approve',
-          verification_path_complete: `/devices/approve?code=${pairing.userCode}`,
+          // As RomM 5.2.0 answers it (docs/DEVICE-FACTS.md).
+          verification_path: '/pair/device',
+          verification_path_complete: `/pair/device?user_code=${pairing.userCode}`,
           expires_in: 600,
           // Seconds between polls. Small, because a scenario waiting out RomM's
           // real interval would be a scenario about waiting.

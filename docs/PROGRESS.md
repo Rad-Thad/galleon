@@ -4841,3 +4841,26 @@ Lines the tooling reads (exact forms):
 - CI wall time: #438 x64 9:59, arm64 1:43. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M9-04. The Deck's next nightly with this bundle runs `power.deck-profile`, and `grid.scroll@performance`/`@balanced` at the two levels (informational, G1-4). The steamosctl subcommands are _(assumed)_ until then; if they differ, recording fails, nothing is switched, and the check skips as `not-recorded`.
 - Next: the next feature from `next.mjs`.
+
+## 2026-12-03 10:12 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 28a658b7e00ebf32f3a23aa4602c37ffd2e8a139@deck complete
+  - No safety failures, no regressions, nothing newly passing.
+- Worked on: #439 (M9-04 part 3), merged at f8371bec2a917d88de6c83ddf54fccfe5c50ef54; #436 parked, M9-04 READY-FOR-DEVICE. Then M1-22 part 1, the pairing address and RFC 8628 polling (tracking issue #440).
+- Result: PR (this one).
+  - `src/shared/pairing.ts`: `pairingUrl` builds the direct `/pair/device?user_code=` address from `verification_path_complete` on the server's address (a login redirect is unwrapped, a missing code added, a path prefix kept); `firstStep`/`nextStep` are RFC 8628's polling: RomM's `interval` (at least a second), +`SLOW_DOWN_SECONDS` on `slow_down` for every later poll, stop on `denied` or `expired`.
+  - `pollDevicePairing` answers a `PairingPoll` (`approved`, `pending`, `slow_down`, `denied`, `expired`) from RomM's `detail`, where it used to answer a boolean that read every one of them as "not yet".
+  - `server:startPairing` returns the address it resolved with the pairing (`PairingStarted.baseUrl`). The screen used to put `https://` on an address typed without a scheme, so on a plain-http RomM like the owner's the QR code and the address shown pointed at a server that does not answer.
+  - The pairing overlay polls one request at a time with `nextStep`'s wait, and stops with "declined" (`connect.pairDenied`, in all four catalogues) or "expired".
+  - The app tests' fake RomM answers pairing as 5.2.0 does (`/pair/device?user_code=`).
+- Evidence:
+  - `src/shared/pairing.test.ts`: 10 pass (5.2.0's path, login redirects plain and encoded, a missing code, a path prefix, an absolute address, never a login page; the interval, `slow_down` twice, pending after it, denied/expired/approved).
+  - `src/main/romm.test.ts` pairing: 5 pass (2 new: `slow_down`, `access_denied` and `expired_token` told apart; an unnamed or unreadable detail is still waiting).
+  - `test/app/setup.test.ts` under Xvfb: 15 pass. New: "shows the approval page on the scheme that answered, never a login page" (an address typed without a scheme shows `http://…/pair/device?user_code=…`).
+  - The whole `test:app` under Xvfb: 286 pass. `check.sh`: all steps green (3041 unit tests, coverage 97.35/94.76/96.37) but `test:install` (the VM's `rm` guard, as before).
+  - No shots: the overlay draws as before but for the address it shows. `shots:nova` gains the pairing screen in part 2.
+- Evaluator: in the PR.
+- CI wall time: #439 x64 11:06 (one run over the 10-minute target; the 10-PR median is 9:35), arm64 1:39. This PR's in the next entry.
+- Device / acceptance: none yet (M1-22 is `device`; its check comes in part 3).
+- Next: M1-22 part 2, the screen (instruction, code, QR and address together at 1280x960, "get a new code" after a stop, `shots:nova`); part 3, the `pairing.screen` self-test with its fixture scenario.

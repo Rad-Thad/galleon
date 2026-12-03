@@ -1,5 +1,6 @@
 import { type JSX, type ReactNode, useEffect, useRef, useState } from 'react'
-import type { AuthMode, RomStorage, RommDeviceAuthInit } from '@shared/types'
+import type { AuthMode, RomStorage } from '@shared/types'
+import { firstStep, nextStep, pairingUrl, type PairingStarted } from '@shared/pairing'
 import { useAction } from '../../../input/focus'
 import {
   Choice,
@@ -65,7 +66,7 @@ export function SetupScreen(): JSX.Element {
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pairing, setPairing] = useState<RommDeviceAuthInit | null>(null)
+  const [pairing, setPairing] = useState<PairingStarted | null>(null)
 
   /**
    * Which page of setup is showing.
@@ -402,8 +403,8 @@ function SetupPage({
 /**
  * Polls RomM until the user approves the pairing request.
  *
- * RomM tells us how often to poll and when the code expires; we honour both
- * rather than hammering the endpoint.
+ * RomM tells us how often to poll and when the code expires; both are
+ * honoured, and the wait grows when RomM asks for that (see `nextStep`).
  */
 function PairingOverlay({
   pairing,
@@ -412,7 +413,7 @@ function PairingOverlay({
   onPaired,
   onError
 }: {
-  pairing: RommDeviceAuthInit
+  pairing: PairingStarted
   baseUrl: string
   onCancel: () => void
   onPaired: () => void
@@ -434,47 +435,57 @@ function PairingOverlay({
 
   useEffect(() => {
     settled.current = false
-    const intervalMs = Math.max(pairing.interval, 1) * 1000
     const deadline = Date.now() + pairing.expires_in * 1000
+    let poll = 0
 
     const tick = window.setInterval(() => {
       setSecondsLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000)))
     }, 1000)
 
-    const poll = window.setInterval(() => {
-      if (settled.current) return
-      if (Date.now() > deadline) {
-        settled.current = true
-        handlers.current.onError(handlers.current.t('connect.pairExpired'))
-        return
-      }
-      void window.rommix.server
-        .pollPairing(pairing.device_code, baseUrl)
-        .then((approved) => {
-          if (approved && !settled.current) {
-            settled.current = true
-            handlers.current.onPaired()
-          }
-        })
-        .catch((cause: Error) => {
-          settled.current = true
-          handlers.current.onError(cause.message)
-        })
-    }, intervalMs)
+    const stop = (message: string): void => {
+      settled.current = true
+      handlers.current.onError(message)
+    }
+    // One poll at a time, each waiting the interval the last answer left, so a
+    // slow server never has two in flight and `slow_down` lasts.
+    const wait = (intervalSeconds: number): void => {
+      poll = window.setTimeout(() => {
+        if (settled.current) return
+        if (Date.now() > deadline) return stop(handlers.current.t('connect.pairExpired'))
+        void window.rommix.server
+          .pollPairing(pairing.device_code, baseUrl)
+          .then((answer) => {
+            if (settled.current) return
+            const step = nextStep(intervalSeconds, answer)
+            if (step.kind === 'paired') {
+              settled.current = true
+              handlers.current.onPaired()
+            } else if (step.kind === 'stopped') {
+              stop(
+                handlers.current.t(
+                  step.reason === 'denied' ? 'connect.pairDenied' : 'connect.pairExpired'
+                )
+              )
+            } else {
+              wait(step.intervalSeconds)
+            }
+          })
+          .catch((cause: Error) => stop(cause.message))
+      }, intervalSeconds * 1000)
+    }
+    const first = firstStep(pairing.interval)
+    if (first.kind === 'poll') wait(first.intervalSeconds)
 
     return () => {
+      settled.current = true
       window.clearInterval(tick)
-      window.clearInterval(poll)
+      window.clearTimeout(poll)
     }
   }, [pairing, baseUrl])
 
-  // The address is whatever was typed into the field, which may well have no
-  // scheme — and a QR code of `romm.local/…` is one a phone cannot open. The
-  // main process normalises the same way before it talks to the server.
-  const origin = /^https?:\/\//i.test(baseUrl) ? baseUrl : `https://${baseUrl}`
-  const verificationUrl = pairing.verification_path_complete.startsWith('http')
-    ? pairing.verification_path_complete
-    : `${origin.replace(/\/+$/, '')}${pairing.verification_path_complete}`
+  // On the address pairing started on, scheme and all, which may not be what
+  // was typed: an address without a scheme is resolved by the main process.
+  const verificationUrl = pairingUrl(pairing.baseUrl, pairing)
 
   return (
     <Overlay title={t('connect.pairTitle')} icon="connect" onDismiss={onCancel}>

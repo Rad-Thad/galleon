@@ -99,7 +99,7 @@ export function registerServerIpc(rommix: RomMixApp, handle: Handle): void {
     // device id whenever the address changes — see `Store.setServer`.
     store.setServer({ baseUrl: normalised, authMode: 'device' })
     try {
-      return await client.startDevicePairing(normalised)
+      return { ...(await client.startDevicePairing(normalised)), baseUrl: normalised }
     } catch (cause) {
       // Rolled back for the same reason `server:connect` rolls back. Without
       // it a pairing that could not be started left RomMix pointed at an
