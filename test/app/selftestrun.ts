@@ -1,6 +1,6 @@
-import { spawn } from 'node:child_process'
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { execFileSync, spawn } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir, userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after } from 'node:test'
 import { electronBinary, seed } from './driver.ts'
@@ -83,83 +83,53 @@ export const REQUEST = {
   screenshots: []
 }
 
-export function armada(): { root: string; bin: string; setProfile: (name: string) => void } {
-  const root = mkdtempSync(join(tmpdir(), 'galleon-selftest-power-'))
-  homes.push(root)
-  const write = (path: string, body: string): void => {
-    mkdirSync(dirname(join(root, path)), { recursive: true })
-    writeFileSync(join(root, path), body)
-  }
-  const policy = 'sys/devices/system/cpu/cpufreq/policy7'
-  const conf = join(import.meta.dirname, '..', '..', 'src', 'main', 'fixtures', 'armada')
-  mkdirSync(join(root, 'usr/share/armada'), { recursive: true })
-  copyFileSync(
-    join(conf, 'power-profiles.conf'),
-    join(root, 'usr/share/armada/power-profiles.conf')
-  )
-  write('sys/class/devfreq/3d00000.gpu/governor', 'msm-adreno-tz\n')
-  write('sys/class/devfreq/3d00000.gpu/cur_freq', '220000000\n')
-  write('sys/class/devfreq/3d00000.gpu/max_freq', '680000000\n')
-  const setProfile = (name: string): void => {
-    const balanced = name === 'balanced'
-    write(`${policy}/scaling_governor`, balanced ? 'conservative\n' : 'performance\n')
-    write(`${policy}/scaling_cur_freq`, balanced ? '595200\n' : '2956800\n')
-    write(`${policy}/scaling_max_freq`, balanced ? '2092800\n' : '2956800\n')
-    write('profile', `${name}\n`)
-  }
-  const bin = join(root, 'bin')
-  write(
-    'bin/armada-power',
-    [
-      '#!/bin/sh',
-      '[ "$1" = status ] || exit 2',
-      "printf 'profile=%s\\ncpu_caps={0: 2016000, 7: %s}\\n' \\",
-      `  "$(cat '${root}/profile')" "$(cat '${root}/${policy}/scaling_max_freq')"`
-    ].join('\n') + '\n'
-  )
-  chmodSync(join(bin, 'armada-power'), 0o755)
-  return { root, bin, setProfile }
+/** What `test/device/armadafixture.py make` made, and a way to switch its profile. */
+export interface ArmadaFixture {
+  root: string
+  /** The home inside the root, which the app is run with as `HOME`. */
+  home: string
+  /** The folder holding `armada-power`, to put first on `PATH`. */
+  bin: string
+  card: string | null
+  setProfile: (name: string) => void
 }
 
+const FIXTURE_SCRIPT = join(import.meta.dirname, '..', 'device', 'armadafixture.py')
+
 /**
- * Armada's emulator installs under a fixture root: `ARMSX2.AppImage` and
- * `melonDS.AppImage` in `~/Applications` of a home inside the root, as the
- * catalog leaves them (docs/DEVICE-FACTS.md), each a stub that starts
- * `stubemulator.cjs` and notes the arguments it was given beside the root's
- * home. With `bios`, the owner's ARMSX2 BIOS folder holds a file, which is
- * all the sandbox asks of it; the file is no BIOS.
- *
- * Emulator discovery reads the user's home, so the app is run with `HOME` set
- * to the one returned.
+ * The Nova's armadaOS under a fresh root, from the one fixture script the
+ * bundle shares (M9-02). Armada's AppImages each put up a stub emulator's
+ * window (`stubemulator.cjs`); the user is this one, since the card's mount
+ * point names it.
  */
-export function armadaEmulators(root: string, { bios }: { bios: boolean }): { home: string } {
-  const home = join(root, 'home', 'nova')
-  const apps = join(home, 'Applications')
-  mkdirSync(apps, { recursive: true })
-  mkdirSync(join(root, 'stub-args'), { recursive: true })
-  const main = join(import.meta.dirname, 'stubemulator.cjs')
-  for (const name of ['ARMSX2', 'melonDS']) {
-    const path = join(apps, `${name}.AppImage`)
-    writeFileSync(
-      path,
-      [
-        '#!/bin/sh',
-        `printf '%s\\n' "$@" > '${join(root, 'stub-args', name)}'`,
-        // The shell leads the group and answers the stop as an emulator does,
-        // exit 0 once its window has gone. Electron's own status is not that
-        // answer: the stop reaches its helper processes too, and which of them
-        // goes first decides whether it ends with 0, 1 or a trap.
-        `'${electronBinary()}' --no-sandbox --in-process-gpu '${main}' &`,
-        'window=$!',
-        `trap 'kill "$window" 2>/dev/null; wait "$window"; exit 0' TERM`,
-        'wait "$window"'
-      ].join('\n') + '\n'
-    )
-    chmodSync(path, 0o755)
+export function armadaFixture(
+  without: { card?: boolean; power?: boolean; bios?: boolean; rommix?: boolean } = {},
+  server?: { baseUrl: string; token: string }
+): ArmadaFixture {
+  const root = mkdtempSync(join(tmpdir(), 'galleon-selftest-armada-'))
+  homes.push(root)
+  const window = [
+    electronBinary(),
+    '--no-sandbox',
+    // With the GPU in its own process, a stop can end the window with a trap.
+    '--in-process-gpu',
+    join(import.meta.dirname, 'stubemulator.cjs')
+  ]
+    .map((part) => `'${part.replaceAll("'", `'\\''`)}'`)
+    .join(' ')
+  const args = ['-B', FIXTURE_SCRIPT, 'make', root, '--user', userInfo().username]
+  args.push('--window-command', window)
+  if (server) args.push('--server', server.baseUrl, '--token', server.token)
+  for (const piece of ['card', 'power', 'bios', 'rommix'] as const)
+    if (without[piece] === false) args.push(`--no-${piece}`)
+  const made = JSON.parse(execFileSync('python3', args, { encoding: 'utf8' })) as Omit<
+    ArmadaFixture,
+    'setProfile'
+  >
+  return {
+    ...made,
+    setProfile: (name) => {
+      execFileSync('python3', ['-B', FIXTURE_SCRIPT, 'profile', root, name])
+    }
   }
-  if (bios) {
-    mkdirSync(join(home, '.config', 'ARMSX2', 'bios'), { recursive: true })
-    writeFileSync(join(home, '.config', 'ARMSX2', 'bios', 'fixture-bios.bin'), 'not a bios\n')
-  }
-  return { home }
 }

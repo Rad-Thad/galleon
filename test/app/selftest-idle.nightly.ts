@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { startFakeRomm } from './server.ts'
-import { EXIT_TIMEOUT_MS, REQUEST, armada, runWithRequest } from './selftestrun.ts'
+import { EXIT_TIMEOUT_MS, REQUEST, armadaFixture, runWithRequest } from './selftestrun.ts'
 import { SUMMARY_FILE, summaryErrors, type Summary } from '../../src/main/selftest.ts'
 import { IDLE_CHECK, IDLE_MS, SETTLE_MS } from '../../src/main/selftestidle.ts'
 import { PROFILE_SET, WANT_PROFILE } from '../../src/main/selftestscroll.ts'
@@ -19,7 +19,7 @@ import { ARMADA_ROOT_VARIABLE } from '../../src/main/armadaroot.ts'
 
 test('idle.cpu measures a minute on Balanced and times the press after it, without aborting', async () => {
   const server = await startFakeRomm()
-  const machine = armada()
+  const machine = armadaFixture()
   machine.setProfile('performance')
   const handshake = join(machine.root, 'handshake')
   mkdirSync(handshake)
