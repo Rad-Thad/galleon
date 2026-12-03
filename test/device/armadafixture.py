@@ -99,11 +99,14 @@ esac
 # Stands in for an emulator: notes its arguments beside the root's home, puts
 # up the window it is given (or none) and answers a stop as an emulator does,
 # exit 0 once that window has gone. The window's own status is not that answer.
+# The trap is set before the notes are written, because a caller stops the
+# stand-in as soon as they appear and that stop must still exit cleanly.
 APPIMAGE = """#!/bin/sh
+window=
+trap 'if [ -n "$window" ]; then kill "$window" 2>/dev/null; wait "$window" 2>/dev/null; fi; exit 0' TERM
 printf '%s\\n' "$@" > __ARGS__
 __WINDOW__ &
 window=$!
-trap 'kill "$window" 2>/dev/null; wait "$window" 2>/dev/null; exit 0' TERM
 wait "$window"
 """
 

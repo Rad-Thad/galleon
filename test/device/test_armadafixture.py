@@ -61,6 +61,31 @@ class ArmadaFixtureTest(unittest.TestCase):
         with open(args, encoding="utf-8") as handle:
             self.assertEqual(handle.read(), "--fullscreen\ngame.nds\n")
 
+    def test_an_appimage_stopped_while_it_notes_its_arguments_still_exits_cleanly(self):
+        # The notes file is made a FIFO with no reader, so the stand-in is held
+        # inside the write that a caller watches for, and the stop lands there
+        # every time rather than only when the machine is busy.
+        made = self.make()
+        args = os.path.join(self.root, "stub-args", "melonDS")
+        os.mkfifo(args)
+        script = os.path.join(made["home"], "Applications", "melonDS.AppImage")
+        child = subprocess.Popen([script, "game.nds"])
+        try:
+            wchan = f"/proc/{child.pid}/wchan"
+            for _ in range(200):
+                with open(wchan, encoding="utf-8") as handle:
+                    if handle.read() == "wait_for_partner":
+                        break
+                subprocess.run(["sleep", "0.02"], check=True)
+            else:
+                self.fail("the stand-in never opened its notes file")
+            child.terminate()
+            self.assertEqual(child.wait(timeout=10), 0)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+
     def test_the_bios_folder_holds_a_file_unless_left_out(self):
         bios = os.path.join("home", "nova", ".config", "ARMSX2", "bios")
         self.make()
