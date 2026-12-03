@@ -5011,3 +5011,21 @@ Lines the tooling reads (exact forms):
 - CI wall time: #451 x64 10:12, arm64 1:29. This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M1-30 part 4, `import.rommix` (#446).
+
+## 2026-12-03 16:00 UTC session cse_0178hDC9Swo79GN73PXy2iZt (routine run)
+
+- Device results: nothing new since the last entry.
+- Worked on: #452 (M1-30 part 3b, the offer on the sign-in screen). Then M1-30 part 4, the device check `import.rommix` (tracking issue #446).
+- Result: PR (this one).
+  - `src/main/selftestimport.ts`, `import.rommix`: the page signs out in Settings, presses the offer's "Use this sign-in" and must reach Home with the account in the top bar, through the read-only guard; the stored token must be RomMix's and no device id stored; RomMix's two files are fingerprinted before and after (never through a link, never published); the run's own sign-in is put back whatever happened. Skips (`no-rommix`, `rommix-encrypted`, `rommix-not-client-token`) sign nothing out. A change to RomMix's files fails first, even in a stopped run.
+  - run.sh asks for it; the owner-state manifest already holds `rommix/config`.
+  - `armadafixture.py make --rommix-client-token`: stock RomMix signed in with a client token. The default stays an OAuth pair, which the import leaves to pairing.
+  - TESTING.md describes the check and the fixture option.
+- Evidence:
+  - `src/main/selftestimport.test.ts`: 10 pass (`pressImport` too; pass and restore; the three skips sign nothing out; a step not reached fails with its code and the sign-in is back, also when the page throws; another token or a stored device id fails; a change to RomMix's files fails even when stopped; the fingerprint sees contents, time and mode and never follows a link; the probe's steps).
+  - `test/app/selftest.armada.ts` under Xvfb at 1280x960: the two new pass (on the fixture with a client token `import.rommix` passes with `safety.server-readonly` passing, only GET and HEAD at the fake, RomMix's folder byte-, time- and mode-identical and its device id nowhere in the test home; without RomMix it is a skip as `no-rommix`). `scripts/agent/armada-drift.test.ts`: 4 pass.
+  - `test/device/test_armadafixture.py`: 15 pass (1 new). `scripts/device-bundle.test.ts`: the request carries `import.rommix`. shellcheck clean.
+- Evaluator: in the PR.
+- CI wall time: #452 x64 9:54, arm64 1:32. This PR's in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M1-30. `import.rommix` is armadaOS-only, so it waits for the Nova's run at acceptance; on the Deck it skips unless stock RomMix is signed in there with a client token. Whether the Nova's RomMix holds a client token or an OAuth pair is not known; with an OAuth pair the check skips as `rommix-not-client-token` and the owner pairs once.
+- Next: the next feature from `next.mjs`.

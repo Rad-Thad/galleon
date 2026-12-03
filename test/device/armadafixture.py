@@ -15,6 +15,7 @@ check can be shown to fail or skip with its reason when armadaOS lacks it.
 
     python3 armadafixture.py make ROOT [--user NAME] [--server URL --token T]
         [--window-command CMD] [--no-card] [--no-power] [--no-bios] [--no-rommix]
+        [--rommix-client-token]
 
 prints a JSON description of what it made: the root, the home, the folder to
 put first on `PATH` for `armada-power`, the card, the screen and the profile
@@ -197,11 +198,18 @@ def _screen(root):
     _write(root, f"{drm}/modes", f"{SCREEN['width']}x{SCREEN['height']}\n")
 
 
-def _rommix(home, server, token):
+def _rommix(home, server, token, client_token=False):
+    """Stock RomMix signed in by password (an OAuth pair), or with a client token."""
     config = _dir(home, "rommix/config")
+    signed_in = {"baseUrl": server, "authMode": "token"} if client_token else \
+        {"baseUrl": server, "authMode": "password", "username": "nova"}
     with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as handle:
-        json.dump({"settings": {}, "server": {"baseUrl": server, "authMode": "password", "username": "nova"}}, handle)
-    tokens = {"accessToken": token, "refreshToken": "fixture-refresh", "clientToken": None, "deviceId": "fixture-device"}
+        json.dump({"settings": {}, "server": signed_in}, handle)
+    if client_token:
+        tokens = {"accessToken": None, "refreshToken": None, "clientToken": token, "deviceId": "fixture-device"}
+    else:
+        tokens = {"accessToken": token, "refreshToken": "fixture-refresh", "clientToken": None,
+                  "deviceId": "fixture-device"}
     path = _write(config, "credentials.bin", b"RAW1" + json.dumps(tokens).encode("utf-8"))
     os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
 
@@ -216,6 +224,7 @@ def make(
     power=True,
     bios=True,
     rommix=True,
+    rommix_client_token=False,
 ):
     """Makes the fixture under ROOT and returns what `make` prints."""
     root = os.path.abspath(root)
@@ -230,7 +239,7 @@ def make(
     if power:
         _power(root)
     if rommix:
-        _rommix(home, server, token)
+        _rommix(home, server, token, rommix_client_token)
     return {
         "root": root,
         "home": home,
@@ -252,6 +261,7 @@ def main(argv=None):
     made.add_argument("--window-command")
     for piece in ("card", "power", "bios", "rommix"):
         made.add_argument(f"--no-{piece}", dest=piece, action="store_false")
+    made.add_argument("--rommix-client-token", action="store_true")
     profile = sub.add_parser("profile")
     profile.add_argument("root")
     profile.add_argument("name", choices=sorted(PROFILES))
@@ -270,6 +280,7 @@ def main(argv=None):
             power=options.power,
             bios=options.bios,
             rommix=options.rommix,
+            rommix_client_token=options.rommix_client_token,
         )
     except ValueError as error:
         print(f"armadafixture: {error}", file=sys.stderr)

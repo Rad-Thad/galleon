@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { BrowserWindow, app, protocol, safeStorage, screen } from 'electron'
 import { IMAGE_SCHEME, RomMixApp } from './app.ts'
 import { startCoreService, type CoreService } from './core-socket/service.ts'
@@ -18,6 +19,8 @@ import { noticeProbe, ownWindowsOnDisplay } from './selftestnowindow.ts'
 import { IDENTITY_CHECK, identityScenario } from './selftestidentity.ts'
 import { PROGRESS_CHECK, progressPage, progressScenario } from './selftestprogress.ts'
 import { REPORT_CHECK, pressReport, reportScenario } from './selftestreport.ts'
+import { IMPORT_CHECK, importScenario, pressImport, rommixFingerprint } from './selftestimport.ts'
+import { readRommixSignin } from './rommiximport.ts'
 import {
   HEARTBEAT_CHECK,
   SCHEME_CHECK,
@@ -322,6 +325,15 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [
             REPORT_CHECK,
             reportScenario({ home: resolveRoot(), press: () => pressReport(window.webContents) })
+          ],
+          [
+            IMPORT_CHECK,
+            importScenario({
+              found: () => readRommixSignin(homedir()),
+              fingerprint: rommixFingerprint,
+              store: rommix.store,
+              press: () => pressImport(window.webContents)
+            })
           ],
           [STEAM_LIST_CHECK, steamListScenario()],
           [STEAM_LAUNCH_CHECK, steamLaunchScenario()],

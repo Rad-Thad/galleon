@@ -103,7 +103,14 @@ const FIXTURE_SCRIPT = join(import.meta.dirname, '..', 'device', 'armadafixture.
  * point names it.
  */
 export function armadaFixture(
-  without: { card?: boolean; power?: boolean; bios?: boolean; rommix?: boolean } = {},
+  without: {
+    card?: boolean
+    power?: boolean
+    bios?: boolean
+    rommix?: boolean
+    /** Stock RomMix signed in with a client token rather than by password. */
+    rommixClientToken?: boolean
+  } = {},
   server?: { baseUrl: string; token: string }
 ): ArmadaFixture {
   const root = mkdtempSync(join(tmpdir(), 'galleon-selftest-armada-'))
@@ -122,6 +129,7 @@ export function armadaFixture(
   if (server) args.push('--server', server.baseUrl, '--token', server.token)
   for (const piece of ['card', 'power', 'bios', 'rommix'] as const)
     if (without[piece] === false) args.push(`--no-${piece}`)
+  if (without.rommixClientToken) args.push('--rommix-client-token')
   const made = JSON.parse(execFileSync('python3', args, { encoding: 'utf8' })) as Omit<
     ArmadaFixture,
     'setProfile'
