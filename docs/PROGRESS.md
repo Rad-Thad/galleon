@@ -5120,3 +5120,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: #456 x64 10:01, arm64 2:14. This PR's in the next entry.
 - Device / acceptance: M9-04 stays READY-FOR-DEVICE.
 - Next: read the next Deck nightly's caps and managers, then fix the switch or ask.
+
+## 2026-12-03 18:45 UTC session cse_0178hDCCNt44kTA3tpfwPy1J (routine run)
+
+- Device results: nothing new since the last entry.
+- Worked on: #461 (M9-04 power facts), merged at 066907e07811a00fc9ad819e6d1fc621aed0aa3d; #436 parked. Then the x64 leg over the 10-minute target (#462): `ci-times.mjs` gives x64 a median of 10:02 over 10 pull requests, and #461 took 10:53.
+- Result: PR (this one). `test:app` is 345 s of x64. The two self-test `grid.scroll` scenarios took 33 s each, almost all of it the device's 30 s scroll, and CI only proves their mechanism. `GALLEON_SELFTEST_SCROLL_MS` (`scrollLength` in `src/main/selftestscroll.ts`) lets the app's own tests shorten it. It can only shorten the scroll, the device's run never sets it, and `grid.scroll` now reports `scrollMs`, so a shortened device run would show. The scenarios scroll for 8 s, which still pages well past the first page.
+- Evidence: `src/main/selftestscroll.test.ts`: 44 pass (new: `scrollLength` refuses anything not shorter than the full length or not a whole positive number; the scenario scrolls for the full length unless given one, and reports it). `test/app/selftest.test.ts` under Xvfb: 22 pass. The two scenarios now take 10.9 s each instead of about 33 s, with `scrollMs` 8000, `visited` 88 and 89, `cards` 540 and 600, and 476 and 482 frames. check.sh green (the session's `rm` guard off PATH; Electron through a `--no-sandbox` wrapper, the VM runs as root).
+- Evaluator: in the PR.
+- CI wall time: #461 x64 10:53, arm64 1:47. This PR's in the next entry.
+- Device / acceptance: none. `grid.scroll@<profile>` gains the `scrollMs` metric on the next Deck run (30000).
+- Next: the next unit; M9-04 waits for the next Deck nightly's power facts.
