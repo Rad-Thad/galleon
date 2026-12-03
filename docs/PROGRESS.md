@@ -4524,11 +4524,11 @@ Lines the tooling reads (exact forms):
 
 - Device results:
   - DEVICE-RESULTS 1f84944c88101b6ff5e3685a4a811770fb417abd@deck complete
-  - 1f84944 is #415's fix of the time-left reading. No safety failures, no regressions. `download.progress` fails again, now `speed-off`: 56.4 MB/s shown (`shownBps` 56433788) against 74.2 measured over the check's 2 s window (23.9%; 0.8 to 3.2% on every earlier Deck run). Its time left, 5 s against 3.27 s, is off by 22.2% for the same reason: it is worked out from the speed shown. So the time-left fix held (without it this reading would be 52.9%), and the speed is the next question.
+  - 1f84944 is #415's fix of the time-left reading. No safety failures, no regressions. `download.progress` fails again, now `speed-off`: 56.4 MB/s shown (`shownBps` 56433788) against 74.2 measured over the check's 2 s window (23.9%; 0.8 to 3.2% on every earlier Deck run). Its time left, 5 s against 3.27 s, is off by 22.2% for the same reason: it is worked out from the speed shown. So the time-left fix held (without it this reading would be 52.8%), and the speed is the next question.
 - Worked on: #411 again. The queue samples the rate on every chunk and on its timer, so the speed shown is not stale. That leaves a network that swung inside the window, which the 2 s measurement and a smoothing weighted on about the last second read differently, or a smoothing that lags. The result keeps nothing to tell them apart.
 - Result: PR (this one): two string metrics on `download.progress`. `rateTrace` is the MB/s the bytes arrived at in each `TRACE_MS` from the first byte, and `shownTrace` is the speed shown at each reading. Pass and fail conditions are unchanged. The traces are space-separated one-decimal numbers, so the bridge's address redaction cannot match them. TESTING.md lists them.
 - Evidence: `selftestprogress.test.ts` 25 pass. New: "a speed off the mark keeps the rate per step and the speed shown at each reading" and "rateTrace gives MB/s per step from the first look, and nothing without looks". `format:check`, `lint`, `typecheck`.
-- Evaluator: see the PR.
+- Evaluator: FAIL on the first round for one figure (52.9% for 52.8%); fixed. On its note, `rateTrace` is now also kept on the `cap-reached` and `download-<state>` stops. Final verdict in the PR.
 - CI wall time: #416 x64 9:37, arm64 1:23. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-18 (the next Deck nightly; its traces decide the fix).
 - Next: read the traces from the next Deck run and fix #411 from them. Meanwhile M9-02, M9-04.

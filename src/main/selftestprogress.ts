@@ -322,6 +322,7 @@ export function progressScenario(deps: ProgressDeps): Scenario {
       const shown: string[] = []
       for (let reading = 0; reading < READINGS; reading += 1) {
         await watch(looks[0].at + SETTLE_MS + reading * READING_MS - clock.now())
+        metrics.rateTrace = rateTrace(looks)
         if (signal.aborted) return ['skip', PROGRESS_FAILED.aborted]
         if (capped) return ['fail', PROGRESS_FAILED.cap]
         const now = look()
@@ -336,7 +337,6 @@ export function progressScenario(deps: ProgressDeps): Scenario {
         metrics.shownSecondsLeft = now.rate?.secondsLeft ?? null
         shown.push(now.rate?.speed == null ? '-' : (now.rate.speed / (1024 * 1024)).toFixed(1))
         metrics.shownTrace = shown.join(' ')
-        metrics.rateTrace = rateTrace(looks)
         if (!now.rate?.speed || now.rate.stalled || measured <= 0)
           return ['fail', PROGRESS_FAILED.noSpeed]
         if (now.rate.secondsLeft === null) return ['fail', PROGRESS_FAILED.noTimeLeft]
