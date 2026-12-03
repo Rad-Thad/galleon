@@ -5159,3 +5159,21 @@ Lines the tooling reads (exact forms):
   - A crashed start runs in its own process group (`crashable`), so `App.crash` takes Chromium's helpers with it.
   - The asking-first scenario waits for the play-session report, not for a cover curtain that a quick session can end before it is seen.
 - Next: M2-17 part 2, 'All saves uploaded' on Home.
+
+## 2026-12-03 20:30 UTC session cse_0178hDCCNt44kTA3tpfwPy1J (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 066907e07811a00fc9ad819e6d1fc621aed0aa3d@deck complete
+  - DEVICE-RESULTS ded3f3a3edfb70ffd95b5ff1a5591f61713f0dd5@deck complete
+  - No safety failures, no regressions, nothing newly passing. 066907e's power facts (from #461) settle M9-04's failure:
+    - The GPU's own cap is 6 W (`power1_cap` and `power2_cap`; the maximum is 29/30 W).
+    - The only programs running that set the limit are Steam (with gamescope and mangoapp) and steamos-manager.
+    - So Steam's own TDP setting re-applies 6 W over every `set-tdp-limit`. Changing it is outside rail 6, so it is decision #468 (safe default 2026-12-06: measure G1-4's two levels at the acceptance session; M9-04 stays READY-FOR-DEVICE).
+- Worked on: #465 (M2-17 part 1), merged at f905641bcba315fd05388958cd89b9a1d45be31a; #464 parked with the next three parts.
+- Result: this run merged #461 (M9-04 power facts), #463 (CI: the self-test scroll is shortened in the app's own tests, #462) and #465 (M2-17 part 1: uploads journalled before they start). It opened #467 (flaky: #465's first CI run, cause unproven) and #468 (decision).
+- Evidence: in each PR and the entries above.
+- Evaluator: PASS on #461, #463 and #465 (#465 after one FAIL, fixed), quoted in each PR.
+- CI wall time: #465 x64 10:42, arm64 1:34. x64's 10-PR median is still at the target. #462 stays open, and `test/app/perf.test.ts` (76 s of fixed waits) is the next candidate if it does not come down.
+- Device / acceptance: M9-04 READY-FOR-DEVICE (decision #468). M2-17 `passes: false`.
+- Notes: this entry's own PR first failed on `src/main/childenv.test.ts`, a race unrelated to the change: `spawn` returns once the exec has begun, and until the kernel has laid out the new program's stack `/proc/<pid>/environ` reads empty, even though the name, parent and session are already the new ones. Flaky #470. The test now waits until the environment reads non-empty and then asserts it as before. The failure never reproduced here, so local passes prove nothing either way.
+- Next: M2-17 part 2, 'All saves uploaded' on Home (#464 has the steps). Stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.

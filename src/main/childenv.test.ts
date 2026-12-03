@@ -146,6 +146,15 @@ test('the emulator is a direct child of the launcher in a session of its own, an
   const pid = child.pid
   assert.ok(pid, 'the process started')
   try {
+    // Read once exec has laid out the new program's environment. `spawn`
+    // returns as soon as the exec has begun, and until the kernel has built
+    // the new stack /proc reads the environment as empty, though the process
+    // already has its new name, parent and session.
+    const execed = Date.now() + 5_000
+    while (readFileSync(`/proc/${pid}/environ`, 'utf8') === '') {
+      assert.ok(Date.now() < execed, 'the emulator never started')
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
     const info = processInfo(pid)
     assert.equal(info.ppid, process.pid, 'not double-forked or reparented to init')
     assert.equal(info.sid, pid, 'it leads its own session, so it can be asked to quit as a group')
