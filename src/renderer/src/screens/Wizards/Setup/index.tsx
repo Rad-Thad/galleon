@@ -67,6 +67,8 @@ export function SetupScreen(): JSX.Element {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pairing, setPairing] = useState<PairingStarted | null>(null)
+  // Why the pairing on screen stopped, kept with it so a new code is one press.
+  const [pairingEnded, setPairingEnded] = useState<string | null>(null)
 
   /**
    * Which page of setup is showing.
@@ -160,6 +162,22 @@ export function SetupScreen(): JSX.Element {
       setError((cause as Error).message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  const renewing = useRef(false)
+  const renewPairing = async (): Promise<void> => {
+    // One new code per press, however fast the presses come.
+    if (renewing.current) return
+    renewing.current = true
+    try {
+      const next = await window.rommix.server.startPairing(baseUrl)
+      setPairingEnded(null)
+      setPairing(next)
+    } catch (cause) {
+      setPairingEnded((cause as Error).message)
+    } finally {
+      renewing.current = false
     }
   }
 
@@ -340,15 +358,17 @@ export function SetupScreen(): JSX.Element {
         <PairingOverlay
           pairing={pairing}
           baseUrl={baseUrl}
-          onCancel={() => setPairing(null)}
+          ended={pairingEnded}
+          onCancel={() => {
+            setPairing(null)
+            setPairingEnded(null)
+          }}
           onPaired={() => {
             setPairing(null)
             void connect()
           }}
-          onError={(message) => {
-            setPairing(null)
-            setError(message)
-          }}
+          onError={setPairingEnded}
+          onRenew={() => void renewPairing()}
         />
       ) : null}
 
@@ -409,15 +429,21 @@ function SetupPage({
 function PairingOverlay({
   pairing,
   baseUrl,
+  ended,
   onCancel,
   onPaired,
-  onError
+  onError,
+  onRenew
 }: {
   pairing: PairingStarted
   baseUrl: string
+  /** Why this pairing stopped (declined, expired, unreachable), or null while it runs. */
+  ended: string | null
   onCancel: () => void
   onPaired: () => void
   onError: (message: string) => void
+  /** Start again with a new code, in place. */
+  onRenew: () => void
 }): JSX.Element {
   const { t } = useI18n()
   const [secondsLeft, setSecondsLeft] = useState(pairing.expires_in)
@@ -433,6 +459,8 @@ function PairingOverlay({
   })
 
   useEffect(() => {
+    if (ended !== null) return
+    setSecondsLeft(pairing.expires_in)
     // This run's own: a poll answered after it was torn down, or after it
     // settled, is never acted on, even when a new run has started since.
     let settled = false
@@ -484,7 +512,7 @@ function PairingOverlay({
       window.clearInterval(tick)
       window.clearTimeout(poll)
     }
-  }, [pairing, baseUrl])
+  }, [pairing, baseUrl, ended])
 
   // On the address pairing started on, scheme and all, which may not be what
   // was typed: an address without a scheme is resolved by the main process.
@@ -492,31 +520,51 @@ function PairingOverlay({
 
   return (
     <Overlay title={t('connect.pairTitle')} icon="connect" onDismiss={onCancel}>
-      <p className="muted">{t('connect.pairExplainer')}</p>
+      {ended === null ? (
+        <>
+          <p className="pair-instruction">{t('connect.pairExplainer')}</p>
 
-      <div className="pair-qr">
-        <QrCode value={verificationUrl} />
-      </div>
+          <div className="pair-layout">
+            <div className="pair-qr">
+              <QrCode value={verificationUrl} />
+            </div>
+            <div className="pair-details">
+              <div className="pair-code">{pairing.user_code}</div>
+              <dl className="kv">
+                <dt>{t('connect.pairOpen')}</dt>
+                <dd className="pair-url">{verificationUrl}</dd>
+                <dt>{t('connect.pairExpiresIn')}</dt>
+                <dd>
+                  {t('connect.pairTimeLeft', {
+                    minutes: Math.floor(secondsLeft / 60),
+                    seconds: secondsLeft % 60
+                  })}
+                </dd>
+              </dl>
+            </div>
+          </div>
 
-      <div className="pair-code">{pairing.user_code}</div>
-
-      <dl className="kv">
-        <dt>{t('connect.pairOpen')}</dt>
-        <dd>{verificationUrl}</dd>
-        <dt>{t('connect.pairExpiresIn')}</dt>
-        <dd>
-          {t('connect.pairTimeLeft', {
-            minutes: Math.floor(secondsLeft / 60),
-            seconds: secondsLeft % 60
-          })}
-        </dd>
-      </dl>
-
-      <div className="btn-row">
-        <FocusButton icon="cancel" onSelect={onCancel} autoFocus>
-          {t('action.cancel')}
-        </FocusButton>
-      </div>
+          <div className="btn-row">
+            <FocusButton icon="cancel" onSelect={onCancel} autoFocus>
+              {t('action.cancel')}
+            </FocusButton>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="pair-ended" role="alert">
+            {ended}
+          </p>
+          <div className="btn-row">
+            <FocusButton icon="connect" action="pairing-new-code" onSelect={onRenew} autoFocus>
+              {t('connect.pairNewCode')}
+            </FocusButton>
+            <FocusButton icon="cancel" variant="ghost" onSelect={onCancel}>
+              {t('action.cancel')}
+            </FocusButton>
+          </div>
+        </>
+      )}
     </Overlay>
   )
 }

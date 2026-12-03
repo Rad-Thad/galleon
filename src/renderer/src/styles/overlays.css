@@ -126,12 +126,43 @@
   color: var(--text-dim);
 }
 
+/* The instruction, the QR code, the code and the address on one screen: the
+   person approving reads all four at once, and a pairing screen that scrolls
+   hides the address on a handheld. Side by side rather than stacked, since
+   a 4:3 screen has the width to spare and not the height. */
+.pair-instruction {
+  margin: 0 0 4px;
+  font-size: calc(17px * var(--type-scale));
+}
+
+.pair-layout {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.pair-details {
+  flex: 1;
+  min-width: 0;
+}
+
+/* An address is one long word; broken anywhere rather than pushed off the edge. */
+.pair-url {
+  overflow-wrap: anywhere;
+}
+
+.pair-ended {
+  margin: 8px 0 4px;
+  font-size: calc(18px * var(--type-scale));
+}
+
 /* The QR sits on its own white plate: the code needs a light quiet zone, and a
    plate keeps that from reading as a rendering glitch against the dark panel. */
 .pair-qr {
   display: flex;
   justify-content: center;
-  padding: 20px 0 4px;
+  flex: 0 0 auto;
+  padding: 12px 0 4px;
 }
 
 .pair-qr svg {

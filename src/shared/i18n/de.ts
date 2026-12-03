@@ -228,14 +228,14 @@ export const de: Catalog = {
   'connect.someone': 'Benutzer',
   'connect.pairTitle': 'Dieses Gerät bestätigen',
   'connect.pairExplainer':
-    'Scannen Sie dies mit Ihrem Telefon oder öffnen Sie die Adresse unten auf einem beliebigen ' +
-    'Gerät und geben Sie dann den Code ein, um Galleon in Ihre Bibliothek zu lassen.',
+    'Öffnen Sie die Adresse unten in einem Browser, in dem Sie bereits bei RomM angemeldet sind, oder scannen Sie den Code mit einem Telefon, das es ist, und bestätigen Sie den hier gezeigten Code.',
   'connect.pairOpen': 'Im Browser öffnen',
   'connect.pairExpiresIn': 'Code läuft ab in',
   'connect.pairTimeLeft': '{minutes} Min. {seconds} Sek.',
   'connect.pairDenied':
     'Die Kopplung wurde in RomM abgelehnt. Starten Sie neu, um einen neuen Code zu erhalten.',
   'connect.pairExpired': 'Der Kopplungscode ist abgelaufen. Versuchen Sie es erneut.',
+  'connect.pairNewCode': 'Neuen Code anfordern',
 
   // -- Start ----------------------------------------------------------------
 

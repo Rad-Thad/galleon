@@ -203,6 +203,9 @@ describe('MEASURE_LAYOUT in the app at 1280x960', () => {
       plant('<div data-planted-shelf style="position:fixed;left:0;top:100px;width:200px;height:60px;overflow:hidden"><button data-focused="false" data-action="planted-cut" style="position:absolute;left:150px;top:0;width:100px;height:40px">x</button></div>')
       plant('<button data-focused="false" data-action="planted-a" style="position:fixed;left:400px;top:300px;width:100px;height:40px">x</button>')
       plant('<button data-focused="false" data-active="true" style="position:fixed;left:450px;top:320px;width:100px;height:40px">nameless</button>')
+      // A fixed panel escapes an ancestor's overflow, unless that ancestor holds it.
+      plant('<div style="position:fixed;left:0;top:600px;width:100px;height:20px;overflow:hidden"><div style="position:fixed;left:700px;top:700px;width:200px;height:100px"><button data-focused="false" data-action="planted-escaped" style="width:100px;height:40px">x</button></div></div>')
+      plant('<div data-planted-frame style="position:fixed;left:0;top:800px;width:100px;height:20px;overflow:hidden;transform:translateZ(0)"><div style="position:fixed;left:0;top:0;width:200px;height:100px"><button data-focused="false" data-action="planted-held" style="width:100px;height:40px">x</button></div></div>')
       plant('<button data-focused="false" data-action="planted-hidden" style="position:fixed;left:2000px;top:10px;width:80px;height:40px;visibility:hidden">x</button>')
       return true
     })()`)
@@ -210,6 +213,7 @@ describe('MEASURE_LAYOUT in the app at 1280x960', () => {
     assert.deepEqual(offenders, [
       '[data-action="planted-edge"]: outside the window (right 1330)',
       '[data-action="planted-cut"]: cut off by [data-planted-shelf]',
+      '[data-action="planted-held"]: cut off by [data-planted-frame]',
       '[data-action="planted-a"]: overlaps button "nameless"'
     ])
   })

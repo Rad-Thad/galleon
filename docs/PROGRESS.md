@@ -4866,3 +4866,25 @@ Lines the tooling reads (exact forms):
 - CI wall time: #439 x64 11:06 (one run over the 10-minute target; the 10-PR median is 9:35), arm64 1:39. This PR's in the next entry.
 - Device / acceptance: none yet (M1-22 is `device`; its check comes in part 3).
 - Next: M1-22 part 2, the screen (instruction, code, QR and address together at 1280x960, "get a new code" after a stop, `shots:nova`); part 3, the `pairing.screen` self-test with its fixture scenario.
+
+## 2026-12-03 11:30 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results:
+  - DEVICE-RESULTS f8371bec2a917d88de6c83ddf54fccfe5c50ef54@deck complete
+  - No safety failures, no regressions, nothing newly passing.
+- Worked on: #441 (M1-22 part 1, and flaky #442), merged at d05e6af4d926f449ab010bb2200a03413bd309fe; #442 closed. Then M1-22 part 2, the pairing screen (tracking issue #440).
+- Result: PR (this one).
+  - The pairing overlay puts the instruction ("open the address below in a browser where you are already signed in to RomM, or scan the code with a phone that is"), the QR code, the code in large type and the direct address on one screen, QR beside the code rather than above it, so it fits 1280x960 with room to spare.
+  - A pairing that stops (declined, expired, or the server not answering) stays on the overlay with its reason, "Get a new code" (focused) and Cancel. "Get a new code" starts a new pairing in place; part 1's per-run poll loop keeps the old one from acting.
+  - `connect.pairExplainer` is the new instruction and `connect.pairNewCode` is new, in all four catalogues.
+  - `shots:nova` takes `setup-pairing` and `setup-pairing-declined`. The fake RomM can decline (`denyPairing`).
+  - The layout check (`MEASURE_LAYOUT`, `test/app/layout.ts`) no longer counts an ancestor's overflow against a `position: fixed` box unless that ancestor holds it (transform, filter, backdrop filter, perspective or paint containment). It reported the pairing dialog's Cancel as "cut off" by the sign-in page behind it, which the browser never does.
+- Evidence:
+  - Shots (opened and looked at): `setup-pairing.png`: heading, the instruction in two lines, the QR on the left, `WXYZ-1234` large on the right, the `http://127.0.0.1:…/pair/device?user_code=WXYZ-1234` address wrapping within the panel, the time left, Cancel, all inside the panel with space below. `setup-pairing-declined.png`: the reason and the two buttons, "Get a new code" highlighted. `shots:nova`: 29 screens, none failed. `setup.png` unchanged.
+  - `test/app/setup.test.ts`: 15 pass; the pairing test now also declines in RomM, sees the reason, and gets a new code with one press (one more `device/init`).
+  - `test/app/layout.test.ts`: 12 pass; the planted controls now include a fixed panel under an overflow box (not an offender) and one under a transformed overflow box (cut off).
+  - Whole `test:app` under Xvfb: 286 pass. `check.sh`: all steps green (3046 unit tests) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: FAIL on the first round, for one CSS comment: the new block went between the QR plate's comment and `.pair-qr`, so the comment explained the wrong rule. Moved back above `.pair-qr`. Its nit that a quick double press on "Get a new code" asked for two codes is taken up (one renewal at a time). Second round in the PR.
+- CI wall time: #441 final head x64 11:14 (with `test:romm`, since client code changed), arm64 3:08 (with `test:saves`). This PR's in the next entry.
+- Device / acceptance: none yet.
+- Next: M1-22 part 3, the `pairing.screen` self-test (a fake code, no server call) with its fixture scenario in `test:armada`; then READY-FOR-DEVICE M1-22.
