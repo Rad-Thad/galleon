@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import signal
 import stat
 import subprocess
 import tempfile
@@ -26,6 +27,18 @@ class ArmadaFixtureTest(unittest.TestCase):
     def make(self, **options):
         return armadafixture.make(self.root, **options)
 
+    def stand_in(self, argv):
+        # A group of its own, so a test that fails can take the window the
+        # stand-in started with it rather than leave it running.
+        return subprocess.Popen(argv, start_new_session=True)
+
+    def put_away(self, child):
+        # The whole group, even once the stand-in itself has exited: a stand-in
+        # killed outright leaves its window behind in the group.
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(child.pid, signal.SIGKILL)
+        child.wait()
+
     def power(self, *args):
         done = subprocess.run(
             [os.path.join(self.root, "usr", "bin", "armada-power"), *args],
@@ -46,7 +59,7 @@ class ArmadaFixtureTest(unittest.TestCase):
             path = os.path.join(made["home"], "Applications", f"{name}.AppImage")
             self.assertTrue(os.stat(path).st_mode & stat.S_IXUSR, name)
         script = os.path.join(made["home"], "Applications", "melonDS.AppImage")
-        child = subprocess.Popen([script, "--fullscreen", "game.nds"])
+        child = self.stand_in([script, "--fullscreen", "game.nds"])
         try:
             args = os.path.join(self.root, "stub-args", "melonDS")
             for _ in range(100):
@@ -56,8 +69,7 @@ class ArmadaFixtureTest(unittest.TestCase):
             child.terminate()
             self.assertEqual(child.wait(timeout=10), 0)
         finally:
-            if child.poll() is None:
-                child.kill()
+            self.put_away(child)
         with open(args, encoding="utf-8") as handle:
             self.assertEqual(handle.read(), "--fullscreen\ngame.nds\n")
 
@@ -69,7 +81,7 @@ class ArmadaFixtureTest(unittest.TestCase):
         args = os.path.join(self.root, "stub-args", "melonDS")
         os.mkfifo(args)
         script = os.path.join(made["home"], "Applications", "melonDS.AppImage")
-        child = subprocess.Popen([script, "game.nds"])
+        child = self.stand_in([script, "game.nds"])
         try:
             wchan = f"/proc/{child.pid}/wchan"
             for _ in range(200):
@@ -82,9 +94,7 @@ class ArmadaFixtureTest(unittest.TestCase):
             child.terminate()
             self.assertEqual(child.wait(timeout=10), 0)
         finally:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
+            self.put_away(child)
 
     def test_the_bios_folder_holds_a_file_unless_left_out(self):
         bios = os.path.join("home", "nova", ".config", "ARMSX2", "bios")
