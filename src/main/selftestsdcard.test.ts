@@ -64,6 +64,8 @@ interface Options {
   restoreIgnored?: boolean
   installed?: InstalledRom[]
   signal?: AbortSignal
+  /** A folder standing in for `/`, as a fixture run has. */
+  root?: string
 }
 
 async function run(options: Options = {}) {
@@ -129,8 +131,10 @@ async function run(options: Options = {}) {
     }
   }
   const scratches: string[] = []
+  const scratchedOn: string[] = []
   const swept: string[] = []
   const deps: SdCardScenarioDeps = {
+    root: options.root,
     volumes: async () => {
       if (options.volumes === 'throws') throw new Error('no mount table')
       return options.volumes ?? [NOVA]
@@ -143,7 +147,7 @@ async function run(options: Options = {}) {
     writable: async (dir) => {
       const cards = Array.isArray(options.volumes) ? options.volumes : [NOVA]
       assert.ok(
-        cards.some((card) => card.mountPoint === dir),
+        cards.some((card) => (options.root ?? '') + card.mountPoint === dir),
         'only the card itself is asked about'
       )
       return options.writable ?? true
@@ -151,7 +155,8 @@ async function run(options: Options = {}) {
     sweep: async (mountPoint) => {
       swept.push(mountPoint)
     },
-    makeScratch: async () => {
+    makeScratch: async (on) => {
+      scratchedOn.push(on)
       const dir = mkdtempSync(join(cardDir, '.galleon-selftest-'))
       scratches.push(dir)
       return dir
@@ -164,7 +169,17 @@ async function run(options: Options = {}) {
     signal: options.signal ?? new AbortController().signal
   })
   const check = answered as CheckResult
-  return { check, settings, installed, rootsSeen, downloadHomes, scratches, swept, safety: s }
+  return {
+    check,
+    settings,
+    installed,
+    rootsSeen,
+    downloadHomes,
+    scratches,
+    scratchedOn,
+    swept,
+    safety: s
+  }
 }
 
 describe('storage.sdcard', () => {
@@ -188,6 +203,33 @@ describe('storage.sdcard', () => {
     assert.equal(settings.libraryRoot, '/home/deck/galleon/roms')
     assert.equal(existsSync(scratches[0]), false)
     assert.equal(installed.size, 0)
+  })
+
+  test('under a root standing in for /, the card is written to there and named as the machine’s', async () => {
+    const root = '/fixture'
+    const { check, swept, scratchedOn, rootsSeen } = await run({ root })
+    assert.equal(check.result, 'pass', String(check.reason))
+    // Decided on the machine's paths, as on the Nova.
+    assert.equal(check.metrics.mountPoint, NOVA.mountPoint)
+    assert.equal(check.metrics.defaultRoot, `${NOVA.mountPoint}/galleon/roms`)
+    assert.match(rootsSeen[2], /^\/run\/media\/deck\/GalleonSelfTestAbsent-\d+\/galleon\/roms$/)
+    // Written and swept on disk under the root.
+    assert.deepEqual(swept, [`${root}${NOVA.mountPoint}`])
+    assert.deepEqual(scratchedOn, [`${root}${NOVA.mountPoint}`])
+  })
+
+  test('under a root, the made-up card counts as made when its folder is there', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'galleon-sdcard-root-'))
+    try {
+      mkdirSync(join(root, 'run', 'media', USER, `GalleonSelfTestAbsent-${process.pid}`), {
+        recursive: true
+      })
+      const { check } = await run({ root })
+      assert.equal(check.result, 'fail')
+      assert.equal(check.reason, 'absent-mount-created')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 
   test('skips the card parts without a card, and still proves the card that is out', async () => {

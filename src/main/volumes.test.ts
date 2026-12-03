@@ -15,6 +15,8 @@ import {
   isMediaMount,
   isOnMissingCard,
   missingCardTest,
+  missingCardTestUnder,
+  onDisk,
   resolveExisting,
   mountOf,
   parseMounts,
@@ -346,4 +348,77 @@ test('a path resolves through its nearest folder that exists', () => {
   )
   assert.equal(resolveExisting(join(dir, 'dangling', 'roms')), join(dir, 'dangling', 'roms'))
   assert.equal(resolveExisting('/'), '/')
+})
+
+/**
+ * A folder laid out as armadaOS's `/` with an ext4 card: its mount table, the
+ * card's label link and the card's mount point, all named as on the Nova.
+ */
+function armadaTree(): string {
+  const root = scratch()
+  mkdirSync(join(root, 'proc', 'self'), { recursive: true })
+  writeFileSync(
+    join(root, 'proc', 'self', 'mounts'),
+    [
+      '/dev/mmcblk0p9 / ext4 rw 0 0',
+      '/dev/mmcblk1p1 /run/media/deck/NovaSD ext4 rw,nosuid,nodev 0 0',
+      '/dev/sda1 /mnt/elsewhere vfat rw 0 0'
+    ].join('\n')
+  )
+  mkdirSync(join(root, 'dev', 'disk', 'by-label'), { recursive: true })
+  writeFileSync(join(root, 'dev', 'mmcblk1p1'), '')
+  symlinkSync('../../mmcblk1p1', join(root, 'dev', 'disk', 'by-label', 'NovaSD'))
+  mkdirSync(join(root, 'run', 'media', 'deck', 'NovaSD'), { recursive: true })
+  return root
+}
+
+test('under a root standing in for /, the card is read there and keeps the machine’s path', async () => {
+  const root = armadaTree()
+  const volumes = await readVolumes({ root })
+  assert.equal(volumes.length, 1)
+  const [card] = volumes
+  assert.equal(card.mountPoint, '/run/media/deck/NovaSD')
+  assert.equal(card.fsType, 'ext4')
+  assert.equal(card.label, 'NovaSD')
+  assert.equal(card.readOnly, false)
+  assert.ok(card.totalBytes > 0, 'measured on disk under the root')
+  assert.deepEqual(chooseLibraryVolume(volumes, 'deck').kind, 'card')
+})
+
+test('under a root, a card whose mount point is missing there is not measured', async () => {
+  const root = armadaTree()
+  rmSync(join(root, 'run'), { recursive: true })
+  assert.deepEqual(await readVolumes({ root }), [])
+})
+
+test('under a root, the missing-card test reads its mount table and paths', () => {
+  const root = armadaTree()
+  const missing = missingCardTestUnder(root)
+  assert.equal(missing('/run/media/deck/NovaSD/galleon/roms/snes/a.sfc'), false)
+  assert.equal(missing('/run/media/deck/OtherCard/galleon/roms/snes/a.sfc'), true)
+  assert.equal(missing('/home/deck/galleon/roms/snes/a.sfc'), false)
+  // The machine's own table is not read: its root mount does not hold the fixture's card.
+  assert.equal(missingCardTest()('/run/media/deck/NovaSD/galleon/roms/snes/a.sfc'), true)
+})
+
+test('under a root, a link onto the card is followed on disk and named as the machine’s', () => {
+  const root = armadaTree()
+  mkdirSync(join(root, 'home', 'deck'), { recursive: true })
+  // Relative, so it points at the fixture's card, as on the Nova a link points at the card.
+  symlinkSync('../../run/media/deck/NovaSD', join(root, 'home', 'deck', 'near'))
+  assert.equal(missingCardTestUnder(root)('/home/deck/near/galleon/roms/a.sfc'), false)
+})
+
+test('under a root reached through a link, the missing-card test still finds the card', () => {
+  const root = armadaTree()
+  const link = join(scratch(), 'linked-root')
+  symlinkSync(root, link)
+  const missing = missingCardTestUnder(link)
+  assert.equal(missing('/run/media/deck/NovaSD/galleon/roms/snes/a.sfc'), false)
+  assert.equal(missing('/run/media/deck/OtherCard/galleon/roms/snes/a.sfc'), true)
+})
+
+test('a path on disk under no root is the path itself', () => {
+  assert.equal(onDisk(null, '/run/media/deck/NovaSD'), '/run/media/deck/NovaSD')
+  assert.equal(onDisk('/fixture', '/run/media/deck/NovaSD'), '/fixture/run/media/deck/NovaSD')
 })

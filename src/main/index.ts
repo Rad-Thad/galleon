@@ -43,7 +43,7 @@ import { STARTUP_CHECK, startupScenario, startupStart, watchHome } from './selft
 import { UPDATE_CHECK, updateScenario } from './selftestupdate.ts'
 import { ADD_TO_STEAM_FLAG, addToSteamCommand } from './steam/addtosteamcli.ts'
 import { buildStamp } from './update.ts'
-import { missingCardTest, readVolumes } from './volumes.ts'
+import { missingCardTest, missingCardTestUnder, readVolumes } from './volumes.ts'
 import { currentUser } from './librarydefault.ts'
 
 /** RomMix main process bootstrap. */
@@ -168,9 +168,10 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       const reached = watchHome(window.webContents)
       const stop = new AbortController()
       if (selfTest.request.abortOnInput) void watchInput(window.webContents, () => stop.abort())
-      // Every power read below goes through one root, so a fixture run takes
-      // the same path as a run on the Nova.
-      const host = armadaRoot(process.env, true) ?? powerRoot()
+      // Every power and card read below goes through one root, so a fixture
+      // run takes the same path as a run on the Nova.
+      const fixture = armadaRoot(process.env, true)
+      const host = fixture ?? powerRoot()
       // None of what follows a normal start: an update check, the launcher
       // beside the image and the catch-up all write somewhere, and the
       // harness, not this app, decides what the run may touch.
@@ -284,9 +285,10 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [
             SDCARD_CHECK,
             sdCardScenario({
-              volumes: () => readVolumes(),
+              root: fixture,
+              volumes: () => readVolumes({ root: fixture }),
               user: currentUser(),
-              missingCards: () => missingCardTest(),
+              missingCards: () => (fixture ? missingCardTestUnder(fixture) : missingCardTest()),
               store: rommix.store,
               library: rommix.library,
               download: (home) =>
