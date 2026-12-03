@@ -4701,3 +4701,31 @@ Lines the tooling reads (exact forms):
 - CI wall time: #430's in #430. This PR's first x64 run failed only the body check (no `Feature:` line), fixed in the body. Its second failed `exit.armsx2` with code 1, fixed as above; the pair then passed four runs in a row on the VM. This PR's in the next entry. The new tests add about 16 s to the x64 leg.
 - Device / acceptance: none (M9-02 is `ci`; `passes` stays false until its last part).
 - Next: M9-02 part 4, `GALLEON_POWER_ROOT` folded into the one override (the design choice in #418), then the fixture tree in `test/device/`, `npm run test:armada` and the drift test.
+
+## 2026-12-03 05:50 UTC session cse_0178hDC9g6KvTweUdcH6ZnNs (routine run)
+
+- Device results:
+  - DEVICE-RESULTS caffaf7fc7bb5121f10c08c4c95375b739f9f3d5@deck complete
+  - caffaf7 is the first Deck run built after the Electron 45.5.0 merge (636bd4e). It has no safety failures and no regressions; the non-passes are the same as on c41623c, the 45.0.0 baseline. So Electron 45.5.0 stays (MAINTENANCE.md "Electron updates" step 6). `download.progress` passes: speed off by 2.1%, time left by 0% at 4 s.
+  - The Deck still reports bridge 3. Bridge 4 (#426) reaches it from the next clean nightly.
+- Worked on: #431 (M9-02 part 3), merged at 9c9199ece01f8b3dfe0763954280a20f4ee12dc3. Then M9-02 part 4, one armadaOS root (tracking issue #418).
+- Result: PR (this one), and [ADR 0015](decisions/0015-one-armada-root.md).
+  - `GALLEON_POWER_ROOT` and `powerRoot()` are gone. `index.ts` computes the root once (`armadaRoot(env, selfTest)`, else `/`) and passes it to `registerIpc`. `system:powerHint` reads through it, so it reads the fixture only in a self-test.
+  - `askPowerHint` (`src/main/powerhint.ts`) is `system:powerHint` without the read: the decision plus the profile seen being kept.
+  - `test/app/powerhint.test.ts` now proves that a normal launch ignores the root. The hint's showing and OK on a real window are proved by the `power.hint` self-test on the fixture root. When the hint is due is proved by `askPowerHint`'s unit tests.
+  - Its buttons are proved by `src/renderer/src/PowerHint.test.tsx` under happy-dom: the text, OK, and "Don't show again" saving `POWER_HINT_NOTICE`. To make that possible, `PowerHint` now passes its settings to `PowerHintFor`, and `state.tsx` exports `I18nProvider` for rendering without the whole app.
+  - The `power-hint` shot leaves `shots:nova`. `power.hint`'s panel capture is its picture.
+  - The `power.read`, `power.hint` and nightly `idle.cpu` app tests set `GALLEON_ARMADA_ROOT`.
+  - TESTING.md's armadaOS-only section says so.
+- Evidence:
+  - `src/main/powerhint.test.ts`: 11 pass (3 new). `src/renderer/src/PowerHint.test.tsx`: 3 pass.
+  - After the renderer split, the hint's app tests (`powerhint.test.ts`, and `power.read` and `power.hint` in `selftest.test.ts`) pass again: 5. The hint draws as before, and `power.hint` captured its panel. No shots were taken, since nothing on screen changed.
+  - `test/app/powerhint.test.ts` and `selftest.test.ts` under Xvfb on the VM: 28 pass.
+  - With `armadaRoot(process.env, true)` (the root honoured at every launch), "ignores the fixture root, which only a self-test honours" fails, as it should.
+  - Unit tests with coverage: 3016 pass, 97.35/94.73/96.35. Format, lint, typecheck, feature list and the licence guard are green. `test:install` is not run here (the VM's `rm` guard).
+  - The nightly `selftest-idle.nightly.ts` is typechecked, not run (it waits through `IDLE_MS`).
+- Evaluator: FAIL on the first round. "Don't show again" had lost its only test (M1-16, "can be dismissed for good"). That is fixed with the render test: it fails when the dismissed list is saved without the notice. Second round PASS (quoted in the PR). Its note that `I18nProvider` had been placed between `useI18n` and its comment is taken up.
+- Also: the first x64 run failed features-check, because this entry's heading carried a time after the check ran. The heading is fixed.
+- CI wall time: #431 x64 9:18, arm64 1:23. This PR's in the next entry.
+- Device / acceptance: none (M9-02 is `ci`).
+- Next: M9-02 part 5, the fixture tree in `test/device/` and `npm run test:armada`. Its fixture run must set `HOME` inside the root, as the app tests do. Then part 6, the drift test.

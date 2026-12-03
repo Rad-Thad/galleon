@@ -1,4 +1,4 @@
-import type { PowerHint, PowerState } from '@shared/types'
+import { POWER_HINT_NOTICE, type PowerHint, type PowerState, type Settings } from '@shared/types'
 import { UNKNOWN } from './powerstate.ts'
 
 /**
@@ -39,4 +39,25 @@ export function decidePowerHint(
     profile,
     seen: profileId
   }
+}
+
+/** The settings the hint keeps: the profile last seen, and the dismissal for good. */
+export interface PowerHintStore {
+  settings: Pick<Settings, 'powerProfileSeen' | 'dismissedNotices'>
+  updateSettings(patch: Pick<Settings, 'powerProfileSeen'>): unknown
+}
+
+/**
+ * `system:powerHint`: the decision on the state read now, with the profile
+ * seen kept, so the next ask weighs a change against this one.
+ */
+export function askPowerHint(state: PowerState, store: PowerHintStore): PowerHint {
+  const { settings } = store
+  const { show, profile, seen } = decidePowerHint(
+    state,
+    settings.powerProfileSeen,
+    settings.dismissedNotices.includes(POWER_HINT_NOTICE)
+  )
+  if (seen !== settings.powerProfileSeen) store.updateSettings({ powerProfileSeen: seen })
+  return { show, profile }
 }

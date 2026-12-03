@@ -3,14 +3,16 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, describe, test } from 'node:test'
-import { POWER_HINT_NOTICE } from '@shared/types'
 import { startApp, type App } from './driver.ts'
 import { startFakeRomm } from './server.ts'
+import { ARMADA_ROOT_VARIABLE } from '../../src/main/armadaroot.ts'
 
 /**
- * M1-16: the power profile hint, against a folder of Armada's files standing
- * in for `/` (`GALLEON_POWER_ROOT`), since no test machine runs armadaOS. The
- * clocks are the Nova's on each profile, as docs/DEVICE-FACTS.md records them.
+ * M1-16's power profile hint at a normal launch, and M9-02's fixture root,
+ * which only a self-test honours (`armadaRoot`): a normal launch handed a
+ * Nova's files on Balanced reads the machine it runs on, which is not
+ * armadaOS, so no hint is due. The hint on the Nova's files is the self-test's
+ * `power.hint` (`selftest.test.ts`), and when it is due is `askPowerHint`'s.
  */
 
 const FIXTURES = join(import.meta.dirname, '..', '..', 'src', 'main', 'fixtures', 'armada')
@@ -56,7 +58,7 @@ async function start(root: string | null): Promise<{ app: App }> {
   const app = await startApp({
     baseUrl: server.baseUrl,
     token: server.token,
-    ...(root ? { env: { GALLEON_POWER_ROOT: root } } : {})
+    ...(root ? { env: { [ARMADA_ROOT_VARIABLE]: root } } : {})
   })
   stops.push(() => app.stop())
   await app.waitFor(`document.querySelector('[data-screen="home"]')`, 'the home screen')
@@ -65,60 +67,22 @@ async function start(root: string | null): Promise<{ app: App }> {
 
 const HINT = `document.querySelector('[data-power-hint]')`
 
-describe('the power profile hint', () => {
-  test('shows on Balanced, once, and again only after the profile changes', async () => {
+describe('the power profile hint at a normal launch', () => {
+  test("ignores the fixture root, which only a self-test honours: no hint on a Nova's Balanced", async () => {
     const root = nova('balanced')
     const { app } = await start(root)
-    await app.waitFor(HINT, 'the hint')
-    assert.match(
-      await app.read<string>(`document.querySelector('.overlay')?.textContent ?? ''`),
-      /Armada is on Balanced.*Quick Access → Armada Control/
-    )
-    await app.choose('[data-action="power-hint-ok"]')
-    await app.waitFor(`!${HINT}`, 'the hint to close')
-
-    // The same profile read again is no change.
-    assert.equal(
-      (await app.read<{ show: boolean }>(`await window.rommix.system.powerHint()`)).show,
-      false
-    )
-    // Performance is a change, but not a slow one; back to Balanced is due again.
-    setProfile(root, 'performance')
-    assert.equal(
-      (await app.read<{ show: boolean }>(`await window.rommix.system.powerHint()`)).show,
-      false
-    )
-    setProfile(root, 'balanced')
-    assert.deepEqual(await app.read(`await window.rommix.system.powerHint()`), {
-      show: true,
-      profile: 'Balanced'
-    })
-  })
-
-  test("not on Performance, and Don't show again is for good", async () => {
-    const root = nova('performance')
-    const { app } = await start(root)
     await app.waitFor(`document.querySelector('[data-screen]')`, 'a screen')
-    assert.equal(await app.read<boolean>(`!!${HINT}`), false)
-
+    assert.deepEqual(await app.read(`await window.rommix.system.powerHint()`), {
+      show: false,
+      profile: 'unknown'
+    })
+    // Asked again as a return to the front asks, on the Nova's files still.
+    setProfile(root, 'performance')
     setProfile(root, 'balanced')
     await app.read(`window.dispatchEvent(new Event('focus')), true`)
-    await app.waitFor(HINT, 'the hint, once the window is back in front on Balanced')
-    await app.choose('[data-action="power-hint-never"]')
-    await app.waitFor(`!${HINT}`, 'the hint to close')
-    await app.waitFor(
-      `(await window.rommix.system.settings()).dismissedNotices.includes('${POWER_HINT_NOTICE}')`,
-      'the dismissal to be kept'
-    )
-    setProfile(root, 'performance')
-    await app.read(`await window.rommix.system.powerHint()`)
-    setProfile(root, 'balanced')
-    assert.equal(
-      (await app.read<{ show: boolean }>(`await window.rommix.system.powerHint()`)).show,
-      false
-    )
+    assert.equal(await app.read<boolean>(`!!${HINT}`), false)
     const settings = JSON.parse(readFileSync(join(app.home, 'config', 'settings.json'), 'utf8'))
-    assert.ok(settings.settings.dismissedNotices.includes(POWER_HINT_NOTICE))
+    assert.equal(settings.settings.powerProfileSeen ?? '', '')
   })
 
   test('never outside Armada', async () => {

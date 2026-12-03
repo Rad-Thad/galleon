@@ -446,7 +446,7 @@ test('power.hint shows over Home on Balanced, not on Performance, and its panel 
       server,
       EXIT_TIMEOUT_MS,
       {
-        GALLEON_POWER_ROOT: machine.root,
+        [ARMADA_ROOT_VARIABLE]: machine.root,
         PATH: `${machine.bin}:${process.env.PATH ?? ''}`
       }
     )

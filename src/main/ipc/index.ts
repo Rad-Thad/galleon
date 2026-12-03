@@ -22,8 +22,11 @@ import { registerUpdateIpc } from './updates.ts'
  *
  * Registration order is the order the channels are declared in; nothing depends
  * on it, since a channel is only reachable once the renderer asks for it.
+ *
+ * `host` is the folder the machine's own files are read under: `/`, or a
+ * self-test's fixture root (see `armadaRoot`).
  */
-export function registerIpc(rommix: RomMixApp): void {
+export function registerIpc(rommix: RomMixApp, host = '/'): void {
   const handle = handler(
     (message) => rommix.send('app:error', message),
     (value) => rommix.shown(value)
@@ -37,6 +40,6 @@ export function registerIpc(rommix: RomMixApp): void {
   registerSaveIpc(rommix, handle)
   registerBiosIpc(rommix, handle)
   registerEmulatorIpc(rommix, handle)
-  registerSystemIpc(rommix, handle)
+  registerSystemIpc(rommix, handle, host)
   registerUpdateIpc(rommix, handle)
 }

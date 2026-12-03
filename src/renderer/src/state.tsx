@@ -769,6 +769,14 @@ export function useToasts(): Toast[] {
 }
 
 /**
+ * The language alone, for a component rendered without the rest of the app's
+ * state, as a render test does.
+ */
+export function I18nProvider({ i18n, children }: { i18n: I18n; children: ReactNode }): JSX.Element {
+  return <I18nContext.Provider value={i18n}>{children}</I18nContext.Provider>
+}
+
+/**
  * The catalogue and the formatters, for a component that only needs words.
  *
  * Its own context rather than a field of `AppState`, so that a button or a badge
