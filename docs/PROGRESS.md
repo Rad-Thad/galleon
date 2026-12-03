@@ -5055,3 +5055,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: #454 x64 9:55, arm64 1:33. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: the next feature from `next.mjs`.
+
+## 2026-12-03 17:00 UTC session cse_0178hDC9Swo79GN73PXy2iZt (routine run)
+
+- Device results: nothing new since the last entry (`--summary`: no safety failures, no regressions; the Deck last skipped with "no new nightly").
+- Worked on: #456 (M5-05), merged at 088991fd99802b08d018818fd5272bc4eda9b1eb; #455 closed.
+- Result: this run merged 7 pull requests, #450 to #456: M9-04's diagnostics twice (#450, #454; `power.deck-profile` shows `set-tdp-limit` exits 0 and never moves the Deck's 6 W limit), M1-30 parts 3a, 3b and 4 (#451 to #453; READY-FOR-DEVICE M1-30), and M5-05 (#456, `passes` true).
+- Evidence: in each PR and the entries above.
+- Evaluator: PASS on #456 (quoted in the PR).
+- CI wall time: #456 x64 10:01, arm64 2:14. x64's median over the last 10 pull requests is 9:55, at the 10-minute target; watch it.
+- Device / acceptance: M9-04 waits for the next Deck nightly's power facts (TDP range, GPU level, performance profiles), then a fix. M1-30 waits for the Nova's run at acceptance; if the Nova's RomMix holds an OAuth pair, `import.rommix` skips.
+- Next: M2-17 (next in `next.mjs`): design the on-disk upload journal in `src/main/saves.ts` first (save-sync rails: golden round-trip tests and an evaluator PASS). Stopped here at a clean boundary: everything merged, no claim held.
