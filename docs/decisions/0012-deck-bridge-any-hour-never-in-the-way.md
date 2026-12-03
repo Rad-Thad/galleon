@@ -35,3 +35,7 @@ The Deck also runs the owner's own root daemon `deck-screen-idle.service` ([DEVI
 - The bridge gains device profiles (`deck`, `nova`, `generic`, detected automatically) that set these defaults; the Nova's behaviour does not change (M9-01).
 - A run that a person interrupts is retried the next hour; enough interruptions in a row show up in `bridge/status.json` and, after a week without a result, in the usual `needs-human` note.
 - The touchscreen and any dock input the desktop user cannot read are not watched; Galleon's own gamepad abort still covers pads Chromium sees.
+
+## Owner note, 2026-12-03
+
+Steam's built-in browser and Remote Play are not detected as busy (the gap noted in PROGRESS on 2026-12-02). The owner said nobody uses the Deck, so this is an accepted detection gap, like the touchscreen in decision 7: the bridge need not learn to detect them. Anything it does detect still counts as busy. The foreground rule, rail 6 and the input stop stand as written. The gap is accepted while nobody else uses the Deck; if that changes, it is a `needs-human` question again.

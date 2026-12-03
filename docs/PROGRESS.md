@@ -5067,3 +5067,24 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M9-04 waits for the next Deck nightly's power facts (TDP range, GPU level, performance profiles), then a fix. M1-30 waits for the Nova's run at acceptance; if the Nova's RomMix holds an OAuth pair, `import.rommix` skips.
 - Notes: this entry's own PR first failed "Check the pull-request body": a docs-only PR still needs `Feature: none (<why>)`, as #449's did. The owner's local session claimed #457 (GPL libraries in the AppImage) with PRs #458 and #459; this run left them alone.
 - Next: M2-17 (next in `next.mjs`): design the on-disk upload journal in `src/main/saves.ts` first (save-sync rails: golden round-trip tests and an evaluator PASS). Stopped here at a clean boundary: everything merged, no claim held.
+
+## 2026-12-03 17:18 UTC session local (interactive)
+
+- Device results: nothing new since the last entry.
+- Worked on: the owner's answer to the licence question (rail 8 against Electron's FFmpeg). Also the owner's answer on the Deck busy-list gap (note (a) of the 2026-12-02 16:16 entry): Steam's browser and Remote Play are an accepted detection gap, since nobody else uses the Deck: the bridge need not learn to detect them. That is a note in ADR 0012. The foreground rule, rail 6 and the input stop are unchanged.
+- Result: PR (this one).
+  - ADR 0016: Electron's `libffmpeg.so` (LGPL-2.1-or-later, built by Chromium without any GPL part) may ship. It is the only LGPL file allowed. Electron's notices (`LICENSE.electron.txt`, `LICENSES.chromium.html`) stay at the image root. The ADR rules on nothing else Electron bundles.
+  - CLAUDE.md rail 8 names the exception.
+  - MAINTENANCE.md's Electron chore (step 3) checks the FFmpeg condition with each update and refreshes THIRD_PARTY.md's worked example.
+  - THIRD_PARTY.md has a "Shipped with Electron" part. It says where FFmpeg's source is for the Electron that ships: Electron's DEPS, then Chromium's DEPS, then Electron's `patches/ffmpeg`; for 45.5.0 that is Chromium 156.0.8078.109 and FFmpeg `9db86ce5`. It also says how to swap the library in an extracted image.
+- Evidence:
+  - Read from the nightly the Deck tested (4fd176f, x86_64, extracted on the Deck): the image root holds `libffmpeg.so`, `LICENSE.electron.txt` and `LICENSES.chromium.html`.
+  - FFmpeg's licence comes from three places. Chromium's `build_ffmpeg.py` passes no `--enable-gpl`, `--enable-version3` or `--enable-nonfree`. FFmpeg's `config.h` for linux x64 and arm64 at `9db86ce5` says `FFMPEG_LICENSE "LGPL version 2.1 or later"`. Electron v45.5.0's `build/args/all.gn` sets `proprietary_codecs` and `ffmpeg_branding = "Chrome"`, and `release.gn` sets `is_component_ffmpeg`.
+  - FFmpeg's entry in Electron 45.4.1's `LICENSES.chromium.html` carries the LGPL-2.1 text.
+  - Electron's v45.5.0 release has `ffmpeg-v45.5.0-linux-x64.zip` and `-linux-arm64.zip`.
+  - Each evaluator round re-checked these facts against the sources (see the PR).
+- Evaluator: FAIL first: "codec-free" was wrong (the swap-in build only drops H.264 and AAC), the arch spellings were mixed, and a decision exempting all of Electron's licences went past the owner's approval. FAIL again: the entry conflicted with #456's and owed #456's CI times, and the Deciders line did not quote the owner's exact question and reply. FAIL a third time: MAINTENANCE.md's Electron chore did not carry the new FFmpeg check. PASS on the fourth round.
+- CI wall time: #460 x64 8:48, arm64 1:12. This PR's in the next entry.
+- Device / acceptance: none.
+- Notes: the image also carries six libraries from electron-builder's AppImage toolset in `usr/lib/`. Two of them are GPL-3.0-only (libindicator3, and part of libappindicator3) and two are LGPL (libnotify, libgconf-2), with no notices, and nothing in Galleon or Electron 45 uses them. That breaks rail 8 as written. #457 (claimed by local-owner) is fixed by #458, which merges after this PR.
+- Next: #458.
