@@ -31,6 +31,9 @@ export const HINT_WAIT_MS = 5_000
 /** The dialog the hint is drawn in. */
 export const HINT_PANEL = `document.querySelector('[data-power-hint]')?.closest('[role="dialog"]')`
 
+/** How many frames' worth of captures the hint's panel is given to be drawn. */
+export const CAPTURE_ATTEMPTS = 5
+
 /** Under the results folder, as the run's other screenshots. */
 export const hintShot = (profile: string): string => `shots/power-hint-${profile}.png`
 
@@ -145,16 +148,27 @@ export function hintPage(
         .then((shown: unknown) => shown === true),
     capture: async () => {
       try {
-        const rect = (await contents.executeJavaScript(
-          `(() => {
-            const r = ${HINT_PANEL}?.getBoundingClientRect()
-            return r ? { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) } : null
-          })()`,
-          true
-        )) as { x: number; y: number; width: number; height: number } | null
-        if (!rect || rect.width <= 0 || rect.height <= 0) return null
-        const png = (await contents.capturePage(rect)).toPNG()
-        return png.length ? png : null
+        // The panel is in the page as soon as React commits it, a frame or more
+        // before one with it is drawn, and a capture of an undrawn region comes
+        // back empty: so the region is measured after the next frames, and an
+        // empty capture is given more of them before it counts as none.
+        for (let attempt = 0; attempt < CAPTURE_ATTEMPTS; attempt++) {
+          const rect = (await contents.executeJavaScript(
+            `(async () => {
+              await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+              const r = ${HINT_PANEL}?.getBoundingClientRect()
+              return r ? { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) } : null
+            })()`,
+            true
+          )) as { x: number; y: number; width: number; height: number } | null
+          if (!rect || rect.width <= 0 || rect.height <= 0) return null
+          const png = (await contents.capturePage(rect)).toPNG()
+          if (png.length) return png
+        }
+        log.warn('selftest', 'the power hint was drawn empty every time it was captured', {
+          attempts: CAPTURE_ATTEMPTS
+        })
+        return null
       } catch (cause) {
         log.warn('selftest', 'the power hint could not be captured', { cause })
         return null
