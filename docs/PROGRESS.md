@@ -4653,3 +4653,27 @@ Lines the tooling reads (exact forms):
 - CI wall time: #426 x64 9:41, arm64 1:01. #420's, from #418's park note: x64 9:09, arm64 0:40. This PR's in the next entry.
 - Device / acceptance: none (M9-02 is `ci`; `passes` stays false until its last part).
 - Next: M9-02 part 3, Armada's emulator paths and the stub AppImages (#418). Dependabot #424 (the composite action's pin, which shows #409 working) and #425 (Electron 45.5.0) are being triaged.
+
+## 2026-12-03 04:10 UTC session cse_0178hDCDb5KRewyKLZnaXuze (routine run)
+
+- Device results: none new since c41623c@deck.
+- Worked on:
+  - #429 (M9-02 part 2) merged at a7d5a6fa21712b59598808caad1ce2b775a332cb.
+  - Dependabot triage (rail 8, MAINTENANCE.md). The evaluator agreed on each, and each had both `build` legs green.
+    - #424: softprops/action-gh-release 3.0.4 in the composite action. This is the first proposal from the `directories` entry #409 added. The pin is the v3.0.4 tag's full SHA, and the licence is MIT. The bundled glob moves up a major; the first nightly publish after it is the proof (every asset plus SHA256SUMS).
+    - #428: lucide-react 1.84.0 (ISC). All 67 icons the app imports render the same SVG as on 1.66.0.
+    - #427: the tooling group (@types/node, @types/react, oxlint, release-it). Every lockfile entry is dev and MIT. Lint is clean.
+    - #425: Electron. Its branch was updated twice and was green on the final head before the merge.
+  - ELECTRON 45.0.0 -> 45.5.0 merged at 636bd4e914cdac15e7bdc4430551e6e69f4f77a2, waiting for device. The baseline is c41623c@deck, a complete run on 45.0.0. The 45.2.1 revert (#413) came before the time-left fix (#415) and the traces (#417), and `download.progress` had also failed once on 45.0.0 (1f84944). If it fails again, MAINTENANCE still requires the revert first, and the regression issue should give that history.
+- Result: this PR records the above. No code changes.
+- Evidence: CI on each PR. Evaluator reports on #424, #425, #427 and #428 (PASS each).
+- CI wall time:
+  - #429: x64 9:46, arm64 1:11.
+  - #425's final head: x64 9:12, arm64 1:12.
+  - This PR's will be in the next entry.
+- Device / acceptance: none.
+- Next:
+  - The first Deck run of a nightly built from 636bd4e decides Electron 45.5.0 (MAINTENANCE.md "Electron updates" step 6).
+  - M9-02 part 3: Armada's emulator paths and the stub AppImages. `launch.*` and `exit.*` are run.sh steps, so this part works in the device harness against the fixture's `~/Applications`.
+  - M9-02 part 4 needs a design choice, recorded in #418. `GALLEON_POWER_ROOT` is read outside a self-test (`system:powerHint`), and the normal-launch power-hint app tests (`test/app/powerhint.test.ts`) and the `power-hint` shot depend on it. Folding it into the one self-test-only override means proving the hint's UI through `power.hint` (which already captures the panel) or another self-test route.
+- Notes: this VM's session puts an `rm` guard first on `PATH`. `test:install` builds its PATH from `which rm`, so it fails here with "rm: command not found" on any branch; CI runs it. Worktrees under `/tmp` also fail one `savewriter.test.ts` case, which assumes the working directory is outside the temp folder. Run `check.sh` from `/home/user/galleon`.
