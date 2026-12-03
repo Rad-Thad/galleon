@@ -4804,3 +4804,19 @@ Lines the tooling reads (exact forms):
 - CI wall time: #435 x64 9:23, arm64 1:33. This PR's in the next entry.
 - Device / acceptance: none yet. On the Deck the next nightly's run.sh will record and switch the TDP limit and put it back.
 - Next: M9-04 part 2, the app side: on a device the self-test cannot read Armada on, `grid.scroll@<profile>` takes the handshake's `set` answer as the profile in force (today it skips as `profile-not-set`); then part 3, the `power.deck-profile` device check in run.sh.
+
+## 2026-12-03 09:12 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results: nothing new (`--summary`: no safety failures, no regressions).
+- Worked on: #437 (M9-04 part 1), merged at 2d8e8601cbc4c4b96e8466fdd809b55099476cfb. Then M9-04 part 2, the app side of the Deck's levels (tracking issue #436).
+- Result: PR (this one).
+  - `scrollScenario` (`src/main/selftestscroll.ts`): off Armada (the power read worked, but no profile definitions were read and no profile is named), a `set` answer from the harness is the profile in force, and the check carries `profileSource: harness`. Before, `grid.scroll@<profile>` on the Deck always skipped as `profile-not-set`, since the app's own read names no profile there. A failed read, or Armada's naming another profile or none it defines, is never overruled.
+  - From #437's evaluator notes: `powerprofile.py`'s timeout comment names steamos-manager too, and a missing blank line.
+  - TESTING.md's profile handshake says so.
+- Evidence:
+  - `src/main/selftestscroll.test.ts`: 41 pass (3 new). "off Armada, the harness's `set` names the profile the grid is measured on" fails on the unchanged scenario (40 pass, 1 fail) and passes with the change.
+  - `check.sh`: all steps green (3026 unit tests, coverage 97.35/94.75/96.36) but `test:install` (the VM's `rm` guard, as before). Under Xvfb on the VM: `selftest.test.ts` 21 pass, `test:armada` 7 pass.
+- Evaluator: in the PR.
+- CI wall time: #437 x64 9:42, arm64 1:39. This PR's in the next entry.
+- Device / acceptance: none yet.
+- Next: M9-04 part 3, the `power.deck-profile` device check in run.sh (each level asked for applied and read back; the limit after the run equals the one before).

@@ -481,7 +481,17 @@ export function scrollScenario(deps: ScrollScenarioDeps): Scenario {
       if (profile !== null) {
         const now = (await deps.power().catch(() => null))?.profileId.toLowerCase()
         const answer = now === profile ? 'set' : await deps.askForProfile(profile, signal)
-        const after = (await deps.power().catch(() => null))?.profileId.toLowerCase() ?? 'unknown'
+        const read = await deps.power().catch(() => null)
+        let after = read?.profileId.toLowerCase() ?? UNKNOWN
+        // Off Armada (the Deck), nothing the app reads names a profile. The
+        // harness sets the level the name stands for and reads it back before
+        // it answers (powerprofile.py's DeckPower), so its `set` is the word
+        // for what is in force. A read that failed, or Armada's that names
+        // another profile, is never overruled.
+        if (read && after === UNKNOWN && read.defaultProfile === UNKNOWN && answer === 'set') {
+          after = profile
+          metrics.profileSource = 'harness'
+        }
         // Measured only on the profile it is named for: numbers taken on
         // another would be filed under the wrong threshold.
         if (after !== profile) {
