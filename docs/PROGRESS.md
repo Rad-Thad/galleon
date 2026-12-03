@@ -5160,7 +5160,7 @@ Lines the tooling reads (exact forms):
   - The asking-first scenario waits for the play-session report, not for a cover curtain that a quick session can end before it is seen.
 - Next: M2-17 part 2, 'All saves uploaded' on Home.
 
-## 2026-12-03 20:45 UTC session cse_0178hDCCNt44kTA3tpfwPy1J (routine run)
+## 2026-12-03 20:30 UTC session cse_0178hDCCNt44kTA3tpfwPy1J (routine run)
 
 - Device results:
   - DEVICE-RESULTS 066907e07811a00fc9ad819e6d1fc621aed0aa3d@deck complete
