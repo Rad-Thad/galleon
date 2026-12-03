@@ -5,21 +5,13 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
-  symlinkSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir, userInfo } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { SETTLE_TIMEOUT_MS, atHome, startApp } from './driver.ts'
-import {
-  EXIT_TIMEOUT_MS,
-  REQUEST,
-  armada,
-  armadaEmulators,
-  homes,
-  runWithRequest
-} from './selftestrun.ts'
+import { EXIT_TIMEOUT_MS, REQUEST, armadaFixture, homes, runWithRequest } from './selftestrun.ts'
 import { BIG_ROM, GBA_ROM, startFakeRomm } from './server.ts'
 import { binaryVdf, shortcut } from '../../src/main/fixtures/steam/binaryvdf.ts'
 import { SYNTHETIC_GAMES } from '../../src/main/selftestlibrary.ts'
@@ -374,7 +366,7 @@ test("steam.shortcut-roundtrip changes only copies of the owner's shortcut lists
 
 /** A Nova's power files and an `armada-power` that reads them, switched on request. */
 test('power.read agrees with armada-power and sysfs on both profiles run.sh sets', async () => {
-  const machine = armada()
+  const machine = armadaFixture()
   machine.setProfile('performance')
   const handshake = join(machine.root, 'handshake')
   mkdirSync(handshake)
@@ -424,7 +416,7 @@ test('power.read agrees with armada-power and sysfs on both profiles run.sh sets
 
 test('power.hint shows over Home on Balanced, not on Performance, and its panel is captured', async () => {
   const server = await startFakeRomm()
-  const machine = armada()
+  const machine = armadaFixture()
   machine.setProfile('performance')
   const handshake = join(machine.root, 'handshake')
   mkdirSync(handshake)
@@ -710,19 +702,10 @@ test('storage.sdcard in the real app: with no card, a card that is out keeps its
 
 test('storage.sdcard on the fixture root armadaOS runs set: the ext4 card is chosen, a game lands on it, and nothing is left', async () => {
   const server = await startFakeRomm({ gba: true })
-  const root = mkdtempSync(join(tmpdir(), 'galleon-selftest-card-'))
-  homes.push(root)
+  const fixture = armadaFixture()
+  const root = fixture.root
   const user = userInfo().username
   const card = join(root, 'run', 'media', user, 'NovaSD')
-  mkdirSync(card, { recursive: true })
-  mkdirSync(join(root, 'proc', 'self'), { recursive: true })
-  writeFileSync(
-    join(root, 'proc', 'self', 'mounts'),
-    `/dev/mmcblk0p9 / ext4 rw 0 0\n/dev/mmcblk1p1 /run/media/${user}/NovaSD ext4 rw,nosuid,nodev 0 0\n`
-  )
-  mkdirSync(join(root, 'dev', 'disk', 'by-label'), { recursive: true })
-  writeFileSync(join(root, 'dev', 'mmcblk1p1'), '')
-  symlinkSync('../../mmcblk1p1', join(root, 'dev', 'disk', 'by-label', 'NovaSD'))
   try {
     const { code, home, results } = await runWithRequest(
       { ...REQUEST, checks: [RUN_CHECKS.complete, 'storage.sdcard'] },
@@ -768,10 +751,10 @@ async function runArmadaLaunches(bios: boolean): Promise<{
   checks: Map<string, Summary['checks'][number]>
   root: string
   home: string
+  ownerHome: string
 }> {
-  const root = mkdtempSync(join(tmpdir(), 'galleon-selftest-armada-'))
-  homes.push(root)
-  const owner = armadaEmulators(root, { bios })
+  const owner = armadaFixture({ bios })
+  const root = owner.root
   const { code, home, results } = await runWithRequest(
     { ...REQUEST, checks: [RUN_CHECKS.complete, ...ARMADA_LAUNCHES], payloads: ARMADA_PAYLOADS },
     undefined,
@@ -786,11 +769,16 @@ async function runArmadaLaunches(bios: boolean): Promise<{
   assert.equal(code, 0)
   const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
   assert.deepEqual(summaryErrors(summary), [])
-  return { checks: new Map(summary.checks.map((c) => [c.id, c])), root, home }
+  return {
+    checks: new Map(summary.checks.map((c) => [c.id, c])),
+    root,
+    home,
+    ownerHome: owner.home
+  }
 }
 
 test("Armada's ARMSX2 and melonDS AppImages on the fixture root launch, show a focused window and exit", async () => {
-  const { checks, root, home } = await runArmadaLaunches(true)
+  const { checks, root, home, ownerHome } = await runArmadaLaunches(true)
   for (const id of ARMADA_LAUNCHES) {
     const check = checks.get(id)
     assert.equal(check?.result, 'pass', `${id}: ${check?.reason} ${JSON.stringify(check?.metrics)}`)
@@ -805,7 +793,7 @@ test("Armada's ARMSX2 and melonDS AppImages on the fixture root launch, show a f
   assert.ok(!existsSync(join(home, 'roms', 'nds', 'hello.sav')), 'the placed save was left')
   // The owner's BIOS was copied into the sandbox, never moved.
   assert.equal(checks.get('launch.armsx2')?.metrics.biosFiles, 1)
-  assert.ok(existsSync(join(root, 'home', 'nova', '.config', 'ARMSX2', 'bios', 'fixture-bios.bin')))
+  assert.ok(existsSync(join(ownerHome, '.config', 'ARMSX2', 'bios', 'fixture-bios.bin')))
 })
 
 test('ARMSX2 on a fixture root with no PS2 BIOS skips as missing-bios and starts nothing', async () => {
