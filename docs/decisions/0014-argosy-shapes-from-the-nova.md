@@ -19,4 +19,6 @@ Two ways round it need someone else: a token with more scopes is a change on the
 ## Consequences
 
 - A Deck run's `argosy.shapes` failure stops reading as a bug to fix. If the Nova's run also cannot list devices, that is a bug then, found at acceptance.
-- The CI proof is unchanged: the script against Docker RomM 5.2.0 seeded as an Argosy device (M2-02's first acceptance line).
+- M2-02 waits for the Nova's run the way ADR 0011 defers the other checks on the list, including for M8-07's invitation condition.
+- The list is no longer only about armadaOS itself: it is the checks a Deck run cannot decide. TESTING.md's section says so.
+- M9-02's drift test ("a check id in TESTING.md's armadaOS-only list implemented by the self-test or run.sh but no fixture scenario covers it" fails) now covers `argosy.shapes` too. M9-02 meets it with a fixture scenario that runs run.sh's `argosy.shapes` step with the fixture root's stock RomMix sign-in (its `RAW1` `credentials.bin`, M9-02's first acceptance line) against the fake server, seeded with an Argosy device and its saves. The CI proof against Docker RomM 5.2.0 seeded as an Argosy device (M2-02's first acceptance line) stays as it is.

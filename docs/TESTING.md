@@ -158,7 +158,7 @@ Adding a check: add it here, to the self-test or `run.sh`, and to the feature's 
 
 ### armadaOS-only checks
 
-Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)). These checks are about armadaOS itself, so a Deck run cannot decide them. Their features are proved in CI against armadaOS fixtures (M9-02), marked READY-FOR-DEVICE as usual, and flipped by the Nova's one device run at the start of the acceptance session (M9-05). A feature waiting only for that run blocks nothing. M9-02's test keeps this list and the fixtures in step.
+Device tests run on the Steam Deck ([ADR 0011](decisions/0011-device-tests-on-the-deck.md)). These checks are about armadaOS itself, or about the Nova's own sign-in (`argosy.shapes`, [ADR 0014](decisions/0014-argosy-shapes-from-the-nova.md)), so a Deck run cannot decide them. Their features are proved in CI against armadaOS fixtures (M9-02), marked READY-FOR-DEVICE as usual, and flipped by the Nova's one device run at the start of the acceptance session (M9-05). A feature waiting only for that run blocks nothing. M9-02's test keeps this list and the fixtures in step.
 
 - `storage.sdcard` (M1-10): the ext4 card at `/run/media/<user>/NovaSD`.
 - `power.read` and `power.hint` (M1-16): `armada-power` and Armada's profiles.
