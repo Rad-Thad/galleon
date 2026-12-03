@@ -4697,7 +4697,7 @@ Lines the tooling reads (exact forms):
     - "ARMSX2 on a fixture root with no PS2 BIOS skips as missing-bios and starts nothing".
   - The pair ran four times in a row green. The first stub, without `--in-process-gpu`, failed `exit.armsx2` with `exit-code` (SIGTRAP).
   - `check.sh`: format, lint, typecheck, unit tests with coverage (3013 pass), feature list, bridge and bundle tests, shellcheck and the licence guard. `test:install` fails here only on the VM's `rm` guard (noted in the last entry); CI runs it.
-- Evaluator: see the PR.
-- CI wall time: #430's in #430. This PR's in the next entry. The new tests add about 16 s to the x64 leg.
+- Evaluator: PASS on 9229bc3 (quoted in the PR). Its note that `src/main/armadaroot.ts`'s header had every host read going through the root is taken up (the emulator installs come through `HOME`). Its other note, that the bundle's fixture run must set `HOME` the same way, belongs to part 5.
+- CI wall time: #430's in #430. This PR's first x64 run failed only the body check (no `Feature:` line), fixed in the body. This PR's in the next entry. The new tests add about 16 s to the x64 leg.
 - Device / acceptance: none (M9-02 is `ci`; `passes` stays false until its last part).
 - Next: M9-02 part 4, `GALLEON_POWER_ROOT` folded into the one override (the design choice in #418), then the fixture tree in `test/device/`, `npm run test:armada` and the drift test.
