@@ -751,6 +751,7 @@ async function runArmadaLaunches(bios: boolean): Promise<{
   checks: Map<string, Summary['checks'][number]>
   root: string
   home: string
+  ownerHome: string
 }> {
   const owner = armadaFixture({ bios })
   const root = owner.root
@@ -768,11 +769,16 @@ async function runArmadaLaunches(bios: boolean): Promise<{
   assert.equal(code, 0)
   const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
   assert.deepEqual(summaryErrors(summary), [])
-  return { checks: new Map(summary.checks.map((c) => [c.id, c])), root, home }
+  return {
+    checks: new Map(summary.checks.map((c) => [c.id, c])),
+    root,
+    home,
+    ownerHome: owner.home
+  }
 }
 
 test("Armada's ARMSX2 and melonDS AppImages on the fixture root launch, show a focused window and exit", async () => {
-  const { checks, root, home } = await runArmadaLaunches(true)
+  const { checks, root, home, ownerHome } = await runArmadaLaunches(true)
   for (const id of ARMADA_LAUNCHES) {
     const check = checks.get(id)
     assert.equal(check?.result, 'pass', `${id}: ${check?.reason} ${JSON.stringify(check?.metrics)}`)
@@ -787,7 +793,7 @@ test("Armada's ARMSX2 and melonDS AppImages on the fixture root launch, show a f
   assert.ok(!existsSync(join(home, 'roms', 'nds', 'hello.sav')), 'the placed save was left')
   // The owner's BIOS was copied into the sandbox, never moved.
   assert.equal(checks.get('launch.armsx2')?.metrics.biosFiles, 1)
-  assert.ok(existsSync(join(root, 'home', 'nova', '.config', 'ARMSX2', 'bios', 'fixture-bios.bin')))
+  assert.ok(existsSync(join(ownerHome, '.config', 'ARMSX2', 'bios', 'fixture-bios.bin')))
 })
 
 test('ARMSX2 on a fixture root with no PS2 BIOS skips as missing-bios and starts nothing', async () => {

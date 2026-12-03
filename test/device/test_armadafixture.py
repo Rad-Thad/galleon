@@ -1,5 +1,6 @@
 """Unit tests for armadafixture.py: python3 -m unittest discover -s test/device"""
 
+import configparser
 import contextlib
 import io
 import json
@@ -119,6 +120,18 @@ class ArmadaFixtureTest(unittest.TestCase):
             )
         self.assertEqual(self.power("profile", "turbo")[0], 2)
         self.assertEqual(self.power("profile"), (0, "Balanced\n"))
+
+    def test_each_profiles_clocks_are_what_the_factory_conf_sets_on_the_novas_soc(self):
+        self.make()
+        conf = configparser.ConfigParser(interpolation=None)
+        conf.read(os.path.join(self.root, "usr", "share", "armada", "power-profiles.conf"))
+        for name, clocks in armadafixture.PROFILES.items():
+            section = f"profile.{name}"
+            self.assertEqual(clocks["governor"], conf.get(section, "cpu_governor"), name)
+            self.assertEqual(clocks["label"], conf.get(section, "label"), name)
+            level = conf.get(section, "cpu_underclock")
+            if level != "none":
+                self.assertEqual(clocks["max"], conf.getint(f"underclock.SM8550.{level}", "cpu_max_policy7"), name)
 
     def test_the_power_profile_helper_reads_and_switches_it_as_on_the_nova(self):
         self.make()

@@ -52,10 +52,12 @@ RETROARCH_CFG = (
 POLICY = "sys/devices/system/cpu/cpufreq/policy7"
 GPU = "sys/class/devfreq/3d00000.gpu"
 DEFAULT_PROFILE = "balanced"
-# The prime core's governor, frequency now and cap under each factory profile,
-# as the Nova showed them (DEVICE-FACTS.md, "Learned during Phase 0").
+# The prime core's governor, frequency now and cap under each factory profile.
+# Balanced and Performance are as the Nova showed them (DEVICE-FACTS.md,
+# "Learned during Phase 0"); Eco's cap is the factory conf's large underclock
+# for the Nova's SoC, so Galleon's own inference names it (`profileInForce`).
 PROFILES = {
-    "eco": {"label": "Eco", "governor": "conservative", "cur": 595200, "max": 1920000},
+    "eco": {"label": "Eco", "governor": "conservative", "cur": 595200, "max": 1843200},
     "balanced": {"label": "Balanced", "governor": "conservative", "cur": 595200, "max": 2092800},
     "performance": {"label": "Performance", "governor": "performance", "cur": 2956800, "max": 2956800},
 }

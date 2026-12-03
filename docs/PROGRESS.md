@@ -4742,10 +4742,10 @@ Lines the tooling reads (exact forms):
   - The app tests take it through `armadaFixture()` in `test/app/selftestrun.ts`; `armada()`, `armadaEmulators()` and the inline card setup are gone.
   - TESTING.md's armadaOS-only section says so.
 - Evidence:
-  - `test_armadafixture.py`: 13 pass, including `powerprofile.Power` and `signin.find_signin` reading the fixture as they read the Nova.
+  - `test_armadafixture.py`: 14 pass, including each profile's clocks checked against the factory conf's SM8550 caps, and `powerprofile.Power` and `signin.find_signin` reading the fixture as they read the Nova.
   - `test/app/selftest.test.ts` under Xvfb on the VM: 25 of 26 pass on the generated root. The ARMSX2/melonDS launch pair fails `exited-early` here, and the same on unchanged `main`: this VM runs as root, so Electron needs `ELECTRON_DISABLE_SANDBOX=1` to start at all, and the stubs started inside the emulator sandbox did not come up. CI runs it.
   - `check.sh`: all steps green but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+- Evaluator: FAIL on the first round: the launch test still asserted the BIOS under `home/nova` while the fixture home is named for the running user (a CI runner's is `runner`), and Eco's cap (1920000) was not the conf's large underclock (1843200), so `profileInForce` named no profile. Both fixed, with a test tying every profile's clocks to the conf. Second round in the PR.
 - CI wall time: #432 x64 9:29, arm64 1:18. This PR's in the next entry.
 - Device / acceptance: none (M9-02 is `ci`).
 - Next: M9-02 part 5, second half: `npm run test:armada` on both architectures, running the armadaOS-only checks against `armadaFixture()` with the failing variants. Then part 6, the drift test.
