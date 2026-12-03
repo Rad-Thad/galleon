@@ -4724,7 +4724,7 @@ Lines the tooling reads (exact forms):
   - With `armadaRoot(process.env, true)` (the root honoured at every launch), "ignores the fixture root, which only a self-test honours" fails, as it should.
   - Unit tests with coverage: 3016 pass, 97.35/94.73/96.35. Format, lint, typecheck, feature list and the licence guard are green. `test:install` is not run here (the VM's `rm` guard).
   - The nightly `selftest-idle.nightly.ts` is typechecked, not run (it waits through `IDLE_MS`).
-- Evaluator: FAIL on the first round. "Don't show again" had lost its only test (M1-16, "can be dismissed for good"). That is fixed with the render test: it fails when the dismissed list is saved without the notice. Second round: see the PR.
+- Evaluator: FAIL on the first round. "Don't show again" had lost its only test (M1-16, "can be dismissed for good"). That is fixed with the render test: it fails when the dismissed list is saved without the notice. Second round PASS (quoted in the PR). Its note that `I18nProvider` had been placed between `useI18n` and its comment is taken up.
 - Also: the first x64 run failed features-check, because this entry's heading carried a time after the check ran. The heading is fixed.
 - CI wall time: #431 x64 9:18, arm64 1:23. This PR's in the next entry.
 - Device / acceptance: none (M9-02 is `ci`).
