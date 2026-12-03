@@ -5131,3 +5131,31 @@ Lines the tooling reads (exact forms):
 - CI wall time: #461 x64 10:53, arm64 1:47. This PR's in the next entry.
 - Device / acceptance: none. `grid.scroll@<profile>` gains the `scrollMs` metric on the next Deck run (30000).
 - Next: the next unit; M9-04 waits for the next Deck nightly's power facts.
+
+## 2026-12-03 19:30 UTC session cse_0178hDCCNt44kTA3tpfwPy1J (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 53b83860b9dc1dba48e75fbcafae1ac9cc02fae3@deck complete
+  - No safety failures, no regressions, nothing newly passing. This build predates #461, so it has no GPU caps yet.
+- Worked on: #463 (CI, #462), merged at ded3f3a3edfb70ffd95b5ff1a5591f61713f0dd5. Its x64 leg ran 9:23; #462 stays open until the 10-PR median is under 10 minutes. Then M2-17 part 1, the upload journal (tracking issue #464).
+- Result: PR (this one).
+  - Before a session's automatic push starts, `Launcher` notes the game in `unsent_saves.json`, the record the catch-up already drains. `saves:pushSelected` (the player's approved files, under the default of asking first) does the same. Each clears its note only after a push that sent everything, only while the note is still its own (`Store.clearUnsentSavesNoted`), and never when an earlier session's note was already there.
+  - A process killed mid-upload therefore leaves the note. With sending unasked, the next start's catch-up sends the files through `SaveSync.drain` (never `overwrite`; what is safe is worked out against the server as it is then). With asking first, the restart leaves them offered on the game's screen again, because sending without asking is what that setting forbids. The approval is not remembered across the kill.
+  - The catch-up never reaches a game whose own push is still running, because it passes over `playing`, which stays set until the push is done.
+  - Test seams: `holdUploads` on the fake server, `App.crash` (SIGKILL, home kept) and `StartOptions.resume`.
+- Evidence:
+  - `test/app/savejournal.test.ts` under Xvfb: 3 pass.
+    - Sending unasked: the note is on disk while the upload is held and after a SIGKILL. The next start sends `cavestory.srm` with the session's bytes, tagged with the core, without overwrite, and clears the note.
+    - Asking first: an approved upload held and killed keeps its note, and after the restart the save is offered again and nothing has been sent.
+  - Bug-first: with `launcher.ts` from `main` the first scenario's two tests fail; with `ipc/saves.ts` from `main` the third fails.
+  - `src/main/store.test.ts`: 58 pass (new: an upload's own note is cleared, and one moved on by a failure meanwhile is kept).
+  - `games.test.ts`, `offline.test.ts`, `conflicts.test.ts`, `launch.test.ts` and the new file: all pass.
+  - check.sh green (the session's `rm` guard off PATH; Electron through a `--no-sandbox` wrapper).
+- Evaluator: the first review FAILed because the approved-upload path was not journalled; fixed above.
+- CI wall time: #463 x64 9:23, arm64 2:46. This PR's in the next entry.
+- Device / acceptance: none yet. M2-17 stays `passes: false`. Still to come: 'All saves uploaded' on Home, the overlay's Cancel, and the device check `saves.journal`. Whether an approved upload cut off by a kill should resume without asking again (by remembering the approval) is left open for line 1; today it is kept and asked again.
+- Notes: the PR's first CI run failed in `savejournal.test.ts`. The x64 leg was then cancelled at its 20-minute limit, which took the failure messages with it. It did not reproduce here, even sandboxed as a non-root user over the whole suite (296 pass).
+  - A start that never prints its debugger port is now killed, so a failure reports its output instead of holding the run open.
+  - A crashed start runs in its own process group (`crashable`), so `App.crash` takes Chromium's helpers with it.
+  - The asking-first scenario waits for the play-session report, not for a cover curtain that a quick session can end before it is seen.
+- Next: M2-17 part 2, 'All saves uploaded' on Home.

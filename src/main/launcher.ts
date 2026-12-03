@@ -464,6 +464,25 @@ export class Launcher {
           log.error('launch', 'could not list what the session wrote', cause, { romId: rom.id })
         }
       } else {
+        /**
+         * Journalled before the first byte goes, and settled only once all of
+         * it has.
+         *
+         * A process that dies mid-upload (a crash, a flat battery, a reboot
+         * into Android) would otherwise leave this session's files unsent with
+         * nothing to say so: the record below is only written by a push that
+         * lived long enough to fail. Left on disk, it is drained by the next
+         * start's catch-up like any session played away from the server, and
+         * that drain works out what is safe to send against the server as it
+         * is then. The catch-up cannot reach it before this push is done,
+         * because it passes over the game being played (see `playing`).
+         *
+         * A record already there is an earlier session's, whose files this
+         * push does not look at, so it is left for the drain to settle.
+         */
+        const earlier = this.store.unsentSaves.some((row) => row.romId === rom.id)
+        const journalled = this.store.settings.syncSavesUp
+        if (journalled) this.store.noteUnsentSaves({ romId: rom.id, since })
         try {
           const pushed = await this.saveSync.push(target, since)
           uploadedSaves = pushed.saves
@@ -485,6 +504,8 @@ export class Launcher {
           if (pushed.failed > 0) {
             pushError = t('error.savesNotSent', { count: pushed.failed })
             this.rememberUnsent(rom.id, since)
+          } else if (journalled && !earlier) {
+            this.store.clearUnsentSavesNoted({ romId: rom.id, since })
           }
         } catch (cause) {
           pushError = (cause as Error).message
