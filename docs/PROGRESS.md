@@ -4909,3 +4909,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: #443 x64 9:36, arm64 1:34. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-22. `pairing.screen` is armadaOS-only, so it waits for the Nova's run at acceptance (M9-05); on the Deck it reports a skip.
 - Next: the next feature from `next.mjs`.
+
+## 2026-12-03 12:48 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results:
+  - DEVICE-RESULTS d05e6af4d926f449ab010bb2200a03413bd309fe@deck complete
+  - No safety failures, no regressions, nothing newly passing.
+- Worked on: #444 (M1-22 part 3), merged at ecdf2b50f1e6ccb9671cf762fc4780b5953f5095; #440 parked, M1-22 READY-FOR-DEVICE (its check waits for the Nova's run at acceptance). Then `ci-times.mjs`, which stopped working.
+- Result: PR (this one). `node scripts/agent/ci-times.mjs` failed with `spawnSync gh ENOBUFS`: a page of 50 closed pull requests with their bodies is more than Node's default 1 MB `execFileSync` buffer. Its `gh` calls now get the buffer `device-results.mjs` already uses.
+- Evidence: `node scripts/agent/ci-times.mjs` prints both legs' medians again: x64 9:49, arm64 1:35 over the last 10 pull requests. x64 is under the 10-minute target, but close.
+- Evaluator: in the PR.
+- CI wall time: #444 x64 10:09, arm64 1:28. This PR's in the next entry.
+- Device / acceptance: none.
+- Next: the next feature from `next.mjs`. Keep an eye on x64's median; over 10 minutes makes CI the next unit.
