@@ -61,6 +61,31 @@ CONF = textwrap.dedent(
     """
 )
 
+# steamosctl as far as powerprofile.py asks it: the TDP limit lives beside it,
+# a set takes unless `stuck`, and every call is logged.
+FAKE_STEAMOSCTL = textwrap.dedent(
+    """\
+    #!{python}
+    import json, os, sys
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "deck.json")) as f:
+        world = json.load(f)
+    with open(os.path.join(here, "calls.log"), "a") as f:
+        f.write(" ".join(sys.argv[1:]) + "\\n")
+    if world.get("broken"):
+        sys.exit(1)
+    if sys.argv[1:] == ["get-tdp-limit"]:
+        print(f"TDP limit: {{world['tdp']}}")
+    elif sys.argv[1] == "set-tdp-limit" and len(sys.argv) == 3:
+        if not world.get("stuck"):
+            world["tdp"] = int(sys.argv[2])
+        with open(os.path.join(here, "deck.json"), "w") as f:
+            json.dump(world, f)
+    else:
+        sys.exit(2)
+    """
+)
+
 
 class ProfileTest(unittest.TestCase):
     def setUp(self):
@@ -264,6 +289,142 @@ class ProfileTest(unittest.TestCase):
         code, _, err = run("record", "--state", self.state)
         self.assertEqual(code, power_profile.ERROR_EXIT)
         self.assertIn("armada-power profile exited 1", err)
+
+
+class DeckProfileTest(unittest.TestCase):
+    """The same handshake on a device with steamosctl and no armada-power."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.bin = os.path.join(self.tmp.name, "bin")
+        os.makedirs(self.bin)
+        self.steamosctl = os.path.join(self.bin, "steamosctl")
+        with open(self.steamosctl, "w", encoding="utf-8") as handle:
+            handle.write(FAKE_STEAMOSCTL.format(python=sys.executable))
+        os.chmod(self.steamosctl, 0o755)
+        self.set_world(tdp=12)
+        self.state = os.path.join(self.tmp.name, "profile.json")
+        self.handshake = os.path.join(self.tmp.name, "handshake")
+        os.makedirs(self.handshake)
+        self.missing = os.path.join(self.bin, "armada-power")
+        self.power = power_profile.backend(self.missing, self.steamosctl)
+        self.levels = power_profile.DeckPower.LEVELS
+        self.settle = unittest.mock.patch.object(power_profile, "SETTLE_SECONDS", 0.2)
+        self.settle.start()
+
+    def tearDown(self):
+        self.settle.stop()
+        self.tmp.cleanup()
+
+    def set_world(self, **world):
+        with open(os.path.join(self.bin, "deck.json"), "w", encoding="utf-8") as handle:
+            json.dump(world, handle)
+
+    def tdp(self):
+        with open(os.path.join(self.bin, "deck.json"), encoding="utf-8") as handle:
+            return json.load(handle)["tdp"]
+
+    def calls(self):
+        try:
+            with open(os.path.join(self.bin, "calls.log"), encoding="utf-8") as handle:
+                return handle.read().splitlines()
+        except FileNotFoundError:
+            return []
+
+    def ask(self, text):
+        with open(os.path.join(self.handshake, "want-profile"), "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def said(self):
+        with open(os.path.join(self.handshake, "profile-set"), encoding="utf-8") as handle:
+            return handle.read()
+
+    def answer(self):
+        said = power_profile.answer(self.power, self.state, self.handshake, {"performance", "balanced"})
+        for name in ("want-profile", "profile-set"):
+            os.unlink(os.path.join(self.handshake, name))
+        return said
+
+    def test_without_armada_power_steamosctl_is_used(self):
+        self.assertIsInstance(self.power, power_profile.DeckPower)
+
+    def test_the_novas_armada_power_wins_where_both_are_found(self):
+        with open(self.missing, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\n")
+        os.chmod(self.missing, 0o755)
+        self.assertIsInstance(power_profile.backend(self.missing, self.steamosctl), power_profile.Power)
+
+    def test_each_level_is_set_and_read_back_and_the_owners_limit_put_back(self):
+        self.assertEqual(power_profile.record(self.power, self.state), {"profile": "custom", "tdpWatts": 12})
+        self.ask("performance\n")
+        self.assertEqual(self.answer(), "performance")
+        self.assertEqual(self.tdp(), self.levels["performance"])
+        self.ask("balanced\n")
+        self.assertEqual(self.answer(), "balanced")
+        self.assertEqual(self.tdp(), self.levels["balanced"])
+        self.assertEqual(power_profile.restore(self.power, self.state)["tdpWatts"], 12)
+        self.assertEqual(self.tdp(), 12)
+        self.assertFalse(os.path.exists(self.state))
+
+    def test_a_limit_that_does_not_take_is_unchanged_and_names_what_is_in_force(self):
+        self.set_world(tdp=self.levels["balanced"])
+        power_profile.record(self.power, self.state)
+        self.set_world(tdp=self.levels["balanced"], stuck=True)
+        self.ask("performance\n")
+        self.assertEqual(self.answer(), "unchanged:balanced")
+
+    def test_a_limit_no_level_sets_is_answered_unchanged_unknown(self):
+        power_profile.record(self.power, self.state)
+        self.set_world(tdp=12, stuck=True)
+        self.ask("performance\n")
+        self.assertEqual(self.answer(), "unchanged:unknown")
+
+    def test_nothing_is_set_without_a_record_or_for_a_name_not_allowed(self):
+        self.ask("performance\n")
+        self.assertEqual(self.answer(), "unchanged:unknown")
+        power_profile.record(self.power, self.state)
+        self.ask("eco\n")
+        self.assertEqual(self.answer(), "unchanged:unknown")
+        self.assertFalse(any(call.startswith("set-tdp-limit") for call in self.calls()))
+
+    def test_restore_sets_nothing_when_the_limit_never_changed(self):
+        power_profile.record(self.power, self.state)
+        power_profile.restore(self.power, self.state)
+        self.assertFalse(any(call.startswith("set-tdp-limit") for call in self.calls()))
+
+    def test_restore_keeps_the_record_while_the_limit_cannot_be_put_back(self):
+        power_profile.record(self.power, self.state)
+        self.set_world(tdp=self.levels["performance"], stuck=True)
+        with self.assertRaises(power_profile.ProfileError):
+            power_profile.restore(self.power, self.state)
+        self.assertTrue(os.path.exists(self.state))
+
+    def test_a_record_of_the_other_device_is_not_one_to_put_back(self):
+        with open(self.state, "w", encoding="utf-8") as handle:
+            json.dump({"profile": "balanced"}, handle)
+        with self.assertRaises(power_profile.ProfileError):
+            power_profile.restore(self.power, self.state)
+        self.assertEqual(self.tdp(), 12)
+
+    def test_command_line_through_cleanup(self):
+        def run(*args):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = power_profile.main(["--armada-power", self.missing, "--steamosctl", self.steamosctl, *args])
+            return code, out.getvalue(), err.getvalue()
+
+        self.assertEqual(run("record", "--state", self.state)[:2], (0, "recorded profile custom\n"))
+        self.ask("balanced\n")
+        code, out, _ = run("answer", "--state", self.state, "--handshake", self.handshake,
+                           "--allow", "balanced")
+        self.assertEqual((code, out), (0, "profile request answered balanced\n"))
+        # What run.sh --cleanup runs after a stopped run.
+        self.assertEqual(run("restore", "--state", self.state)[:2], (0, "restored profile custom\n"))
+        self.assertEqual(self.tdp(), 12)
+        self.set_world(tdp=12, broken=True)
+        code, _, err = run("record", "--state", self.state)
+        self.assertEqual(code, power_profile.ERROR_EXIT)
+        self.assertIn("steamosctl get-tdp-limit exited 1", err)
 
 
 if __name__ == "__main__":
