@@ -21,7 +21,6 @@ import type {
   LibrarySyncResult,
   RommCollection,
   RommVirtualCollection,
-  RommDeviceAuthInit,
   RommPlatform,
   RommRom,
   RommRomPage,
@@ -44,6 +43,7 @@ import type {
   AuthMode
 } from './types/index.ts'
 import type { GameFile } from './gamefiles.ts'
+import type { PairingPoll, PairingStarted } from './pairing.ts'
 
 /** Payload for `server:connect`. */
 export interface ConnectPayload {
@@ -179,8 +179,8 @@ export interface RomMixBridge {
     status(): Promise<ConnectionStatus>
     connect(payload: ConnectPayload): Promise<ConnectionStatus>
     disconnect(): Promise<void>
-    startPairing(baseUrl: string): Promise<RommDeviceAuthInit>
-    pollPairing(deviceCode: string, baseUrl: string): Promise<boolean>
+    startPairing(baseUrl: string): Promise<PairingStarted>
+    pollPairing(deviceCode: string, baseUrl: string): Promise<PairingPoll>
     /**
      * Every change in whether RomM is reachable, pushed rather than asked for.
      *

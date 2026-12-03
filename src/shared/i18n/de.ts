@@ -233,6 +233,8 @@ export const de: Catalog = {
   'connect.pairOpen': 'Im Browser öffnen',
   'connect.pairExpiresIn': 'Code läuft ab in',
   'connect.pairTimeLeft': '{minutes} Min. {seconds} Sek.',
+  'connect.pairDenied':
+    'Die Kopplung wurde in RomM abgelehnt. Starten Sie neu, um einen neuen Code zu erhalten.',
   'connect.pairExpired': 'Der Kopplungscode ist abgelaufen. Versuchen Sie es erneut.',
 
   // -- Start ----------------------------------------------------------------

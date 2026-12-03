@@ -4841,3 +4841,28 @@ Lines the tooling reads (exact forms):
 - CI wall time: #438 x64 9:59, arm64 1:43. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M9-04. The Deck's next nightly with this bundle runs `power.deck-profile`, and `grid.scroll@performance`/`@balanced` at the two levels (informational, G1-4). The steamosctl subcommands are _(assumed)_ until then; if they differ, recording fails, nothing is switched, and the check skips as `not-recorded`.
 - Next: the next feature from `next.mjs`.
+
+## 2026-12-03 10:12 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 28a658b7e00ebf32f3a23aa4602c37ffd2e8a139@deck complete
+  - No safety failures, no regressions, nothing newly passing.
+- Worked on: #439 (M9-04 part 3), merged at f8371bec2a917d88de6c83ddf54fccfe5c50ef54; #436 parked, M9-04 READY-FOR-DEVICE. Then M1-22 part 1, the pairing address and RFC 8628 polling (tracking issue #440).
+- Result: PR (this one).
+  - `src/shared/pairing.ts`: `pairingUrl` builds the direct `/pair/device?user_code=` address from `verification_path_complete` on the server's address (a login redirect is unwrapped, a missing code added, a path prefix kept, and anything off the server's origin or not http(s) falls back to the page on the server); `firstStep`/`nextStep` are RFC 8628's polling: RomM's `interval` (at least a second), +`SLOW_DOWN_SECONDS` on `slow_down` for every later poll, stop on `denied` or `expired`.
+  - `pollDevicePairing` answers a `PairingPoll` (`approved`, `pending`, `slow_down`, `denied`, `expired`) from RomM's `detail`, where it used to answer a boolean that read every one of them as "not yet".
+  - `server:startPairing` returns the address it resolved with the pairing (`PairingStarted.baseUrl`). The screen used to put `https://` on an address typed without a scheme, so on a plain-http RomM like the owner's the QR code and the address shown pointed at a server that does not answer.
+  - The pairing overlay polls one request at a time with `nextStep`'s wait, and stops with "declined" (`connect.pairDenied`, in all four catalogues) or "expired".
+  - The app tests' fake RomM answers pairing as 5.2.0 does (`/pair/device?user_code=`).
+- Evidence:
+  - `src/shared/pairing.test.ts`: 12 pass (5.2.0's path, login redirects plain and encoded, a missing code, a path prefix (never doubled), an absolute address on the same server, other hosts, `//host`, `javascript:` and a bare login page all falling back to the server's page, never a login page; the interval, `slow_down` twice, pending after it, denied/expired/approved).
+  - `src/main/romm.test.ts` pairing: 5 pass (2 new: `slow_down`, `access_denied` and `expired_token` told apart; an unnamed or unreadable detail is still waiting).
+  - `npm run test:romm` against Docker RomM 5.2.0, 5.3.1 and 5.4.0: 25 pass on each. `pairing.real.ts` now also checks `pairingUrl` on each version's real init answer: `/pair/device?user_code=` on the server, never a login page. CI's first x64 run of this PR failed there, still expecting the old boolean from `pollDevicePairing`; `test:romm` had not been run locally. `npm run test:saves`: 58 pass.
+  - `test/app/setup.test.ts` under Xvfb: 15 pass. New: "shows the approval page on the scheme that answered, never a login page" (an address typed without a scheme shows `http://…/pair/device?user_code=…`).
+  - The whole `test:app` under Xvfb: 286 pass. `check.sh`: all steps green (3043 unit tests, coverage 97.35/94.74/96.37) but `test:install` (the VM's `rm` guard, as before).
+  - No shots: the overlay draws as before but for the address it shows. `shots:nova` gains the pairing screen in part 2.
+- Evaluator: PASS on 55912ac (quoted in the PR). Its notes are taken up: the address stays on the server's origin and on http(s) (it kept any absolute address, `javascript:` included), a prefix already in the path is not doubled, and the overlay's poll loop is the effect run's own, so a poll answered after Cancel, or after a new pairing replaces the old one, is never acted on.
+- Also: flaky #442. This PR's arm64 leg on 460368f failed `power.hint` in `test:armada` as `balanced:not-captured`, a test this PR does not touch (it passed on arm64 in #434 to #439). `hintPage.capture` measured and captured the panel as soon as it was in the DOM, before a frame with it was drawn, and an empty capture counted as none. It now measures after two animation frames and gives an empty capture up to `CAPTURE_ATTEMPTS` tries. `selftesthint.test.ts`: 11 pass, 3 new; "a panel not yet drawn is given more frames" fails on the old capture. `test:armada` 7 pass three times in a row on the VM.
+- CI wall time: #439 x64 11:06 (one run over the 10-minute target; the 10-PR median is 9:35), arm64 1:39. This PR's in the next entry.
+- Device / acceptance: none yet (M1-22 is `device`; its check comes in part 3).
+- Next: M1-22 part 2, the screen (instruction, code, QR and address together at 1280x960, "get a new code" after a stop, `shots:nova`); part 3, the `pairing.screen` self-test with its fixture scenario.

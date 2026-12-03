@@ -8,7 +8,9 @@ import { decidePowerHint } from './powerhint.ts'
 import type { CheckResult, Safety, SelfTestRequest } from './selftest.ts'
 import type { ProfileAnswer } from './selftestscroll.ts'
 import {
+  CAPTURE_ATTEMPTS,
   POWER_HINT_CHECK,
+  hintPage,
   hintShot,
   powerHintScenario,
   type PowerHintDeps
@@ -182,5 +184,42 @@ describe('power.hint', () => {
     const out = await run(f, ['balanced'], stop.signal)
     assert.deepEqual([out.result, out.reason], ['skip', 'aborted-by-user'])
     assert.ok(f.settings().dismissedNotices.includes(POWER_HINT_NOTICE))
+  })
+})
+
+describe('hintPage capture', () => {
+  /** A page whose panel is at `rect`, and whose captures come back as `pngs` in turn. */
+  function page(rect: object | null, pngs: Buffer[]) {
+    let captures = 0
+    const contents = {
+      executeJavaScript: async () => rect,
+      capturePage: async () => {
+        const png = pngs[Math.min(captures, pngs.length - 1)]
+        captures += 1
+        return { toPNG: () => png }
+      }
+    }
+    return { capture: hintPage(contents as never).capture, captures: () => captures }
+  }
+
+  test('a panel not yet drawn is given more frames, and its first drawn capture is kept', async () => {
+    const drawn = Buffer.from('png')
+    const p = page({ x: 1, y: 2, width: 3, height: 4 }, [Buffer.alloc(0), Buffer.alloc(0), drawn])
+    assert.equal(await p.capture(), drawn)
+    assert.equal(p.captures(), 3)
+  })
+
+  test('a panel drawn empty every time is no capture, after a bounded number of tries', async () => {
+    const p = page({ x: 1, y: 2, width: 3, height: 4 }, [Buffer.alloc(0)])
+    assert.equal(await p.capture(), null)
+    assert.equal(p.captures(), CAPTURE_ATTEMPTS)
+  })
+
+  test('no panel, or one with no size, is no capture and nothing is captured', async () => {
+    for (const rect of [null, { x: 0, y: 0, width: 0, height: 10 }]) {
+      const p = page(rect, [Buffer.from('png')])
+      assert.equal(await p.capture(), null)
+      assert.equal(p.captures(), 0)
+    }
   })
 })

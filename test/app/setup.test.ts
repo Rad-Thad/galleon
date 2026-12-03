@@ -280,6 +280,33 @@ describe('an address typed without its scheme', () => {
   })
 })
 
+describe('pairing from an address typed without its scheme', () => {
+  test('shows the approval page on the scheme that answered, never a login page', async () => {
+    await signOut()
+    await fill('server', server.baseUrl.replace(/^http:\/\//, ''))
+    await app.choose('[data-option="device"]')
+    await app.choose('[data-action="start-pairing"]')
+    await app.waitFor(`document.querySelector('.pair-code')`, 'the code to appear')
+    const code = server.pairing()?.userCode ?? ''
+    const shown = await app.read<string[]>(
+      `[...document.querySelectorAll('.overlay .kv dd')].map((dd) => dd.textContent)`
+    )
+    assert.ok(
+      shown.includes(`${server.baseUrl}/pair/device?user_code=${code}`),
+      `the direct approval address over http; shown: ${JSON.stringify(shown)}`
+    )
+    await app.press('Escape')
+    await app.waitFor(`!document.querySelector('.pair-code')`, 'the pairing to be cancelled')
+
+    // Signed back in, as the scenarios after this one start.
+    await fill('server', server.baseUrl)
+    await app.choose('[data-option="token"]')
+    await fill('token', server.token)
+    await app.choose('[data-action="connect"]')
+    await atHome(app)
+  })
+})
+
 describe('and with a username and password', () => {
   test('the grant hands back a token, and that is what is used', async () => {
     await signOut()

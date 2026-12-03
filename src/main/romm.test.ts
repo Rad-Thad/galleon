@@ -421,7 +421,7 @@ describe('device pairing', () => {
     const { store, credentials } = fakeStore()
     for (const status of [400, 401, 428]) {
       serve(() => json({ detail: 'authorization_pending' }, status))
-      assert.equal(await new RommClient(store).pollDevicePairing('device-code'), false)
+      assert.equal(await new RommClient(store).pollDevicePairing('device-code'), 'pending')
       assert.equal(credentials.clientToken, null)
     }
   })
@@ -432,9 +432,30 @@ describe('device pairing', () => {
       json({ access_token: 'rmm_paired', device_id: 'romm-device-9', expires_at: null, scopes: [] })
     )
 
-    assert.equal(await new RommClient(store).pollDevicePairing('device-code'), true)
+    assert.equal(await new RommClient(store).pollDevicePairing('device-code'), 'approved')
     assert.equal(credentials.clientToken, 'rmm_paired')
     assert.equal(credentials.deviceId, 'romm-device-9')
+  })
+
+  test("RFC 8628's answers are told apart, and stop or slow nothing on their own", async () => {
+    const { store, credentials } = fakeStore()
+    for (const [detail, poll] of [
+      ['slow_down', 'slow_down'],
+      ['access_denied', 'denied'],
+      ['expired_token', 'expired']
+    ] as const) {
+      serve(() => json({ detail }, 400))
+      assert.equal(await new RommClient(store).pollDevicePairing('device-code'), poll)
+    }
+    assert.equal(credentials.clientToken, null)
+  })
+
+  test('a waiting answer without a detail RomM names is still waiting', async () => {
+    const { store } = fakeStore()
+    serve(() => json({ detail: 'something new' }, 400))
+    assert.equal(await new RommClient(store).pollDevicePairing('device-code'), 'pending')
+    serve(() => new Response('not json', { status: 428 }))
+    assert.equal(await new RommClient(store).pollDevicePairing('device-code'), 'pending')
   })
 
   test('anything else is a failure rather than another round of polling', async () => {

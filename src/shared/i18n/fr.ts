@@ -228,6 +228,8 @@ export const fr: Catalog = {
   'connect.pairOpen': 'Ouvrir dans un navigateur',
   'connect.pairExpiresIn': 'Le code expire dans',
   'connect.pairTimeLeft': '{minutes} min {seconds} s',
+  'connect.pairDenied':
+    'L’appairage a été refusé dans RomM. Recommencez pour obtenir un nouveau code.',
   'connect.pairExpired': 'Le code d’appairage a expiré. Réessayez.',
 
   // -- accueil --------------------------------------------------------------

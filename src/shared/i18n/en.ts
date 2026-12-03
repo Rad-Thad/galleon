@@ -235,6 +235,7 @@ export const en = {
   'connect.pairOpen': 'Open in a browser',
   'connect.pairExpiresIn': 'Code expires in',
   'connect.pairTimeLeft': '{minutes}m {seconds}s',
+  'connect.pairDenied': 'The pairing was declined in RomM. Start again to get a new code.',
   'connect.pairExpired': 'The pairing code expired. Try again.',
 
   // -- home -----------------------------------------------------------------

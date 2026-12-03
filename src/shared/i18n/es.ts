@@ -227,6 +227,8 @@ export const es: Catalog = {
   'connect.pairOpen': 'Abrir en un navegador',
   'connect.pairExpiresIn': 'El código caduca en',
   'connect.pairTimeLeft': '{minutes} min {seconds} s',
+  'connect.pairDenied':
+    'El emparejamiento se rechazó en RomM. Vuelve a empezar para obtener un código nuevo.',
   'connect.pairExpired': 'El código de emparejamiento ha caducado. Inténtalo de nuevo.',
 
   // -- inicio ---------------------------------------------------------------

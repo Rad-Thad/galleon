@@ -35,6 +35,7 @@ import type {
   RommUser,
   RomQuery
 } from '@shared/types'
+import type { PairingPoll } from '@shared/pairing'
 import { log } from '../log.ts'
 import { instant } from '../savedecide.ts'
 import { localContentHash } from '../savehash.ts'
@@ -102,6 +103,14 @@ export const REQUIRED_SCOPES = [
   // session is a 403 the interface can only swallow.
   'me.write'
 ]
+
+/** RFC 8628's error codes, as RomM's device-token endpoint names them in `detail`. */
+const PAIRING_DETAIL: Record<string, PairingPoll> = {
+  authorization_pending: 'pending',
+  slow_down: 'slow_down',
+  access_denied: 'denied',
+  expired_token: 'expired'
+}
 
 /**
  * How many of the platform counts are asked for at once.
@@ -521,9 +530,12 @@ export class RommClient {
 
   /**
    * POST /api/auth/device/token — exchange the device code once approved.
-   * Returns false while the user has not approved yet, so the caller can poll.
+   *
+   * RomM answers every state short of approval with a 4xx whose `detail` names
+   * it (RFC 8628's error codes), so the caller can tell waiting from slowing
+   * down from giving up — see `nextStep` in `@shared/pairing`.
    */
-  async pollDevicePairing(deviceCode: string, baseUrl?: string): Promise<boolean> {
+  async pollDevicePairing(deviceCode: string, baseUrl?: string): Promise<PairingPoll> {
     const res = await this.request(
       '/api/auth/device/token',
       {
@@ -533,8 +545,14 @@ export class RommClient {
       },
       { baseUrl, retryOn401: false }
     )
-    // Still pending: RomM answers 4xx until the user approves in the web UI.
-    if (res.status === 400 || res.status === 401 || res.status === 428) return false
+    if (res.status === 400 || res.status === 401 || res.status === 428) {
+      const detail = await res
+        .json()
+        .then((body) => (body as { detail?: unknown } | null)?.detail)
+        .catch(() => null)
+      // Anything else short of approval is still waiting on the user.
+      return PAIRING_DETAIL[String(detail)] ?? 'pending'
+    }
     if (!res.ok) throw await this.toError(res)
 
     const token = (await res.json()) as RommDeviceAuthToken
@@ -545,7 +563,7 @@ export class RommClient {
       accessToken: null,
       refreshToken: null
     })
-    return true
+    return 'approved'
   }
 
   /**
