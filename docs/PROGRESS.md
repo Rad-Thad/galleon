@@ -4729,3 +4729,24 @@ Lines the tooling reads (exact forms):
 - CI wall time: #431 x64 9:18, arm64 1:23. This PR's in the next entry.
 - Device / acceptance: none (M9-02 is `ci`).
 - Next: M9-02 part 5, the fixture tree in `test/device/` and `npm run test:armada`. Its fixture run must set `HOME` inside the root, as the app tests do. Then part 6, the drift test.
+
+## 2026-12-03 07:41 UTC session cse_0178hDC9XnW7ByQvGhumrCKS (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 9c9199ece01f8b3dfe0763954280a20f4ee12dc3@deck complete
+  - DEVICE-RESULTS d0cb92ac246d0e1235472f2e7f4e0cf80547e53a@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Deck still reports bridge 3, last skip "no new nightly".
+- Worked on: M9-02 part 5, first half: the fixture root from one script in `test/device/` (tracking issue #418).
+- Result: PR (this one).
+  - `test/device/armadafixture.py make ROOT` makes the whole armadaOS root: Armada's two AppImage stubs and the ARMSX2 BIOS folder, RetroArch's flatpak folders with Armada's empty gamepad hotkeys, the mount table with the ext4 card and its label link, the 1280x960 panel, the factory profiles with an `armada-power` answering `profile`, `profile <name>` and `status` for each, and stock RomMix's `settings.json` and `RAW1` `credentials.bin`. `--no-card`, `--no-power`, `--no-bios` and `--no-rommix` leave each piece out.
+  - The app tests take it through `armadaFixture()` in `test/app/selftestrun.ts`; `armada()`, `armadaEmulators()` and the inline card setup are gone.
+  - TESTING.md's armadaOS-only section says so.
+- Evidence:
+  - `test_armadafixture.py`: 13 pass, including `powerprofile.Power` and `signin.find_signin` reading the fixture as they read the Nova.
+  - `test/app/selftest.test.ts` under Xvfb on the VM: 25 of 26 pass on the generated root. The ARMSX2/melonDS launch pair fails `exited-early` here, and the same on unchanged `main`: this VM runs as root, so Electron needs `ELECTRON_DISABLE_SANDBOX=1` to start at all, and the stubs started inside the emulator sandbox did not come up. CI runs it.
+  - `check.sh`: all steps green but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: in the PR.
+- CI wall time: #432 x64 9:29, arm64 1:18. This PR's in the next entry.
+- Device / acceptance: none (M9-02 is `ci`).
+- Next: M9-02 part 5, second half: `npm run test:armada` on both architectures, running the armadaOS-only checks against `armadaFixture()` with the failing variants. Then part 6, the drift test.
+- Notes: on this VM, run the app tests with `ELECTRON_DISABLE_SANDBOX=1` (root). `npm ci` and `npx install-electron` were needed; init.sh found Docker's daemon down (started with `dockerd`).
