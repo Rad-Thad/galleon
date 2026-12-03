@@ -23,6 +23,18 @@ export interface GalleonShortcut {
   icon: string
 }
 
+/** Where install.sh puts the script Steam starts. */
+export const APPLICATIONS = 'Applications'
+const STEAM_SCRIPT = 'galleon-steam.sh'
+
+/**
+ * The program of Galleon's own shortcut, quoted as Steam stores it: what
+ * `upsertShortcut` finds Galleon's entry by, and what the shortcut list hides.
+ */
+export function galleonShortcutExe(home: string): string {
+  return `"${join(home, APPLICATIONS, STEAM_SCRIPT)}"`
+}
+
 /**
  * The appid Steam gives a shortcut it adds itself, so the art Galleon puts in
  * `config/grid/` under it is the art Steam shows.
