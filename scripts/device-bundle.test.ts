@@ -46,6 +46,7 @@ import {
   selfTestApp,
   payloadApp,
   fakeArmadaPower,
+  fakeSteamosctl,
   writtenPid,
   profileAskingApp,
   runHarness,
@@ -1540,6 +1541,74 @@ describe('device-bundle', () => {
       readFileSync(join(results, 'logs/harness.log'), 'utf8'),
       /power profile: not recorded, so not switched/
     )
+  })
+
+  function deckPowerCheck(results: string) {
+    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+    return summary.checks.find((check: { id: string }) => check.id === 'power.deck-profile')
+  }
+
+  test("on the Deck, run.sh sets each level through steamosctl, puts the owner's limit back and passes power.deck-profile", () => {
+    const deck = fakeSteamosctl(12)
+    const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'answers')
+    const { run, results, testRoot } = runHarness(
+      unpackLikeTheBridge(built()),
+      SHA,
+      profileAskingApp(seen, ['performance', 'balanced']),
+      { PATH: `${deck}:${process.env.PATH}`, GALLEON_DEVICE_PROFILE: 'deck' }
+    )
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(readFileSync(seen, 'utf8'), 'performance balanced')
+    const sets = readFileSync(join(deck, 'steamosctl.log'), 'utf8')
+      .split('\n')
+      .filter((call) => call.startsWith('set-tdp-limit'))
+    assert.equal(sets.length, 3, sets.join(', '))
+    assert.equal(sets.at(-1), 'set-tdp-limit 12')
+    assert.equal(readFileSync(join(deck, 'tdp'), 'utf8'), '12\n')
+    assert.ok(!existsSync(join(testRoot, 'profile.json')))
+    const check = deckPowerCheck(results)
+    assert.equal(check.result, 'pass', check.reason)
+    assert.deepEqual(check.metrics, {
+      beforeWatts: 12,
+      afterWatts: 12,
+      levelsAsked: 2,
+      levelsApplied: 2
+    })
+  })
+
+  test('power.deck-profile is reported only on the Deck', () => {
+    const deck = fakeSteamosctl(12)
+    const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'answers')
+    const nova = runHarness(
+      unpackLikeTheBridge(built()),
+      SHA,
+      profileAskingApp(seen, ['performance']),
+      { PATH: `${deck}:${process.env.PATH}`, GALLEON_DEVICE_PROFILE: 'nova' }
+    )
+    assert.equal(nova.run.status, 0, nova.run.stderr)
+    assert.equal(deckPowerCheck(nova.results), undefined)
+  })
+
+  test("a rerun of the same build that switched nothing never reports the last run's power.deck-profile", () => {
+    const bundle = unpackLikeTheBridge(built())
+    const deck = fakeSteamosctl(12)
+    const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'answers')
+    const testRoot = mkdtempSync(join(tmpdir(), 'bundle-testroot-'))
+    const first = runHarness(bundle, SHA, profileAskingApp(seen, ['performance']), {
+      PATH: `${deck}:${process.env.PATH}`,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_TEST_ROOT: testRoot
+    })
+    assert.equal(deckPowerCheck(first.results).result, 'pass')
+    // The same build again, with steamos-manager's client gone: nothing is
+    // recorded or switched, so there is nothing to pass.
+    const again = runHarness(bundle, SHA, profileAskingApp(seen, ['performance']), {
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_TEST_ROOT: testRoot
+    })
+    assert.equal(again.run.status, 0, again.run.stderr)
+    const check = deckPowerCheck(again.results)
+    assert.deepEqual([check.result, check.reason], ['skip', 'not-recorded'])
   })
 
   test('run.sh fails harness.run and keeps the record when the profile cannot be put back', () => {

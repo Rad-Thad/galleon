@@ -396,8 +396,13 @@ fi
 # and kept in the test root for a later --cleanup. Without a record every
 # request is answered unchanged, and the app reports those profiles not set.
 profile_state="$GALLEON_TEST_ROOT/profile.json"
+# What the Deck's switches did, for power.deck-profile (powerprofile.py check).
+# A rerun of the same build shares this folder, and a run that records nothing
+# never starts a journal of its own, so the last run's goes first.
+profile_journal="$GALLEON_TEST_DIR/deck-power.json"
+rm -f -- "$profile_journal"
 if [ -n "$muted" ]; then
-  python3 "$here/powerprofile.py" record --state "$profile_state" >>"$log" 2>&1 ||
+  python3 "$here/powerprofile.py" record --state "$profile_state" --journal "$profile_journal" >>"$log" 2>&1 ||
     echo "power profile: not recorded, so not switched" >>"$log"
 fi
 
@@ -489,7 +494,7 @@ serve_profile() {
   set --
   for name in $profiles; do set -- "$@" --allow "$name"; done
   python3 "$here/powerprofile.py" answer --state "$profile_state" --handshake "$handshake" \
-    "$@" >>"$log" 2>&1 || :
+    --journal "$profile_journal" "$@" >>"$log" 2>&1 || :
 }
 # Once the app has asked Steam for the target (steam.launch), Steam's windows
 # are watched for the 'Launch Multiple Games' prompt and the app is told what
@@ -739,7 +744,29 @@ fi
 # screen-idle daemon keeps asleep stays gone, and the device bridge tries the
 # kept record again before each later run (recover_audio).
 profile_restored=1
-python3 "$here/powerprofile.py" restore --state "$profile_state" >>"$log" 2>&1 || profile_restored=
+python3 "$here/powerprofile.py" restore --state "$profile_state" --journal "$profile_journal" \
+  >>"$log" 2>&1 || profile_restored=
+
+# power.deck-profile (M9-04): on the Deck, each level the app asked for was set
+# and read back, and the limit read after the restore is the one read before.
+# Reported only on the Deck, so the Nova's results stay as they were.
+deck_power_check=
+if [ "${GALLEON_DEVICE_PROFILE:-}" = deck ]; then
+  if deck_power=$(python3 "$here/powerprofile.py" check --journal "$profile_journal" 2>>"$log"); then
+    deck_power_check=",
+    $deck_power"
+  else
+    deck_power_check=",
+    {
+      \"id\": \"power.deck-profile\",
+      \"result\": \"error\",
+      \"metrics\": {},
+      \"thresholds\": {},
+      \"reason\": \"the check could not be read\",
+      \"evidence\": [\"logs/harness.log\"]
+    }"
+  fi
+fi
 audio_restored=1
 python3 "$here/audio.py" restore --state "$audio_state" --wait "$AUDIO_RESTORE_WAIT_SECONDS" \
   >>"$log" 2>&1 || audio_restored=
@@ -916,7 +943,7 @@ cat >"$tmp" <<JSON
       "thresholds": {},
       "reason": $owner_reason,
       "evidence": ["logs/owner-state.txt"]
-    }$screen_check$argosy_check
+    }$screen_check$deck_power_check$argosy_check
   ],
   "notes": [
     "harness checks: harness.run and safety.owner-state; the app's follow once it has started",
