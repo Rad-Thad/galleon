@@ -4,8 +4,10 @@
  * Device tests run on the Steam Deck, so the checks about armadaOS itself are
  * proved in CI against a fixture root holding Armada's files: its power
  * profiles, its mount table, its emulator installs. The self-test reads the
- * host through this one root so a fixture run and a run on the Nova take the
- * same code path.
+ * host's system files through this one root so a fixture run and a run on the
+ * Nova take the same code path. The emulator installs are in the user's home,
+ * which is read through `HOME` as on the Nova, so a fixture run sets `HOME`
+ * inside the root.
  */
 
 /** The variable that names the fixture root. */
