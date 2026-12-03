@@ -4830,13 +4830,14 @@ Lines the tooling reads (exact forms):
 - Result: PR (this one).
   - `powerprofile.py` takes `--journal FILE`. On the Deck, `record` starts it afresh with the limit before, `answer` adds each level asked for with its answer and the limit read back, and `restore` adds the limit after (also when it fails). Armada's runs note nothing.
   - `powerprofile.py check --journal FILE` prints `power.deck-profile`: `pass` when each level asked for was answered with its name at its limit and the limit after equals the one before; `fail` as `limit-not-restored` or `level-not-applied`; `skip` as `not-recorded` or `no-level-asked`, never a pass.
-  - run.sh passes `--journal "$GALLEON_TEST_DIR/deck-power.json"` to all three and, on the Deck only (`GALLEON_DEVICE_PROFILE=deck`), adds the check to the harness summary after the restore (an `error` when it cannot be read).
+  - run.sh removes the last run's journal first, passes `--journal "$GALLEON_TEST_DIR/deck-power.json"` to all three and, on the Deck only (`GALLEON_DEVICE_PROFILE=deck`), adds the check to the harness summary after the restore (an `error` when it cannot be read).
   - TESTING.md's `powerprofile.py` paragraph says so; the catalogue row was already there.
 - Evidence:
   - `test_powerprofile.py`: 35 pass (6 new): pass after both levels and the limit back; `level-not-applied` when a level does not take; `limit-not-restored` when the restore cannot put it back; `not-recorded` and `no-level-asked` skips; a new run's journal never reads the last one's; Armada's runs write no journal.
+  - `scripts/device-bundle.test.ts` (run.sh against fakes, with a fake `steamosctl` in `device-bundle-harness.ts`), 3 new: a Deck run setting both levels and putting 12 W back passes `power.deck-profile` (2 asked, 2 applied); the check is absent on the Nova; a rerun of the same build with no `steamosctl` skips as `not-recorded`. That last one failed before the fix (it reported the first run's `pass`).
   - `shellcheck test/device/*.sh` clean.
-  - `check.sh`: all steps green (3026 unit tests, 286 bundle helper tests) but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+  - `check.sh`: all steps green (3029 unit tests, 286 bundle helper tests) but `test:install` (the VM's `rm` guard, as before).
+- Evaluator: FAIL on the first round. A rerun of the same build that recorded nothing (no mute, or no `steamosctl`) never reset the journal, so it reported the last run's `pass`; and run.sh's part had no test against fakes. Both fixed: run.sh removes the journal before anything can note in it, and the three bundle tests above. Second round in the PR.
 - CI wall time: #438 x64 9:59, arm64 1:43. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M9-04. The Deck's next nightly with this bundle runs `power.deck-profile`, and `grid.scroll@performance`/`@balanced` at the two levels (informational, G1-4). The steamosctl subcommands are _(assumed)_ until then; if they differ, recording fails, nothing is switched, and the check skips as `not-recorded`.
 - Next: the next feature from `next.mjs`.

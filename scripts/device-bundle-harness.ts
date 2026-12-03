@@ -252,6 +252,26 @@ export function fakeArmadaPower(profile = 'balanced') {
 }
 
 /**
+ * steamos-manager's client as powerprofile.py asks it on the Deck: the TDP
+ * limit lives beside it, and every call is logged.
+ */
+export function fakeSteamosctl(watts = 12) {
+  const bin = mkdtempSync(join(tmpdir(), 'bundle-steamosctl-'))
+  writeFileSync(join(bin, 'tdp'), `${watts}\n`)
+  writeFileSync(
+    join(bin, 'steamosctl'),
+    '#!/bin/sh\n' +
+      'd=$(dirname "$0")\n' +
+      'echo "$*" >>"$d/steamosctl.log"\n' +
+      'if [ "$*" = get-tdp-limit ]; then echo "TDP limit: $(cat "$d/tdp")"\n' +
+      'elif [ "$1" = set-tdp-limit ] && [ $# = 2 ]; then echo "$2" >"$d/tdp"\n' +
+      'else exit 2; fi\n'
+  )
+  chmodSync(join(bin, 'steamosctl'), 0o755)
+  return bin
+}
+
+/**
  * The pid launch.sh wrote to `file`, once it is there in full. `echo >`
  * creates the file before it writes the number, and an empty read would be
  * pid 0, which `process.kill` takes for the whole process group.

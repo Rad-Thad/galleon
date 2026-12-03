@@ -397,7 +397,10 @@ fi
 # request is answered unchanged, and the app reports those profiles not set.
 profile_state="$GALLEON_TEST_ROOT/profile.json"
 # What the Deck's switches did, for power.deck-profile (powerprofile.py check).
+# A rerun of the same build shares this folder, and a run that records nothing
+# never starts a journal of its own, so the last run's goes first.
 profile_journal="$GALLEON_TEST_DIR/deck-power.json"
+rm -f -- "$profile_journal"
 if [ -n "$muted" ]; then
   python3 "$here/powerprofile.py" record --state "$profile_state" --journal "$profile_journal" >>"$log" 2>&1 ||
     echo "power profile: not recorded, so not switched" >>"$log"
