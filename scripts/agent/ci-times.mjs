@@ -88,8 +88,16 @@ export function render(summary) {
     .join('\n')
 }
 
+/**
+ * Room for what `gh api` prints: a page of pull requests carries every body in
+ * full, more than Node's default buffer holds.
+ */
+const GH_OUTPUT_BYTES = 256 * 1024 * 1024
+
 function gh(path) {
-  return JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8' }))
+  return JSON.parse(
+    execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: GH_OUTPUT_BYTES })
+  )
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
