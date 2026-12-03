@@ -1,0 +1,12 @@
+{
+  "cpuGovernor": "powersave",
+  "cpuCurKHz": 1399627,
+  "cpuMaxKHz": 3501250,
+  "gpuGovernor": "unknown",
+  "gpuCurHz": null,
+  "gpuMaxHz": null,
+  "profile": "unknown",
+  "profileId": "unknown",
+  "defaultProfile": "unknown",
+  "perf": "unknown"
+}

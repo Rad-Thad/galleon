@@ -4,15 +4,15 @@
     "error": 0,
     "fail": 3,
     "pass": 18,
-    "skip": 21
+    "skip": 22
   },
   "device": {
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-03T16:16:07Z",
-  "path": "results/4fd176fffd45ec789ddd7dd9433798efedac8b2c@deck/summary.json",
-  "runSeconds": 196,
-  "sha": "4fd176fffd45ec789ddd7dd9433798efedac8b2c",
+  "finishedAt": "2026-12-03T17:07:54Z",
+  "path": "results/1bac45d2debdfc646b1ada0e7e3aa7c04008a399@deck/summary.json",
+  "runSeconds": 183,
+  "sha": "1bac45d2debdfc646b1ada0e7e3aa7c04008a399",
   "status": "complete"
 }
