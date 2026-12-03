@@ -35,7 +35,7 @@ fi
 step 'device bridge tests'
 python3 -m unittest discover -s tools/device-bridge
 step 'device bundle helper tests'
-python3 -B -m unittest discover -s test/device
+./scripts/py-tests.sh test/device
 step 'device shell scripts (shellcheck)'
 shellcheck test/device/*.sh
 step 'install script (shellcheck, then against a fake releases server)'
