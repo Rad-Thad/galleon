@@ -22,6 +22,7 @@ export interface LockState {
 export interface LockIo {
   gh(args: readonly string[]): string
   now(): number
+  sleep(ms: number): void
   env: Record<string, string | undefined>
   repo(): string
   log(text: string): void
@@ -31,6 +32,7 @@ export interface LockIo {
 export const TITLE: string
 export const STALE_MINUTES: number
 export const ROTATE_COMMENTS: number
+export const LIST_WAITS_MS: readonly number[]
 export const EXIT: { ok: number; usage: number; busy: number; lost: number }
 export function runName(
   env: Record<string, string | undefined>,

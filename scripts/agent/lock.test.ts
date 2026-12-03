@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import {
   EXIT,
+  LIST_WAITS_MS,
   ROTATE_COMMENTS,
   STALE_MINUTES,
   TITLE,
@@ -46,9 +47,11 @@ class FakeGitHub {
   writes: string[][] = []
   /** Runs once, just before the next comment or issue is posted, to model a race. */
   beforeWrite: (() => void) | null = null
-  /** How many issue listings after a create still leave the new issue out, as GitHub's list can lag. */
-  listLag = 0
-  private lagging: { number: number; listings: number } | null = null
+  /** How long after a create, in milliseconds, the issue list still leaves the new issue out, as GitHub's can. */
+  listLagMs = 0
+  /** Every wait lock.mjs asked for, in milliseconds. */
+  sleeps: number[] = []
+  private lagging: { number: number; until: number } | null = null
 
   issue(author = ME, created = this.clock): FakeIssue {
     const issue: FakeIssue = {
@@ -93,8 +96,8 @@ class FakeGitHub {
       )
     }
     assert.equal(url.searchParams.get('creator'), ME)
-    const hidden = this.lagging !== null && this.lagging.listings > 0 ? this.lagging.number : null
-    if (this.lagging) this.lagging.listings -= 1
+    const hidden =
+      this.lagging !== null && this.clock < this.lagging.until ? this.lagging.number : null
     return pages(
       this.issues
         .filter((issue) => issue.open && issue.author === ME && issue.number !== hidden)
@@ -118,7 +121,7 @@ class FakeGitHub {
       return '{}'
     }
     const created = this.issue()
-    this.lagging = { number: created.number, listings: this.listLag }
+    this.lagging = { number: created.number, until: this.clock + this.listLagMs }
     return `${created.number}\n`
   }
 
@@ -132,6 +135,10 @@ class FakeGitHub {
     const io: LockIo = {
       gh: this.gh,
       now: () => this.clock,
+      sleep: (ms) => {
+        this.sleeps.push(ms)
+        this.clock += ms
+      },
       env: {},
       repo: () => REPO,
       log: (text) => out.push(text),
@@ -312,16 +319,41 @@ describe('the run lock', () => {
     assert.equal(github.lock('check', 'run-a').code, EXIT.lost)
   })
 
-  test('a lock issue the list does not show yet is listed once more', () => {
+  test('a lock issue the list does not show yet is listed again after a wait', () => {
     const github = new FakeGitHub()
-    github.listLag = 1
+    github.listLagMs = 1
     assert.equal(github.lock('acquire', 'run-a').code, EXIT.ok)
     assert.deepEqual(github.bodies(github.issues[0]), ['held by run-a'])
+    assert.deepEqual(github.sleeps, LIST_WAITS_MS.slice(0, 1))
   })
 
-  test('a lock issue still missing from the list after the retry exits 2 cleanly', () => {
+  test('a list that lags a create by seconds still lets the first acquire hold the lock (#408)', () => {
     const github = new FakeGitHub()
-    github.listLag = 2
+    const waited = LIST_WAITS_MS.reduce((sum, wait) => sum + wait, 0)
+    github.listLagMs = waited
+    assert.equal(github.lock('acquire', 'run-a').code, EXIT.ok)
+    assert.equal(github.issues.length, 1)
+    assert.deepEqual(github.bodies(github.issues[0]), ['held by run-a'])
+    assert.deepEqual(github.sleeps, LIST_WAITS_MS)
+    assert.equal(github.lock('check', 'run-a').code, EXIT.ok)
+  })
+
+  test('a run that creates the lock as another does, while the list lags, waits for its own issue and closes it as the duplicate', () => {
+    const github = new FakeGitHub()
+    github.listLagMs = LIST_WAITS_MS[0]
+    github.beforeWrite = () => github.issue()
+    assert.equal(github.lock('acquire', 'run-a').code, EXIT.ok)
+    const [older, mine] = github.issues
+    assert.deepEqual(github.sleeps, LIST_WAITS_MS.slice(0, 1))
+    assert.deepEqual(github.bodies(older), ['held by run-a'])
+    assert.deepEqual(github.bodies(mine), [])
+    assert.equal(mine.open, false)
+    assert.equal(github.lock('check', 'run-a').code, EXIT.ok)
+  })
+
+  test('a lock issue still missing from the list after every wait exits 2 cleanly', () => {
+    const github = new FakeGitHub()
+    github.listLagMs = LIST_WAITS_MS.reduce((sum, wait) => sum + wait, 0) + 1
     const result = github.lock('acquire', 'run-a')
     assert.equal(result.code, EXIT.usage)
     assert.equal(
@@ -329,6 +361,16 @@ describe('the run lock', () => {
       'lock.mjs: created lock issue #1, but the issue list does not show it yet'
     )
     assert.deepEqual(github.bodies(github.issues[0]), [])
+    assert.deepEqual(github.sleeps, LIST_WAITS_MS)
+  })
+
+  test('an existing lock is never waited for', () => {
+    const github = new FakeGitHub()
+    github.issue()
+    assert.equal(github.lock('acquire', 'run-a').code, EXIT.ok)
+    assert.equal(github.lock('refresh', 'run-a').code, EXIT.ok)
+    assert.equal(github.lock('release', 'run-a').code, EXIT.ok)
+    assert.deepEqual(github.sleeps, [])
   })
 
   test(`a release closes a lock issue with more than ${ROTATE_COMMENTS} comments`, () => {
@@ -393,6 +435,7 @@ describe('the run lock', () => {
         throw new Error('HTTP 502')
       },
       now: () => START,
+      sleep: () => {},
       env: {},
       repo: () => REPO,
       log: () => {},
@@ -413,6 +456,7 @@ describe('the run lock', () => {
     const io: LockIo = {
       gh: () => '',
       now: () => START,
+      sleep: () => {},
       env: {},
       repo: () => REPO,
       log: (text) => out.push(text),
@@ -497,6 +541,12 @@ describe('the run lock, decided', () => {
 
   test('on the command line the repository is read from this checkout', () => {
     assert.match(IO.repo(), /^[^/\s]+\/[^/\s]+$/)
+  })
+
+  test('on the command line a wait blocks for at least the time asked', () => {
+    const started = performance.now()
+    IO.sleep(20)
+    assert.ok(performance.now() - started >= 19)
   })
 
   test('status of a lock nobody holds', () => {
