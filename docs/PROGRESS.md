@@ -5432,3 +5432,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: nothing changes on the device. M1-08 `passes: false`.
 - Next: teach the launch cycle to see a flatpak through its pid namespace. It should match the window through the group's processes' `NSpid` (`/proc/<pid>/status`), and stop the emulator by signalling the group's processes below `bwrap`, so `bwrap` exits with the emulator's own status. Test both against a fake process table, then let RetroArch's recipe take its flatpak. Then do Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
+
+## 2026-12-04 09:25 UTC session cse_0178hDCB5ehQh5QcLw4UMKo8 (routine run)
+
+- Device results: none new since the entry above (Deck last seen 2026-12-04T08:15Z, "no new nightly").
+- Worked on: #486 (M1-08, the flatpak sandbox planner, #155 part 5d), merged at 1f3f34b6c8d9c6a11cf3fc8279dd571486c1dbe3.
+- Result: `planSandbox` plans a flatpak start as `flatpak run --sandbox` with only the grants it needs, `HOME` set to the sandbox and `FLATPAK_USER_DIR` set to the owner's installation. No recipe takes a flatpak yet (details in the entry above).
+- Evaluator: FAIL on the first head: RetroArch's flatpak would have run, and the launch check cannot see a flatpak's window or exit code through its pid namespace. PASS on 408ed32 once RetroArch's recipe declined it. Quoted in the PR.
+- CI wall time: #486 x64 7:46, arm64 1:34.
+- Device / acceptance: none. M1-08 `passes: false`.
+- Next: the launch cycle sees a flatpak. It should match the window through the group's processes' `NSpid`, and signal the processes below `bwrap` so `bwrap` exits with the emulator's own status. Test both against a fake process table, then let RetroArch take its flatpak. Then Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
