@@ -5476,3 +5476,27 @@ Lines the tooling reads (exact forms):
 - CI wall time: #488 x64 8:03, arm64 1:42.
 - Device / acceptance: none. M1-08 `passes: false`.
 - Next: RetroArch's recipe for its flatpak: its cores inside the flatpak's own tree, read-only, and its start-up folder inside the sandbox's `/tmp`; then let it take the flatpak so the Deck's nightly runs `launch.retroarch`. Then Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 12:50 UTC session cse_0178hDCDq5RbeMY1yTrE8mHg (routine run)
+
+- Device results:
+  - DEVICE-RESULTS a142b31d08bf423213767f9c9e8d59e663abb2c7@deck complete
+  - DEVICE-RESULTS 40d630029aec0be967702b8cac8dc237dfb336e6@deck complete
+  - DEVICE-RESULTS 341dc9a07dbcd8ba9a7298159b6dbb7d1aa4cd70@deck complete
+  - DEVICE-RESULTS d182c5e730bcb3e01e2d9f1fd5f1f42ddd397739@deck complete
+  - DEVICE-RESULTS 12e5a3c357c26a9d280522232a2df40ff50199e9@deck complete
+  - DEVICE-RESULTS 118a90ebac777eb7278bdb5c9f20599b91742668@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current ("no new nightly"). `launch.retroarch` and `exit.retroarch` still skip `cannot-sandbox` on 118a90e@deck; its preflight finds RetroArch as a per-user flatpak with `configDir` `~/.var/app/org.libretro.RetroArch/config`.
+- Housekeeping: merged #489, the previous run's PROGRESS entry, which was green and left open.
+- Worked on: M1-08 (tracking #299): RetroArch's recipe takes its flatpak, so the Deck's next nightly runs `launch.retroarch` and `exit.retroarch`.
+- Result:
+  - For the flatpak, the core is found only through the flatpak's own config (`<configDir>/retroarch/retroarch.cfg`, else its `cores` folder), never a native RetroArch's config, whose cores the flatpak's runtime may not load. A flatpak with no config folder from the probe is not started (`no-recipe`).
+  - The core's folder reaches the sandbox read-only through the recipe's `needs`, as `planSandbox` grants it. The start-up folder `/tmp/retroarch-tmp` is made in the sandbox's own `/tmp`; it stays in `strays`, so if it ever does appear on the host it is cleared as before.
+  - TESTING.md's payload and sandbox bullets say RetroArch takes its flatpak, while Dolphin, PPSSPP and Flycast still decline theirs.
+- Evidence:
+  - `src/main/selftestsandbox.test.ts` "RetroArch's recipe › its flatpak" (4): starts as `flatpak run --sandbox` with `--filesystem=<flatpak cores>:ro` and RetroArch's own arguments after the app id, the appended config naming the flatpak's cores and the sandbox's saves; never takes a native RetroArch's cores; not started without a config folder; still names the start-up folder.
+  - check.sh is green through the device shell scripts: 3151 unit tests pass and the coverage floors hold. `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: READY-FOR-DEVICE M1-08. The Deck's next nightly is the first to start the RetroArch flatpak; it shows whether flatpak grants the core folder under `~/.var/app` and keeps the app in the started group. M1-08 `passes: false`.
+- Next: Dolphin, PPSSPP and Flycast under their flatpaks (M1-04 to M1-06), then M2-17 part 4b-2 (#464).

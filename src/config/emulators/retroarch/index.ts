@@ -71,10 +71,12 @@ function chosenCore(system: string, variant: string | undefined): string | null 
  * config is the populated one.
  */
 function configCandidates(ctx: CoreContext): readonly string[] {
-  return [
-    joinPath(ctx.configDir, 'retroarch', 'retroarch.cfg'),
-    joinPath(ctx.home, '.config', 'retroarch', 'retroarch.cfg')
-  ].filter((path) => path !== '')
+  return [...ownConfig(ctx), joinPath(ctx.home, '.config', 'retroarch', 'retroarch.cfg')]
+}
+
+/** The config of the install the probe found, and no other. */
+function ownConfig(ctx: CoreContext): readonly string[] {
+  return ctx.configDir ? [joinPath(ctx.configDir, 'retroarch', 'retroarch.cfg')] : []
 }
 
 /**
@@ -85,9 +87,12 @@ function configCandidates(ctx: CoreContext): readonly string[] {
  * install it anywhere else and the bare name resolves to nothing, which is
  * the fatal "path is not set" this exists to prevent.
  */
-function requiredCore(ctx: CoreContext): RequiredCore | null {
+function requiredCore(
+  ctx: CoreContext,
+  candidates: readonly string[] = configCandidates(ctx)
+): RequiredCore | null {
   return libretroCore(
-    readLibretroConfig(ctx.env, configCandidates(ctx), ctx.home),
+    readLibretroConfig(ctx.env, candidates, ctx.home),
     chosenCore(ctx.system, ctx.variant),
     joinPath(ctx.configDir, 'retroarch', 'cores') || null
   )
@@ -127,7 +132,9 @@ const FOLDER_OVERRIDES = [
 /**
  * The folder RetroArch's Unix start-up makes for its default cache folder
  * before any config is read; `frontend/drivers/platform_unix.c` names the
- * path outright, so neither `cache_directory` nor a variable moves it.
+ * path outright, so neither `cache_directory` nor a variable moves it. A
+ * flatpak makes it in the `/tmp` of its own sandbox, which no grant shares
+ * with the host's, so there it never appears and its clearing finds nothing.
  */
 const STARTUP_TEMP = '/tmp/retroarch-tmp'
 
@@ -140,17 +147,22 @@ const STARTUP_TEMP = '/tmp/retroarch-tmp'
  * sit beside the game. The appended config is the one `launch` names, which
  * the self-test reads from the sandbox's root: it carries every launch's
  * `LAUNCH_SETTINGS`, then names every folder RetroArch writes and keeps saves
- * and states out of the game's folder. Cores are the
- * owner's, read where RetroArch would load them from; without a core for the
- * system, or without its file, there is nothing to start. A folder variable inherited from the
- * session would win over the appended config, so none reaches it.
+ * and states out of the game's folder. Cores are the owner's, read where
+ * RetroArch would load them from, which a flatpak is granted read-only
+ * through `needs`; without a
+ * core for the system, or without its file, there is nothing to start. A
+ * folder variable inherited from the session would win over the appended
+ * config, so none reaches it.
  */
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
-  // The flatpak keeps its cores and its start-up folder inside its own tree
-  // and its own `/tmp`, which this recipe does not yet name, so it is not
-  // started on a recipe made for a program on PATH.
-  if (ctx.installKind === 'flatpak') return null
-  const core = requiredCore({ system: ctx.system, ...ctx.owner })
+  // The flatpak's cores are found only through its own config: a core built
+  // for the host, named by a native RetroArch's, may not load in its runtime.
+  const owner = { system: ctx.system, ...ctx.owner }
+  if (ctx.installKind === 'flatpak' && !owner.configDir) return null
+  const core = requiredCore(
+    owner,
+    ctx.installKind === 'flatpak' ? ownConfig(owner) : configCandidates(owner)
+  )
   if (core === null) return null
   const { folders } = ctx
   const config = joinPath(folders.config, 'retroarch')
