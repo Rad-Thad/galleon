@@ -41,7 +41,6 @@ function unsent(home: string): number[] {
   return games.map((one) => one.romId)
 }
 
-/** The games played this boot, and whether each has nothing left to send. */
 /** Waits until Home's line on the saves says `state`, in words as well as by name. */
 async function homeSays(app: App, state: 'all-uploaded' | 'waiting'): Promise<void> {
   const words = state === 'all-uploaded' ? en['home.savesUploaded'] : en['home.savesWaiting']
@@ -51,6 +50,7 @@ async function homeSays(app: App, state: 'all-uploaded' | 'waiting'): Promise<vo
   )
 }
 
+/** The games played this boot, and whether each has nothing left to send. */
 function played(home: string): { romId: number; settled: boolean }[] {
   const path = join(home, 'config', 'played_this_boot.json')
   if (!existsSync(path)) return []

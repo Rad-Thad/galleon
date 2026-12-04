@@ -57,13 +57,6 @@
    Hero
    -------------------------------------------------------------------------- */
 
-/* The horizontal padding is what the focus ring needs: it is drawn on the
-   hero's own edge, so with no inset it sat flush against the cover art.
-
-   Positioned for the artwork behind it, which is `.backdrop` — the same wash
-   the game screen carries, so the first screen of the evening is coloured by
-   the game it is offering. Not clipped here either: the focus ring falls
-   outside these edges, and the backdrop clips itself. */
 /* Home's line on whether every save is on RomM. Small and above the hero
    rather than a notice: it is a state to glance at before stopping, not
    something to act on, and it is there on every visit to Home. */
@@ -84,6 +77,13 @@
   color: color-mix(in srgb, var(--warning) 70%, var(--text));
 }
 
+/* The horizontal padding is what the focus ring needs: it is drawn on the
+   hero's own edge, so with no inset it sat flush against the cover art.
+
+   Positioned for the artwork behind it, which is `.backdrop` — the same wash
+   the game screen carries, so the first screen of the evening is coloured by
+   the game it is offering. Not clipped here either: the focus ring falls
+   outside these edges, and the backdrop clips itself. */
 .hero {
   position: relative;
   display: grid;
