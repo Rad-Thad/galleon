@@ -5346,3 +5346,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4, the device check `saves.journal` (line 4).
+
+## 2026-12-04 05:18 UTC session cse_0178hDCDmY7AkkRVBJDEvvsA (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 5df6944b17a662786d352a7141502abc49e0608c@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: flaky #467 closed; #480 (M2-17 part 3) merged at d76b041578dbe12235a929da702fdba8bbafa25c.
+- Result: the pre-launch overlay says "Checking the save", "Downloading the save" and "Launching", and its Cancel finishes a save in flight and starts nothing (details in the entry above).
+- Evaluator: PASS on #480, quoted in the PR. This entry's own pull request changes only PROGRESS.md.
+- CI wall time: #480 x64 9:16, arm64 2:47.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4, the device check `saves.journal` (line 4): a self-test scenario against the on-device fake RomM that plays the RetroArch payload, kills Galleon mid-upload, restarts it, and checks the journal finishes the upload and Home's line (all uploaded / waiting / all uploaded again), with screenshots; its entry in TESTING.md's catalogue and a CI proof against fakes. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
