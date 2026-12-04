@@ -13,6 +13,11 @@ import { BULK_PLATFORM, type FakeRomm } from './server.ts'
  * nothing else, so what is measured is the overlay and the grid rather than
  * whatever an earlier scenario left running. The arithmetic is
  * `frames.test.ts`'s; the switch and the log line are `interface.test.ts`'s.
+ *
+ * Nightly rather than on every pull request: the scroll is long by M0-10's
+ * acceptance, the cost is measured over timed windows either side of a held
+ * chord, and a pull request's leg has no room for either (PLAN.md section 4).
+ * Its budget was measured on x64, where nightly.yml runs it.
  */
 
 /** How many games the platform holds: the size of the owner's largest. */
