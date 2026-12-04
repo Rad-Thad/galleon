@@ -5541,4 +5541,5 @@ Lines the tooling reads (exact forms):
   - Still failing or skipping on 76ec308@deck: `exit.dolphin` fails `killed` (code 143: Dolphin did not close on its own, so the cycle stopped it), and `launch.retroarch` / `exit.retroarch` still skip `cannot-sandbox` although the recipe takes its flatpak since #490.
 - Worked on: ingesting the results above (features.json `passes` only).
 - Evaluator: not needed (the flips come from `device-results.mjs --apply`).
-- Next: `launch.retroarch`'s `cannot-sandbox` on the Deck, then `exit.dolphin`'s `killed`, then M2-17 part 4b-2 (#464).
+- Causes, read since: `cannot-sandbox` covers several plan causes and only the self-test's own log, which stays on the device, says which; `exit.dolphin`'s `killed` matches Dolphin's "Confirm on Stop" box, which `MainWindow::RequestStop` shows when SIGTERM closes its window.
+- Next: carry a skip's cause into the check's metrics and turn off Dolphin's stop confirmation in the sandbox (M1-08, M1-11), then M2-17 part 4b-2 (#464).
