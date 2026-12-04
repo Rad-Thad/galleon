@@ -256,7 +256,7 @@ export function parseRequest(raw: unknown): Taken {
 
 const LOOPBACK_URL = /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/
 
-function isFakeRomm(value: unknown): value is FakeRomm {
+export function isFakeRomm(value: unknown): value is FakeRomm {
   if (typeof value !== 'object' || value === null) return false
   const { baseUrl, tokenFile } = value as Record<string, unknown>
   return (

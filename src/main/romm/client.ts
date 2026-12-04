@@ -43,7 +43,7 @@ import { t } from '../i18n.ts'
 import type { Store } from '../store.ts'
 import { checksumOf, digestOf, unpackedChecksumOf } from './checksums.ts'
 import { DeviceRegistry } from './devices.ts'
-import { RommError, UnreachableError, UnsupportedServerError } from './errors.ts'
+import { ReadOnlyError, RommError, UnreachableError, UnsupportedServerError } from './errors.ts'
 import type { ReadOnlyGuard } from './guard.ts'
 import {
   SYNTHETIC_PLATFORM_ID,
@@ -208,6 +208,23 @@ export class RommClient {
     this.guard = guard
   }
 
+  /** Set only in a self-test's child. See `pinTo`. */
+  private pinned: string | null = null
+  /** Requests `pinTo` turned away, for the self-test to read. */
+  offPinRefused = 0
+
+  /**
+   * Send nothing from now on to any address but this one.
+   *
+   * For the Galleon a self-test starts beside itself (`selftestchild.ts`),
+   * which plays and syncs for real against the on-device fake RomM. Its store
+   * names only the fake, so this is the floor under that: a sign-in form, a
+   * pairing or an address read from elsewhere cannot take a write past it.
+   */
+  pinTo(baseUrl: string): void {
+    this.pinned = baseUrl
+  }
+
   /**
    * List the self-test's synthetic platform beside the server's and answer for
    * its games here, without a request. See `selftestlibrary.ts`.
@@ -265,6 +282,11 @@ export class RommClient {
     // records is what was asked. Under the guard a 401 is not followed by a
     // refresh: refreshing rotates the owner's own refresh token.
     if (this.guard) path = this.guard.admit(method, path)
+    if (this.pinned !== null && base !== this.pinned) {
+      this.offPinRefused += 1
+      log.warn('romm', 'refused a request away from the test server', { method, path })
+      throw new ReadOnlyError(t('error.notTestServer', { method }))
+    }
     const retryOn401 = (opts.retryOn401 ?? true) && this.guard === null
     const timeoutMs = opts.timeoutMs === undefined ? REQUEST_TIMEOUT_MS : opts.timeoutMs
     /**

@@ -303,6 +303,19 @@ export class RomMixApp {
   }
 
   /**
+   * Run as a self-test's child: signed in to the on-device fake RomM alone,
+   * and unable to send anywhere else. See `selftestchild.ts`.
+   *
+   * Written at every start rather than once, so the restart after a kill is
+   * signed in the same way whatever the killed process left in the store.
+   */
+  serveOnly(baseUrl: string, token: string): void {
+    this.store.setServer({ baseUrl, authMode: 'token' })
+    this.store.setCredentials({ clientToken: token })
+    this.client.pinTo(baseUrl)
+  }
+
+  /**
    * Hide the server and the account from everything the page is given from
    * now on. See `Privacy`.
    */

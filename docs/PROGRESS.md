@@ -5385,3 +5385,20 @@ Lines the tooling reads (exact forms):
 - CI wall time: #482 x64 9:50, arm64 3:11. The first push's x64 leg failed only at features-check, because the PROGRESS entry was not yet in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b, the app side of `saves.journal`; the design steps are on #464. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 07:40 UTC session cse_0178hDCAUNu8Te62pXXZViYw (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 40d6300@deck complete (already recorded above; nothing newer).
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current ("no new nightly").
+- Worked on: M2-17 part 4b-1 (tracking #464), this PR.
+- Result: the Galleon that `saves.journal` will start beside the self-test, then kill and start again. A home holding `self-test-child.json` (`src/main/selftestchild.ts`) runs as that child. It is signed in to the on-device fake RomM from the request alone: the fake's loopback address, and the token read from the fake's own token file at every start. The file is not taken, so the restart finds it again. The client is pinned to that address (`RommClient.pinTo`): a request to any other address is refused before it is sent and counted (`offPinRefused`). The child starts the connection watch and the catch-up, which drains the journal. It starts no update check, no launcher refresh and no core socket. It also hides identity and dismisses notices, so its screenshots name no server. A request whose fake is not on loopback, cannot be read or has no token makes the app exit 1. New string `error.notTestServer`, in all four catalogues.
+- Evidence:
+  - `test/app/savejournal.test.ts` "a self-test child's session cut off mid-upload": a signed-out home holding only the child request reaches Home signed in to the fake, logs "ready as a self-test child", and never mentions the core socket. Playing the RetroArch stand-in starts the upload, which the fake holds; the app is killed mid-upload. The restart in the same home sends the save from the journal (the session's bytes, `overwrite=false`), the note clears, and Home says all uploaded. 2/2 pass. The whole file with `selftest.test.ts`: 34 pass. The two `grid.scroll` timings failed only while the two files ran side by side, and pass alone (2/2); CI runs one file at a time.
+  - Mutation: without `serveOnly` both scenarios fail.
+  - `src/main/selftestchild.test.ts` (5) and `romm.test.ts` "pinned to one test server" (sign-in to a typed address and a read after the store's server changed are both refused; nothing reaches another server).
+  - check.sh: 3132 unit tests pass, coverage floors held. `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: PASS on #484, quoted in the PR. Its note for part 4b-2: make the child's home inside the test home only, and spawn and signal the child by its recorded pid.
+- CI wall time: in the PR.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2, the parent side: the `saves.journal` scenario makes the child's home and request, spawns the child and records its pid, plays the RetroArch payload in it, holds the upload through the fake's control, SIGKILLs that pid and starts it again. It then checks the upload arrives (`/state`) and Home's line, with screenshots, for the fake up, `/stop` and `/start`. Then part 4c (run.sh passes `controlUrl`; the catalogue entry).

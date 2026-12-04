@@ -1181,6 +1181,8 @@ export const fr: Catalog = {
   'error.neitherScheme': 'Essayé {https} ({first}) et {http} ({second}).',
   'error.attemptNothing': 'rien n’a répondu : {reason}',
   'error.attemptNotRomm': 'a répondu, mais pas comme un serveur RomM',
+  'error.notTestServer':
+    "L'autotest n'envoie qu'à son propre serveur de test : cette requête {method} n'a pas été envoyée.",
   'error.readOnly':
     "L'autotest ne fait que lire le serveur : cette requête {method} n'a pas été envoyée.",
   'error.savesNotFetched_one': '{count} sauvegarde n’a pas pu être récupérée depuis RomM.',

@@ -2659,3 +2659,28 @@ describe('the self-test synthetic platform', () => {
     )
   })
 })
+
+describe('pinned to one test server', () => {
+  test('writes go to that server, and nothing goes anywhere else', async () => {
+    const sent = serve(() => Response.json({ id: 1 }))
+    const { store } = fakeStore({ clientToken: 'fake-token' })
+    const client = new RommClient(store)
+    client.pinTo('https://romm.example')
+    await client.setStatus(1, null)
+    assert.deepEqual(
+      sent.map((one) => [one.method, new URL(one.url).origin]),
+      [['PUT', 'https://romm.example']]
+    )
+    assert.equal(client.offPinRefused, 0)
+
+    // An address typed into the sign-in form is another server.
+    await assert.rejects(
+      () => client.loginWithPassword('owner', 'secret', 'https://elsewhere.example'),
+      ReadOnlyError
+    )
+    Object.assign(store, { server: { baseUrl: 'https://elsewhere.example' } })
+    await assert.rejects(() => client.platforms(), ReadOnlyError)
+    assert.equal(sent.length, 1, 'nothing should have reached another server')
+    assert.equal(client.offPinRefused, 2)
+  })
+})

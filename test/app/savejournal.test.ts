@@ -186,6 +186,102 @@ describe('a session whose upload the process did not live to finish', () => {
 })
 
 /**
+ * The same cut, in the Galleon the device self-test starts beside itself
+ * (`saves.journal`): its home names no server, only the child request, which
+ * points it at the fake on loopback and is found again by the restart.
+ */
+describe("a self-test child's session cut off mid-upload", () => {
+  let server: FakeRomm
+  let first: App
+  let second: App | undefined
+  let options: StartOptions
+  let tokenDir: string
+
+  before(async () => {
+    server = await startFakeRomm()
+    const retroarch = standInEmulator()
+    const configHome = mkdtempSync(join(tmpdir(), 'rommix-xdg-'))
+    const coreDir = join(configHome, 'retroarch', 'cores')
+    mkdirSync(coreDir, { recursive: true })
+    writeFileSync(join(coreDir, `${CORE}_libretro.so`), '')
+    tokenDir = mkdtempSync(join(tmpdir(), 'galleon-child-token-'))
+    const tokenFile = join(tokenDir, 'token')
+    writeFileSync(tokenFile, `${server.token}\n`)
+    options = {
+      crashable: true,
+      signedOut: true,
+      baseUrl: server.baseUrl,
+      token: server.token,
+      settings: {
+        systemEmulators: { genesis: 'retroarch' },
+        emulatorPaths: { retroarch: retroarch.path },
+        confirmSavePush: false
+      },
+      env: {
+        XDG_CONFIG_HOME: configHome,
+        ROMMIX_STAND_IN_SAVE: join(configHome, 'retroarch', 'saves', 'cavestory.srm'),
+        ROMMIX_STAND_IN_SAVE_CONTENT: WROTE
+      },
+      files: {
+        'self-test-child.json': JSON.stringify({
+          schema: 1,
+          fakeRomm: { baseUrl: server.baseUrl, tokenFile }
+        })
+      }
+    }
+    first = await startApp(options)
+  })
+
+  after(async () => {
+    await (second ?? first)?.stop()
+    await server?.close().catch(() => undefined)
+    rmSync(tokenDir, { recursive: true, force: true })
+  })
+
+  test('signs in to the fake from the request alone, and plays', async () => {
+    await atHome(first)
+    assert.ok(logged(first.home, 'ready as a self-test child'))
+    assert.ok(!logged(first.home, 'core socket'), 'a child should start no core socket')
+    await first.goTo('library')
+    await first.choose('[data-rom="1"]')
+    await first.waitFor(`document.querySelector('[data-screen="game"]')`, 'the game screen')
+    await first.choose('[data-action="download"]')
+    await first.waitFor(
+      `(await window.rommix.library.installed()).some((one) => one.romId === 1)`,
+      'the game to arrive'
+    )
+
+    const release = server.holdUploads()
+    await first.choose('[data-action="play"]')
+    await until(
+      'the session to start its upload',
+      () => server.asked.some((one) => one.method === 'POST' && one.path.startsWith('/api/saves?')),
+      RESUME_MS
+    )
+    assert.deepEqual(unsent(first.home), [1])
+    await first.crash()
+    release()
+    assert.deepEqual(server.uploaded, [], 'nothing should have arrived before the kill')
+  })
+
+  test('and its restart finishes the upload from the journal, and Home says so', async () => {
+    second = await startApp({ ...options, resume: first.home })
+    await until(
+      'the save to arrive',
+      () => server.uploaded.some((one) => one.romId === 1),
+      RESUME_MS
+    )
+    const sent = server.uploaded.filter((one) => one.romId === 1)
+    assert.equal(sent.length, 1, `uploads: ${JSON.stringify(server.uploaded)}`)
+    assert.ok(sent[0].body.includes(WROTE), sent[0].body.slice(0, 200))
+    assert.equal(sent[0].overwrite, false)
+    await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
+    await atHome(second)
+    await homeSays(second, 'all-uploaded')
+  })
+})
+
+/**
  * A cut earlier still: the process dies while the game runs, before the
  * session's push has started, so nothing is queued and only the record of the
  * games played this boot says the save is not up. The emulator is detached and
