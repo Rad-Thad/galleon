@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "error": {
+    "step": "devices",
+    "status": 403
+  }
+}
