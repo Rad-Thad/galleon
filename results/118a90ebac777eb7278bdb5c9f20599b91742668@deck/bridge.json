@@ -1,0 +1,28 @@
+{
+  "bridgeVersion": 4,
+  "budgetSeconds": 1800,
+  "device": {
+    "machine": "x86_64",
+    "profile": "deck"
+  },
+  "finishedAt": "2026-12-04T11:08:54Z",
+  "preconditions": {
+    "freeMb": 393839,
+    "power": {
+      "acOnline": true,
+      "batteryPct": 99,
+      "batteryStatus": "Not charging"
+    }
+  },
+  "run": {
+    "abortedByInput": false,
+    "exitCode": 0,
+    "seconds": 184,
+    "timedOut": false
+  },
+  "sanitizer": {
+    "dropped": [],
+    "withheld": []
+  },
+  "startedAt": "2026-12-04T11:05:50Z"
+}
