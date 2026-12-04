@@ -245,7 +245,7 @@ export function planSandbox(request: SandboxRequest): SandboxPlan {
  *
  * Granted: the display and sound sockets and the devices a game needs, the
  * sandbox read and write, and read-only the game's folder and the folders of
- * the owner's files the recipe needs, such as RetroArch's cores. Variables go
+ * the owner's files the recipe needs, such as an emulator's cores. Variables go
  * in as `--env`, which no default of flatpak's clears.
  */
 export const FLATPAK_GRANTS = [

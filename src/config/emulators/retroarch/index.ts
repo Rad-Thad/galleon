@@ -146,6 +146,10 @@ const STARTUP_TEMP = '/tmp/retroarch-tmp'
  * session would win over the appended config, so none reaches it.
  */
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
+  // A flatpak runs in a pid namespace of its own, where the launch check can
+  // neither match its window to the process it started nor read its exit code
+  // past the bubblewrap process that leads the group.
+  if (ctx.installKind === 'flatpak') return null
   const core = requiredCore({ system: ctx.system, ...ctx.owner })
   if (core === null) return null
   const { folders } = ctx

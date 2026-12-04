@@ -662,25 +662,12 @@ describe("RetroArch's recipe", () => {
     })
   })
 
-  test("as a flatpak, reads the owner's cores read-only and nothing else of theirs", () => {
-    const result = retroPlan('snes', { kind: 'flatpak', ref: 'org.libretro.RetroArch' })
-    assert.equal(result.kind, 'run')
-    if (result.kind !== 'run') return
-    const app = result.argv.indexOf('org.libretro.RetroArch')
-    const flags = result.argv.slice(0, app)
-    assert.deepEqual(flags.slice(0, 3), ['flatpak', 'run', '--sandbox'])
-    const granted = flags.filter((flag) => flag.startsWith('--filesystem='))
-    assert.deepEqual(granted, [
-      `--filesystem=${join(HOME, 'sandbox', 'retroarch')}`,
-      '--filesystem=/payload:ro',
-      `--filesystem=${ownerCores}:ro`
-    ])
-    // The sandbox's own config, after the app id, where RetroArch reads it.
-    assert.deepEqual(result.argv.slice(app + 1, app + 3), [
-      '--config',
-      join(HOME, 'sandbox', 'retroarch', 'config', 'retroarch', 'retroarch.cfg')
-    ])
-    assert.equal(result.env.HOME, join(HOME, 'sandbox', 'retroarch'))
+  test('declines its flatpak, whose window and exit the launch check cannot see', () => {
+    assert.deepEqual(retroPlan('snes', { kind: 'flatpak', ref: 'org.libretro.RetroArch' }), {
+      kind: 'skip',
+      reason: CANNOT_SANDBOX,
+      detail: 'no-recipe'
+    })
   })
 })
 
