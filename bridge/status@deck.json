@@ -1,13 +1,14 @@
 {
-  "bridgeVersion": 3,
+  "bridgeVersion": 4,
   "device": {
     "machine": "x86_64",
     "profile": "deck"
   },
-  "lastSeen": "2026-12-02T21:01:47Z",
+  "lastPublished": "2026-12-02T21:01:49Z",
+  "lastSeen": "2026-12-04T07:05:47Z",
   "lastSkip": "no new nightly",
-  "lastTested": "79ef69b013215027475389ceeab789aedfaa1b8e",
+  "lastTested": "40d630029aec0be967702b8cac8dc237dfb336e6",
   "skipReasons": {
-    "no new nightly": 1
+    "no new nightly": 3
   }
 }
