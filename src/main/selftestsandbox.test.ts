@@ -662,11 +662,69 @@ describe("RetroArch's recipe", () => {
     })
   })
 
-  test('declines its flatpak, whose cores and start-up folder the recipe does not name', () => {
-    assert.deepEqual(retroPlan('snes', { kind: 'flatpak', ref: 'org.libretro.RetroArch' }), {
-      kind: 'skip',
-      reason: CANNOT_SANDBOX,
-      detail: 'no-recipe'
+  describe('its flatpak', () => {
+    const flatpak: ResolvedInstall = { kind: 'flatpak', ref: 'org.libretro.RetroArch' }
+    const appConfig = '/home/owner/.var/app/org.libretro.RetroArch/config'
+    const appCores = `${appConfig}/retroarch/cores`
+    const nativeConfig = '/home/owner/.config/retroarch/retroarch.cfg'
+
+    function flatpakPlan(files: Record<string, string>, configDir: string | null = appConfig) {
+      return planSandbox({
+        descriptor: retroarch!,
+        install: flatpak,
+        system: 'snes',
+        romPath: '/payload/game.sfc',
+        home: HOME,
+        owner: { ...OWNER, configDir, env: machine(files) },
+        flatpakUserDir: USER_FLATPAKS,
+        realPath: present
+      })
+    }
+
+    test('starts under flatpak with the cores its own config names, granted read-only', () => {
+      const result = flatpakPlan({
+        [`${appConfig}/retroarch/retroarch.cfg`]: `libretro_directory = "~/.var/app/org.libretro.RetroArch/config/retroarch/cores"\n`
+      })
+      assert.equal(result.kind, 'run')
+      if (result.kind !== 'run') return
+      const root = result.folders.root
+      assert.deepEqual(result.argv.slice(0, 3), ['flatpak', 'run', '--sandbox'])
+      assert.ok(result.argv.includes(`--filesystem=${appCores}:ro`))
+      const app = result.argv.indexOf('org.libretro.RetroArch')
+      assert.deepEqual(result.argv.slice(app, app + 4), [
+        'org.libretro.RetroArch',
+        '--config',
+        join(root, 'config', 'retroarch', 'retroarch.cfg'),
+        '-f'
+      ])
+      assert.equal(appended(result.files).libretro_directory, appCores)
+      assert.equal(appended(result.files).savefile_directory, result.folders.saves)
+    })
+
+    test("never takes a native RetroArch's cores, which its runtime may not load", () => {
+      const result = flatpakPlan({ [nativeConfig]: `libretro_directory = "${ownerCores}"\n` })
+      assert.equal(result.kind, 'run')
+      if (result.kind !== 'run') return
+      assert.equal(appended(result.files).libretro_directory, appCores)
+      assert.ok(!result.argv.some((arg) => arg.includes(ownerCores)))
+    })
+
+    test('is not started when the probe found no config folder for it', () => {
+      assert.deepEqual(
+        flatpakPlan({ [nativeConfig]: `libretro_directory = "${ownerCores}"\n` }, null),
+        {
+          kind: 'skip',
+          reason: CANNOT_SANDBOX,
+          detail: 'no-recipe'
+        }
+      )
+    })
+
+    test('still names the start-up folder, which its private /tmp keeps off the host', () => {
+      const result = flatpakPlan({})
+      assert.equal(result.kind, 'run')
+      if (result.kind !== 'run') return
+      assert.deepEqual(result.strays, ['/tmp/retroarch-tmp'])
     })
   })
 })
