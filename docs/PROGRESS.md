@@ -5477,7 +5477,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M1-08 `passes: false`.
 - Next: RetroArch's recipe for its flatpak: its cores inside the flatpak's own tree, read-only, and its start-up folder inside the sandbox's `/tmp`; then let it take the flatpak so the Deck's nightly runs `launch.retroarch`. Then Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
 
-## 2026-12-04 12:50 UTC session cse_0178hDCDq5RbeMY1yTrE8mHg (routine run)
+## 2026-12-04 12:35 UTC session cse_0178hDCDq5RbeMY1yTrE8mHg (routine run)
 
 - Device results:
   - DEVICE-RESULTS a142b31d08bf423213767f9c9e8d59e663abb2c7@deck complete
@@ -5496,7 +5496,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `src/main/selftestsandbox.test.ts` "RetroArch's recipe › its flatpak" (4): starts as `flatpak run --sandbox` with `--filesystem=<flatpak cores>:ro` and RetroArch's own arguments after the app id, the appended config naming the flatpak's cores and the sandbox's saves; never takes a native RetroArch's cores; not started without a config folder; still names the start-up folder.
   - check.sh is green through the device shell scripts: 3151 unit tests pass and the coverage floors hold. `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
-- Evaluator: in the PR.
+- Evaluator: PASS on a83ff64, quoted in the PR (notes only: rail 3 holds, as the one new owner path is the cores folder granted `:ro`; a null `configDir` no longer reads a cfg relative to the working folder).
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-08. The Deck's next nightly is the first to start the RetroArch flatpak; it shows whether flatpak grants the core folder under `~/.var/app` and keeps the app in the started group. M1-08 `passes: false`.
 - Next: Dolphin, PPSSPP and Flycast under their flatpaks (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
