@@ -5543,3 +5543,17 @@ Lines the tooling reads (exact forms):
 - Evaluator: not needed (the flips come from `device-results.mjs --apply`).
 - Causes, read since: `cannot-sandbox` covers several plan causes and only the self-test's own log, which stays on the device, says which; `exit.dolphin`'s `killed` matches Dolphin's "Confirm on Stop" box, which `MainWindow::RequestStop` shows when SIGTERM closes its window.
 - Next: carry a skip's cause into the check's metrics and turn off Dolphin's stop confirmation in the sandbox (M1-08, M1-11), then M2-17 part 4b-2 (#464).
+
+## 2026-12-04 15:10 UTC session cse_0178hDCDpUU7G6vmgHv1khjk (routine run)
+
+- Device results: none new since the entry above; #493 (the ingestion of 2a48acd@deck and 76ec308@deck) merged at cc4c4643302257336fa32b2e1f551e5330ef7819. CI: x64 7:34, arm64 1:06. The unit below answers 76ec308@deck's two open results:
+  - DEVICE-RESULTS 76ec3081ad52e21d5bfadb4ad73774f006445f9b@deck complete (`launch.retroarch` skip `cannot-sandbox`, `exit.dolphin` fail `killed`)
+- Worked on: M1-08 and M1-11 (tracking #299): say why a launch was skipped, and stop Dolphin without its confirmation box.
+- Result:
+  - Both checks of a skipped launch cycle carry the plan's cause as the metric `detail` (a fixed slug: `no-recipe`, `needed-file-missing`, `bios-too-large` and the like), since the self-test's own log stays on the device. The Deck's next nightly says which cause keeps RetroArch's flatpak from starting.
+  - The sandbox's `Dolphin.ini` sets `[Interface] ConfirmStop = False`. Dolphin takes SIGTERM as a close of its main window, and `MainWindow::RequestStop` asks "Do you want to stop the current emulation?" in a modal box while it is on (its default; read at dolphin-emu/dolphin 2787b29f), so the stop waited on a box nobody answers and ended killed.
+- Evidence: `src/main/selftestlaunch.test.ts` "a plan that cannot sandbox skips both and starts nothing" and "a sandbox that cannot be prepared skips both and starts nothing" check the `detail` metric on both checks (both failed before the change). `src/main/selftestsandbox.test.ts` "answers the usage-statistics question and stops without asking, so no window asks either" (failed before). check.sh green through the device shell scripts: 3151 unit tests, coverage 97.06/94.78/96.35; `test:install` fails here only because of the session's `rm` guard. `test:app` could not run on this VM (its Electron could not be fetched); CI's x64 leg runs it.
+- Evaluator: FAIL on d05c703 (no PROGRESS entry, this one); otherwise notes only. Quoted in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: READY-FOR-DEVICE M1-08 (the cause of `launch.retroarch`'s skip), READY-FOR-DEVICE M1-11 (`exit.dolphin`). `passes` stays false for both until the Deck's next nightly.
+- Next: the RetroArch cause the next nightly names, then M2-17 part 4b-2 (#464).
