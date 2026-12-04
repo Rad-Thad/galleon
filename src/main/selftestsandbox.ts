@@ -12,7 +12,7 @@ import {
   unlinkSync,
   writeFileSync
 } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import type {
   EmulatorDescriptor,
   ResolvedInstall,
@@ -118,10 +118,21 @@ export type SandboxPlan =
       folders: SandboxFolders
       files: { path: string; content: string }[]
     }
-  | { kind: 'skip'; reason: typeof CANNOT_SANDBOX; detail: string }
+  | {
+      kind: 'skip'
+      reason: typeof CANNOT_SANDBOX
+      detail: string
+      /**
+       * What the device's results may say about the cause beyond `detail`:
+       * names of files, never a path, as a path would show the owner's home.
+       */
+      facts?: Record<string, string | number>
+    }
 
-function skip(detail: string): SandboxPlan {
-  return { kind: 'skip', reason: CANNOT_SANDBOX, detail }
+function skip(detail: string, facts?: Record<string, string | number>): SandboxPlan {
+  return facts
+    ? { kind: 'skip', reason: CANNOT_SANDBOX, detail, facts }
+    : { kind: 'skip', reason: CANNOT_SANDBOX, detail }
 }
 
 function inside(root: string, path: string): boolean {
@@ -191,8 +202,16 @@ export function planSandbox(request: SandboxRequest): SandboxPlan {
   if (files.some((file) => !inside(folders.root, file.path))) return skip('file-outside-sandbox')
   const bios = recipe.bios === null ? folders.bios : resolve(folders.root, recipe.bios)
   if (!inside(folders.root, bios)) return skip('bios-outside-sandbox')
-  if (recipe.needs.some((path) => request.realPath(path) === null))
-    return skip('needed-file-missing')
+  const missing = recipe.needs.find((path) => request.realPath(path) === null)
+  if (missing !== undefined) {
+    // Whether the folder is there tells an emulator with nothing installed
+    // in it from one that lacks only this file.
+    const facts = {
+      missingFile: basename(missing),
+      folderFound: Number(request.realPath(dirname(missing)) !== null)
+    }
+    return skip('needed-file-missing', facts)
+  }
 
   const env: Record<string, string> = { ...descriptor.env, ...recipe.env }
   const unsetOf = recipe.unset.filter((name) => !(name in xdgRoots(folders)))

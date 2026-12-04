@@ -202,7 +202,21 @@ describe('planSandbox', () => {
       {
         kind: 'skip',
         reason: CANNOT_SANDBOX,
-        detail: 'needed-file-missing'
+        detail: 'needed-file-missing',
+        facts: { missingFile: 'needed.bin', folderFound: 1 }
+      }
+    )
+    // The name only: a path would carry the owner's home into the results.
+    assert.deepEqual(
+      planSandbox({
+        ...request,
+        realPath: (path) => (path.startsWith('/owner') ? null : present(path))
+      }),
+      {
+        kind: 'skip',
+        reason: CANNOT_SANDBOX,
+        detail: 'needed-file-missing',
+        facts: { missingFile: 'needed.bin', folderFound: 0 }
       }
     )
     assert.equal(planSandbox({ ...request, realPath: present }).kind, 'run')
@@ -649,9 +663,13 @@ describe("RetroArch's recipe", () => {
     assert.deepEqual(retroPlan('snes', install, missingCore), {
       kind: 'skip',
       reason: CANNOT_SANDBOX,
-      detail: 'needed-file-missing'
+      detail: 'needed-file-missing',
+      facts: { missingFile: 'snes9x_libretro.so', folderFound: 1 }
     })
     assert.ok(seen.includes(core))
+    const noCores = (path: string): string | null => (path.startsWith(ownerCores) ? null : path)
+    const bare = retroPlan('snes', install, noCores)
+    assert.equal(bare.kind === 'skip' && bare.facts?.folderFound, 0)
   })
 
   test('is not started for a system with no core', () => {
@@ -1011,7 +1029,12 @@ describe("Eden's recipe", () => {
   test("is not started without the owner's prod.keys", () => {
     assert.deepEqual(
       edenPlan(appImage, (path) => path !== ownerKeys),
-      { kind: 'skip', reason: CANNOT_SANDBOX, detail: 'needed-file-missing' }
+      {
+        kind: 'skip',
+        reason: CANNOT_SANDBOX,
+        detail: 'needed-file-missing',
+        facts: { missingFile: 'prod.keys', folderFound: 1 }
+      }
     )
     assert.equal(edenPlan(appImage, () => true, { ...OWNER, dataDir: null }).kind, 'skip')
   })
