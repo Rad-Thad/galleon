@@ -481,7 +481,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-04", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-05",
@@ -495,7 +495,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-04", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-06",
@@ -510,7 +510,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-04", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-07",
@@ -619,7 +619,7 @@
     ],
     "verification": "device",
     "depends_on": ["M0-10", "M0-22"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M1-14",

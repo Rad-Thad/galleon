@@ -5527,3 +5527,18 @@ Lines the tooling reads (exact forms):
 - CI wall time: #490 x64 8:35, arm64 1:49; #491 x64 9:15, arm64 1:47.
 - Device / acceptance: none. `passes` stays false for all four.
 - Next: M2-17 part 4b-2 (#464), the parent side of `saves.journal`; the steps are on #464. Read the Deck's next results first: a failing `launch.*` on a flatpak is fixed before new work. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 14:35 UTC session cse_0178hDCDpUU7G6vmgHv1khjk (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 2a48acd0fa4001e19f44cdd880953405244b10b0@deck complete
+  - DEVICE-RESULTS 76ec3081ad52e21d5bfadb4ad73774f006445f9b@deck complete
+  - PASSES M1-04 device:76ec3081ad52e21d5bfadb4ad73774f006445f9b@deck
+  - PASSES M1-05 device:76ec3081ad52e21d5bfadb4ad73774f006445f9b@deck
+  - PASSES M1-06 device:76ec3081ad52e21d5bfadb4ad73774f006445f9b@deck
+  - PASSES M1-13 device:76ec3081ad52e21d5bfadb4ad73774f006445f9b@deck
+  - No safety failures, no regressions. Dolphin, PPSSPP and Flycast start as their flatpaks on the Deck; PPSSPP and Flycast also exit cleanly.
+  - Still failing or skipping on 76ec308@deck: `exit.dolphin` fails `killed` (code 143: Dolphin did not close on its own, so the cycle stopped it), and `launch.retroarch` / `exit.retroarch` still skip `cannot-sandbox` although the recipe takes its flatpak since #490.
+- Worked on: ingesting the results above (features.json `passes` only).
+- Evaluator: not needed (the flips come from `device-results.mjs --apply`).
+- Next: `launch.retroarch`'s `cannot-sandbox` on the Deck, then `exit.dolphin`'s `killed`, then M2-17 part 4b-2 (#464).
