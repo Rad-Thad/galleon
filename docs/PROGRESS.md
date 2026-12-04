@@ -5590,3 +5590,18 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none.
 - CI wall time: #499 x64 8:28, arm64 1:17.
 - Next: merge #497 after this; then the Deck's next results (RetroArch's skip cause, `exit.dolphin`), M9-09 part 2 (#495), and M2-17 part 4b-2 (#464).
+
+## 2026-12-04 16:35 UTC session cse_0178hDCBVTfRTXpzTQPikpC2 (routine run)
+
+- Device results: no safety failures, no regressions, no flips.
+  - DEVICE-RESULTS cc4c4643302257336fa32b2e1f551e5330ef7819@deck complete
+  - DEVICE-RESULTS 90fa33b51b9f8cbe67d82cc863b568cc613b12db@deck complete
+  - On 90fa33b@deck (#494's change): `exit.dolphin` no longer needs SIGKILL (exits in 795 ms, refocused in 4 ms) but fails `exit-code` with code 143. `launch.retroarch` / `exit.retroarch` skip `cannot-sandbox` with `detail: needed-file-missing`.
+- Worked on: M1-11 (tracking #299): the stop no longer asks a sandbox's first process that waits on the emulator.
+- Cause: Dolphin's flatpak runs `dolphin-emu-wrapper` (flathub/org.DolphinEmu.dolphin-emu, its `script` source), which runs `dolphin-emu "$@"` without `exec`. The stop sent SIGTERM to every process below the sandbox's init, so the script died of it at once. bwrap's init exits as soon as its first process does, with 128 + the signal (143), and the kernel then kills whatever is left in the namespace: Dolphin was being cut off while it shut down, in the self-test and on the player's Hold Start path (`stopFlatpakApp`) alike.
+- Result: `stopTargets` (self-test, `src/main/selftestprocs.ts`) and `launchersOf` (player, `src/main/host.ts`) leave out a sandbox's first process that has a child of its own; the emulator below it is asked, and the script ends with the emulator's status. A first process with no child (PPSSPP, Flycast) is still asked itself.
+- Evidence: `src/main/selftestprocs.test.ts` "is asked to stop below bwrap, never through bwrap, its namespace init or the launcher" (failed before: [502, 503]) and "asks the first process itself when it is the emulator, and every process below it"; `src/main/host.test.ts` "a sandbox's first process that waits on the emulator is not asked to quit". check.sh green through the device shell scripts (3175 unit tests, coverage 97.04/94.76/96.35); `test:install` fails here only because of the session's `rm` guard, as before.
+- Evaluator: PASS on c355da2, quoted in #500. Its notes taken in 41bfcd3: `quitTargets` holds `stopFlatpakApp`'s list to the launcher rule under test, and the self-test's stop logs its targets. Left open: an emulator that is itself the sandbox's first process and forks a helper would get no SIGTERM and be killed after the grace; no configured flatpak does, and `exit.*` would show it as `killed`.
+- CI wall time: in the PR.
+- Device / acceptance: READY-FOR-DEVICE M1-11 (`exit.dolphin`). M1-08's RetroArch skip names `needed-file-missing`: the next unit.
+- Next: why RetroArch's plan finds a needed file missing on the Deck (M1-08), then M9-09 part 2 (#495), then M2-17 part 4b-2 (#464).

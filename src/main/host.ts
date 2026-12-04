@@ -136,6 +136,35 @@ export function descendantsOf(psOutput: string, roots: readonly number[]): numbe
 }
 
 /**
+ * The sandbox's first processes that have children of their own, such as a
+ * script that starts the emulator without `exec` and waits on it.
+ *
+ * `flatpak ps` names the sandbox's init, which exits as soon as its first
+ * process does; the kernel then kills everything left in the sandbox. A
+ * SIGTERM to such a script would end it at once and cut the emulator off
+ * mid-save, so it is not asked: it ends when the emulator does.
+ */
+export function launchersOf(psOutput: string, sandboxes: readonly number[]): number[] {
+  const parents = new Map<number, number>()
+  for (const line of psOutput.split('\n')) {
+    const [pid, ppid] = line.trim().split(/\s+/).map(Number)
+    if (Number.isInteger(pid) && Number.isInteger(ppid)) parents.set(pid, ppid)
+  }
+  const hasChild = new Set(parents.values())
+  return [...parents]
+    .filter(([pid, ppid]) => sandboxes.includes(ppid) && hasChild.has(pid))
+    .map(([pid]) => pid)
+}
+
+/** Whom `stopFlatpakApp` asks to quit: the tree below the sandboxes and them, launchers left out. */
+export function quitTargets(psOutput: string, sandboxes: readonly number[]): number[] {
+  const launchers = launchersOf(psOutput, sandboxes)
+  return [...descendantsOf(psOutput, sandboxes), ...sandboxes].filter(
+    (pid) => !launchers.includes(pid)
+  )
+}
+
+/**
  * Signal a list of processes, one at a time.
  *
  * `process.kill` rather than the `kill` program: it is one fewer binary to
@@ -224,14 +253,17 @@ export async function stopFlatpakApp(appId: string): Promise<boolean> {
   }
 
   // The sandbox process is normally bubblewrap and the application is its
-  // child, so the descendants are what must be asked to quit. The sandbox
+  // child, so the descendants are what must be asked to quit, all but a
+  // launcher that waits on the emulator (see `launchersOf`). The sandbox
   // itself is included because that layout is not guaranteed — where the
   // application *is* the sandbox process there would otherwise be nothing to
   // signal, and the grace period would expire into a kill for no reason.
   // Signalling bubblewrap when it is not the application is harmless: it does
   // not forward, which is the whole reason the descendants are listed.
-  const targets = await processTreeOf(sandboxes)
-  log.info('host', 'asking a flatpak app to quit', { appId, sandboxes, targets })
+  const ps = (await run(['ps', '-eo', 'pid=,ppid='])) ?? ''
+  const launchers = launchersOf(ps, sandboxes)
+  const targets = quitTargets(ps, sandboxes)
+  log.info('host', 'asking a flatpak app to quit', { appId, sandboxes, targets, launchers })
   signal(targets)
 
   const deadline = Date.now() + QUIT_GRACE_MS
