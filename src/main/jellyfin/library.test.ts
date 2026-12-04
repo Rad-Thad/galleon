@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { JellyfinError, type JellyfinClientInfo, type JellyfinFetch } from './auth.ts'
-import { JellyfinLibrary, PAGE_SIZE, TICKS_PER_SECOND } from './library.ts'
+import { GUIDE_HORIZON_MS, JellyfinLibrary, PAGE_SIZE, TICKS_PER_SECOND } from './library.ts'
 
 const INFO: JellyfinClientInfo = {
   client: 'Galleon',
@@ -286,6 +286,113 @@ describe('the Jellyfin library', () => {
       ]
     )
     assert.equal(server.asked[0].query.get('userId'), 'u1')
+  })
+
+  test('Live TV lists each channel with what is on now and what follows', async () => {
+    const now = new Date('2026-12-04T20:30:00Z')
+    const at = (hhmm: string): string => `2026-12-04T${hhmm}:00Z`
+    const server = fakeServer((path) => {
+      if (path === '/LiveTv/Channels')
+        return page([
+          { Id: 'c1', Name: 'One', Type: 'TvChannel', ChannelNumber: '1' },
+          { Id: 'c2', Name: 'Two', Type: 'LiveTvChannel', ChannelNumber: '4.1' },
+          { Id: 'c3', Name: 'Off air', Type: 'TvChannel' },
+          { Id: 'x', Name: 'Not a channel', Type: 'Folder' }
+        ])
+      if (path === '/LiveTv/Programs')
+        return page([
+          // Ended already: a server may answer one that ends right at `now`.
+          {
+            Id: 'p0',
+            Name: 'Done',
+            Type: 'Program',
+            ChannelId: 'c1',
+            StartDate: at('19:30'),
+            EndDate: at('20:30')
+          },
+          {
+            Id: 'p2',
+            Name: 'Later',
+            Type: 'Program',
+            ChannelId: 'c1',
+            StartDate: at('21:00'),
+            EndDate: at('22:00')
+          },
+          {
+            Id: 'p1',
+            Name: 'News',
+            Type: 'Program',
+            ChannelId: 'c1',
+            StartDate: at('20:00'),
+            EndDate: at('21:00')
+          },
+          {
+            Id: 'p3',
+            Name: 'Film',
+            Type: 'LiveTvProgram',
+            ChannelId: 'c2',
+            StartDate: at('21:15'),
+            EndDate: at('23:00')
+          },
+          { Id: 'bad', Name: 'No end', Type: 'Program', ChannelId: 'c2', StartDate: at('20:00') },
+          {
+            Id: 'orphan',
+            Name: 'Nowhere',
+            Type: 'Program',
+            StartDate: at('20:00'),
+            EndDate: at('21:00')
+          }
+        ])
+      return undefined
+    })
+    const channels = await new JellyfinLibrary(SESSION, INFO, server.fetch).liveTv(now)
+    const ms = (hhmm: string): number => Date.parse(at(hhmm))
+    assert.deepEqual(channels, [
+      {
+        id: 'c1',
+        name: 'One',
+        number: '1',
+        now: { id: 'p1', name: 'News', start: ms('20:00'), end: ms('21:00') },
+        next: { id: 'p2', name: 'Later', start: ms('21:00'), end: ms('22:00') }
+      },
+      {
+        id: 'c2',
+        name: 'Two',
+        number: '4.1',
+        now: null,
+        next: { id: 'p3', name: 'Film', start: ms('21:15'), end: ms('23:00') }
+      },
+      { id: 'c3', name: 'Off air', number: null, now: null, next: null }
+    ])
+    const guide = server.asked.find((a) => a.path === '/LiveTv/Programs')?.query
+    assert.equal(guide?.get('minEndDate'), now.toISOString())
+    assert.equal(
+      guide?.get('maxStartDate'),
+      new Date(now.getTime() + GUIDE_HORIZON_MS).toISOString()
+    )
+    assert.equal(guide?.get('sortBy'), 'StartDate')
+    assert.equal(guide?.get('channelIds'), null)
+    assert.equal(guide?.get('userId'), 'u1')
+  })
+
+  test('Live TV takes the next programme when the guide overlaps by a minute', async () => {
+    const at = (hhmm: string): string => `2026-12-04T${hhmm}:00Z`
+    const guide = [
+      { Id: 'a', Type: 'Program', ChannelId: 'c1', StartDate: at('20:00'), EndDate: at('21:01') },
+      { Id: 'b', Type: 'Program', ChannelId: 'c1', StartDate: at('21:00'), EndDate: at('22:00') },
+      { Id: 'c', Type: 'Program', ChannelId: 'c1', StartDate: at('22:00'), EndDate: at('23:00') }
+    ]
+    const server = fakeServer((path) =>
+      path === '/LiveTv/Channels'
+        ? page([{ Id: 'c1', Name: 'One', Type: 'TvChannel' }])
+        : page(guide)
+    )
+    const library = new JellyfinLibrary(SESSION, INFO, server.fetch)
+    const before = await library.liveTv(new Date(at('20:30')))
+    assert.deepEqual([before[0].now?.id, before[0].next?.id], ['a', 'b'])
+    // In the overlap the programme that began last is the one on.
+    const during = await library.liveTv(new Date('2026-12-04T21:00:30Z'))
+    assert.deepEqual([during[0].now?.id, during[0].next?.id], ['b', 'c'])
   })
 
   test('an answer that is not a list, or a refusal, is a JellyfinError without the token', async () => {

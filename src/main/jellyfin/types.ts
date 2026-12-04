@@ -29,7 +29,7 @@ export interface JellyfinAuthenticationResult {
   ServerId: string | null
 }
 
-/** One entry in a list Jellyfin answers: a library, a movie, a show, a season or an episode (`BaseItemDto`). */
+/** One entry in a list Jellyfin answers: a library, a movie, a show, a season, an episode, a channel or a programme (`BaseItemDto`). */
 export interface JellyfinItem {
   Id: string
   Name: string | null
@@ -43,6 +43,10 @@ export interface JellyfinItem {
   RunTimeTicks: number | null
   SeriesName: string | null
   UserData: JellyfinUserData | null
+  ChannelId: string | null
+  ChannelNumber: string | null
+  StartDate: string | null
+  EndDate: string | null
 }
 
 /** Where the user is in an item, and whether they finished it (`UserItemDataDto`). */
