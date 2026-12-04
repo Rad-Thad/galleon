@@ -41,6 +41,14 @@ export interface JellyfinItem {
   ParentIndexNumber: number | null
   ProductionYear: number | null
   RunTimeTicks: number | null
+  SeriesName: string | null
+  UserData: JellyfinUserData | null
+}
+
+/** Where the user is in an item, and whether they finished it (`UserItemDataDto`). */
+export interface JellyfinUserData {
+  PlaybackPositionTicks: number
+  Played: boolean
 }
 
 /** A page of items (`BaseItemDtoQueryResult`). */
