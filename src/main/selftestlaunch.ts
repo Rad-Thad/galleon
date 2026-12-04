@@ -126,13 +126,14 @@ export async function launchCycle(
   const both = (
     result: CheckResult['result'],
     reason: string,
-    detail?: string
+    detail?: string,
+    facts?: Record<string, string | number>
   ): [CheckResult, CheckResult] => [
-    check(launchId, result, reason, detail),
-    check(exitId, result, reason, detail)
+    check(launchId, result, reason, detail, facts),
+    check(exitId, result, reason, detail, facts)
   ]
   if (signal.aborted) return both('skip', SKIP.aborted)
-  if (plan.kind === 'skip') return both('skip', plan.reason, plan.detail)
+  if (plan.kind === 'skip') return both('skip', plan.reason, plan.detail, plan.facts)
   let prepared: PreparedSandbox
   try {
     prepared = deps.prepare(plan)
@@ -393,8 +394,9 @@ function check(
   id: string,
   result: CheckResult['result'],
   reason: string | null,
-  detail?: string
+  detail?: string,
+  facts?: Record<string, string | number>
 ): CheckResult {
-  const metrics: CheckResult['metrics'] = detail === undefined ? {} : { detail }
+  const metrics: CheckResult['metrics'] = detail === undefined ? {} : { ...facts, detail }
   return { id, result, metrics, thresholds: {}, reason, evidence: [] }
 }

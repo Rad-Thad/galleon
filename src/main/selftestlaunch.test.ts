@@ -626,6 +626,18 @@ describe('launchCycle', () => {
     assert.equal(started, false)
   })
 
+  test("a skip's facts go in both checks' metrics beside its detail", async () => {
+    const facts = { missingFile: 'core.so', folderFound: 0 }
+    const [launch, exit] = await cycle(fake(), {
+      kind: 'skip',
+      reason: 'cannot-sandbox',
+      detail: 'needed-file-missing',
+      facts
+    })
+    const expected = { ...facts, detail: 'needed-file-missing' }
+    assert.deepEqual([launch.metrics, exit.metrics], [expected, expected])
+  })
+
   test('a sandbox that cannot be prepared skips both and starts nothing', async () => {
     let started = false
     const f = fake({

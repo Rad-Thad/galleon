@@ -5605,3 +5605,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-11 (`exit.dolphin`). M1-08's RetroArch skip names `needed-file-missing`: the next unit.
 - Next: why RetroArch's plan finds a needed file missing on the Deck (M1-08), then M9-09 part 2 (#495), then M2-17 part 4b-2 (#464).
+
+## 2026-12-04 17:15 UTC session cse_0178hDCBVTfRTXpzTQPikpC2 (routine run)
+
+- Device results: none new (Deck last seen 2026-12-04T16:07Z, "no new nightly").
+- Worked on: #500 (M1-11, the stop never asks a sandbox's waiting launcher to quit), merged at 8e76a0728ff8bc26e419a336678437a7ebbf48c0. CI: x64 9:28, arm64 1:36 (two earlier runs failed only `pr-body.mjs`: the body had no `Feature:` line, and a body edit after a push does not reach that push's run). Then M1-08 (tracking #299), this PR.
+- Result: a `needed-file-missing` skip carries `missingFile` (the needed file's name, never its path) and `folderFound` in both checks' metrics. For RetroArch the only needed file is the core for the payload's system, so the Deck's next nightly says which core is missing and whether the flatpak's cores folder exists at all. TESTING.md's sandbox paragraph says so, and now also describes #500's launcher rule.
+- Evidence: `src/main/selftestsandbox.test.ts` (the generic plan with the folder there and not, RetroArch's core, Eden's `prod.keys`) and `src/main/selftestlaunch.test.ts` "a skip's facts go in both checks' metrics beside its detail". check.sh green through the device shell scripts (3176 unit tests, coverage 97.04/94.77/96.36); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: READY-FOR-DEVICE M1-08 (`launch.retroarch`'s skip facts), M1-11 (`exit.dolphin`, #500). If RetroArch on the Deck has no SNES core, installing one is an owner change (DEVICE-FACTS, Deck emulators): that becomes a `needs-human` decision, not a check edit.
+- Next: the Deck's next nightly; M9-09 part 2 (#495); M2-17 part 4b-2 (#464).
