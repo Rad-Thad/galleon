@@ -24,3 +24,4 @@ export function checkDirect(
 export function checkTree(packages: readonly Package[]): string[]
 export function scanned(path: string): boolean
 export function checkCopied(files: readonly { path: string; text: string }[]): string[]
+export function checkMpv(packages: readonly { name: string; files: readonly string[] }[]): string[]

@@ -5,7 +5,7 @@
 // `licence-guard.mjs` reads the npm tree; this reads the image, extracted with
 // `--appimage-extract`. Exits 1 with one line per problem.
 import { lstatSync, readdirSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { basename, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /**
@@ -24,6 +24,17 @@ export const ELECTRON_LIBRARIES = new Set([
 export const NOTICES = ['LICENSE.electron.txt', 'LICENSES.chromium.html']
 
 const SHARED_LIBRARY = /\.so(\.\d+)*$/
+
+/**
+ * mpv and libmpv, by file name: GPL/LGPL, and a program Galleon finds on the
+ * device and starts, never one it carries (ADR 0010, rail 8).
+ */
+export function isMpv(file) {
+  const name = basename(file).toLowerCase()
+  return (
+    /^mpv(\.exe|\.com)?$/.test(name) || /^(lib)?mpv[-.\d]*\.(so|dll|dylib|a)(\.[\d.]+)?$/.test(name)
+  )
+}
 
 /** Every file and link under `dir`, as paths relative to `root`. */
 function walk(root, dir = root, found = []) {
@@ -44,7 +55,9 @@ export function imageProblems(root) {
     if (!files.includes(notice)) problems.push(`${notice} is missing from the image root`)
   }
   for (const file of files) {
-    if (file.startsWith('usr/lib/')) {
+    if (isMpv(file)) {
+      problems.push(`${file}: mpv is never bundled; Galleon starts the device's own (ADR 0010)`)
+    } else if (file.startsWith('usr/lib/')) {
       problems.push(`${file}: the AppImage toolset's libraries must stay out (#457)`)
     } else if (SHARED_LIBRARY.test(file) && !ELECTRON_LIBRARIES.has(file)) {
       problems.push(

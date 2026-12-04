@@ -5,6 +5,7 @@ import {
   COPIED_MARKERS,
   checkCopied,
   checkDirect,
+  checkMpv,
   checkTree,
   licenceAllowed,
   licenceOf,
@@ -98,6 +99,17 @@ describe('the licence guard', () => {
     assert.deepEqual(problems, [
       'deep@1.0.0: licence "LGPL-3.0" may not ship in the AppImage',
       'bare@2.0.0: licence "none" may not ship in the AppImage'
+    ])
+  })
+
+  test('a production package carrying mpv or libmpv fails, and one that only names mpv passes', () => {
+    const packages = [
+      { name: 'player-binaries', files: ['package.json', 'bin/linux-x64/mpv', 'lib/libmpv.so.2'] },
+      { name: 'mpv-remote', files: ['package.json', 'lib/mpv.js', 'mpv.conf'] }
+    ]
+    assert.deepEqual(checkMpv(packages), [
+      "player-binaries: carries bin/linux-x64/mpv; mpv is never bundled, Galleon starts the device's own (ADR 0010)",
+      "player-binaries: carries lib/libmpv.so.2; mpv is never bundled, Galleon starts the device's own (ADR 0010)"
     ])
   })
 

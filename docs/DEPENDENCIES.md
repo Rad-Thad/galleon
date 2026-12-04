@@ -4,7 +4,7 @@ Every dependency added to the fork, pinned exactly, with its licence and the rea
 
 ## Runtime
 
-Shipped inside the AppImage. `node scripts/agent/licence-guard.mjs` (a step in CI's x64 leg) fails a pull request that adds a runtime dependency without a row here, pins it with a range, or gives a licence outside MIT, BSD, ISC, Apache-2.0 and MPL-2.0; it also refuses such a licence anywhere in the production tree. None has been added since the fork.
+Shipped inside the AppImage. `node scripts/agent/licence-guard.mjs` (a step in CI's x64 leg) fails a pull request that adds a runtime dependency without a row here, pins it with a range, or gives a licence outside MIT, BSD, ISC, Apache-2.0 and MPL-2.0; it also refuses such a licence anywhere in the production tree, and mpv or libmpv carried by any package in it (mpv is the device's own program, [ADR 0010](decisions/0010-steam-deck-tv-and-watch.md); CI's `AppImage contents` step refuses it in the image too). None has been added since the fork.
 
 | Name | Version | Licence | Why |
 | ---- | ------- | ------- | --- |
