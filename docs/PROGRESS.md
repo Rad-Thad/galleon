@@ -5291,3 +5291,24 @@ Lines the tooling reads (exact forms):
 - CI wall time: #475 x64 8:59, arm64 1:38; #476 x64 8:05, arm64 1:40. x64's 10-PR median 10:10, just over the target; #462 stays open.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 2c per #464's steps (or #462 if the median stays over target), then parts 3 and 4. Stopped at a clean boundary to stay clear of the usage limit: everything finished is merged and no claim is held.
+
+## 2026-12-04 03:50 UTC session cse_0178hDCCmueyXV5UYYzqDsWc (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 537f8036397e2d00b718f428a9342138706b7d29@deck complete
+  - DEVICE-RESULTS 64f87c8@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: #462 closed (`ci-times.mjs`: x64 10-PR median 9:39, under target). M2-17 part 2c (#464), this PR (#477).
+- Result:
+  - A session notes its emulator in its `played_this_boot.json` row as it is spawned: the session leader's pid, its start time from `/proc/<pid>/stat`, and the flatpak app id when there is one (`src/main/emulatorsession.ts`). The note goes when the emulator exits.
+  - The catch-up queues a game a killed Galleon left outstanding only once nothing of that session (nor the flatpak app) runs; `sendUnsentSaves` and `recheckPlayed` also leave such a game alone. Read from `/proc` only, never command lines. Home keeps saying "Saves waiting to upload" meanwhile, and a poll that exists only while such an emulator runs catches up again once it has gone.
+- Evidence:
+  - `test/app/savejournal.test.ts` "a session the process did not live to end": the stand-in is held open past the crash; the next start sends nothing and Home says waiting; once released it writes once more and exits, and exactly that closing write goes up (`overwrite=false`), the game settles, Home says all uploaded. 10 pass locally (no-sandbox wrapper, as root).
+  - Mutation: `sessionAlive` forced false fails that scenario.
+  - `src/main/emulatorsession.test.ts` 11 pass (incl. a real detached child); `src/main/store.test.ts` 67 pass.
+  - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+  - #467 (flaky savejournal): two clean local runs on main this session, and every x64 `test:app` since #473 passed it.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: part 3 (the pre-launch overlay's Cancel, line 3), part 4 (`saves.journal`, line 4).
