@@ -10,6 +10,7 @@ import {
   binaryPath,
   descendantsOf,
   launchersOf,
+  quitTargets,
   execPrefix,
   findMatchingFile,
   flatpakAvailable,
@@ -339,6 +340,10 @@ test("a sandbox's first process that waits on the emulator is not asked to quit"
   assert.deepEqual(launchersOf(tree, [500, 600]), [501])
   assert.deepEqual(launchersOf(tree, []), [])
   assert.deepEqual(launchersOf('', [500]), [])
+  assert.deepEqual(
+    quitTargets(tree, [500, 600]).sort((a, b) => a - b),
+    [500, 502, 503, 600, 601]
+  )
 })
 
 test('nothing running means there is nothing to stop', async () => {

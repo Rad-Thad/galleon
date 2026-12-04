@@ -328,6 +328,7 @@ export function signalEmulator(
 ): void {
   const targets = signal === 'SIGTERM' ? stopTargets(group, groupMembers(group, procDir)) : []
   if (targets.length === 0) return signalGroup(group, signal)
+  log.info('selftest', 'asking an emulator to quit', { group, targets })
   for (const pid of targets) {
     try {
       kill(pid, signal)

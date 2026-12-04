@@ -156,6 +156,14 @@ export function launchersOf(psOutput: string, sandboxes: readonly number[]): num
     .map(([pid]) => pid)
 }
 
+/** Whom `stopFlatpakApp` asks to quit: the tree below the sandboxes and them, launchers left out. */
+export function quitTargets(psOutput: string, sandboxes: readonly number[]): number[] {
+  const launchers = launchersOf(psOutput, sandboxes)
+  return [...descendantsOf(psOutput, sandboxes), ...sandboxes].filter(
+    (pid) => !launchers.includes(pid)
+  )
+}
+
 /**
  * Signal a list of processes, one at a time.
  *
@@ -254,9 +262,7 @@ export async function stopFlatpakApp(appId: string): Promise<boolean> {
   // not forward, which is the whole reason the descendants are listed.
   const ps = (await run(['ps', '-eo', 'pid=,ppid='])) ?? ''
   const launchers = launchersOf(ps, sandboxes)
-  const targets = [...descendantsOf(ps, sandboxes), ...sandboxes].filter(
-    (pid) => !launchers.includes(pid)
-  )
+  const targets = quitTargets(ps, sandboxes)
   log.info('host', 'asking a flatpak app to quit', { appId, sandboxes, targets, launchers })
   signal(targets)
 
