@@ -5579,3 +5579,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: #494 x64 8:44, arm64 1:35; #496 x64 11:10, arm64 3:03. #496's x64 leg is over the 10-minute target, so CI time is the next unit (CLAUDE.md, picking rule 3), although the median over the last 10 pull requests is x64 8:07, arm64 1:35.
 - Device / acceptance: none. READY-FOR-DEVICE M1-08 and M1-11 stand (#494): the Deck's next nightly names the cause of `launch.retroarch`'s `cannot-sandbox` in its `detail` metric and shows whether `exit.dolphin` now exits on its own. M9-09 `passes: false`.
 - Next: the x64 leg's time (`node scripts/agent/ci-times.mjs`), then the Deck's next results (RetroArch's skip cause, `exit.dolphin`), then M9-09 part 2 (#495), then M2-17 part 4b-2 (#464) once RetroArch runs on the Deck. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 15:43 UTC session cse_0178hDCDpUU7G6vmgHv1khjk (routine run)
+
+- Device results: none new (Deck last seen 2026-12-04T14:15Z, "no new nightly").
+- Worked on: #496 (M9-09 part 1) merged at 90fa33b51b9f8cbe67d82cc863b568cc613b12db (CI x64 11:10, arm64 3:03; median over 10 PRs x64 8:07). #497, the PROGRESS entry for it, failed x64 in `test/app/savejournal.test.ts` on a docs-only change, so this unit is that flake (#498).
+- Cause: `App.settleUnsentSaves` clears the unsent note, awaits `sessionAlive`, then settles the game played this boot. Two tests waited for the note to clear and then read the played record once, so they could land between the two writes. They now wait for the game to settle, held to the same `RESUME_MS` and the same expectation. The engine is unchanged.
+- Evidence: CI's x64 `test:app` (it cannot run on this VM: its Electron could not be fetched). check.sh green through the device shell scripts.
+- Evaluator: PASS on f956ba55, quoted in #499 (merged at 5436890c06f499307f69af75aff63d78af3b6ebe): the race is real, the tests keep their meaning, and there is no engine ordering bug.
+- Device / acceptance: none.
+- CI wall time: #499 x64 8:28, arm64 1:17.
+- Next: merge #497 after this; then the Deck's next results (RetroArch's skip cause, `exit.dolphin`), M9-09 part 2 (#495), and M2-17 part 4b-2 (#464).
