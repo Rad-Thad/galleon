@@ -203,6 +203,7 @@ describe("a self-test child's session cut off mid-upload", () => {
   let second: App | undefined
   let options: StartOptions
   let tokenDir: string
+  let release: (() => void) | undefined
 
   before(async () => {
     server = await startFakeRomm()
@@ -232,10 +233,15 @@ describe("a self-test child's session cut off mid-upload", () => {
       files: {
         'self-test-child.json': JSON.stringify({
           schema: 1,
-          fakeRomm: { baseUrl: server.baseUrl, tokenFile }
+          fakeRomm: { baseUrl: server.baseUrl, tokenFile },
+          // The self-test cannot press Play in the child's window, so the
+          // child is asked to play here, from the main process.
+          play: { romId: 1 }
         })
       }
     }
+    // Held from the start: the child plays as soon as it is up.
+    release = server.holdUploads()
     first = await startApp(options)
   })
 
@@ -243,31 +249,23 @@ describe("a self-test child's session cut off mid-upload", () => {
     await (second ?? first)?.stop()
     await server?.close().catch(() => undefined)
     rmSync(tokenDir, { recursive: true, force: true })
+    release?.()
   })
 
-  test('signs in to the fake from the request alone, and plays', async () => {
-    await atHome(first)
-    assert.ok(logged(first.home, 'ready as a self-test child'))
-    assert.ok(!logged(first.home, 'core socket'), 'a child should start no core socket')
-    await first.goTo('library')
-    await first.choose('[data-rom="1"]')
-    await first.waitFor(`document.querySelector('[data-screen="game"]')`, 'the game screen')
-    await first.choose('[data-action="download"]')
-    await first.waitFor(
-      `(await window.rommix.library.installed()).some((one) => one.romId === 1)`,
-      'the game to arrive'
-    )
-
-    const release = server.holdUploads()
-    await first.choose('[data-action="play"]')
+  test('signs in to the fake from the request alone, and plays the game it names', async () => {
+    // Not Home: the game is already being played over it.
     await until(
       'the session to start its upload',
       () => server.asked.some((one) => one.method === 'POST' && one.path.startsWith('/api/saves?')),
       RESUME_MS
     )
+    assert.ok(logged(first.home, 'ready as a self-test child'))
+    assert.ok(!logged(first.home, 'core socket'), 'a child should start no core socket')
+    assert.ok(logged(first.home, 'playing the requested game'))
     assert.deepEqual(unsent(first.home), [1])
     await first.crash()
-    release()
+    release?.()
+    release = undefined
     assert.deepEqual(server.uploaded, [], 'nothing should have arrived before the kill')
   })
 
@@ -285,6 +283,13 @@ describe("a self-test child's session cut off mid-upload", () => {
     await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
     await atHome(second)
     await homeSays(second, 'all-uploaded')
+    // The request still names the game, and the restart plays nothing.
+    assert.ok(logged(second.home, 'the requested game was played by an earlier start'))
+    assert.equal(
+      readFileSync(join(second.home, 'logs', 'app.log'), 'utf8').split('launch requested').length,
+      2,
+      'the game should have been launched once, by the first start'
+    )
   })
 })
 

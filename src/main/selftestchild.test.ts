@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
-import { CHILD_FILE, parseChildRequest, readChildRequest } from './selftestchild.ts'
+import {
+  CHILD_FILE,
+  PLAYED_FILE,
+  parseChildRequest,
+  playRequested,
+  readChildRequest,
+  type ChildRequest,
+  type PlayDeps
+} from './selftestchild.ts'
 
 const homes: string[] = []
 after(() => {
@@ -107,5 +115,89 @@ describe('the self-test child request', () => {
     writeFileSync(join(blank, 'token'), '  \n')
     writeFileSync(join(blank, CHILD_FILE), JSON.stringify(valid(blank)))
     assert.deepEqual(readChildRequest(blank), { kind: 'refused', reason: 'child-no-token' })
+  })
+})
+
+describe('the child request to play', () => {
+  const fakeRomm = { baseUrl: 'http://127.0.0.1:1', tokenFile: '/t' }
+
+  test('is kept with its ROM id', () => {
+    assert.deepEqual(parseChildRequest({ schema: 1, fakeRomm, play: { romId: 7, extra: 1 } }), {
+      kind: 'request',
+      request: { schema: 1, fakeRomm, play: { romId: 7 } }
+    })
+  })
+
+  test('is refused without a whole positive ROM id', () => {
+    for (const play of [null, 7, {}, { romId: 0 }, { romId: -1 }, { romId: 1.5 }, { romId: '7' }]) {
+      assert.deepEqual(
+        parseChildRequest({ schema: 1, fakeRomm, play }),
+        { kind: 'refused', reason: 'child-play' },
+        JSON.stringify(play)
+      )
+    }
+  })
+
+  /** A home, and deps that note what they were asked in order. */
+  function playing(arrives = true): { home: string; calls: string[]; deps: PlayDeps } {
+    const home = mkdtempSync(join(tmpdir(), 'galleon-child-'))
+    homes.push(home)
+    const calls: string[] = []
+    let downloaded = false
+    return {
+      home,
+      calls,
+      deps: {
+        home,
+        download: async (romId) => {
+          calls.push(`download ${romId}`)
+          // The mark is down before anything is fetched.
+          assert.ok(existsSync(join(home, PLAYED_FILE)))
+          downloaded = arrives
+        },
+        whenIdle: async () => {
+          calls.push('idle')
+        },
+        installed: () => downloaded,
+        launch: async (romId) => {
+          calls.push(`launch ${romId}`)
+        }
+      }
+    }
+  }
+
+  const asked: ChildRequest = { schema: 1, fakeRomm, play: { romId: 3 } }
+
+  test('downloads, waits for the queue, then plays, once per home', async () => {
+    const { home, calls, deps } = playing()
+    assert.equal(await playRequested(asked, deps), 'played')
+    assert.deepEqual(calls, ['download 3', 'idle', 'launch 3'])
+    assert.equal(readFileSync(join(home, PLAYED_FILE), 'utf8'), '3\n')
+    assert.equal(await playRequested(asked, deps), 'already-played')
+    assert.deepEqual(calls, ['download 3', 'idle', 'launch 3'], 'a restart should play nothing')
+  })
+
+  test('does nothing when no game is asked for', async () => {
+    const { home, calls, deps } = playing()
+    assert.equal(await playRequested({ schema: 1, fakeRomm }, deps), 'none')
+    assert.deepEqual(calls, [])
+    assert.ok(!existsSync(join(home, PLAYED_FILE)))
+  })
+
+  test('plays nothing when the game does not arrive', async () => {
+    const { calls, deps } = playing(false)
+    assert.equal(await playRequested(asked, deps), 'not-installed')
+    assert.deepEqual(calls, ['download 3', 'idle'])
+  })
+
+  test('says it failed, rather than throwing, and is not tried again', async () => {
+    const { calls, deps } = playing()
+    deps.launch = async () => {
+      calls.push('launch')
+      throw new Error('no emulator')
+    }
+    assert.equal(await playRequested(asked, deps), 'failed')
+    assert.equal(await playRequested(asked, deps), 'already-played')
+    assert.deepEqual(calls, ['download 3', 'idle', 'launch'])
   })
 })

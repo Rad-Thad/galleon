@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { log } from './log.ts'
 import { homeFromEnvironment } from './root.ts'
@@ -20,9 +20,21 @@ import { isFakeRomm, type FakeRomm } from './selftest.ts'
  */
 export const CHILD_FILE = 'self-test-child.json'
 
+/**
+ * Written in the child's home as its requested game starts, so a restart
+ * after the kill finishes what the first start began rather than playing the
+ * game again over the save still waiting to be sent.
+ */
+export const PLAYED_FILE = 'self-test-child.played'
+
 export interface ChildRequest {
   schema: 1
   fakeRomm: FakeRomm
+  /**
+   * The game to download and play once the child is up. The self-test's own
+   * Galleon cannot press Play in the child's window, so it asks here.
+   */
+  play?: { romId: number }
 }
 
 export type ChildTaken =
@@ -65,9 +77,72 @@ export function parseChildRequest(
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   if (r.schema !== 1) return refused('child-schema')
   if (!isFakeRomm(r.fakeRomm)) return refused('child-fake-romm')
-  // Only the two fields, so nothing else written beside them travels on.
+  // Only the fields read here, so nothing else written beside them travels on.
   const { baseUrl, tokenFile } = r.fakeRomm
-  return { kind: 'request', request: { schema: 1, fakeRomm: { baseUrl, tokenFile } } }
+  const request: ChildRequest = { schema: 1, fakeRomm: { baseUrl, tokenFile } }
+  if (r.play !== undefined) {
+    const play = (typeof r.play === 'object' && r.play !== null ? r.play : {}) as Record<
+      string,
+      unknown
+    >
+    const romId = play.romId
+    if (typeof romId !== 'number' || !Number.isSafeInteger(romId) || romId <= 0) {
+      return refused('child-play')
+    }
+    request.play = { romId }
+  }
+  return { kind: 'request', request }
+}
+
+/** What the child did with its request to play. */
+export type PlayOutcome = 'none' | 'already-played' | 'played' | 'not-installed' | 'failed'
+
+export interface PlayDeps {
+  home: string
+  /** Queue the game's download, or find it already on disk. */
+  download: (romId: number) => Promise<unknown>
+  /** Resolves once the download queue has stopped moving. */
+  whenIdle: () => Promise<void>
+  installed: (romId: number) => boolean
+  /** Play the game, resolving when its session has ended. */
+  launch: (romId: number) => Promise<unknown>
+}
+
+/**
+ * Download and play the requested game, once per home.
+ *
+ * The session's upload is the launcher's, as after any game, so the journal it
+ * leaves behind is the one an ordinary session leaves. Nothing here is thrown:
+ * the self-test reads what happened from the fake's state and the child's log.
+ */
+export async function playRequested(request: ChildRequest, deps: PlayDeps): Promise<PlayOutcome> {
+  if (!request.play) return 'none'
+  const { romId } = request.play
+  const marker = join(deps.home, PLAYED_FILE)
+  if (existsSync(marker)) {
+    log.info('selftest', 'the requested game was played by an earlier start', { romId })
+    return 'already-played'
+  }
+  try {
+    // Before anything is fetched: a start killed at any point after this one
+    // must not begin a second session.
+    writeFileSync(marker, `${romId}\n`)
+    await deps.download(romId)
+    await deps.whenIdle()
+    if (!deps.installed(romId)) {
+      log.warn('selftest', 'the requested game did not arrive', { romId })
+      return 'not-installed'
+    }
+    log.info('selftest', 'playing the requested game', { romId })
+    await deps.launch(romId)
+    return 'played'
+  } catch (error) {
+    log.warn('selftest', 'the requested game could not be played', {
+      romId,
+      error: error instanceof Error ? error.message : String(error)
+    })
+    return 'failed'
+  }
 }
 
 function refused(reason: string): { kind: 'refused'; reason: string } {

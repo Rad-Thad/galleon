@@ -5719,3 +5719,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2 (#464). The parent `saves.journal` scenario needs the child to download and play a game by ROM id from the main process (today only the renderer's clicks do it), with its emulator inside the self-test's sandbox (`selftestsandbox.ts`), so a field in `ChildRequest` for what to play comes first, as its own pull request. Then M9-10 (mpv), which M9-09 now unblocks.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 21:40 UTC session cse_0178hDC9cZkdWfQMUSArXNm3 (routine run)
+
+- Device results: 321444c@deck repeats 1918822@deck; no safety failures, no regressions, no flips. Deck last seen 2026-12-04T21:07Z ("no new nightly").
+  - DEVICE-RESULTS 321444c9dbd368c758f744f3af0769071e804a27@deck complete
+- Worked on: M2-17 part 4b-2a (tracking #464), this PR. M9-02 waits on other features' scenarios, M9-04 on #468; the next eligible is M2-17.
+- Result: the self-test child's request (`self-test-child.json`) may name a game, `play: { romId }` (a whole positive id, else refused `child-play`). Once up, the child downloads it (`startDownload`, the interface's Download), waits for the queue, and plays it (`launchGame`, the interface's Play), both moved out of their IPC handlers unchanged so the two paths are one. A mark in the child's home (`self-test-child.played`), written before anything is fetched, makes the restart after the kill play nothing and only finish the journal. Nothing is thrown: the outcome is logged.
+- Evidence: `src/main/selftestchild.test.ts` (11): the request keeps its ROM id and refuses one that is not a whole positive number; download, wait, then play, once per home; nothing without a request; nothing played when the game does not arrive; a failed launch is reported, not thrown, and not retried. `test/app/savejournal.test.ts` "a self-test child's session cut off mid-upload" now plays from the request alone (no clicks): the upload is held, the child is killed mid-upload, the restart sends it once with `overwrite=false`, Home says all uploaded, and the log shows one launch. 14/14 under Xvfb (Electron through a `--no-sandbox` wrapper, as root). `savewriter.allowlist.test.ts` names the new writer. check.sh green through the device shell scripts (3217 unit tests, coverage 97.08/94.76/96.35); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2b, the parent `saves.journal` scenario: make the child's home in the test home, write its request with `play`, spawn and record its pid, hold the fake's uploads through `controlUrl`, kill the recorded pid, release, restart, and check `/state`.

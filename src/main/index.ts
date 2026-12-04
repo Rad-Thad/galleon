@@ -2,6 +2,8 @@ import { homedir } from 'node:os'
 import { BrowserWindow, app, protocol, safeStorage, screen } from 'electron'
 import { IMAGE_SCHEME, RomMixApp } from './app.ts'
 import { startCoreService, type CoreService } from './core-socket/service.ts'
+import { startDownload } from './ipc/downloads.ts'
+import { launchGame } from './ipc/game.ts'
 import { registerIpc } from './ipc/index.ts'
 import { log, logSession } from './log.ts'
 import { armadaRoot } from './armadaroot.ts'
@@ -12,7 +14,7 @@ import { ReadOnlyGuard } from './romm/guard.ts'
 import { Store } from './store.ts'
 import { AUTH_STORAGE_CHECK, authStorageScenario } from './selftestauth.ts'
 import { reportRefusal, runAndReport, takeRequest } from './selftest.ts'
-import { readChildRequest } from './selftestchild.ts'
+import { playRequested, readChildRequest } from './selftestchild.ts'
 import { DOWNLOAD_CHECK, downloadScenario } from './selftestdownload.ts'
 import { SDCARD_CHECK, sdCardScenario } from './selftestsdcard.ts'
 import { deviceCycle, devicePlan, emulatorScenarios, placeSaveBeside } from './selftestemulators.ts'
@@ -415,6 +417,13 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       rommix.connection.start()
       void rommix.catchUp()
       log.info('app', 'ready as a self-test child', { ms: took() })
+      void playRequested(child.request, {
+        home: resolveRoot(),
+        download: (romId) => startDownload(rommix, romId),
+        whenIdle: () => rommix.downloads.whenIdle(),
+        installed: (romId) => rommix.library.installedNow(romId) !== undefined,
+        launch: (romId) => launchGame(rommix, romId)
+      })
       return
     }
     // After the window, which is what the first result is announced to. The
