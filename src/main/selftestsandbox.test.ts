@@ -1096,7 +1096,7 @@ describe("Dolphin's recipe", () => {
     assert.equal(result.needsBios, false)
   })
 
-  test('answers the usage-statistics question in the user folder, so no window asks it', () => {
+  test('answers the usage-statistics question and stops without asking, so no window asks either', () => {
     const result = dolphinPlan()
     assert.equal(result.kind, 'run')
     if (result.kind !== 'run') return
@@ -1107,6 +1107,8 @@ describe("Dolphin's recipe", () => {
       '[Analytics]',
       'PermissionAsked = True',
       'Enabled = False',
+      '[Interface]',
+      'ConfirmStop = False',
       ''
     ])
   })
