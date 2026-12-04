@@ -5731,3 +5731,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2b, the parent `saves.journal` scenario: make the child's home in the test home, write its request with `play`, spawn and record its pid, hold the fake's uploads through `controlUrl`, kill the recorded pid, release, restart, and check `/state`.
+
+## 2026-12-04 21:57 UTC session cse_0178hDC9cZkdWfQMUSArXNm3 (routine run)
+
+- Device results: none new since 321444c@deck (Deck last seen 2026-12-04T21:07Z, "no new nightly").
+- Worked on: #513 (M2-17 part 4b-2a, the child plays the game its request names), merged at e12a9f287935b9cc8493ae46b54f2ed508bd2507. CI: x64 8:12, arm64 1:36 (the first run failed only `features-check`: the entry was dated after the push). Evaluator: PASS on 8202bf4.
+- CI wall time this run: #513 x64 8:12, arm64 1:36. Both under the 10-minute target.
+- Device / acceptance: none new. M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2b (#464, steps there). It must first run the child's emulator inside the self-test's sandbox (`selftestsandbox.ts`), under the owner-state comparison (the evaluator's note); on the Deck it also waits on #505. Then M9-10 (mpv).
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held. Electron needs a `--no-sandbox` wrapper on this VM (it runs as root) for `test:app`.
