@@ -41,6 +41,10 @@ A pre-release can be rehearsed the same way, steps 2 to 7, to find what the next
 
 A version leaves the matrix only by a decision recorded in an ADR, by deleting its profile and its `schema/` file in one pull request.
 
+## Jellyfin versions
+
+The Watch side's client (`src/main/jellyfin/`) is held to every Jellyfin API description under `schema/` (the type check in `src/main/jellyfin/types.test.ts`). Jellyfin publishes one per stable release at `https://repo.jellyfin.org/files/openapi/stable/`; a version is added by writing `jellyfin-openapi-<X.Y>.json` from there through Prettier to `schema/jellyfin-<X.Y.Z>.json`, under the version its `info.version` declares, then running `npm test`. As with RomM, a version leaves only by deleting its file in a pull request that says why.
+
 ## Electron updates
 
 An Electron update is a new Chromium on the devices' graphics drivers, which CI cannot see. It is taken only when a device run can check it (CLAUDE.md rule 8). Since [ADR 0011](decisions/0011-device-tests-on-the-deck.md) that run is the Steam Deck's (x86_64, AMD graphics). A regression that only the Nova's Adreno and Turnip driver would show is an accepted risk until the Nova's one run at the start of the acceptance session.

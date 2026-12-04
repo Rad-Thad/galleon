@@ -5557,3 +5557,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-08 (the cause of `launch.retroarch`'s skip), READY-FOR-DEVICE M1-11 (`exit.dolphin`). `passes` stays false for both until the Deck's next nightly.
 - Next: the RetroArch cause the next nightly names, then M2-17 part 4b-2 (#464).
+
+## 2026-12-04 15:13 UTC session cse_0178hDCDpUU7G6vmgHv1khjk (routine run)
+
+- Device results: none new (Deck last seen 2026-12-04T14:15Z, "no new nightly").
+- Worked on: #494 (M1-08 and M1-11: a skipped launch says why; Dolphin stops without its confirmation box), merged at 815b8b1faf38bd6d86460e83f5c55498203fddce. CI: x64 8:44, arm64 1:35. Evaluator: FAIL on d05c703 (no PROGRESS entry), PASS on 7095c678. Then M9-09 part 1 (tracking #495), this PR. M2-17 part 4b-2 (#464) waits for RetroArch to run on the Deck, and the other features `next.mjs` lists wait on the Deck's results or decision #468, so M9-09, the Watch engine's stack-independent client, is the next eligible unit.
+- Result:
+  - `schema/jellyfin-12.4.0.json`: Jellyfin's API description for its current stable release, from repo.jellyfin.org, through Prettier. MAINTENANCE.md says how a version is added.
+  - `src/main/jellyfin/auth.ts`: the server's address only from the player's input; Jellyfin's `Authorization` header; sign-in by Quick Connect (enabled, initiate, approval, authenticate) and by username and password; sign-out that revokes the token on the server (a 401 counts as done, any other failure is reported so a valid token is not dropped). Errors name the route and status only, never a token or password.
+  - `src/main/jellyfin/types.ts`, held to every `schema/jellyfin-*.json` by `types.test.ts`.
+- Evidence: `src/main/jellyfin/auth.test.ts` (17: address, header, Quick Connect, username and password, sign-out, and "name no address but a loopback one" over the client's folder, with the scan itself tested on a LAN address, a hostname and a bare IP); `src/main/jellyfin/types.test.ts` (5).
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-09 `passes: false`: the token file (ADR 0009), libraries and Live TV, playback reports and the Docker Jellyfin in CI are parts 2 to 5 on #495.
+- Next: M9-09 part 2, the token kept in an owner-only file.
