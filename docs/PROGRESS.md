@@ -5376,7 +5376,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b, the app side of `saves.journal`. It needs a way to run the real session and upload path against the fake while the test app stays read-only on the owner's server, and a real kill and restart of the Galleon doing the upload. Then part 4c: run.sh passes `controlUrl` in the request's `fakeRomm`, asks for the check, and the catalogue entry follows.
 
-## 2026-12-04 07:25 UTC session cse_0178hDCAHL8ekCK4esUz8KG3 (routine run)
+## 2026-12-04 07:03 UTC session cse_0178hDCAHL8ekCK4esUz8KG3 (routine run)
 
 - Device results: none new since the entry above (Deck last seen 2026-12-04T06:12Z, "no new nightly").
 - Worked on: #482 (M2-17 part 4a), merged at 786a82d2a3ca10413343ad3b7a304106f820b53d.
