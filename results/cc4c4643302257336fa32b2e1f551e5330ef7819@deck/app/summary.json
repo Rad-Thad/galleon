@@ -1,0 +1,592 @@
+{
+  "schema": 1,
+  "sha": "cc4c4643302257336fa32b2e1f551e5330ef7819",
+  "version": "0.20.0",
+  "status": "complete",
+  "reason": null,
+  "startedAt": "2026-12-04T15:14:04Z",
+  "finishedAt": "2026-12-04T15:17:57Z",
+  "device": {},
+  "power": {},
+  "safety": {
+    "serverWritesAttempted": 0,
+    "deviceIdOnSaveRequests": 0,
+    "ownerStateChanged": [],
+    "romsDownloadedBytes": 347704749,
+    "romsLeft": 0
+  },
+  "checks": [
+    {
+      "id": "build.identity",
+      "result": "pass",
+      "metrics": {
+        "version": "0.20.0",
+        "commit": "cc4c4643302257336fa32b2e1f551e5330ef7819",
+        "expectedVersion": "0.20.0",
+        "expectedCommit": "cc4c4643302257336fa32b2e1f551e5330ef7819"
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "startup.cold",
+      "result": "fail",
+      "metrics": {
+        "measuredFrom": "process",
+        "profileObserved": "unknown",
+        "cpuGovernor": "powersave",
+        "startupMs": 7214
+      },
+      "thresholds": {
+        "startupMs": 4000
+      },
+      "reason": "over-threshold",
+      "evidence": []
+    },
+    {
+      "id": "grid.scroll@performance",
+      "result": "skip",
+      "metrics": {
+        "platform": "psp",
+        "games": 1106,
+        "profileObserved": "unknown",
+        "profileAnswer": "unchanged"
+      },
+      "thresholds": {
+        "p95Ms": 16.7,
+        "droppedPct": 3
+      },
+      "reason": "profile-not-set",
+      "evidence": []
+    },
+    {
+      "id": "grid.scroll@balanced",
+      "result": "skip",
+      "metrics": {
+        "platform": "psp",
+        "games": 1106,
+        "profileObserved": "unknown",
+        "profileAnswer": "unchanged"
+      },
+      "thresholds": {
+        "p95Ms": 16.7,
+        "droppedPct": 5
+      },
+      "reason": "profile-not-set",
+      "evidence": []
+    },
+    {
+      "id": "server.heartbeat",
+      "result": "pass",
+      "metrics": {
+        "serverVersion": "5.2.0",
+        "heartbeatMs": 51,
+        "meMs": 22
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "download.small",
+      "result": "pass",
+      "metrics": {
+        "platform": "snes",
+        "bytes": 262144,
+        "downloadMs": 200,
+        "progressEvents": 3,
+        "hashAlgorithm": "md5"
+      },
+      "thresholds": {
+        "maxBytes": 16777216
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "update.verify",
+      "result": "pass",
+      "metrics": {
+        "image": "Galleon-x86_64.AppImage",
+        "bytes": 120655759
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "report.bundle",
+      "result": "pass",
+      "metrics": {
+        "files": 11,
+        "bundle": "reports/2026-12-04T15-15-04Z.zip"
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": [
+        "report.bundle/environment.json",
+        "report.bundle/graphics.json",
+        "report.bundle/launches.log",
+        "report.bundle/logs/app.log",
+        "report.bundle/logs/launcher.log",
+        "report.bundle/perf.log",
+        "report.bundle/power.json",
+        "report.bundle/preflight.json",
+        "report.bundle/settings.json",
+        "report.bundle/system.json",
+        "report.bundle/versions.json"
+      ]
+    },
+    {
+      "id": "storage.sdcard",
+      "result": "skip",
+      "metrics": {
+        "defaultRoot": null,
+        "mountPoint": null,
+        "label": null,
+        "fsType": null,
+        "pruned": 0,
+        "cardMissing": 1
+      },
+      "thresholds": {},
+      "reason": "card-not-ext4",
+      "evidence": []
+    },
+    {
+      "id": "focus.return",
+      "result": "pass",
+      "metrics": {
+        "exits": 2,
+        "refocused": 2,
+        "worstRefocusMs": 4,
+        "missed": null
+      },
+      "thresholds": {
+        "worstRefocusMs": 6000
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "focus.no-new-window",
+      "result": "pass",
+      "metrics": {
+        "windowsBefore": 2,
+        "browserWindowsBefore": 1,
+        "emulator": "dolphin",
+        "windowsMost": 2,
+        "windowsAfter": 2,
+        "browserWindowsMost": 1,
+        "noticeDuring": 0,
+        "noticeMs": 3
+      },
+      "thresholds": {
+        "windowsChanged": 0,
+        "noticeMs": 5000
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "steam.list",
+      "result": "pass",
+      "metrics": {
+        "steamGames": 0,
+        "steamGamesWithCover": 0,
+        "shortcuts": 0,
+        "shortcutsWithCover": 0,
+        "testShortcuts": 2,
+        "steamFilesUnreadable": 0,
+        "shortcutListsUnreadable": 0,
+        "listMs": 237
+      },
+      "thresholds": {
+        "steamFilesUnreadable": 0,
+        "shortcutListsUnreadable": 0,
+        "testShortcuts": 1
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "power.read",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "not-armada",
+      "evidence": []
+    },
+    {
+      "id": "power.hint",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "not-armada",
+      "evidence": []
+    },
+    {
+      "id": "download.progress",
+      "result": "pass",
+      "metrics": {
+        "platform": "psp",
+        "bytes": 524484608,
+        "firstByteMs": 201,
+        "rateTrace": "74.0 86.9 89.8 84.7 105.5 96.0 106.3",
+        "measuredBps": 103131393,
+        "shownBps": 101924175,
+        "shownSecondsLeft": 2,
+        "shownTrace": "96.7 97.2",
+        "speedOffPct": 1.4,
+        "timeLeftOffPct": 0,
+        "cancelMs": 101,
+        "receivedBytes": 347180461
+      },
+      "thresholds": {
+        "minBytes": 524288000,
+        "maxBytes": 419430400,
+        "settleMs": 3000,
+        "tolerancePct": 20
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "server.scheme-probe",
+      "result": "pass",
+      "metrics": {
+        "scheme": "http",
+        "importedScheme": "http",
+        "attempts": 2,
+        "probeMs": 60
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "auth.storage",
+      "result": "pass",
+      "metrics": {
+        "keyringAvailable": "no",
+        "folderMode": "700",
+        "fileMode": "600",
+        "backend": "file",
+        "tokenKind": "client",
+        "restartMs": 21
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "manual.open",
+      "result": "pass",
+      "metrics": {
+        "platform": "dc",
+        "viewer": "success",
+        "tones": 1018,
+        "dominant": 0.18,
+        "drawnMs": 1256
+      },
+      "thresholds": {
+        "minTones": 8,
+        "maxDominant": 0.99
+      },
+      "reason": null,
+      "evidence": [
+        "shots/manual-page.png"
+      ]
+    },
+    {
+      "id": "idle.cpu",
+      "result": "skip",
+      "metrics": {
+        "profileObserved": "unknown",
+        "governor": "powersave",
+        "profileAnswer": "unchanged"
+      },
+      "thresholds": {
+        "cpuSeconds": 3,
+        "latencySlackMs": 50
+      },
+      "reason": "profile-not-set",
+      "evidence": []
+    },
+    {
+      "id": "steam.shortcut-roundtrip",
+      "result": "pass",
+      "metrics": {
+        "lists": 1,
+        "entries": 2,
+        "notExact": 0,
+        "notByteForByte": 0,
+        "othersChanged": 0,
+        "addFailed": 0,
+        "duplicated": 0,
+        "notUpdated": 0,
+        "roundtripMs": 15
+      },
+      "thresholds": {
+        "notExact": 0,
+        "notByteForByte": 0,
+        "othersChanged": 0
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "pairing.screen",
+      "result": "skip",
+      "metrics": {
+        "width": 1280,
+        "height": 720,
+        "windowWidth": 1280,
+        "windowHeight": 720,
+        "codeInside": 1,
+        "qrInside": 1,
+        "urlInside": 1,
+        "scrolls": 0
+      },
+      "thresholds": {
+        "width": 1280,
+        "height": 960
+      },
+      "reason": "not-the-nova-screen",
+      "evidence": [
+        "shots/pairing-screen.png"
+      ]
+    },
+    {
+      "id": "import.rommix",
+      "result": "skip",
+      "metrics": {
+        "rommix": "none"
+      },
+      "thresholds": {},
+      "reason": "no-rommix",
+      "evidence": []
+    },
+    {
+      "id": "launch.retroarch",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "cannot-sandbox",
+      "evidence": []
+    },
+    {
+      "id": "exit.retroarch",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "cannot-sandbox",
+      "evidence": []
+    },
+    {
+      "id": "launch.armsx2",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "not-installed",
+      "evidence": []
+    },
+    {
+      "id": "exit.armsx2",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "not-installed",
+      "evidence": []
+    },
+    {
+      "id": "launch.dolphin",
+      "result": "pass",
+      "metrics": {
+        "windowMs": 2114,
+        "focused": 1,
+        "fullscreen": null,
+        "biosFiles": 0
+      },
+      "thresholds": {
+        "windowMs": 30000
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "exit.dolphin",
+      "result": "fail",
+      "metrics": {
+        "exitMs": null,
+        "code": 143,
+        "signal": null,
+        "killed": 1,
+        "straysRemoved": 0,
+        "refocusMs": null,
+        "refocused": null,
+        "saveChanged": 0
+      },
+      "thresholds": {
+        "exitMs": 10000,
+        "code": 0,
+        "killed": 0,
+        "refocusMs": 6000
+      },
+      "reason": "killed",
+      "evidence": []
+    },
+    {
+      "id": "launch.ppsspp",
+      "result": "pass",
+      "metrics": {
+        "windowMs": 1038,
+        "focused": 1,
+        "fullscreen": null,
+        "biosFiles": 0
+      },
+      "thresholds": {
+        "windowMs": 30000
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "exit.ppsspp",
+      "result": "pass",
+      "metrics": {
+        "exitMs": 522,
+        "code": 0,
+        "signal": null,
+        "killed": 0,
+        "straysRemoved": 0,
+        "refocusMs": 4,
+        "refocused": 1,
+        "saveChanged": 0
+      },
+      "thresholds": {
+        "exitMs": 10000,
+        "code": 0,
+        "killed": 0,
+        "refocusMs": 6000
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "launch.flycast",
+      "result": "pass",
+      "metrics": {
+        "windowMs": 528,
+        "focused": 1,
+        "fullscreen": null,
+        "biosFiles": 0
+      },
+      "thresholds": {
+        "windowMs": 30000
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "exit.flycast",
+      "result": "pass",
+      "metrics": {
+        "exitMs": 267,
+        "code": 0,
+        "signal": null,
+        "killed": 0,
+        "straysRemoved": 0,
+        "refocusMs": 4,
+        "refocused": 1,
+        "saveChanged": 0
+      },
+      "thresholds": {
+        "exitMs": 10000,
+        "code": 0,
+        "killed": 0,
+        "refocusMs": 6000
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "launch.melonds",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "not-installed",
+      "evidence": []
+    },
+    {
+      "id": "exit.melonds",
+      "result": "skip",
+      "metrics": {},
+      "thresholds": {},
+      "reason": "not-installed",
+      "evidence": []
+    },
+    {
+      "id": "steam.launch",
+      "result": "pass",
+      "metrics": {
+        "started": 1,
+        "startMs": 1651,
+        "prompt": "none",
+        "targetEnded": 1,
+        "galleonSurvived": 1
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "saves.fake-server",
+      "result": "pass",
+      "metrics": {
+        "bytes": 32768,
+        "uploadMs": 57,
+        "downloadMs": 8
+      },
+      "thresholds": {},
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "safety.server-readonly",
+      "result": "pass",
+      "metrics": {
+        "serverWritesAttempted": 0,
+        "deviceIdsRemoved": 0,
+        "deviceIdOnSaveRequests": 0
+      },
+      "thresholds": {
+        "serverWritesAttempted": 0
+      },
+      "reason": null,
+      "evidence": []
+    },
+    {
+      "id": "selftest.complete",
+      "result": "pass",
+      "metrics": {
+        "checks": 37,
+        "notRun": 0,
+        "screenshots": 3,
+        "screenshotsMissing": 0,
+        "screenshotsWithheld": 0
+      },
+      "thresholds": {
+        "notRun": 0,
+        "screenshotsMissing": 0
+      },
+      "reason": null,
+      "evidence": [
+        "shots/settings.png",
+        "shots/bios.png",
+        "shots/emulators.png"
+      ]
+    }
+  ],
+  "notes": []
+}
