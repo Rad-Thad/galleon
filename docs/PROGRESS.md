@@ -5326,3 +5326,23 @@ Lines the tooling reads (exact forms):
 - CI wall time: #477 x64 7:59, arm64 1:34. x64's 10-PR median was 9:39 at the start of the run.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 3 (line 3, the pre-launch overlay's Cancel). The core download already stages to `.part` and renames, and Stop already aborts it. Still to do: confirm the save pull's writes are atomic when Stop arrives mid-pull; show "Checking save" and "Launching" stages on the overlay (strings in all four catalogues); add an app scenario where a Cancel during the pull leaves the save whole and starts no emulator; check the screenshots. Then part 4 (`saves.journal`). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 05:04 UTC session cse_0178hDCDmY7AkkRVBJDEvvsA (routine run)
+
+- Device results:
+  - DEVICE-RESULTS a142b31@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: flaky #467 closed; M2-17 part 3 (tracking #464), this PR.
+- Result:
+  - #467: no recurrence in 16 x64 runs that reached `test:app` since #473. Main's run on 56e60b1 shows as cancelled, but every step passed (299/299 in `test:app`). The job then sat in the runner's "Cleaning up orphan processes" until its timeout. In the same half hour two other jobs, one of them arm64 (which never runs `test:app`), sat there about 165 s, so it was the runner and not the suite.
+  - M2-17 line 3: between Play and the emulator's spawn the launcher reports "Checking the save", then "Downloading the save" when a file actually comes down, then "Launching", and clears the stage once there is a process. Before the spawn the overlay offers Cancel (holding Start does the same) instead of "Close the emulator", and says it is cancelling while a save in flight is finished. Stop does not interrupt the pull: each file is staged beside the save and renamed only once whole, and the check after the pull turns the launch down before anything is spawned or RomM hears the game is playing.
+- Evidence:
+  - `test/app/savejournal.test.ts` "Cancel while a save comes down finishes that save and starts nothing": the fake RomM holds the save download half-sent (`holdSaveDownloads`). Cancel is pressed on the overlay, which then says it is cancelling, and the download is released. The launch ends `stoppedBeforeStart`, the save is the server's copy whole, the saves folder holds only that file (no staged file, no stand-in marker), and no now-playing mark or play session reached RomM. Stages seen: none, checking, downloading. The server-away scenario asserts none, checking, launching, none. 12/12 pass (no-sandbox wrapper, as root).
+  - Mutation: removing the stop check after the pull fails the new scenario.
+  - `games.test.ts`, `launch.test.ts`, `running.test.ts`: 67/67 pass.
+  - `npm run shots:nova`: a new `launching.png` (the launch held at the now-playing mark). Looked at it: "Getting ready", "Launching…", spinner, "Hold M to cancel.", a red Cancel button, nothing clipped. `running.png` still shows "Close the emulator". The toasts at the top right were already in `running.png` before this change.
+  - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4, the device check `saves.journal` (line 4).
