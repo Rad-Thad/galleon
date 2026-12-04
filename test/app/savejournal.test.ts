@@ -180,7 +180,14 @@ describe('a session whose upload the process did not live to finish', () => {
     // Never forced: the drain asks the server the way the session would have.
     assert.equal(sent[0].overwrite, false)
     await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
-    // Sent by the drain, which leaves the game played this boot settled.
+    // Sent by the drain, which leaves the game played this boot settled. The
+    // note clears first and the game settles once the drain has looked for an
+    // emulator still running (`App.settleUnsentSaves`), so it is waited for.
+    await until(
+      'the game to settle',
+      () => played(second!.home).every((row) => row.settled),
+      RESUME_MS
+    )
     assert.deepEqual(played(second!.home), [{ romId: 1, settled: true }])
   })
 })
@@ -601,6 +608,8 @@ describe('the games played this boot', () => {
     await server.comeBack()
     await until('the catch-up to send the save', () => unsent(app.home).length === 0, RESUME_MS)
     assert.ok(server.uploaded.some((one) => one.romId === 1))
+    // The note clears before the game settles; see the restart's test above.
+    await until('the game to settle', () => played(app.home).every((row) => row.settled), RESUME_MS)
     assert.deepEqual(played(app.home), [{ romId: 1, settled: true }])
     await homeSays(app, 'all-uploaded')
   })
