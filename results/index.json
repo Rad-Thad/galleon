@@ -11,6 +11,24 @@
       "machine": "x86_64",
       "profile": "deck"
     },
+    "finishedAt": "2026-12-04T21:07:41Z",
+    "path": "results/321444c9dbd368c758f744f3af0769071e804a27@deck/summary.json",
+    "runSeconds": 230,
+    "sha": "321444c9dbd368c758f744f3af0769071e804a27",
+    "status": "complete"
+  },
+  {
+    "bridgeVersion": 4,
+    "counts": {
+      "error": 0,
+      "fail": 3,
+      "pass": 26,
+      "skip": 14
+    },
+    "device": {
+      "machine": "x86_64",
+      "profile": "deck"
+    },
     "finishedAt": "2026-12-04T20:09:42Z",
     "path": "results/19188224ae226ac5617efafe1120f479a7b4c60a@deck/summary.json",
     "runSeconds": 231,
