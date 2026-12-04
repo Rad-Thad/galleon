@@ -5315,7 +5315,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: part 3 (the pre-launch overlay's Cancel, line 3), part 4 (`saves.journal`, line 4).
 
-## 2026-12-04 04:10 UTC session cse_0178hDCCmueyXV5UYYzqDsWc (routine run)
+## 2026-12-04 04:03 UTC session cse_0178hDCCmueyXV5UYYzqDsWc (routine run)
 
 - Device results:
   - DEVICE-RESULTS 64f87c86536f5c544fd3f6a02d9aaf3941f0128b@deck complete
