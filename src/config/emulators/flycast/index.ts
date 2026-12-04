@@ -30,11 +30,13 @@ import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types
  * first start opens no window before the game, since the config folder is
  * always set on Linux (`flycast_init` in `core/nullDC.cpp`).
  *
- * A flatpak is never started by the self-test, so only the program on PATH
- * gets here.
+ * The flatpak takes the same recipe. Inside it `XDG_DATA_DIRS` and
+ * `XDG_CONFIG_DIRS` are flatpak's own, and no folder of the owner's is
+ * mounted writable (see `planSandbox`), so a VMU found anywhere outside the
+ * sandbox is never deleted from it.
  */
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
-  if (ctx.installKind !== 'binary') return null
+  if (ctx.installKind !== 'binary' && ctx.installKind !== 'flatpak') return null
   return {
     args: [],
     env: {},
