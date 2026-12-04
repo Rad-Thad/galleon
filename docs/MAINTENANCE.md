@@ -43,7 +43,7 @@ A version leaves the matrix only by a decision recorded in an ADR, by deleting i
 
 ## Jellyfin versions
 
-The Watch side's client (`src/main/jellyfin/`) is held to every Jellyfin API description under `schema/` (the type check in `src/main/jellyfin/types.test.ts`). Jellyfin publishes one per stable release at `https://repo.jellyfin.org/files/openapi/stable/`; a version is added by writing `jellyfin-openapi-<X.Y>.json` from there through Prettier to `schema/jellyfin-<X.Y.Z>.json`, under the version its `info.version` declares, then running `npm test`. As with RomM, a version leaves only by deleting its file in a pull request that says why.
+The Watch side's client (`src/main/jellyfin/`) is held to every Jellyfin API description under `schema/` (the type check in `src/main/jellyfin/types.test.ts`). Jellyfin publishes one per stable release at `https://repo.jellyfin.org/files/openapi/stable/`; a version is added by writing `jellyfin-openapi-<X.Y>.json` from there through Prettier to `schema/jellyfin-<X.Y.Z>.json`, under the version its `info.version` declares, then running `npm test`. The Docker Jellyfin in `test/jellyfin/compose.yml` follows: pin the new release by its index digest (`docker buildx imagetools inspect jellyfin/jellyfin:<X.Y>`, listing both `linux/amd64` and `linux/arm64`) and run `npm run test:jellyfin`. As with RomM, a version leaves only by deleting its file in a pull request that says why.
 
 ## Electron updates
 

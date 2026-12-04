@@ -5696,3 +5696,16 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M9-09 `passes: false`; part 5 (Docker Jellyfin in CI) is parked on #495 with its steps.
 - Next: M9-09 part 5 (#495); then M2-17 part 4b-2 (#464); the Deck's next nightly; #468 on 2026-12-06 and #505 on 2026-12-07.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held. Docker Hub answered 429 to this VM's image pulls, so part 5 is best started where pulls work, or with the image cached.
+
+## 2026-12-04 20:42 UTC session cse_0178hDCBo6KEQFT1nop9T3JG (routine run)
+
+- Device results: 1918822@deck repeats 87c6c22@deck; no safety failures, no regressions, no flips. Deck last seen 2026-12-04T20:09Z ("no new nightly").
+  - DEVICE-RESULTS 19188224ae226ac5617efafe1120f479a7b4c60a@deck complete
+- Worked on: M9-09 part 5 (tracking #495), this PR. Docker Hub answered this VM's pulls again.
+- Result: `test/jellyfin/`: a disposable Jellyfin 12.4 (the version `schema/` describes) pinned by its multi-architecture index digest, config and cache on tmpfs, loopback only; `make-media.mjs` generates a test pattern with a tone using the image's own ffmpeg (no network, ours, public domain) as one movie and two episodes, copies the M3U tuner and renders the XMLTV guide (`src/main/jellyfin/fixtures/`) around now; `provision.mjs` takes the startup wizard, adds Movies and Shows with no metadata fetched, the tuner and the guide, and waits for the scan and the guide. `npm run test:jellyfin` runs it all and takes it down. CI runs it as the `Docker Jellyfin` step inside `build`, on x64, when `src/main/jellyfin/` or `test/jellyfin/` changes (the `changes` step's `jellyfin`), and on a manual dispatch. The address scan in `auth.test.ts` now also covers `test/jellyfin/`. The real server names channels `TvChannel` and programmes `Program`, both already in `CHANNEL_TYPES` and `PROGRAMME_TYPES`.
+- Evidence: `test/jellyfin/watch.real.ts` (6, against the real server): "signing in by name works, and signing out revokes the token on the server", "a Quick Connect code approved in Jellyfin signs the device in", "the libraries hold the movie, and the show with its season and episodes in order", "Live TV lists the tuner channels with the guide on now and next", "a stopped playback leaves a resume point in Continue watching, and a finished one marks it watched" (`UserData.Played` read back, #509's note), "a finished episode puts the next one in Next up, from its start". `npm run test:jellyfin` passed in 26 s and 27 s on the VM. `test/jellyfin/lib.test.ts` (4). check.sh green through the device shell scripts (3211 unit tests, coverage 97.08/94.75/96.35); `test:install` fails here only because of the session's `rm` guard.
+- M9-09 passes (ci): all five acceptance lines are met, lines 1 to 3 by parts 1 to 4 against fakes and here against the real server, lines 4 and 5 here. Quick Connect's code shown on a screen is M9-11's.
+- Evaluator: PASS (in the PR).
+- CI wall time: in the PR.
+- Device / acceptance: none.
+- Next: M2-17 part 4b-2 (#464) or the next eligible unit; #468's default applies 2026-12-06, #505's 2026-12-07.

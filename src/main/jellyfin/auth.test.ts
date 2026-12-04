@@ -263,12 +263,18 @@ describe("the client's own files", () => {
   })
 
   test('name no address but a loopback one', () => {
-    const dir = new URL('./', import.meta.url)
+    // The client and its fixtures, and the Docker Jellyfin harness that
+    // serves them; not the media the harness generates.
     const found: string[] = []
-    for (const name of readdirSync(dir, { recursive: true }) as string[]) {
-      if (!/\.(ts|json|m3u|xml)$/.test(name)) continue
-      const text = readFileSync(new URL(name, dir), 'utf8')
-      found.push(...foreignAddresses(text).map((host) => `${name}: ${host}`))
+    for (const dir of [
+      new URL('./', import.meta.url),
+      new URL('../../../test/jellyfin/', import.meta.url)
+    ]) {
+      for (const name of readdirSync(dir, { recursive: true }) as string[]) {
+        if (name.startsWith('media') || !/\.(ts|mts|mjs|json|yml|m3u|xml|md)$/.test(name)) continue
+        const text = readFileSync(new URL(name, dir), 'utf8')
+        found.push(...foreignAddresses(text).map((host) => `${name}: ${host}`))
+      }
     }
     assert.deepEqual(found, [])
   })

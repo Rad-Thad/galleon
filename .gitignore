@@ -11,3 +11,4 @@ test/romm/library/
 /artifacts/
 /device/
 /device-payloads/
+test/jellyfin/media/

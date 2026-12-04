@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Docker Jellyfin's guide. test/jellyfin/lib.mjs fills each time from GUIDE when it renders this. -->
+<tv generator-info-name="galleon-test">
+  <channel id="galleon.one">
+    <display-name>Galleon One</display-name>
+  </channel>
+  <channel id="galleon.two">
+    <display-name>Galleon Two</display-name>
+  </channel>
+  <programme channel="galleon.one" start="{{start:0}}" stop="{{stop:0}}">
+    <title>Morning Pattern</title>
+  </programme>
+  <programme channel="galleon.one" start="{{start:1}}" stop="{{stop:1}}">
+    <title>Noon Pattern</title>
+  </programme>
+  <programme channel="galleon.one" start="{{start:2}}" stop="{{stop:2}}">
+    <title>Evening Pattern</title>
+  </programme>
+  <programme channel="galleon.two" start="{{start:3}}" stop="{{stop:3}}">
+    <title>Tone Hour</title>
+  </programme>
+  <programme channel="galleon.two" start="{{start:4}}" stop="{{stop:4}}">
+    <title>Second Tone Hour</title>
+  </programme>
+</tv>
