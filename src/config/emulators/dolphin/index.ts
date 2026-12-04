@@ -10,7 +10,13 @@ import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types
  * a given path before it looks at anything else. The folder sits where the
  * XDG layout would put it in the sandbox. Its settings file answers the
  * usage-statistics question, which Dolphin asks in a window of its own on a
- * first start even in batch mode (`DolphinQt/Main.cpp`).
+ * first start even in batch mode (`DolphinQt/Main.cpp`), and turns off the
+ * confirmation before a stop: Dolphin takes SIGTERM as a close of its main
+ * window, and `MainWindow::RequestStop` asks "Do you want to stop the current
+ * emulation?" in a modal box while `[Interface] ConfirmStop` is on, its
+ * default, so a stop would wait on a window nobody answers and end killed
+ * (dolphin-emu/dolphin 2787b29f8b4577981cf27f087ecfca8203d19341,
+ * `Source/Core/DolphinQt/MainWindow.cpp`).
  *
  * The flatpak takes the same recipe: `-u` leaves the folders its build would
  * pick inside its own tree nothing to decide, and `planSandbox` grants the
@@ -19,7 +25,14 @@ import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
   if (ctx.installKind !== 'binary' && ctx.installKind !== 'flatpak') return null
   const user = joinPath(ctx.folders.data, 'dolphin-emu')
-  const settings = ['[Analytics]', 'PermissionAsked = True', 'Enabled = False', ''].join('\n')
+  const settings = [
+    '[Analytics]',
+    'PermissionAsked = True',
+    'Enabled = False',
+    '[Interface]',
+    'ConfirmStop = False',
+    ''
+  ].join('\n')
   return {
     args: ['-u', user],
     env: {},

@@ -123,12 +123,16 @@ export async function launchCycle(
 ): Promise<[CheckResult, CheckResult]> {
   const launchId = `${LAUNCH_PREFIX}${emulator}`
   const exitId = `${EXIT_PREFIX}${emulator}`
-  const both = (result: CheckResult['result'], reason: string): [CheckResult, CheckResult] => [
-    check(launchId, result, reason),
-    check(exitId, result, reason)
+  const both = (
+    result: CheckResult['result'],
+    reason: string,
+    detail?: string
+  ): [CheckResult, CheckResult] => [
+    check(launchId, result, reason, detail),
+    check(exitId, result, reason, detail)
   ]
   if (signal.aborted) return both('skip', SKIP.aborted)
-  if (plan.kind === 'skip') return both('skip', plan.reason)
+  if (plan.kind === 'skip') return both('skip', plan.reason, plan.detail)
   let prepared: PreparedSandbox
   try {
     prepared = deps.prepare(plan)
@@ -136,7 +140,7 @@ export async function launchCycle(
     log.warn('selftest', 'a sandbox could not be prepared', { emulator, cause })
     return both('error', 'prepare-failed')
   }
-  if (prepared.kind === 'skip') return both('skip', prepared.reason)
+  if (prepared.kind === 'skip') return both('skip', prepared.reason, prepared.detail)
 
   const now = deps.now ?? Date.now
   const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)))
@@ -380,6 +384,17 @@ async function stopGroup(
   return { exited: killed, exitMs: null, killed: true }
 }
 
-function check(id: string, result: CheckResult['result'], reason: string | null): CheckResult {
-  return { id, result, metrics: {}, thresholds: {}, reason, evidence: [] }
+/**
+ * A skip's `detail` goes in the metrics because the results carry only the
+ * summary: the self-test's own log stays on the device, and one reason such
+ * as `cannot-sandbox` covers several causes.
+ */
+function check(
+  id: string,
+  result: CheckResult['result'],
+  reason: string | null,
+  detail?: string
+): CheckResult {
+  const metrics: CheckResult['metrics'] = detail === undefined ? {} : { detail }
+  return { id, result, metrics, thresholds: {}, reason, evidence: [] }
 }

@@ -619,6 +619,10 @@ describe('launchCycle', () => {
     assert.equal(launch.result, 'skip')
     assert.equal(launch.reason, 'cannot-sandbox')
     assert.equal(exit.reason, 'cannot-sandbox')
+    assert.deepEqual(
+      [launch.metrics, exit.metrics],
+      [{ detail: 'no-recipe' }, { detail: 'no-recipe' }]
+    )
     assert.equal(started, false)
   })
 
@@ -631,8 +635,12 @@ describe('launchCycle', () => {
         throw new Error('unreachable')
       }
     })
-    const [launch] = await cycle(f)
+    const [launch, exit] = await cycle(f)
     assert.equal(launch.reason, 'cannot-sandbox')
+    assert.deepEqual(
+      [launch.metrics, exit.metrics],
+      [{ detail: 'bios-too-large' }, { detail: 'bios-too-large' }]
+    )
     assert.equal(started, false)
   })
 
