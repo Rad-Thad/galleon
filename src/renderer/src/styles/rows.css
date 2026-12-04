@@ -64,6 +64,26 @@
    the game screen carries, so the first screen of the evening is coloured by
    the game it is offering. Not clipped here either: the focus ring falls
    outside these edges, and the backdrop clips itself. */
+/* Home's line on whether every save is on RomM. Small and above the hero
+   rather than a notice: it is a state to glance at before stopping, not
+   something to act on, and it is there on every visit to Home. */
+.saves-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--text-dim);
+}
+
+.saves-state--ok {
+  color: color-mix(in srgb, var(--success) 70%, var(--text));
+}
+
+.saves-state--waiting {
+  color: color-mix(in srgb, var(--warning) 70%, var(--text));
+}
+
 .hero {
   position: relative;
   display: grid;

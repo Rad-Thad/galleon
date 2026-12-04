@@ -216,6 +216,7 @@ export class RomMixApp {
     // would still believe a game is missing right after RomMix adopted it.
     this.library.on('installed', () => this.send('library:installed', this.library.installed))
     this.library.on('adopted', (entries) => this.send('library:adopted', entries))
+    this.store.onSavesRecordChange = () => this.announceSavesUploadState()
   }
 
   /**
@@ -507,6 +508,22 @@ export class RomMixApp {
     this.store.clearUnsentSaves(romId)
     this.store.settlePlayed(this.launcher.boot, romId)
     log.info('saves', 'nothing left to send for this game', { romId, because })
+  }
+
+  /** What `announceSavesUploadState` last sent, so an unchanged answer is not sent again. */
+  private announcedUploadState: SavesUploadState | null = null
+
+  /**
+   * Tell Home whether every save is on RomM, when that may have changed.
+   *
+   * Only a change is sent: the store calls this on every write to the records
+   * behind it, most of which leave the answer as it was.
+   */
+  private announceSavesUploadState(): void {
+    const state = this.savesUploadState()
+    if (state === this.announcedUploadState) return
+    this.announcedUploadState = state
+    this.send('saves:uploadState', state)
   }
 
   /** Whether every save this boot produced is on RomM. See `savesUploadState`. */

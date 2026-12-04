@@ -992,6 +992,8 @@ const bridge: RomMixBridge = {
     waiting: () => later([]),
     onWaiting: noSubscription,
     onSent: noSubscription,
+    uploadState: () => later('all-uploaded' as const),
+    onUploadState: noSubscription,
     onProgress: noSubscription,
     list: (romId: number) => later(romId === CAVE_STORY ? SAVES : []),
     pull: () => refuse(),

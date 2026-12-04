@@ -247,6 +247,8 @@ export const en = {
 
   'home.continuePlaying': 'Continue playing',
   'home.readyToPlay': 'Ready to play',
+  'home.savesUploaded': 'All saves uploaded',
+  'home.savesWaiting': 'Saves waiting to upload',
   'home.favourites': 'Favourites',
   'home.recentlyAdded': 'Recently added',
   'home.empty': 'Your RomM library looks empty. Add some ROMs on the server and run a scan.',

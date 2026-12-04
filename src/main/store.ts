@@ -313,6 +313,14 @@ function samePlay(a: UnsentPlay, b: UnsentPlay): boolean {
 }
 
 export class Store {
+  /**
+   * Called after anything `savesUploadState` reads from here may have changed:
+   * the queue, the games played this boot, or the settings. One hook on the
+   * writes rather than one at each caller, so no path that settles a game can
+   * forget to say so.
+   */
+  onSavesRecordChange: () => void = () => {}
+
   private readonly dir: string
   private readonly settingsPath: string
   private readonly credentialsPath: string
@@ -425,6 +433,7 @@ export class Store {
     }
     this.settingsCache = taken.settings
     this.persistSettings()
+    this.onSavesRecordChange()
     return this.settingsCache
   }
 
@@ -742,6 +751,7 @@ export class Store {
     const kept = this.unsentSaves.filter((row) => row.romId !== entry.romId)
     const since = held ? Math.min(held.since, entry.since) : entry.since
     writeJsonAtomic(this.unsentPath, { games: [...kept, { romId: entry.romId, since }] })
+    this.onSavesRecordChange()
   }
 
   /**
@@ -759,6 +769,7 @@ export class Store {
   clearUnsentSaves(romId: number): void {
     const kept = this.unsentSaves.filter((row) => row.romId !== romId)
     writeJsonAtomic(this.unsentPath, { games: kept })
+    this.onSavesRecordChange()
   }
 
   // -- games played since the machine started ------------------------------
@@ -792,6 +803,7 @@ export class Store {
     const since = held && !held.settled ? Math.min(held.since, entry.since) : entry.since
     const kept = played.filter((row) => row.romId !== entry.romId)
     writeJsonAtomic(this.playedPath, { bootId, games: [...kept, { ...entry, since }] })
+    this.onSavesRecordChange()
   }
 
   /**

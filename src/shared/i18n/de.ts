@@ -246,6 +246,8 @@ export const de: Catalog = {
 
   'home.continuePlaying': 'Weiterspielen',
   'home.readyToPlay': 'Spielbereit',
+  'home.savesUploaded': 'Alle Spielstände hochgeladen',
+  'home.savesWaiting': 'Spielstände warten aufs Hochladen',
   'home.favourites': 'Favoriten',
   'home.recentlyAdded': 'Zuletzt hinzugefügt',
   'home.empty':

@@ -628,6 +628,27 @@ describe('games played since the machine started', () => {
     assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 7, since: 1_000, settled: true }])
   })
 
+  test('every write behind the upload state is announced', () => {
+    const store = new Store(scratch())
+    let calls = 0
+    store.onSavesRecordChange = () => {
+      calls += 1
+    }
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })
+    assert.equal(calls, 1, 'noting a game played')
+    store.settlePlayed(BOOT, 7)
+    assert.equal(calls, 2, 'settling it')
+    store.noteUnsentSaves({ romId: 7, since: 1_000 })
+    assert.equal(calls, 3, 'queueing its saves')
+    store.clearUnsentSaves(7)
+    assert.equal(calls, 4, 'clearing the queue')
+    store.updateSettings({ syncSavesUp: false })
+    assert.equal(calls, 5, 'a settings change')
+    // Nothing written, nothing announced.
+    store.settlePlayed(BOOT, 9)
+    assert.equal(calls, 5)
+  })
+
   test('entries of the wrong shape are left out', () => {
     const store = new Store(
       scratch({
