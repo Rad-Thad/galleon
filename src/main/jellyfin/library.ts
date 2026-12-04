@@ -182,9 +182,12 @@ export class JellyfinLibrary {
     }
     return channels.flatMap((item) => {
       if (!validId(item) || !CHANNEL_TYPES.has(item.Type)) return []
+      // Guides often overlap by a minute at a change of programme, so what is
+      // on is the one that began last, and next is the first not yet begun.
       const list = (byChannel.get(item.Id) ?? []).sort((a, b) => a.start - b.start)
-      const onNow = list[0] !== undefined && list[0].start <= now.getTime() ? list[0] : null
-      const following = list.find((p) => p !== onNow && p.start >= (onNow?.end ?? 0)) ?? null
+      const begun = list.filter((p) => p.start <= now.getTime())
+      const onNow = begun[begun.length - 1] ?? null
+      const following = list.find((p) => p.start > now.getTime()) ?? null
       return [
         {
           id: item.Id,

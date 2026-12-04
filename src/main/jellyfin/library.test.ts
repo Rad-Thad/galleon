@@ -375,6 +375,26 @@ describe('the Jellyfin library', () => {
     assert.equal(guide?.get('userId'), 'u1')
   })
 
+  test('Live TV takes the next programme when the guide overlaps by a minute', async () => {
+    const at = (hhmm: string): string => `2026-12-04T${hhmm}:00Z`
+    const guide = [
+      { Id: 'a', Type: 'Program', ChannelId: 'c1', StartDate: at('20:00'), EndDate: at('21:01') },
+      { Id: 'b', Type: 'Program', ChannelId: 'c1', StartDate: at('21:00'), EndDate: at('22:00') },
+      { Id: 'c', Type: 'Program', ChannelId: 'c1', StartDate: at('22:00'), EndDate: at('23:00') }
+    ]
+    const server = fakeServer((path) =>
+      path === '/LiveTv/Channels'
+        ? page([{ Id: 'c1', Name: 'One', Type: 'TvChannel' }])
+        : page(guide)
+    )
+    const library = new JellyfinLibrary(SESSION, INFO, server.fetch)
+    const before = await library.liveTv(new Date(at('20:30')))
+    assert.deepEqual([before[0].now?.id, before[0].next?.id], ['a', 'b'])
+    // In the overlap the programme that began last is the one on.
+    const during = await library.liveTv(new Date('2026-12-04T21:00:30Z'))
+    assert.deepEqual([during[0].now?.id, during[0].next?.id], ['b', 'c'])
+  })
+
   test('an answer that is not a list, or a refusal, is a JellyfinError without the token', async () => {
     const notAList = fakeServer(() => ({ Items: 'nope' }))
     await assert.rejects(new JellyfinLibrary(SESSION, INFO, notAList.fetch).libraries(), (e) => {
