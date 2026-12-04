@@ -5752,3 +5752,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-10 `passes: false`: driving mpv over its JSON IPC, the renderer's `mpv-missing` answer over IPC, and the `watch.play` and `watch.live` device checks remain.
 - Next: M9-10 part 2, mpv's JSON IPC client against a fake peer.
+
+## 2026-12-04 22:53 UTC session cse_0178hDCCd2MdFgvSgj2rnCkT (routine run)
+
+- Device results: none new since e12a9f2@deck.
+- Merged: #517 (M9-10 part 1, find mpv and keep it out of the image) at 3a453d70f3da0389036108467e092aa5ce4443c6. CI: x64 9:11, arm64 1:33. Evaluator: PASS on ce36b20; its note that `startInMpv` has no production caller yet goes to the playback part.
+- Worked on: M9-10 part 2 (tracking #516), this PR.
+- Result: `src/main/mpv/ipc.ts`: `MpvIpc`, a client for mpv's JSON IPC. A command carries a `request_id` and resolves with mpv's `data` on `success`, else rejects with `MpvCommandError` and mpv's reason; replies are matched by id whatever order they come in; events are emitted as `event`, observed properties as `property`; lines split across writes or joined in one are framed by newline, and a line that is not JSON is passed over. When the socket goes, every waiting command rejects and `close` is told once. `connectMpv` tries until mpv has made its socket, and stops on an abort. `mpvSocketPath` puts one socket per playback under `XDG_RUNTIME_DIR`, and none without an absolute one.
+- Evidence: `src/main/mpv/ipc.test.ts` (8) against a fake mpv on a Unix socket, among them "a reply is matched to its command by request_id, whatever order mpv answers in", "events and observed properties arrive between replies, split across writes or joined in one", "when mpv goes, a command still waiting rejects and close is told once", "connecting waits for the socket mpv makes a moment after it starts"; 20 runs in a row all passed. check.sh green through the device shell scripts (3233 unit tests, coverage 97.08/94.76/96.33); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-10 `passes: false`.
+- Next: M9-10 part 3, the playback: start mpv (through `startInMpv`) full screen at the resume point with `--input-ipc-server`, as Galleon's own descendant, report to Jellyfin (`JellyfinPlayback`), and on exit give the screen back and say where it stopped; then the pad's controls, the renderer's `mpv-missing` answer, and the `watch.play` and `watch.live` checks.
