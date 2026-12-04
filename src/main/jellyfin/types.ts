@@ -4,8 +4,9 @@
  * Each interface names the schema it transcribes in its doc comment, and
  * `types.test.ts` holds every field to that schema in each Jellyfin API
  * description under `schema/`, so a field renamed upstream fails a test
- * instead of turning into `undefined` on a screen. Only the fields Galleon
- * reads are declared.
+ * instead of turning into `undefined` on a screen. A field the schema lets be
+ * null is declared `| null`, so the compiler makes every reader say what a
+ * missing one means. Only the fields Galleon reads are declared.
  */
 
 /** `POST /QuickConnect/Initiate`, `GET /QuickConnect/Connect` (`QuickConnectResult`). */
@@ -18,12 +19,32 @@ export interface JellyfinQuickConnectResult {
 /** The user in a sign-in's answer (`UserDto`). */
 export interface JellyfinUser {
   Id: string
-  Name: string
+  Name: string | null
 }
 
 /** `POST /Users/AuthenticateByName`, `POST /Users/AuthenticateWithQuickConnect` (`AuthenticationResult`). */
 export interface JellyfinAuthenticationResult {
-  User: JellyfinUser
-  AccessToken: string
-  ServerId: string
+  User: JellyfinUser | null
+  AccessToken: string | null
+  ServerId: string | null
+}
+
+/** One entry in a list Jellyfin answers: a library, a movie, a show, a season or an episode (`BaseItemDto`). */
+export interface JellyfinItem {
+  Id: string
+  Name: string | null
+  Type: string
+  CollectionType: string | null
+  SeriesId: string | null
+  SeasonId: string | null
+  IndexNumber: number | null
+  ParentIndexNumber: number | null
+  ProductionYear: number | null
+  RunTimeTicks: number | null
+}
+
+/** A page of items (`BaseItemDtoQueryResult`). */
+export interface JellyfinItemPage {
+  Items: JellyfinItem[]
+  TotalRecordCount: number
 }

@@ -5639,3 +5639,16 @@ Lines the tooling reads (exact forms):
 - CI wall time this run: #500 x64 9:28, arm64 1:36; #501 x64 8:30, arm64 1:42; #502 x64 8:46, arm64 1:41. All under the 10-minute target.
 - Device / acceptance: READY-FOR-DEVICE M1-11 (`exit.dolphin`, #500) and M1-08 (`launch.retroarch`'s missing core named, #501) wait for the Deck's next nightly. M9-09 `passes: false`, parts 3 to 5 on #495.
 - Next: the Deck's next results; if RetroArch's SNES core is missing on the Deck, a `needs-human` decision (installing it is an owner change); M9-09 part 3 (#495); M2-17 part 4b-2 (#464). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 18:36 UTC session cse_0178hDCAFYjapsEQtUyt3bBM (routine run)
+
+- Device results: no safety failures, no regressions, no flips. `exit.dolphin` passes on 40ebf56@deck (#500's fix). RetroArch still skips `needed-file-missing`, now named: `snes9x_libretro.so`, `folderFound: 0` (Flathub's RetroArch ships no cores). `power.deck-profile`, `argosy.shapes` and `startup.cold` fail as before.
+  - DEVICE-RESULTS 40ebf5697985ec75e7682c91bd570c85558a04df@deck complete
+- Decision opened: #505, install the SNES core in the Deck's RetroArch so G1-1 can pass (owner change, like #466); safe default keep waiting, 2026-12-07.
+- Worked on: M9-09 part 3a (tracking #495), this PR.
+- Result: `JellyfinLibrary` (`src/main/jellyfin/library.ts`) lists libraries (`/UserViews`), a library's movies and shows (`/Items`, recursive, by name, in pages up to the server's count or an empty page), a show's seasons and a season's episodes, as the signed-in user with the session's token. `BaseItemDto` is narrowed to movie, series, season and episode; an entry without an id or of another kind is left out. Sign-in and the library share `jellyfinRequest`, so errors still name only the method, the route and the status. `types.test.ts` now holds a declared `| null` to the schema's `nullable` both ways, which also corrected `UserDto.Name` and `AuthenticationResult`'s fields to nullable (already checked at run time).
+- Evidence: `src/main/jellyfin/library.test.ts` (7), `types.test.ts` (new interfaces against `schema/jellyfin-12.4.0.json`, and "an enum reads as a string, an integer as a number, and a null is held to nullable"). check.sh green through the device shell scripts (3194 unit tests, coverage 97.06/94.76/96.34; `library.ts` 100%); `test:install` fails here only because of the session's `rm` guard. Docker Hub rate-limited the RomM stack's pull on this VM; nothing here touches RomM.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-09 `passes: false`.
+- Next: M9-09 part 3b (Continue watching, Next up, Live TV channels with now and next), then parts 4 and 5 on #495.
