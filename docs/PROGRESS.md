@@ -5674,3 +5674,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: acceptance line 2 is now covered against fakes; line 1's Quick Connect and line 3's playback reports, and lines 4 and 5's Docker Jellyfin, remain.
 - Next: M9-09 part 4, playback start, progress and stop reports, read back through Continue watching; then part 5 (Docker Jellyfin in CI) on #495.
+
+## 2026-12-04 19:35 UTC session cse_0178hDCAFYjapsEQtUyt3bBM (routine run)
+
+- Device results: 87c6c22@deck repeats 40ebf56@deck; no safety failures, no regressions, no flips.
+  - DEVICE-RESULTS 87c6c2242fa6c9b9cdfd6bb866612c3da9cd8d96@deck complete
+- Worked on: #508 (M9-09 part 3c, Live TV now and next), merged at 4986ce0400187d7eedfb57373aee38adc400e334. CI: x64 9:26, arm64 1:41. Evaluator: FAIL on dd4119d (the next programme was skipped when the guide overlapped), fixed with a failing test first, PASS on f5a2cd5. The 18:52 entry's counts are 40 Jellyfin tests and 3199 unit tests after that fix. Then M9-09 part 4 (tracking #495), this PR.
+- Result: `JellyfinPlayback` (`src/main/jellyfin/playback.ts`) reports a playback's start (`/Sessions/Playing`), progress (`/Sessions/Playing/Progress`, with paused) and stop (`/Sessions/Playing/Stopped`, with failed), each with the item, its source, one play session id per playback (`newPlaySessionId`) and the position in ticks, never negative. The server decides where an item resumes and whether it is watched; nothing here marks either. `types.test.ts` holds the three bodies to `PlaybackStartInfo`, `PlaybackProgressInfo` and `PlaybackStopInfo`.
+- Evidence: `src/main/jellyfin/playback.test.ts` (5), among them "Continue watching and the watched mark follow what was played", against a fake that remembers the reports; part 5's Docker Jellyfin reads them back from a real server. 48 Jellyfin tests. check.sh green through the device shell scripts (3207 unit tests, coverage 97.08/94.74/96.34); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-09 `passes: false`: part 5 (the Docker Jellyfin in CI, acceptance lines 4 and 5, and line 3's read-back against it) and Quick Connect approved in a real Jellyfin remain.
+- Next: M9-09 part 5 on #495.

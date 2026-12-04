@@ -60,3 +60,34 @@ export interface JellyfinItemPage {
   Items: JellyfinItem[]
   TotalRecordCount: number
 }
+
+/** What `POST /Sessions/Playing` is told when playback starts (`PlaybackStartInfo`). */
+export interface JellyfinPlaybackStart {
+  ItemId: string
+  MediaSourceId: string | null
+  PlaySessionId: string | null
+  PositionTicks: number | null
+  IsPaused: boolean
+  CanSeek: boolean
+  PlayMethod: string
+}
+
+/** What `POST /Sessions/Playing/Progress` is told while it plays (`PlaybackProgressInfo`). */
+export interface JellyfinPlaybackProgress {
+  ItemId: string
+  MediaSourceId: string | null
+  PlaySessionId: string | null
+  PositionTicks: number | null
+  IsPaused: boolean
+  CanSeek: boolean
+  PlayMethod: string
+}
+
+/** What `POST /Sessions/Playing/Stopped` is told when it ends (`PlaybackStopInfo`). */
+export interface JellyfinPlaybackStop {
+  ItemId: string
+  MediaSourceId: string | null
+  PlaySessionId: string | null
+  PositionTicks: number | null
+  Failed: boolean
+}
