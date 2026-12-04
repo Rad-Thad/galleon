@@ -5617,7 +5617,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: READY-FOR-DEVICE M1-08 (`launch.retroarch`'s skip facts), M1-11 (`exit.dolphin`, #500). If RetroArch on the Deck has no SNES core, installing one is an owner change (DEVICE-FACTS, Deck emulators): that becomes a `needs-human` decision, not a check edit.
 - Next: the Deck's next nightly; M9-09 part 2 (#495); M2-17 part 4b-2 (#464).
 
-## 2026-12-04 17:45 UTC session cse_0178hDCBVTfRTXpzTQPikpC2 (routine run)
+## 2026-12-04 17:30 UTC session cse_0178hDCBVTfRTXpzTQPikpC2 (routine run)
 
 - Device results: d63512a@deck predates #500 and #501 and repeats 90fa33b@deck (`exit.dolphin` code 143, `launch.retroarch` `needed-file-missing`); no safety failures, no regressions, no flips.
   - DEVICE-RESULTS d63512a76cfb16551a4fe293dea2e69aefadfc75@deck complete
