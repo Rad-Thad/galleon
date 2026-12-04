@@ -5709,3 +5709,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none.
 - Next: M2-17 part 4b-2 (#464) or the next eligible unit; #468's default applies 2026-12-06, #505's 2026-12-07.
+
+## 2026-12-04 20:55 UTC session cse_0178hDCBo6KEQFT1nop9T3JG (routine run)
+
+- Device results: none new since 1918822@deck.
+- Worked on: #511 (M9-09 part 5, Docker Jellyfin in CI), merged at 83a084ff321694ccb1c853b84a7ce0181385ad19. CI: x64 9:40, arm64 1:18. Evaluator: PASS on ba68c2d; its note that a server that never came up dumped no log was taken in ad8b15f. #495 closed.
+  - PASSES M9-09 ci:83a084ff321694ccb1c853b84a7ce0181385ad19
+- CI wall time this run: #511 x64 9:40, arm64 1:18. Both under the 10-minute target, x64 close to it: the Docker Jellyfin step runs only when the Watch client or its harness changes.
+- Device / acceptance: none new. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2 (#464). The parent `saves.journal` scenario needs the child to download and play a game by ROM id from the main process (today only the renderer's clicks do it), with its emulator inside the self-test's sandbox (`selftestsandbox.ts`), so a field in `ChildRequest` for what to play comes first, as its own pull request. Then M9-10 (mpv), which M9-09 now unblocks.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
