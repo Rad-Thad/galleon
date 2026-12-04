@@ -5544,7 +5544,7 @@ Lines the tooling reads (exact forms):
 - Causes, read since: `cannot-sandbox` covers several plan causes and only the self-test's own log, which stays on the device, says which; `exit.dolphin`'s `killed` matches Dolphin's "Confirm on Stop" box, which `MainWindow::RequestStop` shows when SIGTERM closes its window.
 - Next: carry a skip's cause into the check's metrics and turn off Dolphin's stop confirmation in the sandbox (M1-08, M1-11), then M2-17 part 4b-2 (#464).
 
-## 2026-12-04 15:10 UTC session cse_0178hDCDpUU7G6vmgHv1khjk (routine run)
+## 2026-12-04 14:58 UTC session cse_0178hDCDpUU7G6vmgHv1khjk (routine run)
 
 - Device results: none new since the entry above; #493 (the ingestion of 2a48acd@deck and 76ec308@deck) merged at cc4c4643302257336fa32b2e1f551e5330ef7819. CI: x64 7:34, arm64 1:06. The unit below answers 76ec308@deck's two open results:
   - DEVICE-RESULTS 76ec3081ad52e21d5bfadb4ad73774f006445f9b@deck complete (`launch.retroarch` skip `cannot-sandbox`, `exit.dolphin` fail `killed`)
