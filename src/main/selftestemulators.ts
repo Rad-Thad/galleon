@@ -33,7 +33,7 @@ import {
 } from './selftestnowindow.ts'
 import { processGroup, windowFinder, type WindowFinder } from './selftestwindows.ts'
 import { openDisplay, type X11 } from './x11.ts'
-import { realHome } from './xdg.ts'
+import { realHome, xdgDataHome } from './xdg.ts'
 
 /**
  * The scenarios behind every `launch.<emulator>` and `exit.<emulator>` a
@@ -505,6 +505,7 @@ export function devicePlan(home: string): EmulatorScenarioDeps['plan'] {
         dataDir: state.dataDir,
         env: fileSystemEnvironment()
       },
+      flatpakUserDir: process.env.FLATPAK_USER_DIR || join(xdgDataHome(), 'flatpak'),
       realPath: resolveLinks
     })
   }

@@ -25,6 +25,7 @@ import { EMULATORS, emulatorById } from '@config/emulators'
 import { example } from '@config/emulators/example/index.ts'
 import {
   CANNOT_SANDBOX,
+  FLATPAK_GRANTS,
   MISSING_BIOS,
   planSandbox,
   clearStrays,
@@ -82,6 +83,8 @@ const OWNER: SandboxContext['owner'] = {
   env: machine()
 }
 
+const USER_FLATPAKS = '/home/owner/.local/share/flatpak'
+
 function withRecipe(
   sandbox: EmulatorDescriptor['sandbox'],
   extra: Partial<EmulatorDescriptor> = {}
@@ -113,6 +116,7 @@ function plan(descriptor: EmulatorDescriptor, install = BINARY, system = 'snes')
     romPath: '/payload/game.sfc',
     home: HOME,
     owner: OWNER,
+    flatpakUserDir: USER_FLATPAKS,
     realPath: present
   })
 }
@@ -187,7 +191,8 @@ describe('planSandbox', () => {
       system: 'snes',
       romPath: '/payload/game.sfc',
       home: HOME,
-      owner: OWNER
+      owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS
     }
     assert.deepEqual(
       planSandbox({
@@ -215,7 +220,8 @@ describe('planSandbox', () => {
       system: 'snes',
       romPath: '/payload/game.sfc',
       home: HOME,
-      owner: OWNER
+      owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS
     }
     const resolving = (folder: string | null) => (path: string) =>
       path === folder ? path : path === appImage.ref ? target : present(path)
@@ -334,15 +340,65 @@ describe('planSandbox', () => {
     })
   }
 
+  describe('a flatpak', () => {
+    const FLATPAK: ResolvedInstall = { kind: 'flatpak', ref: 'org.example.Emu' }
+    const recipe = withRecipe(() => ({
+      ...EMPTY,
+      args: ['--portable'],
+      env: { EMU_QUIET: '1', LIBRETRO_SYSTEM_DIRECTORY: '/home/owner/bios' },
+      unset: ['LIBRETRO_SYSTEM_DIRECTORY'],
+      needs: ['/home/owner/cores/one.so', '/home/owner/cores/two.so']
+    }))
+    const root = join(HOME, 'sandbox', 'example')
+
+    function flatpakPlan() {
+      const result = plan(recipe, FLATPAK)
+      assert.equal(result.kind, 'run')
+      if (result.kind !== 'run') throw new Error('not planned')
+      const app = result.argv.indexOf(FLATPAK.ref)
+      assert.ok(app > 0, result.argv.join(' '))
+      return { result, flags: result.argv.slice(0, app), after: result.argv.slice(app + 1) }
+    }
+
+    test('drops every permission of its own and is granted only what it needs', () => {
+      const { flags } = flatpakPlan()
+      assert.deepEqual(flags.slice(0, 2), ['flatpak', 'run'])
+      for (const grant of FLATPAK_GRANTS) assert.ok(flags.includes(grant), grant)
+      assert.ok(flags.indexOf('--sandbox') < flags.findIndex((f) => f.startsWith('--filesystem=')))
+      assert.deepEqual(
+        flags.filter((flag) => flag.startsWith('--filesystem=')),
+        [`--filesystem=${root}`, '--filesystem=/payload:ro', '--filesystem=/home/owner/cores:ro']
+      )
+      assert.ok(!flags.some((flag) => /^--(share=network|socket=session-bus)/.test(flag)))
+    })
+
+    test("keeps its app folder in the sandbox and finds the owner's per-user installs", () => {
+      const { result } = flatpakPlan()
+      assert.equal(result.env.HOME, root)
+      assert.equal(result.env.FLATPAK_USER_DIR, USER_FLATPAKS)
+      assert.equal(result.cwd, root)
+    })
+
+    test('hands its variables in as --env, the XDG roots last, and none that were removed', () => {
+      const { flags, result } = flatpakPlan()
+      const passed = flags.filter((flag) => flag.startsWith('--env='))
+      assert.ok(passed.includes('--env=EMU_QUIET=1'))
+      assert.ok(passed.includes(`--env=XDG_CONFIG_HOME=${join(root, 'config')}`))
+      assert.ok(passed.includes(`--env=XDG_DATA_HOME=${join(root, 'data')}`))
+      assert.ok(!passed.some((flag) => flag.includes('LIBRETRO_')))
+      assert.ok(!passed.some((flag) => flag.startsWith('--env=HOME=')))
+      assert.deepEqual(result.unset, ['LIBRETRO_SYSTEM_DIRECTORY'])
+    })
+
+    test("puts the recipe's arguments after the app id, where the emulator reads them", () => {
+      const { after } = flatpakPlan()
+      assert.deepEqual(after.slice(0, 1), ['--portable'])
+    })
+  })
+
   const refusals: [string, EmulatorDescriptor, ResolvedInstall, string][] = [
     ['an emulator without a recipe', withRecipe(undefined), BINARY, 'no-recipe'],
     ['a recipe that declines the context', withRecipe(() => null), BINARY, 'no-recipe'],
-    [
-      'a flatpak install',
-      withRecipe(() => EMPTY),
-      { kind: 'flatpak', ref: 'org.example.Emu' },
-      'flatpak-install'
-    ],
     [
       'a scripts install',
       withRecipe(() => EMPTY),
@@ -426,6 +482,7 @@ describe('planSandbox', () => {
           romPath: '/payload/game',
           home: HOME,
           owner: OWNER,
+          flatpakUserDir: USER_FLATPAKS,
           realPath: present
         })
         if (result.kind === 'skip') {
@@ -467,6 +524,7 @@ describe("RetroArch's recipe", () => {
       romPath: '/payload/game.sfc',
       home: HOME,
       owner,
+      flatpakUserDir: USER_FLATPAKS,
       realPath
     })
   }
@@ -596,13 +654,20 @@ describe("RetroArch's recipe", () => {
     assert.ok(seen.includes(core))
   })
 
-  test('is not started for a system with no core, nor as a flatpak', () => {
+  test('is not started for a system with no core', () => {
     assert.deepEqual(retroPlan('switch'), {
       kind: 'skip',
       reason: CANNOT_SANDBOX,
       detail: 'no-recipe'
     })
-    assert.equal(retroPlan('snes', { kind: 'flatpak', ref: 'org.libretro.RetroArch' }).kind, 'skip')
+  })
+
+  test('declines its flatpak, whose window and exit the launch check cannot see', () => {
+    assert.deepEqual(retroPlan('snes', { kind: 'flatpak', ref: 'org.libretro.RetroArch' }), {
+      kind: 'skip',
+      reason: CANNOT_SANDBOX,
+      detail: 'no-recipe'
+    })
   })
 })
 
@@ -626,6 +691,7 @@ describe("DuckStation's recipe", () => {
       romPath: '/payload/game.cue',
       home: HOME,
       owner: { ...OWNER, env: machine(files) },
+      flatpakUserDir: USER_FLATPAKS,
       realPath: (path) => links[path] ?? present(path)
     })
   }
@@ -716,6 +782,7 @@ describe("DuckStation's recipe", () => {
         romPath: '/payload/game.cue',
         home: HOME,
         owner: OWNER,
+        flatpakUserDir: USER_FLATPAKS,
         realPath: () => null
       }),
       { kind: 'skip', reason: CANNOT_SANDBOX, detail: 'install-unreadable' }
@@ -744,6 +811,7 @@ describe("ARMSX2's recipe", () => {
       romPath: '/payload/game.iso',
       home: HOME,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
   }
@@ -831,6 +899,7 @@ describe("Eden's recipe", () => {
       romPath: '/payload/game.nro',
       home: HOME,
       owner,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: (path) => (readable(path) ? present(path) : null)
     })
   }
@@ -911,6 +980,7 @@ describe("shadPS4's recipe", () => {
       romPath: '/payload/game/eboot.bin',
       home: HOME,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
   }
@@ -944,6 +1014,7 @@ describe("Dolphin's recipe", () => {
       romPath: '/payload/hello.dol',
       home: HOME,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
   }
@@ -986,7 +1057,7 @@ describe("Dolphin's recipe", () => {
     assert.deepEqual(dolphinPlan({ kind: 'flatpak', ref: 'org.DolphinEmu.dolphin-emu' }), {
       kind: 'skip',
       reason: CANNOT_SANDBOX,
-      detail: 'flatpak-install'
+      detail: 'no-recipe'
     })
   })
 })
@@ -1004,6 +1075,7 @@ describe("PPSSPP's recipe", () => {
       romPath: '/payload/hello.pbp',
       home: HOME,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
   }
@@ -1027,7 +1099,7 @@ describe("PPSSPP's recipe", () => {
     assert.deepEqual(ppssppPlan({ kind: 'flatpak', ref: 'org.ppsspp.PPSSPP' }), {
       kind: 'skip',
       reason: CANNOT_SANDBOX,
-      detail: 'flatpak-install'
+      detail: 'no-recipe'
     })
   })
 })
@@ -1045,6 +1117,7 @@ describe("Flycast's recipe", () => {
       romPath: '/payload/hello.cdi',
       home: HOME,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
   }
@@ -1091,7 +1164,7 @@ describe("Flycast's recipe", () => {
     assert.deepEqual(flycastPlan({ kind: 'flatpak', ref: 'org.flycast.Flycast' }), {
       kind: 'skip',
       reason: CANNOT_SANDBOX,
-      detail: 'flatpak-install'
+      detail: 'no-recipe'
     })
   })
 })
@@ -1112,6 +1185,7 @@ describe("melonDS's recipe", () => {
       romPath: '/payload/hello.nds',
       home: HOME,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
   }
@@ -1151,6 +1225,7 @@ describe('prepareSandbox', () => {
       romPath: '/payload/game.sfc',
       home,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
     assert.equal(result.kind, 'run')
@@ -1331,6 +1406,7 @@ describe('stray folders', () => {
       romPath: '/payload/game.sfc',
       home: HOME,
       owner: OWNER,
+      flatpakUserDir: USER_FLATPAKS,
       realPath: present
     })
     if (result.kind !== 'run') throw new Error('expected a plan')

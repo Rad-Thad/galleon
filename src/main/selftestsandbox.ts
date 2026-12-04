@@ -12,7 +12,7 @@ import {
   unlinkSync,
   writeFileSync
 } from 'node:fs'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import type {
   EmulatorDescriptor,
   ResolvedInstall,
@@ -74,6 +74,11 @@ export interface SandboxRequest {
   home: string
   /** The owner's install, which a recipe may read from. */
   owner: SandboxContext['owner']
+  /**
+   * Where the owner's per-user flatpaks are installed, so `flatpak run` still
+   * finds them once its `HOME` is the sandbox's. See `flatpakStart`.
+   */
+  flatpakUserDir: string
   /**
    * A path with every link followed, or null when it cannot be read; see
    * `resolveLinks`. Also how the recipe's `needs` are found. A parameter so the plan stays checkable without a disk.
@@ -150,17 +155,17 @@ function portableFolders(ref: string, target: string): string[] {
 /**
  * How to start this game inside the emulator's sandbox, or why not.
  *
- * Pure: nothing is written until `prepareSandbox`. A flatpak runs in a
- * filesystem view of its own, and a `scripts` install is somebody else's
- * launcher that may reset any variable it is given, so neither is started on
- * the strength of the XDG roots alone.
+ * Pure: nothing is written until `prepareSandbox`. A `scripts` install is
+ * somebody else's launcher that may reset any variable it is given, so it is
+ * never started on the strength of the XDG roots alone. A flatpak is started
+ * with every permission of its own dropped; see `flatpakStart`.
  */
 export function planSandbox(request: SandboxRequest): SandboxPlan {
   const { descriptor, install, system, romPath, variant, home, owner } = request
-  if (install.kind === 'flatpak' || install.kind === 'scripts')
-    return skip(`${install.kind}-install`)
+  if (install.kind === 'scripts') return skip('scripts-install')
   if (descriptor.sandbox === undefined) return skip('no-recipe')
-  const target = request.realPath(install.ref)
+  // A flatpak's ref is its application id, not a path to follow.
+  const target = install.kind === 'flatpak' ? install.ref : request.realPath(install.ref)
   if (target === null) return skip('install-unreadable')
   if (
     install.kind === 'appimage' &&
@@ -189,10 +194,18 @@ export function planSandbox(request: SandboxRequest): SandboxPlan {
   if (recipe.needs.some((path) => request.realPath(path) === null))
     return skip('needed-file-missing')
 
+  const env: Record<string, string> = { ...descriptor.env, ...recipe.env }
+  const unsetOf = recipe.unset.filter((name) => !(name in xdgRoots(folders)))
+  for (const name of unsetOf) delete env[name]
+  const flatpak =
+    install.kind === 'flatpak'
+      ? flatpakStart(install.ref, folders, romPath, recipe.needs, env, request.flatpakUserDir)
+      : null
+
   // The sandbox's root stands for RomMix's own folder, and the recipe writes
   // the files `launch` names there, so nothing a launch reads is outside it.
   const argv = descriptor.launch({
-    exec: [...execPrefix(install), ...recipe.args],
+    exec: [...(flatpak?.exec ?? execPrefix(install)), ...recipe.args],
     installRef: install.ref,
     system,
     romPath,
@@ -201,16 +214,12 @@ export function planSandbox(request: SandboxRequest): SandboxPlan {
   })
   if (argv === null) return skip('unsupported-system')
 
-  const roots = xdgRoots(folders)
-  const unset = recipe.unset.filter((name) => !(name in roots))
-  const env: Record<string, string> = { ...descriptor.env, ...recipe.env }
-  for (const name of unset) delete env[name]
   const strays = recipe.strays.filter((path) => isAbsolute(path))
   return {
     kind: 'run',
     argv,
-    env: { ...env, ...roots },
-    unset,
+    env: { ...env, ...flatpak?.env, ...xdgRoots(folders) },
+    unset: unsetOf,
     strays,
     cwd: folders.root,
     bios,
@@ -218,6 +227,57 @@ export function planSandbox(request: SandboxRequest): SandboxPlan {
     folders,
     files
   }
+}
+
+/**
+ * What a flatpak needs to see and nothing more, granted on the command line
+ * after `--sandbox` has dropped every permission the app's manifest and the
+ * owner's overrides give it (`flatpak_run_app` makes the context sandboxed
+ * before it merges the command line's). Flathub's emulators ask for the whole
+ * host, which would put the owner's saves and settings in reach.
+ *
+ * `flatpak run` keeps an app's own folder in `$HOME/.var/app/<id>`, so its
+ * `HOME` is the sandbox's root. That also moves where it looks for per-user
+ * installs, which `FLATPAK_USER_DIR` points back at the owner's. A sandboxed
+ * run never mounts that app folder nor points the XDG roots into it, so the
+ * roots the self-test sets pass through to the emulator as they would to a
+ * program on PATH, and every recipe reads them the same way.
+ *
+ * Granted: the display and sound sockets and the devices a game needs, the
+ * sandbox read and write, and read-only the game's folder and the folders of
+ * the owner's files the recipe needs, such as an emulator's cores. Variables go
+ * in as `--env`, which no default of flatpak's clears.
+ */
+export const FLATPAK_GRANTS = [
+  '--sandbox',
+  '--socket=x11',
+  '--socket=wayland',
+  '--socket=pulseaudio',
+  '--share=ipc',
+  '--device=all'
+] as const
+
+function flatpakStart(
+  appId: string,
+  folders: SandboxFolders,
+  romPath: string,
+  needs: readonly string[],
+  env: Readonly<Record<string, string>>,
+  userDir: string
+): { exec: string[]; env: Record<string, string> } {
+  const readOnly = [...new Set([dirname(romPath), ...needs.map((path) => dirname(path))])]
+  const exec = [
+    'flatpak',
+    'run',
+    ...FLATPAK_GRANTS,
+    `--filesystem=${folders.root}`,
+    ...readOnly.map((path) => `--filesystem=${path}:ro`),
+    ...Object.entries({ ...env, ...xdgRoots(folders) }).map(
+      ([key, value]) => `--env=${key}=${value}`
+    ),
+    appId
+  ]
+  return { exec, env: { HOME: folders.root, FLATPAK_USER_DIR: userDir } }
 }
 
 /** The environment a planned start gets, from the one Galleon was started with. */

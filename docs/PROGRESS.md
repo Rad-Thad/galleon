@@ -5412,3 +5412,23 @@ Lines the tooling reads (exact forms):
 - CI wall time: #484 x64 9:59, arm64 2:59. The first two pushes' x64 legs failed only at features-check (the entry's time was after the PR opened) and at the PR-body check (no `Feature:` line), both fixed before merging.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2, the parent side of `saves.journal`; the steps are on #464. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 08:20 UTC session cse_0178hDCB5ehQh5QcLw4UMKo8 (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 341dc9a@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current ("no new nightly"). On the Deck, `launch.retroarch`, `launch.dolphin`, `launch.ppsspp` and `launch.flycast` (and their `exit.*`) skip `cannot-sandbox`, because all four are Flathub installs there (#466).
+- Worked on: the flatpak sandbox (#155 part 5d, under M1-08, tracking #299), this PR (#486). M2-17 part 4b-2 (#464) waits on it, because `saves.journal` plays the RetroArch payload, and RetroArch is a flatpak on both devices.
+- Result: `planSandbox` can now plan a flatpak start, but no recipe takes one yet.
+  - The start is `flatpak run --sandbox`. That drops every permission from the app's manifest and the owner's overrides before the command line's own are merged (`flatpak_run_app`, flatpak 1.16.1).
+  - It then grants only `FLATPAK_GRANTS`: the display and sound sockets, IPC and the devices. The sandbox is mounted read-write; the payload's folder and the folders of the files the recipe needs are mounted read-only.
+  - Variables go in as `--env`. The `flatpak` process runs with `HOME` set to the sandbox's root, so the `~/.var/app/<id>` folder it makes is inside the sandbox. `FLATPAK_USER_DIR` names the owner's per-user installation.
+  - A sandboxed run neither mounts the app folder nor points the XDG roots into it, so the sandbox's own XDG roots reach the emulator.
+  - The evaluator's first pass failed the change when it also let RetroArch's recipe take the flatpak, for two reasons. First, flatpak always gives the app its own pid namespace (`--unshare-pid`), so its window's `_NET_WM_PID` matches no host process in the started group, and `windowFinder` would report `no-window`. Second, the group's leader is `bwrap`, which has no SIGTERM handler, so the stop kills it outright and `exit.retroarch` would read `bwrap`'s death and not RetroArch's exit code. So RetroArch's recipe declines its flatpak, and every flatpak still skips `cannot-sandbox`, now as `no-recipe`. TESTING.md's sandbox bullet says why.
+- Evidence:
+  - `src/main/selftestsandbox.test.ts` "a flatpak" (4 tests): `--sandbox` comes before any grant; the grants are exactly the root, `/payload:ro` and the needed folder `:ro`; there is no network and no session bus; `HOME` and `FLATPAK_USER_DIR` are set; removed variables never appear in `--env`; the recipe's arguments come after the app id. RetroArch "declines its flatpak, whose window and exit the launch check cannot see".
+  - check.sh is green through the device shell scripts: 3136 unit tests pass and the coverage floors hold. `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: nothing changes on the device. M1-08 `passes: false`.
+- Next: teach the launch cycle to see a flatpak through its pid namespace. It should match the window through the group's processes' `NSpid` (`/proc/<pid>/status`), and stop the emulator by signalling the group's processes below `bwrap`, so `bwrap` exits with the emulator's own status. Test both against a fake process table, then let RetroArch's recipe take its flatpak. Then do Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
