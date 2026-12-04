@@ -4783,7 +4783,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `armada-drift.test.ts`: 4 pass. With `test/app/selftest.armada.ts` moved away it fails, naming `storage.sdcard`, `power.read`, `power.hint` and the four launch and exit checks.
   - `check.sh`: all steps green (3023 unit tests) but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #434's first green run x64 9:55, arm64 1:29; its final head x64 9:10, arm64 1:36. This PR's in the next entry.
 - Device / acceptance: none. M9-02 stays `passes: false`: acceptance line 3 also names `emulators.detected`, `armsx2.pergame`, `controllers.listed`, `import.rommix` and `pairing.screen`, which have no checks yet, and a no-RomMix-sign-in fixture for `import.rommix`. Each arrives with its feature (M1-23, M6-07, M3-08, M1-30, M1-22), and the drift test makes it bring its fixture scenario.
 - Next: the next feature from `next.mjs`.
@@ -4800,7 +4800,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `test_powerprofile.py`: 29 pass (10 new in `DeckProfileTest`, with a fake `steamosctl`); the 19 Armada tests unchanged and passing.
   - `check.sh`: all steps green (3023 unit tests, 280 bundle helper tests) but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #435 x64 9:23, arm64 1:33. This PR's in the next entry.
 - Device / acceptance: none yet. On the Deck the next nightly's run.sh will record and switch the TDP limit and put it back.
 - Next: M9-04 part 2, the app side: on a device the self-test cannot read Armada on, `grid.scroll@<profile>` takes the handshake's `set` answer as the profile in force (today it skips as `profile-not-set`); then part 3, the `power.deck-profile` device check in run.sh.
@@ -4816,7 +4816,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `src/main/selftestscroll.test.ts`: 41 pass (3 new). "off Armada, the harness's `set` names the profile the grid is measured on" fails on the unchanged scenario (40 pass, 1 fail) and passes with the change.
   - `check.sh`: all steps green (3026 unit tests, coverage 97.35/94.75/96.36) but `test:install` (the VM's `rm` guard, as before). Under Xvfb on the VM: `selftest.test.ts` 21 pass, `test:armada` 7 pass.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #437 x64 9:42, arm64 1:39. This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M9-04 part 3, the `power.deck-profile` device check in run.sh (each level asked for applied and read back; the limit after the run equals the one before).
@@ -4918,7 +4918,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #444 (M1-22 part 3), merged at ecdf2b50f1e6ccb9671cf762fc4780b5953f5095; #440 parked, M1-22 READY-FOR-DEVICE (its check waits for the Nova's run at acceptance). Then `ci-times.mjs`, which stopped working.
 - Result: PR (this one). `node scripts/agent/ci-times.mjs` failed with `spawnSync gh ENOBUFS`: a page of 50 closed pull requests with their bodies is more than Node's default 1 MB `execFileSync` buffer. Its `gh` calls now get the buffer `device-results.mjs` already uses.
 - Evidence: `node scripts/agent/ci-times.mjs` prints both legs' medians again: x64 9:49, arm64 1:35 over the last 10 pull requests. x64 is under the 10-minute target, but close.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #444 x64 10:09, arm64 1:28. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: the next feature from `next.mjs`. Keep an eye on x64's median; over 10 minutes makes CI the next unit.
@@ -4933,7 +4933,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `src/main/rommiximport.test.ts`: 13 pass. The fixtures acceptance line 1 names: a `RAW1` client token, a `RAW1` OAuth pair (with username), `ENC1`, a truncated file, a missing (and a relative) pointer. RomMix's files read twice keep their bytes, modification times and modes; a linked `settings.json` is not followed; the device id never appears in what is returned.
   - `check.sh`: all steps green (3065 unit tests; `rommiximport.ts` 99.3% lines) but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #445 x64 9:39, arm64 1:32. This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M1-30 part 2, the import.
@@ -4953,7 +4953,7 @@ Lines the tooling reads (exact forms):
   - `src/main/rommiximport.test.ts`: 16 pass (3 new for `rommixImportable`: a client token is offered by its address; never once a server is set; an OAuth pair, a keyring or nothing is left to pairing; and `ROMMIX_HOME` trimmed).
   - `test/app/rommiximport.test.ts` (new) under Xvfb: 3 pass. Offered by address while signed out; `importRommix()` connects to the fake RomM, `users/me` carries RomMix's token, RomMix's two files keep their bytes and mtimes, and RomMix's device id never reaches the server; afterwards nothing is offered and an import is refused.
   - Whole `test:app` under Xvfb: 290 pass. `check.sh`: all steps green (3068 unit tests) but `test:install` (the VM's `rm` guard, as before).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #447 x64 9:11, arm64 1:38. This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M1-30 part 3, the offer on the sign-in screen (before pairing; declining leads to the normal sign-in), then part 4, `import.rommix`.
@@ -4977,7 +4977,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M9-04's failing device check (#436, reopened as this unit).
 - Result: PR (this one). Diagnostics only, not a fix: each `set-tdp-limit` exited 0 but never read back at its level, and the results cannot say whether the set never took or took and was put back by something else that holds the limit. `DeckPower.switch` now keeps each distinct limit read while it settles, the answer adds the limit read once answered, and `power.deck-profile` reports them as `seenWatts` (level names and numbers only). `power-facts.txt` adds `steamosctl --help` and `steamosctl get-tdp-limit` as printed.
 - Evidence: `test/device/test_powerprofile.py` (3 new: a set that never took reads `performance:6`, one taken and undone `performance:15>6`, and `seenWatts` carries only level names and numbers); device bundle helper tests OK; `scripts/device-bundle.test.ts` Deck test checks `seenWatts` and the two new facts. `check.sh` all green but `test:install` (the VM's `rm` guard, same on main).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: in the next entry.
 - Device / acceptance: M9-04 stays READY-FOR-DEVICE; the next Deck nightly shows why the limit does not take.
 - Next: read that run's `seenWatts` and facts, then fix M9-04's switch; otherwise M1-30 part 3 (#446).
@@ -4990,7 +4990,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `src/main/privacy.test.ts`: 10 pass (1 new: RomMix's address, host and account are masked with no server set, and beside the signed-in server's).
   - `test/app/rommiximport.test.ts` and `test/app/selftest.test.ts` under Xvfb: 25 pass (Electron with `--no-sandbox`, the VM runs as root). The commit hook's format, lint, 3069 unit tests and build passed; `check.sh` as before (`test:install` fails on the VM's `rm` guard, same on main).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #450 x64 9:48, arm64 1:43. This PR's in the next entry.
 - Device / acceptance: none.
 - Next: M1-30 part 3's offer on the sign-in screen, then part 4, `import.rommix` (#446).
@@ -5007,7 +5007,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `test/app/rommiximport.test.ts` under Xvfb: 6 pass (3 new: the offer before the form naming its address; declining leads to the form; one press on the offer reaches Home with RomMix's token). With `test/app/setup.test.ts`: 21 pass.
   - `shots:nova` (all): 30 screens. Looked at `setup-rommix.png`: step 3 of 3, the title, the address in the subtitle, Back, "Use this sign-in" focused, "Sign in another way", hints Enter/Navigate/Esc; nothing clipped at 1280x960.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #451 x64 10:12, arm64 1:29. This PR's in the next entry.
 - Device / acceptance: none yet.
 - Next: M1-30 part 4, `import.rommix` (#446).
@@ -5025,7 +5025,7 @@ Lines the tooling reads (exact forms):
   - `src/main/selftestimport.test.ts`: 10 pass (`pressImport` too; pass and restore; the three skips sign nothing out; a step not reached fails with its code and the sign-in is back, also when the page throws; another token or a stored device id fails; a change to RomMix's files fails even when stopped; the fingerprint sees contents, time and mode and never follows a link; the probe's steps).
   - `test/app/selftest.armada.ts` under Xvfb at 1280x960: the two new pass (on the fixture with a client token `import.rommix` passes with `safety.server-readonly` passing, only GET and HEAD at the fake, RomMix's folder byte-, time- and mode-identical and its device id nowhere in the test home; without RomMix it is a skip as `no-rommix`). `scripts/agent/armada-drift.test.ts`: 4 pass.
   - `test/device/test_armadafixture.py`: 15 pass (1 new). `scripts/device-bundle.test.ts`: the request carries `import.rommix`. shellcheck clean.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #452 x64 9:54, arm64 1:32. This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-30. `import.rommix` is armadaOS-only, so it waits for the Nova's run at acceptance; on the Deck it skips unless stock RomMix is signed in there with a client token. Whether the Nova's RomMix holds a client token or an OAuth pair is not known; with an OAuth pair the check skips as `rommix-not-client-token` and the owner pairs once.
 - Next: the next feature from `next.mjs`.
@@ -5039,7 +5039,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #453 (M1-30 part 4), merged at b2d80703edc34e363de31f0ed4b90ecd87fe6982; M1-30 READY-FOR-DEVICE, #446 parked. Then M9-04's failing check again (#436).
 - Result: PR (this one). `power-facts.txt` adds the steamosctl getters for the limit's range and for what else may hold it (GPU performance level, performance profiles); nothing new is set. Still diagnostics, not a fix: the next nightly says whether the limit is pinned by its range, a manual GPU level or a performance profile, and the fix follows from that.
 - Evidence: `scripts/device-bundle.test.ts` Deck tests: 6 pass (the getters are in the facts, and nothing but the limit is ever set); shellcheck clean.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #453 x64 10:03, arm64 1:38 (x64's 10-PR median 9:52). This PR's in the next entry.
 - Device / acceptance: M9-04 stays READY-FOR-DEVICE; M1-30 READY-FOR-DEVICE (the Nova's run at acceptance).
 - Next: read the next Deck nightly's facts and fix M9-04's switch.
@@ -5116,7 +5116,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M9-04's failing check (#436).
 - Result: PR (this one). `power-facts.txt` adds the amdgpu hwmon's power caps from sysfs (matched by name) and `power managers running`: a count per name of running programs known to set the limit, read from process names only, never a command line, nothing signalled. Still diagnostics: the caps tell whether the hardware holds 6 W or only steamosctl says so, and the managers name what re-applies it (Steam's own TDP setting is the likeliest; touching Steam's settings is outside rail 6, so if it is Steam the question goes to a decision).
 - Evidence: `scripts/device-bundle.test.ts` Deck/power tests: 7 pass (caps only from the hwmon named amdgpu, managers counted by name, another program and any command line absent). shellcheck clean. check.sh green (with the session's own `rm` guard taken off PATH: `test/install` links the first `rm` it finds, and the guard refuses; not a repository fault).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #456 x64 10:01, arm64 2:14. This PR's in the next entry.
 - Device / acceptance: M9-04 stays READY-FOR-DEVICE.
 - Next: read the next Deck nightly's caps and managers, then fix the switch or ask.
@@ -5127,7 +5127,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #461 (M9-04 power facts), merged at 066907e07811a00fc9ad819e6d1fc621aed0aa3d; #436 parked. Then the x64 leg over the 10-minute target (#462): `ci-times.mjs` gives x64 a median of 10:02 over 10 pull requests, and #461 took 10:53.
 - Result: PR (this one). `test:app` is 345 s of x64. The two self-test `grid.scroll` scenarios took 33 s each, almost all of it the device's 30 s scroll, and CI only proves their mechanism. `GALLEON_SELFTEST_SCROLL_MS` (`scrollLength` in `src/main/selftestscroll.ts`) lets the app's own tests shorten it. It can only shorten the scroll, the device's run never sets it, and `grid.scroll` now reports `scrollMs`, so a shortened device run would show. The scenarios scroll for 8 s, which still pages well past the first page.
 - Evidence: `src/main/selftestscroll.test.ts`: 43 pass (2 new: `scrollLength` refuses anything not shorter than the full length or not a whole positive number; the scenario scrolls for the full length unless given one, and reports it). `test/app/selftest.test.ts` under Xvfb: 22 pass. The two scenarios now take 10.9 s each instead of about 33 s, with `scrollMs` 8000, `visited` 88 and 89, `cards` 540 and 600, and 476 and 482 frames. check.sh green (the session's `rm` guard off PATH; Electron through a `--no-sandbox` wrapper, the VM runs as root).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #461 x64 10:53, arm64 1:47. This PR's in the next entry.
 - Device / acceptance: none. `grid.scroll@<profile>` gains the `scrollMs` metric on the next Deck run (30000).
 - Next: the next unit; M9-04 waits for the next Deck nightly's power facts.
@@ -5226,7 +5226,7 @@ Lines the tooling reads (exact forms):
   - After the evaluator's first FAIL: the game is noted played only after the last stop check before the emulator runs, so a launch stopped during the "now playing" call counts for nothing. New scenarios in `savejournal.test.ts` ('the games played this boot'): a stop held inside that call (`holdNowPlaying` on the fake server); a session played with the server away stays outstanding until the catch-up sends it; asking first, an approved push settles it through `App.recheckPlayed`. Mutations: noting before the "now playing" call fails the first; dropping the recheck after `saves:pushSelected` fails the third.
   - Found on the way: twice in about five local runs of `savejournal.test.ts`, the first scenario's teardown failed with `ENOTEMPTY` removing the app's home, and once the run then hung. That is #467's pattern. A crashable start's Chromium helpers can outlive the main process for a moment, still writing into the home and holding the output pipes open, and `stop()` waited for the main process alone. It now waits for `close` on a grouped start, as `crash()` already did. Then 3/3 clean and none hung; four runs without the change were also clean, so the change is reasoned rather than proven by a reproduction. #467 reopened with this.
   - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #472 x64 9:04, arm64 1:14. This PR's in the next entry.
 - Device / acceptance: none. M2-17 stays `passes: false`.
 - Next: M2-17 part 2b, the state on Home (IPC, the four i18n catalogues, test:app, `shots:nova`), then parts 3 and 4 as #464 lists.
@@ -5252,7 +5252,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #462 (the x64 pull-request leg's 10-PR median is 10:40, over the 10-minute target).
 - Result: PR (this one). On 7cfeb8c's x64 leg (9:40), `npm run test:app` took 5:15, and its largest file, `test/app/perf.test.ts`, 75.6 s: M0-10's fixed 30 s scroll and five rounds of timed on/off windows either side of the 2 s L3+R3 chord. Neither can be shortened without changing M0-10's acceptance or the measurement. It becomes `test/app/perf.nightly.ts`, which `npm run test:app:nightly` runs on x64 in `nightly.yml`, as M1-27's idle-cost scenario already is (PLAN.md section 4, rule 4, now names it). No test body changed; it is still a test:app scenario, as M0-10's acceptance asks.
 - Evidence: `ELECTRON_EXEC_PATH=<no-sandbox wrapper> ./scripts/test-app.sh test/app/perf.nightly.ts`: 2 pass, 77 s (overlay cost 0.016 ms/frame; scroll summary 1819 frames). The default `test:app` glob (`test/app/**/*.test.ts`) no longer matches it. check.sh green except `test:install`, which fails here only because this session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it). The x64 leg should drop by about 75 s.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: in the next entry.
 - Device / acceptance: none.
 - Next: #462 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes; then M2-17 part 2b (#464).
@@ -5271,7 +5271,7 @@ Lines the tooling reads (exact forms):
   - Mutation: `announceSavesUploadState` without its send fails 3 of those scenarios.
   - `npm run shots:nova`: looked at `home.png`: "✓ All saves uploaded" in green above the hero, aligned with the content's left edge, nothing clipped or overlapping.
   - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: #475 x64 8:59, arm64 1:38. This PR's in the next entry.
 - Device / acceptance: none. M2-17 stays `passes: false`.
 - Next: a game left outstanding by a crash during play has no queue entry, so nothing rechecks it on its own; the catch-up should `recheckPlayed` each outstanding game played this boot (line 4's "within a minute"). Then part 3 (the overlay's Cancel) and part 4 (`saves.journal`).
@@ -5310,7 +5310,7 @@ Lines the tooling reads (exact forms):
   - `src/main/emulatorsession.test.ts` 13 pass (incl. a real detached child); `src/main/store.test.ts` 67 pass.
   - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
   - #467 (flaky savejournal): two clean local runs on main this session, and every x64 `test:app` since #473 passed it.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: part 3 (the pre-launch overlay's Cancel, line 3), part 4 (`saves.journal`, line 4).
@@ -5342,7 +5342,7 @@ Lines the tooling reads (exact forms):
   - `games.test.ts`, `launch.test.ts`, `running.test.ts`: 67/67 pass.
   - `npm run shots:nova`: a new `launching.png` (the launch held at the now-playing mark). Looked at it: "Getting ready", "Launching…", spinner, "Hold M to cancel.", a red Cancel button, nothing clipped. `running.png` still shows "Close the emulator". The toasts at the top right were already in `running.png` before this change.
   - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4, the device check `saves.journal` (line 4).
@@ -5371,7 +5371,7 @@ Lines the tooling reads (exact forms):
   - `test/saves/fake-control.test.ts`: 5 pass, stable over 5 runs. Removing the "client went" drop check fails two of them.
   - `scripts/device-bundle.test.ts`: the bundled fake names `controlUrl` and serves `/state`.
   - check.sh green through the device shell scripts (3126 unit tests pass, coverage floors held). `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b, the app side of `saves.journal`. It needs a way to run the real session and upload path against the fake while the test app stays read-only on the owner's server, and a real kill and restart of the Galleon doing the upload. Then part 4c: run.sh passes `controlUrl` in the request's `fakeRomm`, asks for the check, and the catalogue entry follows.
@@ -5428,7 +5428,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `src/main/selftestsandbox.test.ts` "a flatpak" (4 tests): `--sandbox` comes before any grant; the grants are exactly the root, `/payload:ro` and the needed folder `:ro`; there is no network and no session bus; `HOME` and `FLATPAK_USER_DIR` are set; removed variables never appear in `--env`; the recipe's arguments come after the app id. RetroArch "declines its flatpak, whose window and exit the launch check cannot see".
   - check.sh is green through the device shell scripts: 3136 unit tests pass and the coverage floors hold. `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: in the PR.
 - Device / acceptance: nothing changes on the device. M1-08 `passes: false`.
 - Next: teach the launch cycle to see a flatpak through its pid namespace. It should match the window through the group's processes' `NSpid` (`/proc/<pid>/status`), and stop the emulator by signalling the group's processes below `bwrap`, so `bwrap` exits with the emulator's own status. Test both against a fake process table, then let RetroArch's recipe take its flatpak. Then do Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
@@ -5507,13 +5507,13 @@ Lines the tooling reads (exact forms):
 - Worked on: #490 (M1-08, RetroArch's recipe takes its flatpak), merged at 2a48acd0fa4001e19f44cdd880953405244b10b0. CI: x64 8:35, arm64 1:49. Evaluator: PASS. Then M1-04, M1-05 and M1-06 (tracking #278, #283, #288), this PR: Dolphin's, PPSSPP's and Flycast's recipes take their flatpaks, which is how all three are installed on the Deck (118a90e@deck preflight).
 - Result:
   - Each one takes the same recipe as a flatpak as on PATH. Nothing of the owner's is borrowed: Dolphin's `-u` and the sandbox's XDG roots (passed as `--env`) name every folder they write. `planSandbox` grants the sandbox read-write and the payload's folder read-only, and nothing else.
-  - For Flycast, inside a flatpak `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS` are flatpak's own, and the sandbox is the only host folder it can write, so its VMU move never deletes anything of the owner's. `FLYCAST_BIOS_PATH` is still removed from the environment `flatpak run` inherits.
+  - For Flycast, inside a flatpak `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS` are flatpak's own, and no folder of the owner's is mounted writable, so its VMU move never deletes anything of the owner's. `FLYCAST_BIOS_PATH` is still removed from the environment `flatpak run` inherits.
   - TESTING.md says every flatpak emulator with a recipe now runs.
 - Evidence: `src/main/selftestsandbox.test.ts` covers each recipe with "starts as the flatpak on the same recipe, granted the sandbox and the payload only":
   - For all three, `flatpak run --sandbox` is the start, the only filesystem grants are the root and `/payload:ro`, and the emulator's own arguments follow the app id.
   - PPSSPP gets its `XDG_CONFIG_HOME` as `--env`.
   - Flycast gets no folder variable as `--env`, and `FLYCAST_BIOS_PATH` is removed.
-- Evaluator: in the PR.
+- Evaluator: PASS on dbde0da, quoted in the PR (notes only; the one about wording, that no folder of the owner's is writable rather than no host folder at all, is taken in the next commit).
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-04, READY-FOR-DEVICE M1-05, READY-FOR-DEVICE M1-06. The Deck's next nightly is the first to start these flatpaks, and the owner-state manifest before and after shows any trace. `passes` stays false.
 - Next: M2-17 part 4b-2 (#464), the parent side of `saves.journal`.

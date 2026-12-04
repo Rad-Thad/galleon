@@ -31,9 +31,9 @@ import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types
  * always set on Linux (`flycast_init` in `core/nullDC.cpp`).
  *
  * The flatpak takes the same recipe. Inside it `XDG_DATA_DIRS` and
- * `XDG_CONFIG_DIRS` are flatpak's own, and the only folder of the host it
- * can write is the sandbox (see `planSandbox`), so a VMU found anywhere else
- * is never deleted from it.
+ * `XDG_CONFIG_DIRS` are flatpak's own, and no folder of the owner's is
+ * mounted writable (see `planSandbox`), so a VMU found anywhere outside the
+ * sandbox is never deleted from it.
  */
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
   if (ctx.installKind !== 'binary' && ctx.installKind !== 'flatpak') return null
