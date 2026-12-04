@@ -12,6 +12,7 @@ import { ReadOnlyGuard } from './romm/guard.ts'
 import { Store } from './store.ts'
 import { AUTH_STORAGE_CHECK, authStorageScenario } from './selftestauth.ts'
 import { reportRefusal, runAndReport, takeRequest } from './selftest.ts'
+import { readChildRequest } from './selftestchild.ts'
 import { DOWNLOAD_CHECK, downloadScenario } from './selftestdownload.ts'
 import { SDCARD_CHECK, sdCardScenario } from './selftestsdcard.ts'
 import { deviceCycle, devicePlan, emulatorScenarios, placeSaveBeside } from './selftestemulators.ts'
@@ -143,10 +144,23 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
   if (selfTest?.kind === 'refused') reportRefusal(selfTest, app.getVersion())
   const guard = selfTest?.kind === 'request' ? new ReadOnlyGuard() : null
 
+  // A home holds one or the other: the self-test's own Galleon, or the one it
+  // starts beside itself to play and kill. See `selftestchild.ts`.
+  const child = selfTest ? null : readChildRequest()
+
   const rommix = new RomMixApp()
   if (guard) {
     rommix.readOnly(guard)
     // Before the window, so not one frame names the server or the account.
+    rommix.hideIdentity()
+    rommix.dismissNotices()
+  }
+  if (child?.kind === 'child') {
+    // Before the store is read by anything that could send, so the first
+    // request already goes to the fake and nowhere else.
+    rommix.serveOnly(child.request.fakeRomm.baseUrl, child.token)
+    // Its screens are photographed into the run's records, which must not
+    // name the owner's server, offered from stock RomMix's sign-in.
     rommix.hideIdentity()
     rommix.dismissNotices()
   }
@@ -156,7 +170,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
   let core: CoreService | null = null
 
   void app.whenReady().then(async () => {
-    if (selfTest?.kind === 'refused') {
+    if (selfTest?.kind === 'refused' || child?.kind === 'refused') {
       app.exit(1)
       return
     }
@@ -392,6 +406,15 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       quitting = true
       await rommix.shutdown()
       app.exit(code)
+      return
+    }
+    if (child?.kind === 'child') {
+      // Only what playing and sending saves need. An update, the launcher
+      // beside the image and the core socket all reach past this home, and
+      // the core socket would answer the bridge for the owner's Galleon.
+      rommix.connection.start()
+      void rommix.catchUp()
+      log.info('app', 'ready as a self-test child', { ms: took() })
       return
     }
     // After the window, which is what the first result is announced to. The

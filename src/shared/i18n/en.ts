@@ -1161,6 +1161,8 @@ export const en = {
   'error.neitherScheme': 'Tried {https} ({first}) and {http} ({second}).',
   'error.attemptNothing': 'nothing answered: {reason}',
   'error.attemptNotRomm': 'answered, but not as a RomM server',
+  'error.notTestServer':
+    'The self-test sends only to its own test server, so it did not send this {method} request.',
   'error.readOnly':
     'The self-test only reads from the server, so it did not send this {method} request.',
   'error.savesNotFetched_one': '{count} save could not be fetched from RomM.',

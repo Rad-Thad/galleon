@@ -1167,6 +1167,8 @@ export const es: Catalog = {
   'error.neitherScheme': 'Se probó {https} ({first}) y {http} ({second}).',
   'error.attemptNothing': 'nada respondió: {reason}',
   'error.attemptNotRomm': 'respondió, pero no como un servidor RomM',
+  'error.notTestServer':
+    'La autoprueba solo envía a su propio servidor de pruebas, así que no envió esta petición {method}.',
   'error.readOnly': 'La autoprueba solo lee del servidor, así que no envió esta petición {method}.',
   'error.savesNotFetched_one': '{count} partida guardada no se ha podido obtener de RomM.',
   'error.savesNotFetched_other': '{count} partidas guardadas no se han podido obtener de RomM.',

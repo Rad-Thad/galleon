@@ -1195,6 +1195,8 @@ export const de: Catalog = {
   'error.neitherScheme': 'Versucht: {https} ({first}) und {http} ({second}).',
   'error.attemptNothing': 'nichts hat geantwortet: {reason}',
   'error.attemptNotRomm': 'hat geantwortet, aber nicht als RomM-Server',
+  'error.notTestServer':
+    'Der Selbsttest sendet nur an seinen eigenen Testserver, daher wurde diese {method}-Anfrage nicht gesendet.',
   'error.readOnly':
     'Der Selbsttest liest nur vom Server, daher wurde diese {method}-Anfrage nicht gesendet.',
   'error.savesNotFetched_one': '{count} Spielstand konnte nicht von RomM geladen werden.',
