@@ -5314,3 +5314,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: part 3 (the pre-launch overlay's Cancel, line 3), part 4 (`saves.journal`, line 4).
+
+## 2026-12-04 04:03 UTC session cse_0178hDCCmueyXV5UYYzqDsWc (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 64f87c86536f5c544fd3f6a02d9aaf3941f0128b@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: #462 closed; #477 (M2-17 part 2c) merged at 17c686bbecb210195806f27c2be0a3bc5acb3852.
+- Result: a game that a killed Galleon left outstanding is sent and settled only after the emulator it left running has closed, including what that emulator writes as it closes (details in the entry above).
+- Evaluator: FAIL, then PASS on #477; both are quoted in the PR. This entry's own pull request (#479) changes only PROGRESS.md.
+- CI wall time: #477 x64 7:59, arm64 1:34. x64's 10-PR median was 9:39 at the start of the run.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 3 (line 3, the pre-launch overlay's Cancel). The core download already stages to `.part` and renames, and Stop already aborts it. Still to do: confirm the save pull's writes are atomic when Stop arrives mid-pull; show "Checking save" and "Launching" stages on the overlay (strings in all four catalogues); add an app scenario where a Cancel during the pull leaves the save whole and starts no emulator; check the screenshots. Then part 4 (`saves.journal`). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
