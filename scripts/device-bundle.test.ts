@@ -201,10 +201,16 @@ describe('device-bundle', () => {
         assert.ok(Date.now() < by, 'the fake wrote its ready file')
         execFileSync('sleep', ['0.05'])
       }
-      return JSON.parse(readFileSync(ready, 'utf8')) as { baseUrl: string; pid: number }
+      return JSON.parse(readFileSync(ready, 'utf8')) as {
+        baseUrl: string
+        controlUrl: string
+        pid: number
+      }
     })()
     assert.equal(pid.pid, child.pid)
     assert.match(pid.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
+    assert.match(pid.controlUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
+    assert.notEqual(pid.controlUrl, pid.baseUrl)
     // Not `galleon`, the AppImage's own name, which reads as Galleon in use
     // and would skip the run (bridge BUSY_PROCESSES, session.py check).
     if (process.platform === 'linux')
@@ -228,9 +234,18 @@ describe('device-bundle', () => {
       contentHash(entries)
     )
 
+    const state = await fetch(`${pid.controlUrl}/state`, {
+      headers: { Authorization: 'Bearer tok' }
+    })
+    assert.deepEqual(
+      ((await state.json()) as { uploads: { fileName: string }[] }).uploads.map((u) => u.fileName),
+      ['card.zip']
+    )
+
     child.kill('SIGTERM')
     assert.equal(await exited, 0)
     await assert.rejects(fetch(`${pid.baseUrl}/api/heartbeat`))
+    await assert.rejects(fetch(`${pid.controlUrl}/state`))
   })
 
   test('the fake RomM names itself apart from Galleon, as the kernel cuts names', () => {
