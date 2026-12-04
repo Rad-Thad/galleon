@@ -177,37 +177,52 @@ export class JellyfinAuth {
     }
   }
 
-  private async request(
+  private request(
     method: 'GET' | 'POST',
     route: string,
     body?: unknown,
     token?: string
   ): Promise<unknown> {
-    const headers: Record<string, string> = {
-      Authorization: authorizationHeader(this.info, token),
-      Accept: 'application/json'
-    }
-    if (body !== undefined) headers['Content-Type'] = 'application/json'
-    const name = route.split('?')[0]
-    let response: JellyfinResponse
-    try {
-      response = await this.fetch(`${this.server}${route}`, {
-        method,
-        headers,
-        ...(body === undefined ? {} : { body: JSON.stringify(body) })
-      })
-    } catch {
-      throw new JellyfinError(`${method} ${name} was not answered`)
-    }
-    if (response.status === 204) return null
-    if (response.status < 200 || response.status >= 300) {
-      throw new JellyfinError(`${method} ${name} answered ${response.status}`, response.status)
-    }
-    try {
-      return await response.json()
-    } catch {
-      throw new JellyfinError(`${method} ${name} did not answer with JSON`, response.status)
-    }
+    return jellyfinRequest(this.fetch, this.server, this.info, { method, route, body, token })
+  }
+}
+
+/**
+ * One request to Jellyfin, answered as parsed JSON (null for no content).
+ * An error names the method, the route without its query and the status,
+ * never a header or the body, which carry the token and the password.
+ */
+export async function jellyfinRequest(
+  fetch: JellyfinFetch,
+  server: string,
+  info: JellyfinClientInfo,
+  request: { method: 'GET' | 'POST'; route: string; body?: unknown; token?: string }
+): Promise<unknown> {
+  const { method, route, body, token } = request
+  const headers: Record<string, string> = {
+    Authorization: authorizationHeader(info, token),
+    Accept: 'application/json'
+  }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const name = route.split('?')[0]
+  let response: JellyfinResponse
+  try {
+    response = await fetch(`${server}${route}`, {
+      method,
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    })
+  } catch {
+    throw new JellyfinError(`${method} ${name} was not answered`)
+  }
+  if (response.status === 204) return null
+  if (response.status < 200 || response.status >= 300) {
+    throw new JellyfinError(`${method} ${name} answered ${response.status}`, response.status)
+  }
+  try {
+    return await response.json()
+  } catch {
+    throw new JellyfinError(`${method} ${name} did not answer with JSON`, response.status)
   }
 }
 
