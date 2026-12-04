@@ -411,15 +411,6 @@ export class Launcher {
        */
       const since = startedAt.getTime() - SYNC_TOLERANCE_MS
 
-      // Counted as played from here, and outstanding until the push at the end
-      // says otherwise, so a process that dies first leaves it outstanding. An
-      // earlier session of the same game left outstanding stays so: this
-      // session's push does not look at that one's files.
-      const earlierOutstanding = this.store
-        .playedThisBoot(this.boot)
-        .some((row) => row.romId === rom.id && !row.settled)
-      this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
-
       // What RomM answers with when asked what is being played, for as long as
       // it is. Raised here rather than when the launch was asked for, so that a
       // session nobody got to start — a core that would not install, a stop
@@ -433,6 +424,16 @@ export class Launcher {
       // sets a flag against a kill that does nothing, and the game starts after
       // it was cancelled.
       if (session.stopped) return failure(t('launch.stoppedBeforeStart'), command)
+
+      // Counted as played from here, the last moment before the emulator runs,
+      // so a launch stopped before it started counts for nothing. Outstanding
+      // until the push at the end says otherwise: a process that dies first
+      // leaves it so. An earlier session of the same game left outstanding
+      // stays so too, because this session's push does not look at its files.
+      const earlierOutstanding = this.store
+        .playedThisBoot(this.boot)
+        .some((row) => row.romId === rom.id && !row.settled)
+      this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
 
       const exit = await this.run(argv, session, emulator.install, emulatorById(emulator.id)?.env)
       const playSeconds = Math.round((Date.now() - startedAt.getTime()) / 1000)

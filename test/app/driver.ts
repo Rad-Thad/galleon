@@ -1399,7 +1399,11 @@ export async function startApp(options: StartOptions): Promise<App> {
           signal('SIGKILL')
           resolve(null)
         }, FORCE_KILL_MS)
-        child.once('exit', () => {
+        // A group's helpers can outlive the main process by a moment, still
+        // writing into the home and holding the output pipes open: waiting for
+        // the main process alone removed the home under them, and left the run
+        // waiting on the pipes. `close` comes once every holder has gone.
+        child.once(grouped ? 'close' : 'exit', () => {
           clearTimeout(kill)
           resolve(null)
         })

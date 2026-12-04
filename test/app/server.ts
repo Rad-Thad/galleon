@@ -173,6 +173,12 @@ export interface FakeRomm {
    * makes of an upload whose client went away before it was answered.
    */
   holdUploads: () => () => void
+  /**
+   * Answer no "now playing" mark until the returned function is called, when
+   * each held one is answered as usual: a launch that stays in the moment
+   * before its emulator runs for as long as a test needs it there.
+   */
+  holdNowPlaying: () => () => void
   close: () => Promise<void>
 }
 
@@ -981,6 +987,8 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
   let romListingDelay = 0
   /** Uploads waiting while `holdUploads` holds them; null when they flow. */
   let uploadsHeld: ServerResponse[] | null = null
+  /** "Now playing" marks waiting while `holdNowPlaying` holds them; null when they flow. */
+  let nowPlayingHeld: (() => void)[] | null = null
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -1002,6 +1010,15 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
 
       if (uploadsHeld && req.method === 'POST' && url.pathname === '/api/saves') {
         uploadsHeld.push(res)
+        return
+      }
+      if (
+        nowPlayingHeld &&
+        req.method === 'PUT' &&
+        /^\/api\/roms\/\d+\/props$/.test(url.pathname) &&
+        Buffer.concat(chunks).toString().includes('"now_playing":true')
+      ) {
+        nowPlayingHeld.push(() => json({}))
         return
       }
 
@@ -1638,6 +1655,14 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
       return () => {
         if (uploadsHeld === waiting) uploadsHeld = null
         for (const res of waiting) res.destroy()
+      }
+    },
+    holdNowPlaying: () => {
+      const waiting: (() => void)[] = []
+      nowPlayingHeld = waiting
+      return () => {
+        if (nowPlayingHeld === waiting) nowPlayingHeld = null
+        for (const answer of waiting) answer()
       }
     },
     holdContent: (romId) => {
