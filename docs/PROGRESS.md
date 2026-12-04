@@ -5710,7 +5710,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none.
 - Next: M2-17 part 4b-2 (#464) or the next eligible unit; #468's default applies 2026-12-06, #505's 2026-12-07.
 
-## 2026-12-04 21:25 UTC session cse_0178hDCBo6KEQFT1nop9T3JG (routine run)
+## 2026-12-04 20:55 UTC session cse_0178hDCBo6KEQFT1nop9T3JG (routine run)
 
 - Device results: none new since 1918822@deck.
 - Worked on: #511 (M9-09 part 5, Docker Jellyfin in CI), merged at 83a084ff321694ccb1c853b84a7ce0181385ad19. CI: x64 9:40, arm64 1:18. Evaluator: PASS on ba68c2d; its note that a server that never came up dumped no log was taken in ad8b15f. #495 closed.
