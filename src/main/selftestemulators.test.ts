@@ -590,7 +590,7 @@ describe('the device plan', () => {
       install: { kind: 'flatpak', ref: 'org.duckstation.DuckStation' }
     })
     const plan = devicePlan('/home/test')(flatpak, 'psx', '/home/test/p/psx/hello.cue')
-    assert.deepEqual(plan, { kind: 'skip', reason: 'cannot-sandbox', detail: 'flatpak-install' })
+    assert.deepEqual(plan, { kind: 'skip', reason: 'cannot-sandbox', detail: 'no-recipe' })
   })
 })
 
