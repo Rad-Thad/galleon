@@ -5740,3 +5740,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2b (#464, steps there). It must first run the child's emulator inside the self-test's sandbox (`selftestsandbox.ts`), under the owner-state comparison (the evaluator's note); on the Deck it also waits on #505. Then M9-10 (mpv).
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held. Electron needs a `--no-sandbox` wrapper on this VM (it runs as root) for `test:app`.
+
+## 2026-12-04 22:33 UTC session cse_0178hDCCd2MdFgvSgj2rnCkT (routine run)
+
+- Device results: e12a9f2@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-04T22:16Z ("no new nightly").
+  - DEVICE-RESULTS e12a9f287935b9cc8493ae46b54f2ed508bd2507@deck complete
+- Worked on: M9-10 part 1 (tracking #516), this PR. M2-17 part 4b-2b (#464) was left for now, with the reason on #464: the child's emulator in the self-test's sandbox needs its save location to agree with the sandbox recipe's, more than one sitting, and on the Deck the check would skip on the missing SNES core until #505.
+- Result: `src/main/mpv/find.ts`: `findMpv` looks for `/usr/bin/mpv` (a file this process may run), else the Flatpak `io.mpv.Mpv` (`flatpak info`), afresh each time, and answers `mpv-missing` when neither is there. `startInMpv` starts a playback in the mpv found, or answers `mpv-missing` and starts nothing. `isMpv` (`scripts/agent/appimage-contents.mjs`) names mpv and libmpv by file name; CI's `AppImage contents` step fails on either anywhere in the image, and the licence guard fails on either in any production package's files.
+- Evidence: `src/main/mpv/find.test.ts` (6): "the mpv in /usr/bin is started directly, and the flatpak is not asked about", "without it, the Flatpak io.mpv.Mpv is started through flatpak", "with neither, the answer is mpv-missing", "with no mpv, nothing is started and the answer is mpv-missing". `appimage-contents.test.ts` "mpv or libmpv fails wherever it is, as mpv rather than as an unknown library"; `licence-guard.test.ts` "a production package carrying mpv or libmpv fails, and one that only names mpv passes". check.sh green through the device shell scripts (3225 unit tests, coverage 97.07/94.75/96.32); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-10 `passes: false`: driving mpv over its JSON IPC, the renderer's `mpv-missing` answer over IPC, and the `watch.play` and `watch.live` device checks remain.
+- Next: M9-10 part 2, mpv's JSON IPC client against a fake peer.

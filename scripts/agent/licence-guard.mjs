@@ -8,14 +8,16 @@
 // - anything in the production dependency tree under a licence outside the
 //   permissive set, the GPL family above all;
 // - text copied from the GPL projects read as specification, recognised by
-//   identifiers that only a copy would carry.
+//   identifiers that only a copy would carry;
+// - mpv or libmpv carried by a package, which ADR 0010 keeps on the device.
 //
 // Reads the repository and `npm ls`; changes nothing. Exits 1 with one line per
 // problem.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { isMpv } from './appimage-contents.mjs'
 
 /**
  * RomMix's runtime dependencies at the fork point. DEPENDENCIES.md does not
@@ -144,6 +146,30 @@ export function checkCopied(files) {
   return problems
 }
 
+/** `name: file` for every mpv or libmpv a production package carries. */
+export function checkMpv(packages) {
+  return packages.flatMap((pkg) =>
+    pkg.files
+      .filter(isMpv)
+      .map(
+        (file) =>
+          `${pkg.name}: carries ${file}; mpv is never bundled, Galleon starts the device's own (ADR 0010)`
+      )
+  )
+}
+
+/** Every file under a package, leaving out the packages nested in it, which `npm ls` lists on their own. */
+function packageFiles(dir, at = dir, found = []) {
+  for (const entry of readdirSync(at)) {
+    const path = join(at, entry)
+    const stat = lstatSync(path)
+    if (stat.isDirectory()) {
+      if (entry !== 'node_modules') packageFiles(dir, path, found)
+    } else found.push(relative(dir, path))
+  }
+  return found
+}
+
 function productionTree(root) {
   const out = execFileSync('npm', ['ls', '--omit=dev', '--all', '--parseable'], {
     cwd: root,
@@ -155,7 +181,12 @@ function productionTree(root) {
     .filter(Boolean)
     .map((dir) => {
       const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-      return { name: manifest.name, version: manifest.version, licence: licenceOf(manifest) }
+      return {
+        name: manifest.name,
+        version: manifest.version,
+        licence: licenceOf(manifest),
+        files: packageFiles(dir)
+      }
     })
 }
 
@@ -174,6 +205,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const problems = [
     ...checkDirect(manifest.dependencies, rows),
     ...checkTree(tree),
+    ...checkMpv(tree),
     ...checkCopied(files)
   ]
   for (const pkg of tree) console.log(`${pkg.name}@${pkg.version} ${pkg.licence}`)

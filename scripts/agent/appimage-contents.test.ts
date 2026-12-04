@@ -72,6 +72,21 @@ describe('imageProblems', () => {
     ])
   })
 
+  test('mpv or libmpv fails wherever it is, as mpv rather than as an unknown library', () => {
+    const root = image([
+      ...ELECTRON,
+      'resources/bin/mpv',
+      'libmpv.so.2',
+      'usr/lib/libmpv.so',
+      'resources/mpv.conf'
+    ])
+    assert.deepEqual(imageProblems(root).sort(), [
+      "libmpv.so.2: mpv is never bundled; Galleon starts the device's own (ADR 0010)",
+      "resources/bin/mpv: mpv is never bundled; Galleon starts the device's own (ADR 0010)",
+      "usr/lib/libmpv.so: mpv is never bundled; Galleon starts the device's own (ADR 0010)"
+    ])
+  })
+
   test("a missing notice fails; Electron's names elsewhere than the root do not count", () => {
     const root = image(
       ELECTRON.filter((file) => file !== 'LICENSES.chromium.html').concat(
