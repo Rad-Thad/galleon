@@ -148,6 +148,87 @@ describe('a session whose upload the process did not live to finish', () => {
 })
 
 /**
+ * A cut earlier still: the process dies while the game runs, before the
+ * session's push has started, so nothing is queued and only the record of the
+ * games played this boot says the save is not up.
+ */
+describe('a session the process did not live to end', () => {
+  let server: FakeRomm
+  let first: App
+  let second: App | undefined
+  let options: StartOptions
+  let savePath: string
+
+  before(async () => {
+    server = await startFakeRomm()
+    const retroarch = standInEmulator()
+    const configHome = mkdtempSync(join(tmpdir(), 'rommix-xdg-'))
+    const coreDir = join(configHome, 'retroarch', 'cores')
+    mkdirSync(coreDir, { recursive: true })
+    writeFileSync(join(coreDir, `${CORE}_libretro.so`), '')
+    savePath = join(configHome, 'retroarch', 'saves', 'cavestory.srm')
+    options = {
+      crashable: true,
+      baseUrl: server.baseUrl,
+      token: server.token,
+      settings: {
+        systemEmulators: { genesis: 'retroarch' },
+        emulatorPaths: { retroarch: retroarch.path },
+        confirmSavePush: false
+      },
+      env: {
+        XDG_CONFIG_HOME: configHome,
+        ROMMIX_STAND_IN_SAVE: savePath,
+        ROMMIX_STAND_IN_SAVE_CONTENT: WROTE
+      }
+    }
+    first = await startApp(options)
+  })
+
+  after(async () => {
+    await (second ?? first)?.stop()
+    await server?.close().catch(() => undefined)
+  })
+
+  test('leaves the game outstanding, with nothing queued', async () => {
+    await atHome(first)
+    await first.read(`(await window.rommix.downloads.start(1), true)`)
+    await first.waitFor(
+      `(await window.rommix.library.installed()).some((one) => one.romId === 1)`,
+      'the game to arrive'
+    )
+    await first.read(`(() => { window.rommix.game.launch(1); return true })()`)
+    await until(
+      'the emulator to write its save',
+      () => existsSync(savePath) && readFileSync(savePath, 'utf8') === WROTE,
+      RESUME_MS
+    )
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
+
+    await first.crash()
+    assert.deepEqual(server.uploaded, [], 'nothing should have gone up while the game ran')
+    assert.deepEqual(unsent(first.home), [])
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
+  })
+
+  test('and the next start sends what the session wrote, and Home says so', async () => {
+    second = await startApp({ ...options, resume: first.home })
+    await until(
+      'the save to arrive',
+      () => server.uploaded.some((one) => one.romId === 1),
+      RESUME_MS
+    )
+    const sent = server.uploaded.filter((one) => one.romId === 1)
+    assert.equal(sent.length, 1, `uploads: ${JSON.stringify(server.uploaded)}`)
+    assert.ok(sent[0].body.includes(WROTE), sent[0].body.slice(0, 200))
+    assert.equal(sent[0].overwrite, false)
+    await until('the game to settle', () => played(second!.home)[0]?.settled === true, RESUME_MS)
+    assert.deepEqual(unsent(second.home), [])
+    await homeSays(second, 'all-uploaded')
+  })
+})
+
+/**
  * The same cut, with the default of asking before sending: the files the
  * player approved go up through `saves:pushSelected`, not the session's push.
  *

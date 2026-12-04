@@ -5275,3 +5275,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: #475 x64 8:59, arm64 1:38. This PR's in the next entry.
 - Device / acceptance: none. M2-17 stays `passes: false`.
 - Next: a game left outstanding by a crash during play has no queue entry, so nothing rechecks it on its own; the catch-up should `recheckPlayed` each outstanding game played this boot (line 4's "within a minute"). Then part 3 (the overlay's Cancel) and part 4 (`saves.journal`).
+
+## 2026-12-04 02:36 UTC session cse_0178hDCBGZGjEcG8tBuADxxK (routine run)
+
+- Device results: no new results since 7cfeb8c@deck; no safety failures, no regressions.
+- Worked on: #476 (M2-17 part 2b, the upload state on Home) merged at 64f87c86536f5c544fd3f6a02d9aaf3941f0128b; then M2-17 part 2c (tracking issue #464): a session the process did not live to end.
+- Result: PR (this one). A session notes its game outstanding when it starts, and only its own end settles it or queues what it could not send. Galleon killed while the game ran left the game outstanding with no queue entry, so nothing looked at it again and Home said saves were waiting until the next boot. `App.queueUnfinishedSessions`, first in each catch-up, queues every game played this boot that is still outstanding, not queued and not the game that is up, with its session's start. The existing drain then works out what is still only here against the server as it is now (never forced, conflicts left for the player, asking first respected) and settles it.
+- Evidence:
+  - Bug first: `test/app/savejournal.test.ts` 'a session the process did not live to end' kills Galleon while the stand-in emulator runs (its save written, the game outstanding, nothing queued), then restarts in the same home. Without the change the second test fails (no upload within 45 s); with it: one upload holding what the session wrote, `overwrite=false`, the game settled, the queue empty, Home says all-uploaded. File: 9 pass.
+  - Whole `npm run test:app`: 300 pass (under a `--no-sandbox` wrapper, as root).
+  - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: in the PR.
+- CI wall time: #476 x64 8:05, arm64 1:40. x64's 10-PR median 10:10. This PR's in the next entry.
+- Device / acceptance: none. M2-17 stays `passes: false`.
+- Next: M2-17 part 3 (the overlay's Cancel, line 3), then part 4 (`saves.journal`, line 4).

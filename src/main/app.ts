@@ -417,6 +417,7 @@ export class RomMixApp {
    * to be confirmed on the game's own screen.
    */
   private async sendUnsentSaves(): Promise<void> {
+    this.queueUnfinishedSessions()
     if (!this.store.settings.syncSavesUp || this.store.unsentSaves.length === 0) return
     const sendUnasked = !this.store.settings.confirmSavePush
 
@@ -494,6 +495,26 @@ export class RomMixApp {
       waiting: waiting.length,
       asked: !sendUnasked
     })
+  }
+
+  /**
+   * Queue the games played this boot whose session never reached its push.
+   *
+   * A session notes its game as outstanding when it starts, and only its own
+   * end settles it or queues what it could not send. A process that died while
+   * the game ran did neither, so the game stays outstanding with nothing to
+   * look at it again, and Home says saves are waiting until the next boot.
+   * Queued, the drain below works out what is still only here against the
+   * server as it is now, the same way it does for a session played offline.
+   * Never the game that is up: its own end does this.
+   */
+  private queueUnfinishedSessions(): void {
+    if (!this.store.settings.syncSavesUp) return
+    const queued = new Set(this.store.unsentSaves.map((row) => row.romId))
+    for (const { romId, since, settled } of this.store.playedThisBoot(this.launcher.boot)) {
+      if (settled || queued.has(romId) || this.launcher.playing === romId) continue
+      this.noteUnsentSaves(romId, since)
+    }
   }
 
   /**
