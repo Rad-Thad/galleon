@@ -5631,3 +5631,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: libraries and Live TV, playback reports and the Docker Jellyfin in CI are parts 3 to 5 on #495.
 - Next: the Deck's next nightly (`exit.dolphin` after #500, RetroArch's missing core after #501), then M9-09 part 3 (#495).
+
+## 2026-12-04 17:55 UTC session cse_0178hDCBVTfRTXpzTQPikpC2 (routine run)
+
+- Device results: none new since d63512a@deck (Deck last seen 2026-12-04T17:10Z, "no new nightly").
+- Worked on: #502 (M9-09 part 2, the Jellyfin session owner-only, forgotten only once revoked), merged at 40ebf5697985ec75e7682c91bd570c85558a04df. CI: x64 8:46, arm64 1:41 (an earlier run failed only `features-check`: the entry's time was after the pull request opened). Evaluator: PASS on 01709c6.
+- CI wall time this run: #500 x64 9:28, arm64 1:36; #501 x64 8:30, arm64 1:42; #502 x64 8:46, arm64 1:41. All under the 10-minute target.
+- Device / acceptance: READY-FOR-DEVICE M1-11 (`exit.dolphin`, #500) and M1-08 (`launch.retroarch`'s missing core named, #501) wait for the Deck's next nightly. M9-09 `passes: false`, parts 3 to 5 on #495.
+- Next: the Deck's next results; if RetroArch's SNES core is missing on the Deck, a `needs-human` decision (installing it is an owner change); M9-09 part 3 (#495); M2-17 part 4b-2 (#464). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
