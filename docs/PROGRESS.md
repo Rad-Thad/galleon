@@ -5686,3 +5686,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: part 5 (the Docker Jellyfin in CI, acceptance lines 4 and 5, and line 3's read-back against it) and Quick Connect approved in a real Jellyfin remain.
 - Next: M9-09 part 5 on #495.
+
+## 2026-12-04 19:53 UTC session cse_0178hDCAFYjapsEQtUyt3bBM (routine run)
+
+- Device results: none new since 87c6c22@deck (Deck last seen 2026-12-04T19:16Z, "no new nightly").
+- Worked on: #509 (M9-09 part 4, playback reports), merged at 19188224ae226ac5617efafe1120f479a7b4c60a. CI: x64 8:34, arm64 1:36. Evaluator: PASS on 94170fb; its note that the `PLAY_METHOD` comment cited ADR 0010 for something it does not say was fixed in 4a096bf (comment only).
+- CI wall time this run: #506 x64 8:40, arm64 1:27; #507 x64 8:25, arm64 1:36; #508 x64 9:26, arm64 1:41; #509 x64 8:34, arm64 1:36. All under the 10-minute target.
+- Decision opened: #505 (the SNES core for the Deck's RetroArch; safe default keep waiting, 2026-12-07). #468's default applies 2026-12-06.
+- Device / acceptance: none new. M9-09 `passes: false`; part 5 (Docker Jellyfin in CI) is parked on #495 with its steps.
+- Next: M9-09 part 5 (#495); then M2-17 part 4b-2 (#464); the Deck's next nightly; #468 on 2026-12-06 and #505 on 2026-12-07.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held. Docker Hub answered 429 to this VM's image pulls, so part 5 is best started where pulls work, or with the image cached.
