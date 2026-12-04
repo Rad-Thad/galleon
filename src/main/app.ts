@@ -21,6 +21,8 @@ import { Privacy } from './privacy.ts'
 import { readRommixSignin } from './rommiximport.ts'
 import { SaveSync } from './saves.ts'
 import { savesUploadState } from './savesuploaded.ts'
+import { sessionRunning } from './emulatorsession.ts'
+import { flatpakRunning } from './host.ts'
 import { homeFromEnvironment, libraryFolder, rootPaths } from './root.ts'
 import {
   chooseDefaultLibrary,
@@ -55,6 +57,7 @@ import {
   type LibraryFolderChoice,
   type LibraryMovePlan,
   type LibraryMoveResult,
+  type EmulatorSession,
   type SavesUploadState,
   type SavesWaiting,
   type StockLibraryOffer
@@ -105,6 +108,19 @@ export function frameMayNavigate(url: string, document: string): boolean {
   if (url === document) return true
   if (url.startsWith(`${IMAGE_SCHEME}:`)) return true
   return url.startsWith(`${PDF_VIEWER_ORIGIN}/`)
+}
+
+/**
+ * How often the emulators an earlier Galleon left running are looked for, while
+ * there are any. Their saves wait on them, so this is how long after one closes
+ * Home can take to say they are up. See `RomMixApp.watchOrphans`.
+ */
+const ORPHAN_POLL_MS = 5_000
+
+/** Whether a session's emulator, or the flatpak app it ran, still runs. */
+async function sessionAlive(session: EmulatorSession): Promise<boolean> {
+  if (sessionRunning(session)) return true
+  return session.flatpak !== undefined && (await flatpakRunning(session.flatpak))
 }
 
 /** Where RomM's static mount serves what it keeps under its resources folder. */
@@ -239,6 +255,7 @@ export class RomMixApp {
       // is closing.
       this.updates.stop()
       this.connection.stop()
+      this.watchOrphans(false)
       await this.launcher.shutdown()
       log.info('app', '--- RomMix quitting ---')
     })()
@@ -417,7 +434,7 @@ export class RomMixApp {
    * to be confirmed on the game's own screen.
    */
   private async sendUnsentSaves(): Promise<void> {
-    this.queueUnfinishedSessions()
+    const orphaned = await this.queueUnfinishedSessions()
     if (!this.store.settings.syncSavesUp || this.store.unsentSaves.length === 0) return
     const sendUnasked = !this.store.settings.confirmSavePush
 
@@ -437,6 +454,12 @@ export class RomMixApp {
        */
       if (this.launcher.playing === romId) {
         log.debug('saves', 'left a session in progress to send its own saves', { romId })
+        continue
+      }
+      // The same, for an emulator an earlier Galleon started and did not live
+      // to see close. See `queueUnfinishedSessions`.
+      if (orphaned.has(romId)) {
+        log.info('saves', 'left a game whose emulator still runs', { romId })
         continue
       }
       try {
@@ -498,23 +521,74 @@ export class RomMixApp {
   }
 
   /**
-   * Queue the games played this boot whose session never reached its push.
+   * Queue the games played this boot whose session never reached its push,
+   * once their emulator has gone, and answer the ones whose emulator has not.
    *
    * A session notes its game as outstanding when it starts, and only its own
    * end settles it or queues what it could not send. A process that died while
    * the game ran did neither, so the game stays outstanding with nothing to
    * look at it again, and Home says saves are waiting until the next boot.
-   * Queued, the drain below works out what is still only here against the
-   * server as it is now, the same way it does for a session played offline.
-   * Never the game that is up: its own end does this.
+   * Queued, the drain works out what is still only here against the server as
+   * it is now, the same way it does for a session played offline.
+   *
+   * Not while that session's emulator still runs. Emulators are detached and
+   * outlive the process that started them, so the save may still be open:
+   * sending it could upload a torn file, and settling the game would leave
+   * what the emulator writes as it closes unsent. Such a game is watched
+   * instead, and the catch-up runs again once it has gone. See
+   * `watchOrphans`. Never the game that is up either: its own end does this.
    */
-  private queueUnfinishedSessions(): void {
-    if (!this.store.settings.syncSavesUp) return
+  private async queueUnfinishedSessions(): Promise<Set<number>> {
+    const orphaned = new Set<number>()
+    for (const row of this.store.playedThisBoot(this.launcher.boot)) {
+      if (row.settled || this.launcher.playing === row.romId) continue
+      if (row.session && (await sessionAlive(row.session))) {
+        orphaned.add(row.romId)
+        log.info('saves', 'a game waits for its emulator to close', { romId: row.romId })
+      }
+    }
+    this.watchOrphans(orphaned.size > 0)
+    if (!this.store.settings.syncSavesUp) return orphaned
+
     const queued = new Set(this.store.unsentSaves.map((row) => row.romId))
     for (const { romId, since, settled } of this.store.playedThisBoot(this.launcher.boot)) {
-      if (settled || queued.has(romId) || this.launcher.playing === romId) continue
+      if (settled || queued.has(romId) || orphaned.has(romId)) continue
+      if (this.launcher.playing === romId) continue
       this.noteUnsentSaves(romId, since)
     }
+    return orphaned
+  }
+
+  /** Looks for orphaned emulators going while any is left. See `watchOrphans`. */
+  private orphanWatch: ReturnType<typeof setInterval> | null = null
+
+  /**
+   * Catch up again once the emulators an earlier Galleon left running have
+   * gone, so their saves go up without waiting for a reconnection or a
+   * restart. Only while there are any: nothing polls on an idle machine.
+   */
+  private watchOrphans(any: boolean): void {
+    if (!any) {
+      if (this.orphanWatch) clearInterval(this.orphanWatch)
+      this.orphanWatch = null
+      return
+    }
+    if (this.orphanWatch) return
+    this.orphanWatch = setInterval(() => {
+      void this.orphansGone().then((gone) => {
+        if (gone) void this.catchUp()
+      })
+    }, ORPHAN_POLL_MS)
+    this.orphanWatch.unref()
+  }
+
+  /** Whether no game played this boot is outstanding behind a running emulator. */
+  private async orphansGone(): Promise<boolean> {
+    for (const row of this.store.playedThisBoot(this.launcher.boot)) {
+      if (row.settled || this.launcher.playing === row.romId || !row.session) continue
+      if (await sessionAlive(row.session)) return false
+    }
+    return true
   }
 
   /**
@@ -568,6 +642,11 @@ export class RomMixApp {
   async recheckPlayed(romId: number): Promise<void> {
     const held = this.store.playedThisBoot(this.launcher.boot).find((row) => row.romId === romId)
     if (!held || held.settled || !this.store.settings.syncSavesUp) return
+    // Nothing found yet is not nothing to send while its emulator may still
+    // write. See `queueUnfinishedSessions`.
+    if (this.launcher.playing !== romId && held.session && (await sessionAlive(held.session))) {
+      return
+    }
     try {
       const preview = await this.saveSync.previewPush(await saveContext(this, romId), held.since)
       if (preview.files.length === 0) this.store.settlePlayed(this.launcher.boot, romId)

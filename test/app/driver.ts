@@ -470,6 +470,16 @@ export function standInEmulator(options: { stubborn?: boolean } = {}): {
       // each one dies, the shell does not, and the next starts. Only SIGKILL,
       // which nothing can trap, ends it. Bounded so a run that goes wrong
       // leaves nothing behind for long.
+      // An emulator that runs until the test says, and writes once more as it
+      // closes, the way a libretro core writes its `.srm` on the way out. For
+      // the scenario about an emulator that outlives the Galleon that started
+      // it. Bounded like the stubborn one.
+      'if [ -n "$ROMMIX_STAND_IN_HOLD" ]; then',
+      '  left=' + String(STUBBORN_SECONDS * 10),
+      '  while [ ! -e "$ROMMIX_STAND_IN_HOLD" ] && [ $left -gt 0 ]; do sleep 0.2; left=$((left - 1)); done',
+      '  [ -n "$ROMMIX_STAND_IN_SAVE_ON_CLOSE" ] && printf %s "$ROMMIX_STAND_IN_SAVE_ON_CLOSE" > "$ROMMIX_STAND_IN_SAVE"',
+      '  exit 0',
+      'fi',
       ...(options.stubborn
         ? [
             "trap '' TERM",

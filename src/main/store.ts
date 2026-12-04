@@ -19,6 +19,7 @@ import type {
   InstalledRom,
   PendingDownload,
   PlayedThisBoot,
+  EmulatorSession,
   ServerConfig,
   Settings,
   UnsentSaves
@@ -179,6 +180,16 @@ const oneOf =
   <T extends string>(options: readonly T[]): Check<T> =>
   (value): value is T =>
     isString(value) && (options as readonly string[]).includes(value)
+
+/**
+ * A session's emulator as `notePlayed` wrote it. One that does not read back
+ * is dropped and the game kept: losing the row would say its saves are up.
+ */
+const isEmulatorSession = (value: unknown): value is EmulatorSession =>
+  isRecord(value) &&
+  isNumber(value.leader) &&
+  isNumber(value.started) &&
+  (value.flatpak === undefined || isString(value.flatpak))
 
 /**
  * What each setting is allowed to hold.
@@ -787,7 +798,7 @@ export class Store {
       this.playedPath,
       'games',
       (entry) => isNumber(entry.since) && isBoolean(entry.settled)
-    )
+    ).map(({ session, ...row }) => (isEmulatorSession(session) ? { ...row, session } : row))
   }
 
   /**
