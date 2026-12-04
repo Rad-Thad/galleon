@@ -1,0 +1,6 @@
+{
+  "osRelease": "NAME=\"Bazzite\"\nVERSION=\"45.20261105 (Kinoite)\"\nRELEASE_TYPE=stable\nID=bazzite\nID_LIKE=\"fedora\"\nVERSION_ID=45\nVERSION_CODENAME=\"Kinoite\"\nPRETTY_NAME=\"Bazzite\"\nANSI_COLOR=\"0;38;2;138;43;226\"\nLOGO=bazzite-logo\nCPE_NAME=\"cpe:/o:universal-blue:bazzite:45\"\nDEFAULT_HOSTNAME=\"bazzite\"\nHOME_URL=\"https://<server>"\nDOCUMENTATION_URL=\"https://<server>"\nSUPPORT_URL=\"https://<server>"\nBUG_REPORT_URL=\"https://github.com/ublue-os/bazzite/issues/\"\nSUPPORT_END=2027-12-08\nVARIANT=\"Kinoite\"\nVARIANT_ID=bazzite-deck\nOSTREE_VERSION='45.20261105'\nBUILD_ID=\"Stable (F45.20261105)\"\nBOOTLOADER_NAME=\"Bazzite Stable (F45.20261105)\"\nIMAGE_ID=\"bazzite-deck-45.20261105\"\n",
+  "kernel": "7.2.15-ogc1.1.fc45.x86_64",
+  "platform": "linux",
+  "arch": "x64"
+}
