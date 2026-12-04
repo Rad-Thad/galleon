@@ -5433,7 +5433,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: nothing changes on the device. M1-08 `passes: false`.
 - Next: teach the launch cycle to see a flatpak through its pid namespace. It should match the window through the group's processes' `NSpid` (`/proc/<pid>/status`), and stop the emulator by signalling the group's processes below `bwrap`, so `bwrap` exits with the emulator's own status. Test both against a fake process table, then let RetroArch's recipe take its flatpak. Then do Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
 
-## 2026-12-04 09:25 UTC session cse_0178hDCB5ehQh5QcLw4UMKo8 (routine run)
+## 2026-12-04 09:00 UTC session cse_0178hDCB5ehQh5QcLw4UMKo8 (routine run)
 
 - Device results: none new since the entry above (Deck last seen 2026-12-04T08:15Z, "no new nightly").
 - Worked on: #486 (M1-08, the flatpak sandbox planner, #155 part 5d), merged at 1f3f34b6c8d9c6a11cf3fc8279dd571486c1dbe3.
