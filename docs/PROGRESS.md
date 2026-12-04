@@ -5243,3 +5243,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: #472 x64 9:04, arm64 1:14; #473 x64 10:37, arm64 2:17. x64's 10-PR median is 10:31, over the target. #473's new app scenarios add about 25 s. #462 is the next unit: `test/app/perf.test.ts` (75 s) and the app scenarios that each start their own app.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: #462 (CI over the 10-minute target), then M2-17 part 2b (#464 has the steps). Stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 01:40 UTC session cse_0178hDCBGZGjEcG8tBuADxxK (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 7cfeb8cb85e929d8f7db0450b7759ad91357ad79@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: #462 (the x64 pull-request leg's 10-PR median is 10:40, over the 10-minute target).
+- Result: PR (this one). On 7cfeb8c's x64 leg (9:40), `npm run test:app` took 5:15, and its largest file, `test/app/perf.test.ts`, 75.6 s: M0-10's fixed 30 s scroll and five rounds of timed on/off windows either side of the 2 s L3+R3 chord. Neither can be shortened without changing M0-10's acceptance or the measurement. It becomes `test/app/perf.nightly.ts`, which `npm run test:app:nightly` runs on x64 in `nightly.yml`, as M1-27's idle-cost scenario already is (PLAN.md section 4, rule 4, now names it). No test body changed; it is still a test:app scenario, as M0-10's acceptance asks.
+- Evidence: `ELECTRON_EXEC_PATH=<no-sandbox wrapper> ./scripts/test-app.sh test/app/perf.nightly.ts`: 2 pass, 77 s (overlay cost 0.016 ms/frame; scroll summary 1819 frames). The default `test:app` glob (`test/app/**/*.test.ts`) no longer matches it. check.sh green except `test:install`, which fails here only because this session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it). The x64 leg should drop by about 75 s.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none.
+- Next: #462 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes; then M2-17 part 2b (#464).
