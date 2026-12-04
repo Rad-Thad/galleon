@@ -5616,3 +5616,18 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-08 (`launch.retroarch`'s skip facts), M1-11 (`exit.dolphin`, #500). If RetroArch on the Deck has no SNES core, installing one is an owner change (DEVICE-FACTS, Deck emulators): that becomes a `needs-human` decision, not a check edit.
 - Next: the Deck's next nightly; M9-09 part 2 (#495); M2-17 part 4b-2 (#464).
+
+## 2026-12-04 17:30 UTC session cse_0178hDCBVTfRTXpzTQPikpC2 (routine run)
+
+- Device results: d63512a@deck predates #500 and #501 and repeats 90fa33b@deck (`exit.dolphin` code 143, `launch.retroarch` `needed-file-missing`); no safety failures, no regressions, no flips.
+  - DEVICE-RESULTS d63512a76cfb16551a4fe293dea2e69aefadfc75@deck complete
+- Worked on: #501 (M1-08, a skip names the missing needed file), merged at 8d61f190929a533fe0b536f9291292d7dd323f11. CI: x64 8:30, arm64 1:42. Evaluator: PASS on 7d3b930. Then M9-09 part 2 (tracking #495), this PR.
+- Result:
+  - `Store` keeps the Jellyfin session in `config/jellyfin.bin` (`RAW1`, mode 0600, folder 0700, both held at every start), written aside and renamed like `credentials.bin` through one `writeOwnerOnly`. A file of its own, since signing out of RomM clears `credentials.bin`. Only the session's five fields are written; a file that is not a session reads as none, and the log names the failure's kind, never the contents.
+  - `signOutAndForget` (`src/main/jellyfin/session.ts`) revokes the token on its server first and forgets it only then; a sign-out the server did not confirm keeps the token and throws.
+  - THIRD_PARTY.md says what `schema/` holds (Jellyfin GPL-2.0, RomM AGPL-3.0), that it is read as a specification and test data only, and that the AppImage does not carry it (#496's evaluator note).
+- Evidence: `src/main/store.test.ts` "the Jellyfin session" (5), `src/main/jellyfin/session.test.ts` (3). check.sh green through the device shell scripts (3184 unit tests, coverage 97.05/94.77/96.35); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-09 `passes: false`: libraries and Live TV, playback reports and the Docker Jellyfin in CI are parts 3 to 5 on #495.
+- Next: the Deck's next nightly (`exit.dolphin` after #500, RetroArch's missing core after #501), then M9-09 part 3 (#495).

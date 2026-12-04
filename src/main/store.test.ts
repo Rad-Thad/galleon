@@ -350,6 +350,69 @@ describe('credentials', () => {
   })
 })
 
+describe('the Jellyfin session', () => {
+  const SESSION = {
+    server: 'http://127.0.0.1:8096',
+    serverId: 'server-1',
+    userId: 'user-1',
+    userName: 'viewer',
+    token: 'jf_token'
+  }
+
+  test('is kept owner-only in a file of its own, and read back', () => {
+    const dir = join(scratch(), 'config')
+    new Store(dir).setJellyfinSession({ ...SESSION })
+
+    assert.deepEqual(new Store(dir).jellyfinSession, SESSION)
+    assert.equal(modeOf(dir), 0o700)
+    assert.equal(modeOf(join(dir, 'jellyfin.bin')), 0o600)
+    assert.equal(readFileSync(join(dir, 'jellyfin.bin')).subarray(0, 4).toString(), 'RAW1')
+  })
+
+  test('its file is put back to owner-only at start when something loosened it', () => {
+    const dir = scratch()
+    new Store(dir).setJellyfinSession(SESSION)
+    chmodSync(join(dir, 'jellyfin.bin'), 0o644)
+
+    assert.deepEqual(new Store(dir).jellyfinSession, SESSION)
+    assert.equal(modeOf(join(dir, 'jellyfin.bin')), 0o600)
+  })
+
+  test("outlives signing out of RomM, and RomM's tokens outlive forgetting it", () => {
+    const dir = scratch()
+    const store = new Store(dir)
+    store.setCredentials({ clientToken: 'rmm_token' })
+    store.setJellyfinSession(SESSION)
+
+    store.clearCredentials()
+    assert.deepEqual(new Store(dir).jellyfinSession, SESSION)
+
+    store.setCredentials({ clientToken: 'rmm_token' })
+    store.clearJellyfinSession()
+    assert.equal(existsSync(join(dir, 'jellyfin.bin')), false)
+    assert.equal(new Store(dir).jellyfinSession, null)
+    assert.equal(new Store(dir).credentials.clientToken, 'rmm_token')
+  })
+
+  test('none kept, or one that is not a session, is no session', () => {
+    assert.equal(new Store(scratch()).jellyfinSession, null)
+    for (const contents of [
+      'RAW1{ not json',
+      'WHAT{"token":"jf_token"}',
+      `RAW1${JSON.stringify({ ...SESSION, token: '' })}`,
+      `RAW1${JSON.stringify({ ...SESSION, userId: 7 })}`
+    ]) {
+      assert.equal(new Store(scratch({ 'jellyfin.bin': contents })).jellyfinSession, null, contents)
+    }
+  })
+
+  test('keeps only what a session is, whatever else the object carried', () => {
+    const dir = scratch()
+    new Store(dir).setJellyfinSession({ ...SESSION, password: 'never' } as typeof SESSION)
+    assert.equal(readFileSync(join(dir, 'jellyfin.bin'), 'utf8').includes('never'), false)
+  })
+})
+
 describe('the index of what is downloaded', () => {
   test('an entry is kept by ROM id and survives a restart', () => {
     const dir = scratch()
