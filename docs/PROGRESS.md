@@ -5257,7 +5257,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none.
 - Next: #462 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes; then M2-17 part 2b (#464).
 
-## 2026-12-04 02:30 UTC session cse_0178hDCBGZGjEcG8tBuADxxK (routine run)
+## 2026-12-04 01:58 UTC session cse_0178hDCBGZGjEcG8tBuADxxK (routine run)
 
 - Device results: no new results since 7cfeb8c@deck; no safety failures, no regressions.
 - Worked on: #475 (#462, M0-10's perf scenario to nightly) merged at 537f8036397e2d00b718f428a9342138706b7d29; then M2-17 part 2b, the save-upload state on Home (tracking issue #464).
