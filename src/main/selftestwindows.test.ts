@@ -112,7 +112,8 @@ describe('findWindow', () => {
       }
     })
     const asked: number[] = []
-    const inner = (group: number) => (asked.push(group), new Set(group === GROUP ? [1, 2] : []))
+    const pidsOf = (group: number) => (asked.push(group), new Set(group === GROUP ? [1, 2] : []))
+    const inner = { pidsOf, known: new Set<number>() }
     assert.deepEqual(await windowFinder(x11, groupOf, inner).findWindow(GROUP), {
       focused: true,
       fullscreen: true
@@ -121,6 +122,27 @@ describe('findWindow', () => {
     // Not the group's for a finder told of no namespace, nor for another group.
     assert.equal(await windowFinder(x11, groupOf).findWindow(GROUP), null)
     assert.deepEqual(await windowFinder(x11, groupOf, inner).windowsOf(7), [10])
+  })
+
+  test("another flatpak's window, up before the start, is never the emulator's", async () => {
+    const x11 = display({
+      atoms: GAMESCOPE,
+      children: { [ROOT]: [10, 20, 30] },
+      props: {
+        // 20 is a background flatpak's, pid 2 in its own namespace, and focused.
+        [ROOT]: { GAMESCOPE_FOCUSED_WINDOW: [20] },
+        10: { _NET_WM_PID: [7] },
+        20: { _NET_WM_PID: [2] },
+        30: { _NET_WM_PID: [2], _NET_WM_STATE: ['FULLSCREEN'] }
+      }
+    })
+    const known = new Set<number>()
+    const finder = windowFinder(x11, groupOf, { pidsOf: () => new Set([1, 2]), known })
+    assert.deepEqual(await finder.windows(), [10, 20, 30])
+    known.add(10).add(20)
+    assert.deepEqual(await finder.windowsOf(GROUP), [30])
+    // The emulator's own window is seen, and not as focused.
+    assert.deepEqual(await finder.findWindow(GROUP), { focused: false, fullscreen: true })
   })
 
   test('on a desktop: the client list and the active window', async () => {

@@ -567,19 +567,26 @@ export function deviceCycle(
       display: null,
       finder: null
     }
-    const findWindow: LaunchDeps['findWindow'] = async (group) => {
+    const known = new Set<number>()
+    const finder = async (): Promise<WindowFinder | null> => {
       opened.display ??= open(env)
       const x11 = await opened.display
       if (!x11) return null
       // Galleon's own group is never searched through its namespaces: its
       // browser sandbox's pids there would match some other window's.
       const own = processGroup(process.pid)
-      opened.finder ??= windowFinder(x11, processGroup, (g) =>
-        g === own ? new Set() : innerPids(g, groupMembers(g))
-      )
-      return opened.finder.findWindow(group)
+      opened.finder ??= windowFinder(x11, processGroup, {
+        pidsOf: (g) => (g === own ? new Set() : innerPids(g, groupMembers(g))),
+        known
+      })
+      return opened.finder
     }
+    const findWindow: LaunchDeps['findWindow'] = async (group) =>
+      (await finder())?.findWindow(group) ?? null
     try {
+      // What is already up cannot be the emulator's, whatever pid it names.
+      if (plan.kind === 'run')
+        for (const w of (await (await finder())?.windows()) ?? []) known.add(w)
       return await launchCycle(
         emulator,
         plan,
