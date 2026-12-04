@@ -5653,7 +5653,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M9-09 `passes: false`.
 - Next: M9-09 part 3b (Continue watching, Next up, Live TV channels with now and next), then parts 4 and 5 on #495.
 
-## 2026-12-04 19:05 UTC session cse_0178hDCAFYjapsEQtUyt3bBM (routine run)
+## 2026-12-04 18:52 UTC session cse_0178hDCAFYjapsEQtUyt3bBM (routine run)
 
 - Device results: none new since 40ebf56@deck.
 - Worked on: #506 (M9-09 part 3a, libraries, movies, shows, seasons and episodes), merged at 87c6c2242fa6c9b9cdfd6bb866612c3da9cd8d96. CI: x64 8:40, arm64 1:27. Evaluator: PASS on 3679fe5. Then M9-09 part 3b (tracking #495), this PR.
