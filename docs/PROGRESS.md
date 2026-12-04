@@ -5230,3 +5230,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: #472 x64 9:04, arm64 1:14. This PR's in the next entry.
 - Device / acceptance: none. M2-17 stays `passes: false`.
 - Next: M2-17 part 2b, the state on Home (IPC, the four i18n catalogues, test:app, `shots:nova`), then parts 3 and 4 as #464 lists.
+
+## 2026-12-04 00:31 UTC session cse_0178hDCAbkfKpLianveLtVG2 (routine run)
+
+- Device results:
+  - DEVICE-RESULTS fdeb36d837f7711ed78abd0438cf649ce1a640c5@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: #473 (M2-17 part 2a), merged at 7cfeb8cb85e929d8f7db0450b7759ad91357ad79; #464 parked with the next steps.
+- Result: this run merged #472 (CI, #462: the device helper tests side by side, plus three stop races in the emulator stand-in fixed on the way) and #473 (M2-17 part 2a). It closed #467 on clean runs, then reopened it when a local run showed its pattern (an `ENOTEMPTY` teardown, then a hang); #473 changes the harness's `stop()` for that.
+- Evidence: in each PR and the entries above.
+- Evaluator: PASS on #472 (after three FAILs) and #473 (after one FAIL), quoted in each PR.
+- CI wall time: #472 x64 9:04, arm64 1:14; #473 x64 10:37, arm64 2:17. x64's 10-PR median is 10:31, over the target. #473's new app scenarios add about 25 s. #462 is the next unit: `test/app/perf.test.ts` (75 s) and the app scenarios that each start their own app.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: #462 (CI over the 10-minute target), then M2-17 part 2b (#464 has the steps). Stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
