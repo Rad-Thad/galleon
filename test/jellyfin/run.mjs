@@ -16,8 +16,8 @@ console.log(`${group}Docker Jellyfin`)
 // server reads it and the suite runs inside its first programme.
 const ok =
   run('node', ['test/jellyfin/make-media.mjs']) &&
-  run('docker', [...COMPOSE, 'up', '-d', '--wait']) &&
-  (run('node', ['test/jellyfin/provision.mjs']) ||
+  ((run('docker', [...COMPOSE, 'up', '-d', '--wait']) &&
+    run('node', ['test/jellyfin/provision.mjs'])) ||
     (run('docker', [...COMPOSE, 'logs', '--tail', '200']), false)) &&
   run('node', [
     '--import',
