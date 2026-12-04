@@ -5442,3 +5442,27 @@ Lines the tooling reads (exact forms):
 - CI wall time: #486 x64 7:46, arm64 1:34.
 - Device / acceptance: none. M1-08 `passes: false`.
 - Next: the launch cycle sees a flatpak. It should match the window through the group's processes' `NSpid`, and signal the processes below `bwrap` so `bwrap` exits with the emulator's own status. Test both against a fake process table, then let RetroArch take its flatpak. Then Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 09:50 UTC session cse_0178hDCBss4P9thnupG97wAk (routine run)
+
+- Device results:
+  - DEVICE-RESULTS a142b31@deck complete
+  - DEVICE-RESULTS 40d6300@deck complete
+  - DEVICE-RESULTS 341dc9a@deck complete
+  - DEVICE-RESULTS d182c5e@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current ("no new nightly").
+- Worked on: M1-08 (tracking #299, #155's flatpak part), this PR: the launch cycle sees and stops an emulator that runs in a pid namespace of its own.
+- Result:
+  - `src/main/selftestprocs.ts` reads the started group's live members and each one's `NSpid` (`/proc/<pid>/status`).
+  - Window: a window is the emulator's when its `_NET_WM_PID` is a host process of the group, or the pid a group member has inside a namespace below the leader's (`innerPids`). The lookup is made for the emulator's group only, never Galleon's own, whose browser sandbox has namespaced pids that would match another window.
+  - Stop: `signalEmulator` sends the SIGTERM to the group's members inside that namespace other than its init (`stopTargets`), never to `bwrap`, so the emulator quits as for a player and `bwrap` exits with its status. A group with nothing nested is signalled whole, as before, and the kill past the grace always goes to the whole group.
+  - No recipe takes a flatpak yet: RetroArch's recipe names the cores and start-up folder of a program on PATH, not the flatpak's. Its comment and TESTING.md's sandbox bullet say so.
+- Evidence:
+  - `src/main/selftestprocs.test.ts` (7): a flatpak-shaped table (bwrap leader, namespace init, emulator, its child, a zombie, another group's namespaced process): members and `NSpid`; inner pids {1, 2, 3}; stop targets the emulator and its child only; a gone leader; a group with no namespace; an unreadable table.
+  - `src/main/selftestwindows.test.ts` "a flatpak window, by the pid its emulator has inside the namespace"; `src/main/selftestemulators.test.ts` "the stop on the device" (3).
+  - check.sh: 3147 unit tests pass, coverage floors held (`selftestprocs.ts` 100% lines). `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+  - The real device cycle, through the new `signalEmulator`, under Xvfb: `test/app/selftest.armada.ts` 10/10 (ARMSX2 and melonDS stubs launch, focus and exit 0) and `test/app/selftest.test.ts` 22/22 (Electron through a `--no-sandbox` wrapper in the scratchpad, as root).
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: nothing changes on the device; every flatpak still skips `cannot-sandbox`. M1-08 `passes: false`.
+- Next: RetroArch's recipe for its flatpak: find the cores inside the flatpak's own tree (`~/.var/app/org.libretro.RetroArch/config/retroarch/cores`, read-only), name its `/tmp` start-up folder inside the sandbox, then let it take the flatpak so the Deck's next nightly runs `launch.retroarch`. Then Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
