@@ -1111,12 +1111,25 @@ describe("Dolphin's recipe", () => {
     ])
   })
 
-  test('is not started as the flatpak', () => {
-    assert.deepEqual(dolphinPlan({ kind: 'flatpak', ref: 'org.DolphinEmu.dolphin-emu' }), {
-      kind: 'skip',
-      reason: CANNOT_SANDBOX,
-      detail: 'no-recipe'
-    })
+  test('starts as the flatpak on the same recipe, granted the sandbox and the payload only', () => {
+    const result = dolphinPlan({ kind: 'flatpak', ref: 'org.DolphinEmu.dolphin-emu' })
+    assert.equal(result.kind, 'run')
+    if (result.kind !== 'run') return
+    const app = result.argv.indexOf('org.DolphinEmu.dolphin-emu')
+    assert.deepEqual(result.argv.slice(0, 3), ['flatpak', 'run', '--sandbox'])
+    assert.deepEqual(
+      result.argv.slice(0, app).filter((arg) => arg.startsWith('--filesystem=')),
+      [`--filesystem=${result.folders.root}`, '--filesystem=/payload:ro']
+    )
+    assert.deepEqual(result.argv.slice(app + 1), [
+      '-u',
+      join(result.folders.data, 'dolphin-emu'),
+      '-b',
+      '-C',
+      'Dolphin.Display.Fullscreen=True',
+      '-e',
+      '/payload/hello.dol'
+    ])
   })
 })
 
@@ -1153,12 +1166,24 @@ describe("PPSSPP's recipe", () => {
     assert.equal(result.needsBios, false)
   })
 
-  test('is not started as the flatpak', () => {
-    assert.deepEqual(ppssppPlan({ kind: 'flatpak', ref: 'org.ppsspp.PPSSPP' }), {
-      kind: 'skip',
-      reason: CANNOT_SANDBOX,
-      detail: 'no-recipe'
-    })
+  test('starts as the flatpak on the same recipe, granted the sandbox and the payload only', () => {
+    const result = ppssppPlan({ kind: 'flatpak', ref: 'org.ppsspp.PPSSPP' })
+    assert.equal(result.kind, 'run')
+    if (result.kind !== 'run') return
+    const app = result.argv.indexOf('org.ppsspp.PPSSPP')
+    assert.deepEqual(result.argv.slice(0, 3), ['flatpak', 'run', '--sandbox'])
+    assert.deepEqual(
+      result.argv.slice(0, app).filter((arg) => arg.startsWith('--filesystem=')),
+      [`--filesystem=${result.folders.root}`, '--filesystem=/payload:ro']
+    )
+    assert.ok(
+      result.argv.slice(0, app).includes(`--env=XDG_CONFIG_HOME=${result.env.XDG_CONFIG_HOME}`)
+    )
+    assert.deepEqual(result.argv.slice(app + 1), [
+      '--fullscreen',
+      '--pause-menu-exit',
+      '/payload/hello.pbp'
+    ])
   })
 })
 
@@ -1218,12 +1243,28 @@ describe("Flycast's recipe", () => {
     assert.equal(env.XDG_DATA_HOME, result.folders.data)
   })
 
-  test('is not started as the flatpak', () => {
-    assert.deepEqual(flycastPlan({ kind: 'flatpak', ref: 'org.flycast.Flycast' }), {
-      kind: 'skip',
-      reason: CANNOT_SANDBOX,
-      detail: 'no-recipe'
+  test('starts as the flatpak on the same recipe, granted the sandbox and the payload only', () => {
+    const result = flycastPlan({ kind: 'flatpak', ref: 'org.flycast.Flycast' })
+    assert.equal(result.kind, 'run')
+    if (result.kind !== 'run') return
+    const app = result.argv.indexOf('org.flycast.Flycast')
+    assert.deepEqual(result.argv.slice(0, 3), ['flatpak', 'run', '--sandbox'])
+    assert.deepEqual(
+      result.argv.slice(0, app).filter((arg) => arg.startsWith('--filesystem=')),
+      [`--filesystem=${result.folders.root}`, '--filesystem=/payload:ro']
+    )
+    assert.deepEqual(result.argv.slice(app + 1), ['/payload/hello.cdi'])
+    assert.deepEqual(
+      result.argv.filter((arg) =>
+        /^--env=(XDG_DATA_DIRS|XDG_CONFIG_DIRS|FLYCAST_BIOS_PATH)=/.test(arg)
+      ),
+      []
+    )
+    const env = sandboxEnvironment(result, {
+      PATH: '/usr/bin',
+      FLYCAST_BIOS_PATH: '/home/owner/bios'
     })
+    assert.equal(env.FLYCAST_BIOS_PATH, undefined)
   })
 })
 

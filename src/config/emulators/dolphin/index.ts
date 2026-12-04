@@ -12,11 +12,12 @@ import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types
  * usage-statistics question, which Dolphin asks in a window of its own on a
  * first start even in batch mode (`DolphinQt/Main.cpp`).
  *
- * A flatpak is never started by the self-test, so only the program on PATH
- * gets here; `-u` leaves its layout nothing to decide.
+ * The flatpak takes the same recipe: `-u` leaves the folders its build would
+ * pick inside its own tree nothing to decide, and `planSandbox` grants the
+ * sandbox to it.
  */
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
-  if (ctx.installKind !== 'binary') return null
+  if (ctx.installKind !== 'binary' && ctx.installKind !== 'flatpak') return null
   const user = joinPath(ctx.folders.data, 'dolphin-emu')
   const settings = ['[Analytics]', 'PermissionAsked = True', 'Enabled = False', ''].join('\n')
   return {

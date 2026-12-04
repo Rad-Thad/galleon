@@ -10,11 +10,11 @@ import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types
  * outranks it (`NativeInit` in `UI/NativeApp.cpp`). A first start opens no
  * window of its own before the game, so no settings file is written either.
  *
- * A flatpak is never started by the self-test, so only the program on PATH
- * gets here.
+ * The flatpak takes the same recipe: `planSandbox` hands it the sandbox's
+ * XDG roots, which it reads as the program on PATH does.
  */
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
-  if (ctx.installKind !== 'binary') return null
+  if (ctx.installKind !== 'binary' && ctx.installKind !== 'flatpak') return null
   return {
     args: [],
     env: {},

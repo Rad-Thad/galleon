@@ -5500,3 +5500,20 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-08. The Deck's next nightly is the first to start the RetroArch flatpak; it shows whether flatpak grants the core folder under `~/.var/app` and keeps the app in the started group. M1-08 `passes: false`.
 - Next: Dolphin, PPSSPP and Flycast under their flatpaks (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
+
+## 2026-12-04 12:56 UTC session cse_0178hDCDq5RbeMY1yTrE8mHg (routine run)
+
+- Device results: none new since the entry above (Deck last seen 2026-12-04T11:08Z, "no new nightly").
+- Worked on: #490 (M1-08, RetroArch's recipe takes its flatpak), merged at 2a48acd0fa4001e19f44cdd880953405244b10b0. CI: x64 8:35, arm64 1:49. Evaluator: PASS. Then M1-04, M1-05 and M1-06 (tracking #278, #283, #288), this PR: Dolphin's, PPSSPP's and Flycast's recipes take their flatpaks, which is how all three are installed on the Deck (118a90e@deck preflight).
+- Result:
+  - Each one takes the same recipe as a flatpak as on PATH. Nothing of the owner's is borrowed: Dolphin's `-u` and the sandbox's XDG roots (passed as `--env`) name every folder they write. `planSandbox` grants the sandbox read-write and the payload's folder read-only, and nothing else.
+  - For Flycast, inside a flatpak `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS` are flatpak's own, and the sandbox is the only host folder it can write, so its VMU move never deletes anything of the owner's. `FLYCAST_BIOS_PATH` is still removed from the environment `flatpak run` inherits.
+  - TESTING.md says every flatpak emulator with a recipe now runs.
+- Evidence: `src/main/selftestsandbox.test.ts` covers each recipe with "starts as the flatpak on the same recipe, granted the sandbox and the payload only":
+  - For all three, `flatpak run --sandbox` is the start, the only filesystem grants are the root and `/payload:ro`, and the emulator's own arguments follow the app id.
+  - PPSSPP gets its `XDG_CONFIG_HOME` as `--env`.
+  - Flycast gets no folder variable as `--env`, and `FLYCAST_BIOS_PATH` is removed.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: READY-FOR-DEVICE M1-04, READY-FOR-DEVICE M1-05, READY-FOR-DEVICE M1-06. The Deck's next nightly is the first to start these flatpaks, and the owner-state manifest before and after shows any trace. `passes` stays false.
+- Next: M2-17 part 4b-2 (#464), the parent side of `saves.journal`.
