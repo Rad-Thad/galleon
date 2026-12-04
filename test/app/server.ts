@@ -179,6 +179,12 @@ export interface FakeRomm {
    * before its emulator runs for as long as a test needs it there.
    */
   holdNowPlaying: () => () => void
+  /**
+   * Send half of every save asked for and the rest only once the returned
+   * function is called: a pull caught in the middle of writing a file, for as
+   * long as a test needs it there.
+   */
+  holdSaveDownloads: () => () => void
   close: () => Promise<void>
 }
 
@@ -989,6 +995,8 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
   let uploadsHeld: ServerResponse[] | null = null
   /** "Now playing" marks waiting while `holdNowPlaying` holds them; null when they flow. */
   let nowPlayingHeld: (() => void)[] | null = null
+  /** The second halves of saves `holdSaveDownloads` is holding; null when they flow. */
+  let saveDownloadsHeld: (() => void)[] | null = null
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -1264,7 +1272,18 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
       if (saveContent) {
         const found = held.find((one) => one.save.id === Number(saveContent[1]))
         if (!found) return json({ detail: 'No such save' }, 404)
-        return serveBytes(req, res, Buffer.from(found.content))
+        const bytes = Buffer.from(found.content)
+        if (saveDownloadsHeld) {
+          const half = Math.floor(bytes.length / 2)
+          res.writeHead(200, {
+            'Content-Type': 'application/octet-stream',
+            'Content-Length': bytes.length
+          })
+          res.write(bytes.subarray(0, half))
+          saveDownloadsHeld.push(() => res.end(bytes.subarray(half)))
+          return
+        }
+        return serveBytes(req, res, bytes)
       }
       // RomM's record that a device holds a save; this server keeps none, so
       // the request itself is what a test reads.
@@ -1663,6 +1682,14 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
       return () => {
         if (nowPlayingHeld === waiting) nowPlayingHeld = null
         for (const answer of waiting) answer()
+      }
+    },
+    holdSaveDownloads: () => {
+      const waiting: (() => void)[] = []
+      saveDownloadsHeld = waiting
+      return () => {
+        if (saveDownloadsHeld === waiting) saveDownloadsHeld = null
+        for (const finish of waiting) finish()
       }
     },
     holdContent: (romId) => {

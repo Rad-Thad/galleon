@@ -52,6 +52,21 @@ interface LaunchOptions {
 }
 
 /**
+ * `onStage`, told only when what it would say changes.
+ *
+ * A save coming down reports every chunk it receives, and each would otherwise
+ * be one more message to the window carrying the same words.
+ */
+function stageReporter(onStage: LaunchOptions['onStage']): (stage: string | null) => void {
+  let last: string | null | undefined
+  return (stage) => {
+    if (stage === last) return
+    last = stage
+    onStage?.(stage)
+  }
+}
+
+/**
  * Ask a running emulator to quit.
  *
  * A flatpak has to be stopped through flatpak: the process spawned here is only
@@ -359,8 +374,6 @@ export class Launcher {
         // the emulator, and an abort arrives here wearing the runtime's wording.
         if (session.stopped) return failure(t('launch.stoppedBeforeStart'), command)
         return failure((cause as Error).message, command)
-      } finally {
-        options.onStage?.(null)
       }
 
       if (session.stopped) return failure(t('launch.stoppedBeforeStart'), command)
@@ -384,9 +397,19 @@ export class Launcher {
 
       // Pull remote saves before the emulator opens them. A failure here is
       // reported but does not block play — the local save is still valid.
+      //
+      // Stop does not interrupt it. Each file comes down beside the save and is
+      // renamed over it only once whole (`SaveSync.restoreFile`), so letting the
+      // pull finish is what "finishes any write in progress" means: the check
+      // after it then turns the launch down before anything is spawned.
+      const stage = stageReporter(options.onStage)
+      stage(t('launch.checkingSave'))
       let pullError: string | null = null
       try {
-        const pulled = await this.saveSync.pull(target)
+        const pulled = await this.saveSync.pull(target, {
+          moving: () => stage(t('launch.downloadingSave')),
+          moved: () => {}
+        })
         log.info('launch', 'saves pulled before start', { romId: rom.id, ...pulled })
       } catch (cause) {
         pullError = (cause as Error).message
@@ -396,6 +419,7 @@ export class Launcher {
       // Stopped while the saves were coming down: there is no process to
       // signal, so the request has to be honoured here instead.
       if (session.stopped) return failure(t('launch.stoppedBeforeStart'), command)
+      stage(t('launch.launching'))
 
       const startedAt = new Date()
       /**
@@ -441,6 +465,9 @@ export class Launcher {
       // must not send or settle this game's saves while it still runs. See
       // `RomMixApp.queueUnfinishedSessions`.
       const noteSession = (pid: number): void => {
+        // There is a process now, so the launch has nothing left to say: the
+        // screen belongs to the emulator, and Stop now reaches it.
+        stage(null)
         const started = processStart(pid)
         if (started === null) return
         const flatpak = emulator.install?.kind === 'flatpak' ? emulator.install.ref : undefined

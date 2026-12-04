@@ -116,6 +116,9 @@ export const en = {
   'app.holdToForce': 'Hold {key} again to force it.',
   'app.forceClose': 'Force it to close',
   'app.askingEmulatorToQuit': 'Asking the emulator to quit…',
+  'app.cancelLaunch': 'Cancel',
+  'app.holdToCancel': 'Hold {key} to cancel.',
+  'app.cancellingLaunch': 'Cancelling. A save being written is finished first…',
   'app.closingEmulatorNow': 'Closing it now…',
   'app.couldNotClose': 'It is still running. Galleon has no other way to close it.',
 
@@ -1258,6 +1261,9 @@ export const en = {
     '{emulator} has no launcher installed for "{system}". Add one from {emulator}, or pick ' +
     'another emulator for this platform on the Emulators screen.',
   'launch.stoppedBeforeStart': 'Stopped before the game started',
+  'launch.checkingSave': 'Checking the save…',
+  'launch.downloadingSave': 'Downloading the save…',
+  'launch.launching': 'Launching…',
   'steam.notInstalled': 'That Steam game is no longer installed.',
   'steam.addSteamRunning':
     'Steam is running, and it rewrites its shortcut list when it quits. Quit Steam (Steam > Exit), then run this again. Nothing was changed.',
