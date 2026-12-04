@@ -5764,3 +5764,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 3, the playback: start mpv (through `startInMpv`) full screen at the resume point with `--input-ipc-server`, as Galleon's own descendant, report to Jellyfin (`JellyfinPlayback`), and on exit give the screen back and say where it stopped; then the pad's controls, the renderer's `mpv-missing` answer, and the `watch.play` and `watch.live` checks.
+
+## 2026-12-04 23:07 UTC session cse_0178hDCCd2MdFgvSgj2rnCkT (routine run)
+
+- Device results: none new since e12a9f2@deck (Deck last seen 2026-12-04T22:16Z, "no new nightly").
+- Worked on: #518 (M9-10 part 2, mpv's JSON IPC client), merged at eab09a229e50fda938c06e26c170cf41d0f9f1f8. CI: x64 9:35, arm64 1:42. Evaluator: PASS on df78279.
+- CI wall time this run: #517 x64 9:11, arm64 1:33; #518 x64 9:35, arm64 1:42. All under the 10-minute target.
+- Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M9-10 part 3 (#516, steps there): the playback through `startInMpv`. Start mpv full screen at the resume point with `--input-ipc-server` at `mpvSocketPath`, as Galleon's own descendant. Report start, progress and stop through `JellyfinPlayback`. On exit, reclaim the screen and say which item stopped where. M2-17 part 4b-2b (#464) has its design note there.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. Docker Hub again answered 429 to this VM's pulls.
