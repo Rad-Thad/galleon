@@ -618,6 +618,31 @@ describe('games played since the machine started', () => {
     assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 7, since: 5_000, settled: false }])
   })
 
+  test("a session's emulator is kept while it runs and goes with the session's end", () => {
+    const store = new Store(scratch())
+    const session = { leader: 4_321, started: 99_000, flatpak: 'org.example.Emu' }
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false, session })
+    assert.deepEqual(store.playedThisBoot(BOOT), [
+      { romId: 7, since: 1_000, settled: false, session }
+    ])
+
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })
+    assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 7, since: 1_000, settled: false }])
+  })
+
+  test('a session that does not read back is dropped, and its game kept outstanding', () => {
+    const dir = scratch()
+    const store = new Store(dir)
+    store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })
+    const path = join(dir, 'played_this_boot.json')
+    const onDisk = JSON.parse(readFileSync(path, 'utf8')) as { games: Record<string, unknown>[] }
+    onDisk.games[0].session = { leader: 'four', started: 1 }
+    writeFileSync(path, JSON.stringify(onDisk))
+
+    assert.deepEqual(store.playedThisBoot(BOOT), [{ romId: 7, since: 1_000, settled: false }])
+  })
+
   test('settling marks a game played this boot, and adds none that was not', () => {
     const store = new Store(scratch())
     store.notePlayed(BOOT, { romId: 7, since: 1_000, settled: false })

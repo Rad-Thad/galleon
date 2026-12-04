@@ -166,6 +166,22 @@ export interface PlayedThisBoot {
   since: number
   /** True once the latest look at its files found nothing left to send. */
   settled: boolean
+  /**
+   * The emulator of a session still in progress, so a later start can tell
+   * whether it outlived the process that started it. Absent once the session
+   * has ended.
+   */
+  session?: EmulatorSession
+}
+
+/** One emulator process, by an identity that holds for the whole boot. */
+export interface EmulatorSession {
+  /** The pid of the process Galleon spawned, which leads its own session. */
+  leader: number
+  /** Its start time in clock ticks since boot, so a reused pid is not taken for it. */
+  started: number
+  /** The flatpak application it runs, which runs outside that session. */
+  flatpak?: string
 }
 
 /**

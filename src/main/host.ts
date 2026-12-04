@@ -74,6 +74,18 @@ async function sandboxPids(appId: string): Promise<number[]> {
 }
 
 /**
+ * Whether any instance of a flatpak application is running.
+ *
+ * Unanswered counts as yes: the caller holds a save back while the app may
+ * still have it open, and a wrong yes only delays that until it asks again.
+ */
+export async function flatpakRunning(appId: string): Promise<boolean> {
+  const out = await run(['flatpak', 'ps', '--columns=application'])
+  if (out === null) return true
+  return out.split('\n').some((line) => line.trim() === appId)
+}
+
+/**
  * How long a killed sandbox is given to disappear before it is read back.
  *
  * SIGKILL is not synchronous — the process is gone when the kernel has reaped

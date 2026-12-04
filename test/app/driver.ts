@@ -461,6 +461,16 @@ export function standInEmulator(options: { stubborn?: boolean } = {}): {
       '  cp "$ROMMIX_STAND_IN_SAVE" "$ROMMIX_STAND_IN_SAVE.found" 2>/dev/null || : > "$ROMMIX_STAND_IN_SAVE.found"',
       '  printf %s "$ROMMIX_STAND_IN_SAVE_CONTENT" > "$ROMMIX_STAND_IN_SAVE"',
       'fi',
+      // An emulator that runs until the test says, and writes once more as it
+      // closes, the way a libretro core writes its `.srm` on the way out. For
+      // the scenario about an emulator that outlives the Galleon that started
+      // it. Bounded like the stubborn one.
+      'if [ -n "$ROMMIX_STAND_IN_HOLD" ]; then',
+      '  left=' + String(STUBBORN_SECONDS * 10),
+      '  while [ ! -e "$ROMMIX_STAND_IN_HOLD" ] && [ $left -gt 0 ]; do sleep 0.2; left=$((left - 1)); done',
+      '  [ -n "$ROMMIX_STAND_IN_SAVE_ON_CLOSE" ] && printf %s "$ROMMIX_STAND_IN_SAVE_ON_CLOSE" > "$ROMMIX_STAND_IN_SAVE"',
+      '  exit 0',
+      'fi',
       // An emulator that will not take no for an answer, for the scenario about
       // forcing one closed.
       //

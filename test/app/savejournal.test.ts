@@ -50,14 +50,25 @@ async function homeSays(app: App, state: 'all-uploaded' | 'waiting'): Promise<vo
   )
 }
 
-/** The games played this boot, and whether each has nothing left to send. */
-function played(home: string): { romId: number; settled: boolean }[] {
+/**
+ * The games played this boot, whether each has nothing left to send, and
+ * whether a running session's emulator is noted against it.
+ */
+function played(home: string): { romId: number; settled: boolean; session?: true }[] {
   const path = join(home, 'config', 'played_this_boot.json')
   if (!existsSync(path)) return []
   const { games } = JSON.parse(readFileSync(path, 'utf8')) as {
-    games: { romId: number; settled: boolean }[]
+    games: { romId: number; settled: boolean; session?: unknown }[]
   }
-  return games.map(({ romId, settled }) => ({ romId, settled }))
+  return games.map(({ romId, settled, session }) =>
+    session ? { romId, settled, session: true } : { romId, settled }
+  )
+}
+
+/** Whether the app's log has said this. */
+function logged(home: string, message: string): boolean {
+  const path = join(home, 'logs', 'app.log')
+  return existsSync(path) && readFileSync(path, 'utf8').includes(message)
 }
 
 describe('a session whose upload the process did not live to finish', () => {
@@ -144,6 +155,127 @@ describe('a session whose upload the process did not live to finish', () => {
     await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
     // Sent by the drain, which leaves the game played this boot settled.
     assert.deepEqual(played(second!.home), [{ romId: 1, settled: true }])
+  })
+})
+
+/**
+ * A cut earlier still: the process dies while the game runs, before the
+ * session's push has started, so nothing is queued and only the record of the
+ * games played this boot says the save is not up. The emulator is detached and
+ * outlives it, so the next start must wait for it to close before sending or
+ * settling anything: until then the save may be half written, and the emulator
+ * writes it once more on its way out.
+ */
+describe('a session the process did not live to end', () => {
+  const CLOSED = 'what the emulator wrote as it closed'
+  let server: FakeRomm
+  let first: App
+  let second: App | undefined
+  let options: StartOptions
+  let savePath: string
+  let release: string
+
+  before(async () => {
+    server = await startFakeRomm()
+    const retroarch = standInEmulator()
+    const configHome = mkdtempSync(join(tmpdir(), 'rommix-xdg-'))
+    const coreDir = join(configHome, 'retroarch', 'cores')
+    mkdirSync(coreDir, { recursive: true })
+    writeFileSync(join(coreDir, `${CORE}_libretro.so`), '')
+    savePath = join(configHome, 'retroarch', 'saves', 'cavestory.srm')
+    release = join(configHome, 'close-the-emulator')
+    options = {
+      crashable: true,
+      baseUrl: server.baseUrl,
+      token: server.token,
+      settings: {
+        systemEmulators: { genesis: 'retroarch' },
+        emulatorPaths: { retroarch: retroarch.path },
+        confirmSavePush: false
+      },
+      env: {
+        XDG_CONFIG_HOME: configHome,
+        ROMMIX_STAND_IN_SAVE: savePath,
+        ROMMIX_STAND_IN_SAVE_CONTENT: WROTE,
+        ROMMIX_STAND_IN_HOLD: release,
+        ROMMIX_STAND_IN_SAVE_ON_CLOSE: CLOSED
+      }
+    }
+    first = await startApp(options)
+  })
+
+  after(async () => {
+    // Lets the stand-in go, should a test have stopped before doing so.
+    if (release) writeFileSync(release, '')
+    await (second ?? first)?.stop()
+    await server?.close().catch(() => undefined)
+  })
+
+  test('leaves the game outstanding, with nothing queued', async () => {
+    await atHome(first)
+    await first.read(`(await window.rommix.downloads.start(1), true)`)
+    await first.waitFor(
+      `(await window.rommix.library.installed()).some((one) => one.romId === 1)`,
+      'the game to arrive'
+    )
+    await first.read(`(() => { window.rommix.game.launch(1); return true })()`)
+    await until(
+      'the emulator to write its save',
+      () => existsSync(savePath) && readFileSync(savePath, 'utf8') === WROTE,
+      RESUME_MS
+    )
+    await until(
+      'the session to note its emulator',
+      () => played(first.home)[0]?.session === true,
+      RESUME_MS
+    )
+
+    await first.crash()
+    assert.deepEqual(server.uploaded, [], 'nothing should have gone up while the game ran')
+    assert.deepEqual(unsent(first.home), [])
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false, session: true }])
+  })
+
+  test('the next start sends nothing while the emulator it left still runs', async () => {
+    second = await startApp({ ...options, resume: first.home })
+    await until(
+      'the catch-up to find the emulator running',
+      () => logged(second!.home, 'a game waits for its emulator to close'),
+      RESUME_MS
+    )
+    await homeSays(second, 'waiting')
+    assert.deepEqual(server.uploaded, [])
+    assert.deepEqual(unsent(second.home), [])
+    assert.deepEqual(played(second.home), [{ romId: 1, settled: false, session: true }])
+  })
+
+  test('nor settles the game when an earlier record of it is found to be up', async () => {
+    // An earlier session's record whose files are all on RomM: nothing on this
+    // disk is newer than its moment. The game page's look at it clears it,
+    // which must not count the session still running as uploaded.
+    const record = join(second!.home, 'config', 'unsent_saves.json')
+    writeFileSync(record, JSON.stringify({ games: [{ romId: 1, since: Date.now() + 60_000 }] }))
+    assert.deepEqual(await second!.read('window.rommix.saves.waiting()'), [])
+    assert.deepEqual(unsent(second!.home), [])
+    assert.deepEqual(played(second!.home), [{ romId: 1, settled: false, session: true }])
+    assert.deepEqual(server.uploaded, [])
+    await homeSays(second!, 'waiting')
+  })
+
+  test('and once it has closed, sends what it wrote last, and Home says so', async () => {
+    writeFileSync(release, '')
+    await until(
+      'the save to arrive',
+      () => server.uploaded.some((one) => one.romId === 1),
+      RESUME_MS
+    )
+    const sent = server.uploaded.filter((one) => one.romId === 1)
+    assert.equal(sent.length, 1, `uploads: ${JSON.stringify(server.uploaded)}`)
+    assert.ok(sent[0].body.includes(CLOSED), sent[0].body.slice(0, 200))
+    assert.equal(sent[0].overwrite, false)
+    await until('the game to settle', () => played(second!.home)[0]?.settled === true, RESUME_MS)
+    assert.deepEqual(unsent(second!.home), [])
+    await homeSays(second!, 'all-uploaded')
   })
 })
 

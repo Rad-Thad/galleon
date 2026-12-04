@@ -5,6 +5,7 @@ import type { EmulatorState, LaunchResult, RommRom, SavePushPreview } from '@sha
 import { spawnEmulator } from './childenv.ts'
 import { installCore, missingCore } from './cores.ts'
 import { complaint, readExit, stageFor, type ExitReport } from './emulatorexit.ts'
+import { processStart } from './emulatorsession.ts'
 import { launcherDir, writeLaunchFiles } from './launchfiles.ts'
 import { applySettingsEdits, settingsBackups } from './settingsedits.ts'
 import {
@@ -435,7 +436,32 @@ export class Launcher {
         .some((row) => row.romId === rom.id && !row.settled)
       this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
 
-      const exit = await this.run(argv, session, emulator.install, emulatorById(emulator.id)?.env)
+      // Which process this session is, written down the moment it exists: an
+      // emulator outlives a Galleon that dies under it, and the next start
+      // must not send or settle this game's saves while it still runs. See
+      // `RomMixApp.queueUnfinishedSessions`.
+      const noteSession = (pid: number): void => {
+        const started = processStart(pid)
+        if (started === null) return
+        const flatpak = emulator.install?.kind === 'flatpak' ? emulator.install.ref : undefined
+        this.store.notePlayed(this.boot, {
+          romId: rom.id,
+          since,
+          settled: false,
+          session: { leader: pid, started, ...(flatpak ? { flatpak } : {}) }
+        })
+      }
+
+      const exit = await this.run(
+        argv,
+        session,
+        emulator.install,
+        emulatorById(emulator.id)?.env,
+        noteSession
+      )
+      // The emulator is gone, so the session's own push below is what remains,
+      // and a restart that finds it cut off has nothing to wait for.
+      this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
       const playSeconds = Math.round((Date.now() - startedAt.getTime()) / 1000)
 
       // Nothing returns early on a bad exit, however it is classified. The push
@@ -648,7 +674,8 @@ export class Launcher {
     argv: string[],
     session: { kill: () => void; forceKill: (() => void) | null },
     install: ResolvedInstall | null,
-    env: Readonly<Record<string, string>> = {}
+    env: Readonly<Record<string, string>> = {},
+    spawned: (pid: number) => void = () => {}
   ): Promise<ExitReport> {
     return new Promise((resolvePromise) => {
       // The session the emulator is closed through: `spawnEmulator` makes the
@@ -660,6 +687,7 @@ export class Launcher {
       // Not `unref`ed, unlike the one in `runEmulator`: this is a session, and
       // RomMix waits on it.
       const child = spawnEmulator(argv, env)
+      if (child.pid) spawned(child.pid)
 
       const tail = watchOutput(child)
 
