@@ -662,7 +662,7 @@ describe("RetroArch's recipe", () => {
     })
   })
 
-  test('declines its flatpak, whose window and exit the launch check cannot see', () => {
+  test('declines its flatpak, whose cores and start-up folder the recipe does not name', () => {
     assert.deepEqual(retroPlan('snes', { kind: 'flatpak', ref: 'org.libretro.RetroArch' }), {
       kind: 'skip',
       reason: CANNOT_SANDBOX,

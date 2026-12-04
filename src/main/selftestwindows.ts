@@ -9,7 +9,9 @@ import type { X11 } from './x11.ts'
  * gamescope is its own window manager and names the window it shows on the
  * root (`GAMESCOPE_FOCUSED_WINDOW`); a desktop session names it in
  * `_NET_ACTIVE_WINDOW`; with neither, the keyboard focus is what is left.
- * A window is the group's when its `_NET_WM_PID` is a process of that group.
+ * A window is the group's when its `_NET_WM_PID` is a process of that group,
+ * or, for a group that runs in a pid namespace of its own (a flatpak), the
+ * pid one of the group's processes has in that namespace (see `innerPids`).
  */
 
 /** Atoms read from the root and from windows, interned once per display. */
@@ -56,7 +58,14 @@ export interface WindowFinder {
 
 export function windowFinder(
   x11: X11,
-  groupOf: (pid: number) => number | null = processGroup
+  groupOf: (pid: number) => number | null = processGroup,
+  /**
+   * The pids the group's processes have in namespaces below its leader's.
+   * Empty by default, and for any group but an emulator's: a pid inside a
+   * namespace says nothing about which namespace, so it is only taken for
+   * the group whose own namespaced processes are the ones being looked for.
+   */
+  innerPidsOf: (group: number) => ReadonlySet<number> = () => new Set()
 ): WindowFinder {
   let interned: Promise<Map<Atom, number | null>> | null = null
   const atoms = (): Promise<Map<Atom, number | null>> => {
@@ -102,9 +111,11 @@ export function windowFinder(
 
   const ofGroup = async (named: Map<Atom, number | null>, group: number): Promise<number[]> => {
     const ours: number[] = []
+    let inner: ReadonlySet<number> | null = null
     for (const window of await candidates(named)) {
       const pid = await pidOf(window, named.get('_NET_WM_PID'))
-      if (pid !== null && groupOf(pid) === group) ours.push(window)
+      if (pid === null) continue
+      if (groupOf(pid) === group || (inner ??= innerPidsOf(group)).has(pid)) ours.push(window)
     }
     return ours
   }

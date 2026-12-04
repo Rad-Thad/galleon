@@ -31,6 +31,7 @@ import {
   noNewWindowScenario,
   type NoNewWindowDeps
 } from './selftestnowindow.ts'
+import { groupMembers, innerPids, stopTargets } from './selftestprocs.ts'
 import { processGroup, windowFinder, type WindowFinder } from './selftestwindows.ts'
 import { openDisplay, type X11 } from './x11.ts'
 import { realHome, xdgDataHome } from './xdg.ts'
@@ -314,6 +315,29 @@ export function signalGroup(group: number, signal: NodeJS.Signals): void {
 }
 
 /**
+ * `LaunchDeps.signalGroup` on the device. A SIGTERM to a group that runs in
+ * a pid namespace of its own goes to the processes inside it (see
+ * `stopTargets`), so the emulator's exit is the one its leader reports; any
+ * other signal, and a group with nothing nested, go to the whole group.
+ */
+export function signalEmulator(
+  group: number,
+  signal: NodeJS.Signals,
+  procDir = '/proc',
+  kill: (pid: number, signal: NodeJS.Signals) => void = (pid, s) => process.kill(pid, s)
+): void {
+  const targets = signal === 'SIGTERM' ? stopTargets(group, groupMembers(group, procDir)) : []
+  if (targets.length === 0) return signalGroup(group, signal)
+  for (const pid of targets) {
+    try {
+      kill(pid, signal)
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException).code !== 'ESRCH') throw cause
+    }
+  }
+}
+
+/**
  * Whether anything of the group is left. See `LaunchDeps.groupAlive`.
  *
  * A zombie is not counted: a member killed with its leader stays in the group
@@ -547,7 +571,12 @@ export function deviceCycle(
       opened.display ??= open(env)
       const x11 = await opened.display
       if (!x11) return null
-      opened.finder ??= windowFinder(x11)
+      // Galleon's own group is never searched through its namespaces: its
+      // browser sandbox's pids there would match some other window's.
+      const own = processGroup(process.pid)
+      opened.finder ??= windowFinder(x11, processGroup, (g) =>
+        g === own ? new Set() : innerPids(g, groupMembers(g))
+      )
       return opened.finder.findWindow(group)
     }
     try {
@@ -556,7 +585,7 @@ export function deviceCycle(
         plan,
         {
           start: (p) => startPlan(p, env),
-          signalGroup,
+          signalGroup: (group, sig) => signalEmulator(group, sig),
           groupAlive: (group) => groupAlive(group),
           prepare: (p) => prepareSandbox(p, state.paths.bios),
           findWindow,

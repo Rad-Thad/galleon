@@ -101,6 +101,28 @@ describe('findWindow', () => {
     })
   })
 
+  test('a flatpak window, by the pid its emulator has inside the namespace', async () => {
+    const x11 = display({
+      atoms: GAMESCOPE,
+      children: { [ROOT]: [10, 20] },
+      props: {
+        [ROOT]: { GAMESCOPE_FOCUSED_WINDOW: [20] },
+        10: { _NET_WM_PID: [7] },
+        20: { _NET_WM_PID: [2], _NET_WM_STATE: ['FULLSCREEN'] }
+      }
+    })
+    const asked: number[] = []
+    const inner = (group: number) => (asked.push(group), new Set(group === GROUP ? [1, 2] : []))
+    assert.deepEqual(await windowFinder(x11, groupOf, inner).findWindow(GROUP), {
+      focused: true,
+      fullscreen: true
+    })
+    assert.deepEqual(asked, [GROUP])
+    // Not the group's for a finder told of no namespace, nor for another group.
+    assert.equal(await windowFinder(x11, groupOf).findWindow(GROUP), null)
+    assert.deepEqual(await windowFinder(x11, groupOf, inner).windowsOf(7), [10])
+  })
+
   test('on a desktop: the client list and the active window', async () => {
     const x11 = display({
       atoms: DESKTOP,
