@@ -5652,3 +5652,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`.
 - Next: M9-09 part 3b (Continue watching, Next up, Live TV channels with now and next), then parts 4 and 5 on #495.
+
+## 2026-12-04 19:05 UTC session cse_0178hDCAFYjapsEQtUyt3bBM (routine run)
+
+- Device results: none new since 40ebf56@deck.
+- Worked on: #506 (M9-09 part 3a, libraries, movies, shows, seasons and episodes), merged at 87c6c2242fa6c9b9cdfd6bb866612c3da9cd8d96. CI: x64 8:40, arm64 1:27. Evaluator: PASS on 3679fe5. Then M9-09 part 3b (tracking #495), this PR.
+- Result: `JellyfinLibrary.continueWatching` (`/UserItems/Resume`, videos, movies and episodes) and `nextUp` (`/Shows/NextUp`, episodes), one page each. Every `WatchItem` now carries `seriesName`, `resumeSeconds` (null when playback would start from the beginning) and `played`, read from `UserItemDataDto` (`JellyfinUserData`, held to the schema by `types.test.ts`).
+- Evidence: `src/main/jellyfin/library.test.ts` "Continue watching holds started movies and episodes, with where each stopped" and "Next up holds the next episode of each show, from its start unless begun"; 38 Jellyfin tests. check.sh green through the device shell scripts (3197 unit tests, coverage 97.06/94.75/96.35); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-09 `passes: false`.
+- Next: M9-09 part 3c, Live TV channels with the guide's now and next; then parts 4 (playback reports, read back through Continue watching) and 5 (Docker Jellyfin in CI) on #495.

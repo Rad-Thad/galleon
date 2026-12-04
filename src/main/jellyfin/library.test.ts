@@ -110,7 +110,10 @@ describe('the Jellyfin library', () => {
         number: null,
         seasonNumber: null,
         seriesId: null,
-        seasonId: null
+        seasonId: null,
+        seriesName: null,
+        resumeSeconds: null,
+        played: false
       }
     ])
     assert.deepEqual(
@@ -169,7 +172,10 @@ describe('the Jellyfin library', () => {
         number: 1,
         seasonNumber: 1,
         seriesId: 'sh 1',
-        seasonId: 'se1'
+        seasonId: 'se1',
+        seriesName: null,
+        resumeSeconds: null,
+        played: false
       }
     ])
     assert.equal(server.asked[0].path, '/Shows/sh%201/Seasons')
@@ -209,6 +215,77 @@ describe('the Jellyfin library', () => {
       [['mv0', '']]
     )
     assert.equal(calls, 2)
+  })
+
+  test('Continue watching holds started movies and episodes, with where each stopped', async () => {
+    const server = fakeServer((path) =>
+      path === '/UserItems/Resume'
+        ? page([
+            {
+              Id: 'ep2',
+              Name: 'The second one',
+              Type: 'Episode',
+              SeriesName: 'A show',
+              SeriesId: 'sh1',
+              IndexNumber: 2,
+              ParentIndexNumber: 1,
+              UserData: { PlaybackPositionTicks: 61.6 * TICKS_PER_SECOND, Played: false }
+            },
+            {
+              Id: 'mv1',
+              Name: 'A Trip to the Moon',
+              Type: 'Movie',
+              UserData: { PlaybackPositionTicks: 300 * TICKS_PER_SECOND, Played: false }
+            },
+            { Id: 'au1', Name: 'A song', Type: 'Audio' }
+          ])
+        : undefined
+    )
+    const items = await new JellyfinLibrary(SESSION, INFO, server.fetch).continueWatching()
+    assert.deepEqual(
+      items.map((i) => [i.id, i.kind, i.seriesName, i.resumeSeconds, i.played]),
+      [
+        ['ep2', 'episode', 'A show', 62, false],
+        ['mv1', 'movie', null, 300, false]
+      ]
+    )
+    const query = server.asked[0].query
+    assert.equal(query.get('mediaTypes'), 'Video')
+    assert.equal(query.get('enableUserData'), 'true')
+    assert.equal(query.get('limit'), String(PAGE_SIZE))
+  })
+
+  test('Next up holds the next episode of each show, from its start unless begun', async () => {
+    const server = fakeServer((path) =>
+      path === '/Shows/NextUp'
+        ? page([
+            {
+              Id: 'ep3',
+              Name: 'Three',
+              Type: 'Episode',
+              SeriesName: 'A show',
+              UserData: { PlaybackPositionTicks: 0, Played: false }
+            },
+            { Id: 'ep9', Name: 'Nine', Type: 'Episode', SeriesName: 'Another', UserData: null },
+            {
+              Id: 'ep4',
+              Type: 'Episode',
+              UserData: { PlaybackPositionTicks: 0, Played: true }
+            },
+            { Id: 'sh1', Name: 'A show', Type: 'Series' }
+          ])
+        : undefined
+    )
+    const items = await new JellyfinLibrary(SESSION, INFO, server.fetch).nextUp()
+    assert.deepEqual(
+      items.map((i) => [i.id, i.seriesName, i.resumeSeconds, i.played]),
+      [
+        ['ep3', 'A show', null, false],
+        ['ep9', 'Another', null, false],
+        ['ep4', null, null, true]
+      ]
+    )
+    assert.equal(server.asked[0].query.get('userId'), 'u1')
   })
 
   test('an answer that is not a list, or a refusal, is a JellyfinError without the token', async () => {

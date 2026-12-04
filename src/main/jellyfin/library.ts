@@ -5,11 +5,13 @@ import {
   type JellyfinFetch,
   type JellyfinSession
 } from './auth.ts'
-import type { JellyfinItem, JellyfinItemPage } from './types.ts'
+import type { JellyfinItem, JellyfinItemPage, JellyfinUserData } from './types.ts'
 
 /**
  * What the player's Jellyfin holds to watch: its libraries, and the movies,
- * shows, seasons and episodes in them, as the signed-in user may see them.
+ * shows, seasons and episodes in them, as the signed-in user may see them,
+ * and the two rows that follow what they watched: Continue watching and
+ * Next up.
  *
  * Jellyfin's items arrive as `BaseItemDto`, a type for everything a server
  * can hold; these are narrowed to the few shapes the Watch side shows, and an
@@ -40,6 +42,11 @@ export interface WatchItem {
   seasonNumber: number | null
   seriesId: string | null
   seasonId: string | null
+  /** An episode's show, for a row that mixes shows. */
+  seriesName: string | null
+  /** Where playback stopped; null when it would start from the beginning. */
+  resumeSeconds: number | null
+  played: boolean
 }
 
 /** Jellyfin counts time in ticks of 100 ns. */
@@ -100,7 +107,7 @@ export class JellyfinLibrary {
   /** A show's seasons, in order. */
   async seasons(seriesId: string): Promise<WatchItem[]> {
     const page = itemPage(await this.get(`/Shows/${encodeURIComponent(seriesId)}/Seasons`, {}))
-    return watchItems(page.Items, 'season')
+    return watchItems(page.Items, ['season'])
   }
 
   /** A season's episodes, in order. */
@@ -120,6 +127,26 @@ export class JellyfinLibrary {
       },
       ITEM_KINDS[type]
     )
+  }
+
+  /** Movies and episodes started and not finished, the most recent first. */
+  async continueWatching(): Promise<WatchItem[]> {
+    const page = itemPage(
+      await this.get('/UserItems/Resume', {
+        mediaTypes: 'Video',
+        enableUserData: 'true',
+        limit: String(PAGE_SIZE)
+      })
+    )
+    return watchItems(page.Items, ['movie', 'episode'])
+  }
+
+  /** The episode to watch next in each show the user is following. */
+  async nextUp(): Promise<WatchItem[]> {
+    const page = itemPage(
+      await this.get('/Shows/NextUp', { enableUserData: 'true', limit: String(PAGE_SIZE) })
+    )
+    return watchItems(page.Items, ['episode'])
   }
 
   /**
@@ -143,7 +170,7 @@ export class JellyfinLibrary {
       items.push(...page.Items)
       if (page.Items.length === 0 || items.length >= page.TotalRecordCount) break
     }
-    return watchItems(items, kind)
+    return watchItems(items, [kind])
   }
 
   private get(route: string, query: Record<string, string>): Promise<unknown> {
@@ -177,22 +204,32 @@ function stringOrNull(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null
 }
 
-/** The items of the one kind a list asked for. */
-function watchItems(items: unknown[], kind: WatchItemKind): WatchItem[] {
+function seconds(ticks: number | null): number | null {
+  return ticks === null ? null : Math.round(ticks / TICKS_PER_SECOND)
+}
+
+/** The items of the kinds a list asked for. */
+function watchItems(items: unknown[], kinds: WatchItemKind[]): WatchItem[] {
   return items.flatMap((item) => {
-    if (!validId(item) || ITEM_KINDS[item.Type] !== kind) return []
-    const ticks = numberOrNull(item.RunTimeTicks)
+    if (!validId(item)) return []
+    const kind = ITEM_KINDS[item.Type]
+    if (kind === undefined || !kinds.includes(kind)) return []
+    const userData = item.UserData as Partial<JellyfinUserData> | null | undefined
+    const position = seconds(numberOrNull(userData?.PlaybackPositionTicks))
     return [
       {
         id: item.Id,
         name: typeof item.Name === 'string' ? item.Name : '',
         kind,
         year: numberOrNull(item.ProductionYear),
-        runtimeSeconds: ticks === null ? null : Math.round(ticks / TICKS_PER_SECOND),
+        runtimeSeconds: seconds(numberOrNull(item.RunTimeTicks)),
         number: numberOrNull(item.IndexNumber),
         seasonNumber: numberOrNull(item.ParentIndexNumber),
         seriesId: stringOrNull(item.SeriesId),
-        seasonId: stringOrNull(item.SeasonId)
+        seasonId: stringOrNull(item.SeasonId),
+        seriesName: stringOrNull(item.SeriesName),
+        resumeSeconds: position === null || position <= 0 ? null : position,
+        played: userData?.Played === true
       }
     ]
   })
