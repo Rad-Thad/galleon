@@ -5571,3 +5571,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: the token file (ADR 0009), libraries and Live TV, playback reports and the Docker Jellyfin in CI are parts 2 to 5 on #495.
 - Next: M9-09 part 2, the token kept in an owner-only file.
+
+## 2026-12-04 15:30 UTC session cse_0178hDCDpUU7G6vmgHv1khjk (routine run)
+
+- Device results: none new (Deck last seen 2026-12-04T14:15Z, "no new nightly").
+- Worked on: #496 (M9-09 part 1, sign in to the player's Jellyfin and out again), merged at 90fa33b51b9f8cbe67d82cc863b568cc613b12db. Evaluator: PASS on 121689f5; its notes are queued on #495 for later parts (a THIRD_PARTY.md line for `schema/`, a wider address scan before part 5's fixtures, i18n keys before any Jellyfin error reaches a screen).
+- CI wall time: #494 x64 8:44, arm64 1:35; #496 x64 11:10, arm64 3:03. #496's x64 leg is over the 10-minute target, so CI time is the next unit (CLAUDE.md, picking rule 3), although the median over the last 10 pull requests is x64 8:07, arm64 1:35.
+- Device / acceptance: none. READY-FOR-DEVICE M1-08 and M1-11 stand (#494): the Deck's next nightly names the cause of `launch.retroarch`'s `cannot-sandbox` in its `detail` metric and shows whether `exit.dolphin` now exits on its own. M9-09 `passes: false`.
+- Next: the x64 leg's time (`node scripts/agent/ci-times.mjs`), then the Deck's next results (RetroArch's skip cause, `exit.dolphin`), then M9-09 part 2 (#495), then M2-17 part 4b-2 (#464) once RetroArch runs on the Deck. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
