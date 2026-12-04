@@ -33,8 +33,8 @@ export function newPlaySessionId(): string {
 }
 
 /**
- * mpv plays what the server serves without asking it to transcode (ADR 0010),
- * so the server is told the playback is direct and holds no transcode for it.
+ * mpv plays the server's file as it is, so the server is told the playback
+ * is direct and holds no transcode for it.
  */
 const PLAY_METHOD = 'DirectPlay'
 
