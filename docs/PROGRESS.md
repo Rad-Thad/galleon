@@ -5720,7 +5720,7 @@ Lines the tooling reads (exact forms):
 - Next: M2-17 part 4b-2 (#464). The parent `saves.journal` scenario needs the child to download and play a game by ROM id from the main process (today only the renderer's clicks do it), with its emulator inside the self-test's sandbox (`selftestsandbox.ts`), so a field in `ChildRequest` for what to play comes first, as its own pull request. Then M9-10 (mpv), which M9-09 now unblocks.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
 
-## 2026-12-04 21:55 UTC session cse_0178hDC9cZkdWfQMUSArXNm3 (routine run)
+## 2026-12-04 21:40 UTC session cse_0178hDC9cZkdWfQMUSArXNm3 (routine run)
 
 - Device results: 321444c@deck repeats 1918822@deck; no safety failures, no regressions, no flips. Deck last seen 2026-12-04T21:07Z ("no new nightly").
   - DEVICE-RESULTS 321444c9dbd368c758f744f3af0769071e804a27@deck complete
