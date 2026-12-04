@@ -89,6 +89,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+# API descriptions (test data, not shipped)
+
+The OpenAPI descriptions in `schema/` are their servers' own, kept unchanged
+apart from formatting so the clients' types can be held to them in tests
+(`src/main/jellyfin/types.test.ts`, and RomM's in `src/main/romm.test.ts` and `test/romm/`). They are
+read as a specification only: no code is generated from them, and they are not
+in the AppImage, which carries only `out/` (`electron-builder.yml`).
+
+- `schema/jellyfin-*.json`: Jellyfin, https://github.com/jellyfin/jellyfin, GPL-2.0, from repo.jellyfin.org.
+- `schema/romm-*.json`: RomM, https://github.com/rommapp/romm, AGPL-3.0.
+
 # Shipped with Electron
 
 Electron (MIT) and the parts of Chromium it carries are credited in two files that electron-builder copies to the root of the AppImage: `LICENSE.electron.txt` and `LICENSES.chromium.html`. One of those parts is under the LGPL and is allowed by ADR 0016.

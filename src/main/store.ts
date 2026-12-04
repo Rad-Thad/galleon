@@ -24,6 +24,7 @@ import type {
   Settings,
   UnsentSaves
 } from '@shared/types'
+import type { JellyfinSession } from './jellyfin/auth.ts'
 import { log } from './log.ts'
 import { missingCardTest } from './volumes.ts'
 
@@ -38,6 +39,7 @@ import { missingCardTest } from './volumes.ts'
  *
  *   settings.json        user preferences + the configured server (no secrets)
  *   credentials.bin      the RomM tokens, readable by this user only (ADR 0009)
+ *   jellyfin.bin         the Jellyfin session, kept the same way
  *   downloaded_roms.json a cache of which ROMs are on disk, not the authority on
  *                        it; `DownloadManager.adopt` reconciles it against the
  *                        files
@@ -265,6 +267,15 @@ function acceptServer(value: unknown): ServerConfig | null {
   }
 }
 
+/** A stored Jellyfin session, or null where what is there is not one. */
+function acceptJellyfinSession(value: unknown): JellyfinSession | null {
+  if (!isRecord(value)) return null
+  const { server, serverId, userId, userName, token } = value
+  if (![server, serverId, userId, userName, token].every(isString)) return null
+  if (token === '') return null
+  return { server, serverId, userId, userName, token } as JellyfinSession
+}
+
 /** The credential file's bytes: a marker saying how to read the rest, then it. */
 function plainCredentials(credentials: StoredCredentials): Buffer {
   return Buffer.concat([Buffer.from('RAW1'), Buffer.from(JSON.stringify(credentials))])
@@ -335,6 +346,7 @@ export class Store {
   private readonly dir: string
   private readonly settingsPath: string
   private readonly credentialsPath: string
+  private readonly jellyfinPath: string
   private readonly installedPath: string
   private readonly pendingPath: string
   private readonly migrationsPath: string
@@ -365,6 +377,7 @@ export class Store {
     mkdirSync(this.dir, { recursive: true, mode: DIR_MODE })
     this.settingsPath = join(this.dir, 'settings.json')
     this.credentialsPath = join(this.dir, 'credentials.bin')
+    this.jellyfinPath = join(this.dir, 'jellyfin.bin')
     this.installedPath = join(this.dir, 'downloaded_roms.json')
     this.pendingPath = join(this.dir, 'pending_downloads.json')
     this.migrationsPath = join(this.dir, 'migrations.json')
@@ -375,6 +388,7 @@ export class Store {
     // was already there, so both are held to their modes here, on every start.
     holdMode(this.dir, DIR_MODE)
     holdMode(this.credentialsPath, CREDENTIALS_MODE)
+    holdMode(this.jellyfinPath, CREDENTIALS_MODE)
 
     // Asked before the read, because the read writes the defaults back.
     this.fresh = !existsSync(this.settingsPath)
@@ -515,27 +529,63 @@ export class Store {
    * file already says.
    */
   private persistCredentials(): void {
-    this.writeCredentials(plainCredentials(this.credentials))
+    this.writeOwnerOnly(this.credentialsPath, plainCredentials(this.credentials))
+  }
+
+  // -- the Jellyfin session -------------------------------------------------
+
+  /**
+   * The Jellyfin session, or null when there is none or it cannot be read.
+   *
+   * A file of its own rather than a field of `credentials.bin`: signing out
+   * of RomM clears that file, and Watch has nothing to do with RomM. Kept
+   * the same way and for the same reason (ADR 0009): Game Mode has no
+   * keyring.
+   */
+  get jellyfinSession(): JellyfinSession | null {
+    try {
+      if (!existsSync(this.jellyfinPath)) return null
+      const buf = readFileSync(this.jellyfinPath)
+      if (buf.subarray(0, 4).toString() !== 'RAW1') return null
+      return acceptJellyfinSession(JSON.parse(buf.subarray(4).toString()))
+    } catch (cause) {
+      // The reason only: the file's contents carry the token.
+      log.warn('store', 'the Jellyfin session could not be read', {
+        reason: (cause as Error).name
+      })
+      return null
+    }
+  }
+
+  setJellyfinSession(session: JellyfinSession): void {
+    const { server, serverId, userId, userName, token } = session
+    const json = JSON.stringify({ server, serverId, userId, userName, token })
+    this.writeOwnerOnly(this.jellyfinPath, Buffer.concat([Buffer.from('RAW1'), Buffer.from(json)]))
+  }
+
+  /** Removed rather than emptied: no token is left on the disk. */
+  clearJellyfinSession(): void {
+    rmSync(this.jellyfinPath, { force: true })
   }
 
   /**
-   * Write the credential file, owner-only however it got there.
+   * Write a credential file, owner-only however it got there.
    *
    * `chmodSync` as well as `writeFileSync`'s `mode`, which the umask filters
    * and which is ignored for a file already there: the aside of a write that
    * died on an earlier run, under the same process id.
    */
-  private writeCredentials(payload: Buffer): void {
+  private writeOwnerOnly(path: string, payload: Buffer): void {
     // Aside and renamed, like every JSON file this class writes. `writeFileSync`
     // truncates before it writes, and this runs on every token refresh — so a
     // handheld losing power in that window is left with a blob that will not
     // decode, `loadCredentials` answers null, and the user is signed out with
     // nothing said and no way back but pairing again.
-    const tmp = `${this.credentialsPath}.${process.pid}.tmp`
+    const tmp = `${path}.${process.pid}.tmp`
     try {
       writeFileSync(tmp, payload, { mode: CREDENTIALS_MODE })
       chmodSync(tmp, CREDENTIALS_MODE)
-      renameSync(tmp, this.credentialsPath)
+      renameSync(tmp, path)
     } catch (cause) {
       try {
         rmSync(tmp, { force: true })
@@ -566,7 +616,7 @@ export class Store {
       // without one — the next time Game Mode starts — finds it unreadable.
       if (magic === 'ENC1') {
         try {
-          this.writeCredentials(plainCredentials(loaded))
+          this.writeOwnerOnly(this.credentialsPath, plainCredentials(loaded))
           log.info('store', 'credentials written by the keyring were moved to the file')
         } catch (cause) {
           // The tokens were read, so this session stays signed in; the
