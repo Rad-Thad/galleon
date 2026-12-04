@@ -249,6 +249,19 @@ describe('a session the process did not live to end', () => {
     assert.deepEqual(played(second.home), [{ romId: 1, settled: false, session: true }])
   })
 
+  test('nor settles the game when an earlier record of it is found to be up', async () => {
+    // An earlier session's record whose files are all on RomM: nothing on this
+    // disk is newer than its moment. The game page's look at it clears it,
+    // which must not count the session still running as uploaded.
+    const record = join(second!.home, 'config', 'unsent_saves.json')
+    writeFileSync(record, JSON.stringify({ games: [{ romId: 1, since: Date.now() + 60_000 }] }))
+    assert.deepEqual(await second!.read('window.rommix.saves.waiting()'), [])
+    assert.deepEqual(unsent(second!.home), [])
+    assert.deepEqual(played(second!.home), [{ romId: 1, settled: false, session: true }])
+    assert.deepEqual(server.uploaded, [])
+    await homeSays(second!, 'waiting')
+  })
+
   test('and once it has closed, sends what it wrote last, and Home says so', async () => {
     writeFileSync(release, '')
     await until(

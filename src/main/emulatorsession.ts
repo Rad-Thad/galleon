@@ -61,8 +61,10 @@ export function statFields(stat: string): string[] | null {
 }
 
 /** proc(5) field numbers, offset to `statFields`' indexing. */
+const STATE_FIELD = 3 - 3
 const SESSION_FIELD = 6 - 3
 const START_FIELD = 22 - 3
+const ZOMBIE = 'Z'
 
 /**
  * When the process started, in clock ticks since boot, or null when it has
@@ -82,8 +84,9 @@ export function processStart(pid: number, table: ProcessTable = procTable()): nu
  * leader, so everything it starts carries its pid as their session id. The
  * kernel does not hand out a pid while it is still some process's session
  * id, so a leader pid now held by a process with another start time means the
- * whole session has gone. Otherwise any process in that session counts: the
- * emulator is often a child of a wrapper that has already exited.
+ * whole session has gone. Otherwise any live process in that session counts:
+ * the emulator is often a child of a wrapper that has already exited. A
+ * zombie does not, since it can write nothing and nobody may ever reap it.
  *
  * A flatpak's application is not in that session at all (flatpak hands it to
  * the desktop session), so for one the caller also asks flatpak whether the
@@ -94,6 +97,10 @@ export function sessionRunning(
   table: ProcessTable = procTable()
 ): boolean {
   const leader = table.stat(session.leader)
-  if (leader) return Number(leader[START_FIELD]) === session.started
-  return table.pids().some((pid) => Number(table.stat(pid)?.[SESSION_FIELD]) === session.leader)
+  if (leader && Number(leader[START_FIELD]) !== session.started) return false
+  if (leader && leader[STATE_FIELD] !== ZOMBIE) return true
+  return table.pids().some((pid) => {
+    const fields = table.stat(pid)
+    return fields?.[STATE_FIELD] !== ZOMBIE && Number(fields?.[SESSION_FIELD]) === session.leader
+  })
 }

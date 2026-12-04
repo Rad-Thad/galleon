@@ -5305,7 +5305,9 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - `test/app/savejournal.test.ts` "a session the process did not live to end": the stand-in is held open past the crash; the next start sends nothing and Home says waiting; once released it writes once more and exits, and exactly that closing write goes up (`overwrite=false`), the game settles, Home says all uploaded. 10 pass locally (no-sandbox wrapper, as root).
   - Mutation: `sessionAlive` forced false fails that scenario.
-  - `src/main/emulatorsession.test.ts` 11 pass (incl. a real detached child); `src/main/store.test.ts` 67 pass.
+  - Evaluator's first FAIL: the game page's look at an earlier record (`waitingSaves` → `settleUnsentSaves`) settled the game while its orphan still ran. `settleUnsentSaves` now clears the record but leaves the game outstanding while its emulator runs. Scenario "nor settles the game when an earlier record of it is found to be up" fails without that and passes with it; 11 pass.
+  - A zombie no longer counts as running (an unreaped leader would otherwise hold a game back for good).
+  - `src/main/emulatorsession.test.ts` 13 pass (incl. a real detached child); `src/main/store.test.ts` 67 pass.
   - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
   - #467 (flaky savejournal): two clean local runs on main this session, and every x64 `test:app` since #473 passed it.
 - Evaluator: in the PR.

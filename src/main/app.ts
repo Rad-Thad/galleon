@@ -470,7 +470,10 @@ export class RomMixApp {
         // Nothing waiting means nothing to come back for, however the record
         // came to be written.
         if (result.conflicts === 0 && result.ready === 0) {
-          this.settleUnsentSaves(romId, result.sent > 0 ? 'all of it went up' : 'nothing to send')
+          await this.settleUnsentSaves(
+            romId,
+            result.sent > 0 ? 'all of it went up' : 'nothing to send'
+          )
           continue
         }
         // Only where the setting is what is holding them. With sending set to
@@ -598,10 +601,22 @@ export class RomMixApp {
    * notice on its page goes with it — and three different conclusions reach it:
    * everything went up, the game was uninstalled, or there was nothing there
    * after all. Logged in one place so the reason is always named.
+   *
+   * The record is a moment and a game, so it can go once nothing since that
+   * moment is left. The game played this boot stays outstanding while the
+   * emulator an earlier Galleon left running still runs: whatever it writes
+   * as it closes is not on RomM yet, and the catch-up queues it once it has
+   * gone. See `queueUnfinishedSessions`.
    */
-  private settleUnsentSaves(romId: number, because: string): void {
+  private async settleUnsentSaves(romId: number, because: string): Promise<void> {
     this.store.clearUnsentSaves(romId)
-    this.store.settlePlayed(this.launcher.boot, romId)
+    const held = this.store.playedThisBoot(this.launcher.boot).find((row) => row.romId === romId)
+    if (held?.session && (await sessionAlive(held.session))) {
+      log.info('saves', 'a game waits for its emulator to close', { romId })
+      this.watchOrphans(true)
+    } else {
+      this.store.settlePlayed(this.launcher.boot, romId)
+    }
     log.info('saves', 'nothing left to send for this game', { romId, because })
   }
 
@@ -714,7 +729,7 @@ export class RomMixApp {
 
     for (const { romId, since } of this.store.unsentSaves) {
       if (!this.store.getInstalled(romId)) {
-        this.settleUnsentSaves(romId, 'the game is no longer installed')
+        await this.settleUnsentSaves(romId, 'the game is no longer installed')
         continue
       }
       try {
@@ -725,7 +740,7 @@ export class RomMixApp {
         // this disk, whatever the reason for it is called.
         const counted = await this.saveSync.drain(target, since, { sendUnasked: false })
         if (counted.conflicts === 0 && counted.ready === 0) {
-          this.settleUnsentSaves(romId, 'nothing left outstanding')
+          await this.settleUnsentSaves(romId, 'nothing left outstanding')
           continue
         }
         // Only where the setting is what is holding them: with sending set to

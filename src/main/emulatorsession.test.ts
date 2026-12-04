@@ -13,18 +13,20 @@ import {
 } from './emulatorsession.ts'
 
 /** A `/proc/<pid>/stat` line with the session id and start time where proc(5) puts them. */
-function statLine(pid: number, comm: string, sid: number, start: number): string {
+function statLine(pid: number, comm: string, sid: number, start: number, state = 'S'): string {
   // Fields 3 to 22: state, ppid, pgrp, session, then 15 more up to starttime.
-  const after = ['S', '1', String(sid), String(sid), ...Array(15).fill('0'), String(start)]
+  const after = [state, '1', String(sid), String(sid), ...Array(15).fill('0'), String(start)]
   return `${pid} (${comm}) ${after.join(' ')} 0 0`
 }
 
-function table(rows: Record<number, { sid: number; start: number; comm?: string }>): ProcessTable {
+function table(
+  rows: Record<number, { sid: number; start: number; comm?: string; state?: string }>
+): ProcessTable {
   return {
     pids: () => Object.keys(rows).map(Number),
     stat: (pid) => {
       const row = rows[pid]
-      return row ? statFields(statLine(pid, row.comm ?? 'sh', row.sid, row.start)) : null
+      return row ? statFields(statLine(pid, row.comm ?? 'sh', row.sid, row.start, row.state)) : null
     }
   }
 }
@@ -67,6 +69,19 @@ describe('sessionRunning', () => {
 
   test('the emulator a wrapper started, after the wrapper has gone', () => {
     const left = table({ 11: { sid: 10, start: 501 }, 1: { sid: 1, start: 1 } })
+    assert.equal(sessionRunning({ leader: 10, started: 500 }, left), true)
+  })
+
+  test('not a leader left a zombie, nor a zombie in its session', () => {
+    const dead = table({
+      10: { sid: 10, start: 500, state: 'Z' },
+      11: { sid: 10, start: 501, state: 'Z' }
+    })
+    assert.equal(sessionRunning({ leader: 10, started: 500 }, dead), false)
+  })
+
+  test('but a zombie leader whose emulator lives on is running', () => {
+    const left = table({ 10: { sid: 10, start: 500, state: 'Z' }, 11: { sid: 10, start: 501 } })
     assert.equal(sessionRunning({ leader: 10, started: 500 }, left), true)
   })
 

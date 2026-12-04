@@ -461,15 +461,6 @@ export function standInEmulator(options: { stubborn?: boolean } = {}): {
       '  cp "$ROMMIX_STAND_IN_SAVE" "$ROMMIX_STAND_IN_SAVE.found" 2>/dev/null || : > "$ROMMIX_STAND_IN_SAVE.found"',
       '  printf %s "$ROMMIX_STAND_IN_SAVE_CONTENT" > "$ROMMIX_STAND_IN_SAVE"',
       'fi',
-      // An emulator that will not take no for an answer, for the scenario about
-      // forcing one closed.
-      //
-      // `askToQuit` signals the whole process group, so ignoring TERM in the
-      // shell is not enough — the `sleep` it is waiting on would take the
-      // signal and end the wait anyway. A loop of short sleeps outlives that:
-      // each one dies, the shell does not, and the next starts. Only SIGKILL,
-      // which nothing can trap, ends it. Bounded so a run that goes wrong
-      // leaves nothing behind for long.
       // An emulator that runs until the test says, and writes once more as it
       // closes, the way a libretro core writes its `.srm` on the way out. For
       // the scenario about an emulator that outlives the Galleon that started
@@ -480,6 +471,15 @@ export function standInEmulator(options: { stubborn?: boolean } = {}): {
       '  [ -n "$ROMMIX_STAND_IN_SAVE_ON_CLOSE" ] && printf %s "$ROMMIX_STAND_IN_SAVE_ON_CLOSE" > "$ROMMIX_STAND_IN_SAVE"',
       '  exit 0',
       'fi',
+      // An emulator that will not take no for an answer, for the scenario about
+      // forcing one closed.
+      //
+      // `askToQuit` signals the whole process group, so ignoring TERM in the
+      // shell is not enough — the `sleep` it is waiting on would take the
+      // signal and end the wait anyway. A loop of short sleeps outlives that:
+      // each one dies, the shell does not, and the next starts. Only SIGKILL,
+      // which nothing can trap, ends it. Bounded so a run that goes wrong
+      // leaves nothing behind for long.
       ...(options.stubborn
         ? [
             "trap '' TERM",
