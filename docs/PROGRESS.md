@@ -5402,3 +5402,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2, the parent side: the `saves.journal` scenario makes the child's home and request, spawns the child and records its pid, plays the RetroArch payload in it, holds the upload through the fake's control, SIGKILLs that pid and starts it again. It then checks the upload arrives (`/state`) and Home's line, with screenshots, for the fake up, `/stop` and `/start`. Then part 4c (run.sh passes `controlUrl`; the catalogue entry).
+
+## 2026-12-04 08:06 UTC session cse_0178hDCAUNu8Te62pXXZViYw (routine run)
+
+- Device results: none new since the entry above (Deck last seen 2026-12-04, "no new nightly").
+- Worked on: #484 (M2-17 part 4b-1), merged at b0c3b101919913315c26e967978d9a84b70ebcae.
+- Result: a self-test child Galleon that knows only the fake RomM. It survives a kill mid-upload, and its restart finishes the upload from the journal. Details are in the entry above.
+- Evaluator: PASS on #484, quoted in the PR.
+- CI wall time: #484 x64 9:59, arm64 2:59. The first two pushes' x64 legs failed only at features-check (the entry's time was after the PR opened) and at the PR-body check (no `Feature:` line), both fixed before merging.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2, the parent side of `saves.journal`; the steps are on #464. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
