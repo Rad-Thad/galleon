@@ -5517,3 +5517,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-04, READY-FOR-DEVICE M1-05, READY-FOR-DEVICE M1-06. The Deck's next nightly is the first to start these flatpaks, and the owner-state manifest before and after shows any trace. `passes` stays false.
 - Next: M2-17 part 4b-2 (#464), the parent side of `saves.journal`.
+
+## 2026-12-04 13:18 UTC session cse_0178hDCDq5RbeMY1yTrE8mHg (routine run)
+
+- Device results: none new since the entries above (Deck last seen 2026-12-04T11:08Z, "no new nightly").
+- Worked on: #491 (M1-04 to M1-06, Dolphin, PPSSPP and Flycast start as their flatpaks), merged at 394fb206af65cf58bab29a23d612a438d3a346ec.
+- Result: every flatpak emulator with a recipe now runs in the self-test's sandbox. The Deck's next nightly is the first to start RetroArch, Dolphin, PPSSPP and Flycast as flatpaks. READY-FOR-DEVICE M1-08 (#490), M1-04, M1-05 and M1-06 (#491).
+- Evaluator: PASS on dbde0da, notes only. The wording note is taken in the PR's last commit, which changes comments and docs only.
+- CI wall time: #490 x64 8:35, arm64 1:49; #491 x64 9:15, arm64 1:47.
+- Device / acceptance: none. `passes` stays false for all four.
+- Next: M2-17 part 4b-2 (#464), the parent side of `saves.journal`; the steps are on #464. Read the Deck's next results first: a failing `launch.*` on a flatpak is fixed before new work. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
