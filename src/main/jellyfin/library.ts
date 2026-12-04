@@ -10,8 +10,8 @@ import type { JellyfinItem, JellyfinItemPage, JellyfinUserData } from './types.t
 /**
  * What the player's Jellyfin holds to watch: its libraries, and the movies,
  * shows, seasons and episodes in them, as the signed-in user may see them,
- * and the two rows that follow what they watched: Continue watching and
- * Next up.
+ * the two rows that follow what they watched, Continue watching and Next up,
+ * and the Live TV channels with what is on now and next.
  *
  * Jellyfin's items arrive as `BaseItemDto`, a type for everything a server
  * can hold; these are narrowed to the few shapes the Watch side shows, and an
@@ -48,6 +48,36 @@ export interface WatchItem {
   resumeSeconds: number | null
   played: boolean
 }
+
+/** One programme in the guide; `start` and `end` in milliseconds since the epoch. */
+export interface WatchProgramme {
+  id: string
+  name: string
+  start: number
+  end: number
+}
+
+export interface WatchChannel {
+  id: string
+  name: string
+  /** As the tuner numbers it, which may be "4.1". */
+  number: string | null
+  now: WatchProgramme | null
+  next: WatchProgramme | null
+}
+
+/**
+ * How far ahead the guide is read: far enough that a long programme on now
+ * still has its successor in the answer, without reading the whole guide.
+ */
+export const GUIDE_HORIZON_MS = 12 * 60 * 60 * 1000
+
+/**
+ * Jellyfin names a channel and a programme by more than one kind, depending
+ * on where the item came from; any of them is one.
+ */
+const CHANNEL_TYPES = new Set(['TvChannel', 'LiveTvChannel'])
+const PROGRAMME_TYPES = new Set(['Program', 'LiveTvProgram', 'TvProgram'])
 
 /** Jellyfin counts time in ticks of 100 ns. */
 export const TICKS_PER_SECOND = 10_000_000
@@ -129,6 +159,44 @@ export class JellyfinLibrary {
     )
   }
 
+  /**
+   * The Live TV channels, each with what is on now and what follows, as the
+   * guide has them at `now`. The guide is read once for every channel, over
+   * `GUIDE_HORIZON_MS`, rather than once per channel.
+   */
+  async liveTv(now: Date = new Date()): Promise<WatchChannel[]> {
+    const channels = await this.allPages('/LiveTv/Channels', { addCurrentProgram: 'false' })
+    const programmes = await this.allPages('/LiveTv/Programs', {
+      minEndDate: now.toISOString(),
+      maxStartDate: new Date(now.getTime() + GUIDE_HORIZON_MS).toISOString(),
+      sortBy: 'StartDate',
+      sortOrder: 'Ascending'
+    })
+    const byChannel = new Map<string, WatchProgramme[]>()
+    for (const item of programmes) {
+      if (!validId(item) || !PROGRAMME_TYPES.has(item.Type)) continue
+      const programme = watchProgramme(item)
+      const channelId = stringOrNull(item.ChannelId)
+      if (programme === null || channelId === null || programme.end <= now.getTime()) continue
+      byChannel.set(channelId, [...(byChannel.get(channelId) ?? []), programme])
+    }
+    return channels.flatMap((item) => {
+      if (!validId(item) || !CHANNEL_TYPES.has(item.Type)) return []
+      const list = (byChannel.get(item.Id) ?? []).sort((a, b) => a.start - b.start)
+      const onNow = list[0] !== undefined && list[0].start <= now.getTime() ? list[0] : null
+      const following = list.find((p) => p !== onNow && p.start >= (onNow?.end ?? 0)) ?? null
+      return [
+        {
+          id: item.Id,
+          name: typeof item.Name === 'string' ? item.Name : '',
+          number: stringOrNull(item.ChannelNumber),
+          now: onNow,
+          next: following
+        }
+      ]
+    })
+  }
+
   /** Movies and episodes started and not finished, the most recent first. */
   async continueWatching(): Promise<WatchItem[]> {
     const page = itemPage(
@@ -149,15 +217,20 @@ export class JellyfinLibrary {
     return watchItems(page.Items, ['episode'])
   }
 
-  /**
-   * Every page of a list. It stops at the total the server counted, or at an
-   * empty page, so a library that shrinks while it is read still ends.
-   */
+  /** Every page of a list, as the items of one kind. */
   private async paged(
     route: string,
     query: Record<string, string>,
     kind: WatchItemKind
   ): Promise<WatchItem[]> {
+    return watchItems(await this.allPages(route, query), [kind])
+  }
+
+  /**
+   * Every page of a list. It stops at the total the server counted, or at an
+   * empty page, so a library that shrinks while it is read still ends.
+   */
+  private async allPages(route: string, query: Record<string, string>): Promise<JellyfinItem[]> {
     const items: JellyfinItem[] = []
     for (;;) {
       const page = itemPage(
@@ -170,7 +243,7 @@ export class JellyfinLibrary {
       items.push(...page.Items)
       if (page.Items.length === 0 || items.length >= page.TotalRecordCount) break
     }
-    return watchItems(items, [kind])
+    return items
   }
 
   private get(route: string, query: Record<string, string>): Promise<unknown> {
@@ -206,6 +279,14 @@ function stringOrNull(value: unknown): string | null {
 
 function seconds(ticks: number | null): number | null {
   return ticks === null ? null : Math.round(ticks / TICKS_PER_SECOND)
+}
+
+function watchProgramme(item: JellyfinItem): WatchProgramme | null {
+  const start = Date.parse(item.StartDate ?? '')
+  const end = Date.parse(item.EndDate ?? '')
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null
+  const name = typeof item.Name === 'string' ? item.Name : ''
+  return { id: item.Id, name, start, end }
 }
 
 /** The items of the kinds a list asked for. */

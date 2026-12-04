@@ -5663,3 +5663,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`.
 - Next: M9-09 part 3c, Live TV channels with the guide's now and next; then parts 4 (playback reports, read back through Continue watching) and 5 (Docker Jellyfin in CI) on #495.
+
+## 2026-12-04 19:11 UTC session cse_0178hDCAFYjapsEQtUyt3bBM (routine run)
+
+- Device results: none new since 40ebf56@deck.
+- Worked on: #507 (M9-09 part 3b, Continue watching and Next up), merged at 51ead681493bedc16ee22ca3718784431a8f5d60. CI: x64 8:25, arm64 1:36 (the first run failed only `features-check`: the entry was dated after the pull request opened). Evaluator: PASS on cfd028e. Then M9-09 part 3c (tracking #495), this PR.
+- Result: `JellyfinLibrary.liveTv(now)` reads the channels (`/LiveTv/Channels`) and the guide once for all of them (`/LiveTv/Programs`, ending after `now`, starting within `GUIDE_HORIZON_MS`, by start time), and gives each channel its number, the programme on now (null when nothing is) and the one after it. A programme without both dates, without a channel, or already ended is left out. Channels and programmes are each accepted under the kinds Jellyfin uses for them (`TvChannel`/`LiveTvChannel`, `Program`/`LiveTvProgram`/`TvProgram`); part 5's Docker Jellyfin, with its M3U and XMLTV tuner, shows which a real server answers.
+- Evidence: `src/main/jellyfin/library.test.ts` "Live TV lists each channel with what is on now and what follows"; `types.test.ts` holds `ChannelId`, `ChannelNumber`, `StartDate` and `EndDate` to `BaseItemDto`. 39 Jellyfin tests. check.sh green through the device shell scripts (3198 unit tests, coverage 97.07/94.73/96.35); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-09 `passes: false`: acceptance line 2 is now covered against fakes; line 1's Quick Connect and line 3's playback reports, and lines 4 and 5's Docker Jellyfin, remain.
+- Next: M9-09 part 4, playback start, progress and stop reports, read back through Continue watching; then part 5 (Docker Jellyfin in CI) on #495.
