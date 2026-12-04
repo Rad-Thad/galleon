@@ -10,7 +10,7 @@ import type { Handle } from './handler.ts'
 
 /** Starting a game, and stopping the emulator that is running one. */
 export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
-  const { store, library, launcher } = rommix
+  const { launcher } = rommix
 
   /**
    * What this game can be run with.
@@ -34,66 +34,7 @@ export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
     }
   })
 
-  handle('game:launch', async (romId: number, variant?: string): Promise<LaunchResult> => {
-    const { installed, emulator } = await launchContext(rommix, romId)
-    const { effective, noLauncher } = launchOptions(rommix, emulator, installed.system)
-
-    // An emulator that claims the system but has no launcher here for it. Said
-    // plainly and before the spawn: the alternative is a script that is not
-    // there being exec'd, which surfaces as a game that does nothing.
-    if (noLauncher) {
-      throw new RommError(
-        t('launch.launcherMissing', { emulator: emulator.name, system: installed.system })
-      )
-    }
-
-    // Remembered so the question is asked once per system rather than before
-    // every game.
-    const key = launcherKey(emulator.id, installed.system)
-    // What was asked for, then what a launch resolves to by itself — which is
-    // the recorded choice, or the first *usable* option. Passing nothing would
-    // let the descriptor fall back to the head of its table, the one row this
-    // machine may not have. `saveContext` reads the same field.
-    const chosen = variant ?? effective
-    if (variant && variant !== store.settings.systemLaunchers[key]) {
-      store.updateSettings({
-        systemLaunchers: { ...store.settings.systemLaunchers, [key]: variant }
-      })
-    }
-
-    const rom = await romFor(rommix, romId)
-
-    log.info('game', 'launch requested', {
-      romId,
-      name: rom.name ?? rom.fs_name,
-      system: installed.system,
-      emulator: emulator.id,
-      variant: chosen ?? null
-    })
-
-    rommix.send('running:state', { running: true, romId, stage: null })
-    try {
-      const result = await launcher.launch({
-        rom,
-        // Never `installed.path`: for a multi-file game that is the directory,
-        // and an emulator can only be given a file.
-        romPath: await library.launchTarget(installed),
-        system: installed.system,
-        emulator,
-        variant: chosen,
-        // Re-sent as the same "running" state it already is, so the screen has
-        // one thing to read rather than two that could disagree about whether a
-        // game is up.
-        onStage: (stage) => rommix.send('running:state', { running: true, romId, stage })
-      })
-
-      await refreshAchievements(rommix, rom)
-      return result
-    } finally {
-      rommix.send('running:state', { running: false, romId: null, stage: null })
-      rommix.reclaimScreen()
-    }
-  })
+  handle('game:launch', (romId: number, variant?: string) => launchGame(rommix, romId, variant))
 
   // A Steam game is Steam's to close: either press only says the player is
   // back. See `SteamSession`.
@@ -108,6 +49,78 @@ export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
     log.warn('game', 'force close requested from the interface')
     launcher.stop(true)
   })
+}
+
+/**
+ * Start a game that is already on disk, and wait for its session to end.
+ *
+ * The interface's Play, and the self-test child's request to play
+ * (`playRequested`), which has no interface to press it in.
+ */
+export async function launchGame(
+  rommix: RomMixApp,
+  romId: number,
+  variant?: string
+): Promise<LaunchResult> {
+  const { store, library, launcher } = rommix
+  const { installed, emulator } = await launchContext(rommix, romId)
+  const { effective, noLauncher } = launchOptions(rommix, emulator, installed.system)
+
+  // An emulator that claims the system but has no launcher here for it. Said
+  // plainly and before the spawn: the alternative is a script that is not
+  // there being exec'd, which surfaces as a game that does nothing.
+  if (noLauncher) {
+    throw new RommError(
+      t('launch.launcherMissing', { emulator: emulator.name, system: installed.system })
+    )
+  }
+
+  // Remembered so the question is asked once per system rather than before
+  // every game.
+  const key = launcherKey(emulator.id, installed.system)
+  // What was asked for, then what a launch resolves to by itself — which is
+  // the recorded choice, or the first *usable* option. Passing nothing would
+  // let the descriptor fall back to the head of its table, the one row this
+  // machine may not have. `saveContext` reads the same field.
+  const chosen = variant ?? effective
+  if (variant && variant !== store.settings.systemLaunchers[key]) {
+    store.updateSettings({
+      systemLaunchers: { ...store.settings.systemLaunchers, [key]: variant }
+    })
+  }
+
+  const rom = await romFor(rommix, romId)
+
+  log.info('game', 'launch requested', {
+    romId,
+    name: rom.name ?? rom.fs_name,
+    system: installed.system,
+    emulator: emulator.id,
+    variant: chosen ?? null
+  })
+
+  rommix.send('running:state', { running: true, romId, stage: null })
+  try {
+    const result = await launcher.launch({
+      rom,
+      // Never `installed.path`: for a multi-file game that is the directory,
+      // and an emulator can only be given a file.
+      romPath: await library.launchTarget(installed),
+      system: installed.system,
+      emulator,
+      variant: chosen,
+      // Re-sent as the same "running" state it already is, so the screen has
+      // one thing to read rather than two that could disagree about whether a
+      // game is up.
+      onStage: (stage) => rommix.send('running:state', { running: true, romId, stage })
+    })
+
+    await refreshAchievements(rommix, rom)
+    return result
+  } finally {
+    rommix.send('running:state', { running: false, romId: null, stage: null })
+    rommix.reclaimScreen()
+  }
 }
 
 /**
