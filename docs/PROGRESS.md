@@ -5466,3 +5466,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: nothing changes on the device; every flatpak still skips `cannot-sandbox`. M1-08 `passes: false`.
 - Next: RetroArch's recipe for its flatpak: find the cores inside the flatpak's own tree (`~/.var/app/org.libretro.RetroArch/config/retroarch/cores`, read-only), name its `/tmp` start-up folder inside the sandbox, then let it take the flatpak so the Deck's next nightly runs `launch.retroarch`. Then Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464).
+
+## 2026-12-04 10:05 UTC session cse_0178hDCBss4P9thnupG97wAk (routine run)
+
+- Device results: none new since the entry above (Deck last seen 2026-12-04, "no new nightly").
+- Worked on: #488 (M1-08, the launch cycle sees and stops an emulator in its own pid namespace), merged at 118a90ebac777eb7278bdb5c9f20599b91742668.
+- Result: a window counts as the emulator's through its in-namespace pid only when it appeared after the start, and the stop's SIGTERM goes below `bwrap`. No recipe takes a flatpak yet (details in the entry above).
+- Evaluator: FAIL on 32c0043 (a background flatpak's window could match); PASS on c6d0167. Quoted in the PR.
+- CI wall time: #488 x64 8:03, arm64 1:42.
+- Device / acceptance: none. M1-08 `passes: false`.
+- Next: RetroArch's recipe for its flatpak: its cores inside the flatpak's own tree, read-only, and its start-up folder inside the sandbox's `/tmp`; then let it take the flatpak so the Deck's nightly runs `launch.retroarch`. Then Dolphin, PPSSPP and Flycast (M1-04 to M1-06), then M2-17 part 4b-2 (#464). The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
