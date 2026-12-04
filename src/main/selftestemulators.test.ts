@@ -29,6 +29,7 @@ import {
   placeSaveBeside,
   PLACED_SAVE,
   runningInGroup,
+  signalEmulator,
   saveFingerprint,
   signalGroup,
   startPlan,
@@ -659,6 +660,55 @@ describe('which of a group is still running', () => {
   test('a group the kernel no longer has is not alive, whatever the list says', () => {
     const dir = proc({ '41': '41 (emu) S 1 999999 999999 0' })
     assert.equal(groupAlive(999_999, dir), false)
+  })
+})
+
+describe('the stop on the device', () => {
+  function proc(entries: Record<string, [string, number[]]>): string {
+    const dir = scratch()
+    for (const [pid, [stat, nspid]] of Object.entries(entries)) {
+      mkdirSync(join(dir, pid))
+      writeFileSync(join(dir, pid, 'stat'), stat)
+      writeFileSync(join(dir, pid, 'status'), `Name:\tx\nNSpid:\t${nspid.join('\t')}\n`)
+    }
+    return dir
+  }
+
+  test("a flatpak's SIGTERM reaches the emulator below bwrap, its SIGKILL the group", () => {
+    const dir = proc({
+      '999990': ['999990 (bwrap) S 7 999990 7 0', [999990]],
+      '999991': ['999991 (bwrap) S 999990 999990 7 0', [999991, 1]],
+      '999992': ['999992 (retroarch) S 999991 999990 7 0', [999992, 2]],
+      '999993': ['999993 (other) S 1 999993 999993 0', [999993, 2]]
+    })
+    const sent: [number, string][] = []
+    const kill = (pid: number, signal: NodeJS.Signals) => {
+      sent.push([pid, signal])
+      if (pid === 999992) throw Object.assign(new Error('gone'), { code: 'ESRCH' })
+    }
+    signalEmulator(999_990, 'SIGTERM', dir, kill)
+    assert.deepEqual(sent, [[999992, 'SIGTERM']])
+    // The kill goes to the whole group, which the kernel no longer has here.
+    assert.doesNotThrow(() => signalEmulator(999_990, 'SIGKILL', dir, kill))
+    assert.equal(sent.length, 1)
+  })
+
+  test('a group with nothing nested is asked as a whole', () => {
+    const dir = proc({ '999990': ['999990 (emu) S 7 999990 7 0', [999990]] })
+    const sent: number[] = []
+    assert.doesNotThrow(() => signalEmulator(999_990, 'SIGTERM', dir, (pid) => sent.push(pid)))
+    assert.deepEqual(sent, [])
+  })
+
+  test('a failure other than a process already gone is not hidden', () => {
+    const dir = proc({
+      '999990': ['999990 (bwrap) S 7 999990 7 0', [999990]],
+      '999992': ['999992 (emu) S 999990 999990 7 0', [999992, 2]]
+    })
+    const kill = () => {
+      throw Object.assign(new Error('no'), { code: 'EPERM' })
+    }
+    assert.throws(() => signalEmulator(999_990, 'SIGTERM', dir, kill), /no/)
   })
 })
 

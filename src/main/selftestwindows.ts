@@ -9,7 +9,9 @@ import type { X11 } from './x11.ts'
  * gamescope is its own window manager and names the window it shows on the
  * root (`GAMESCOPE_FOCUSED_WINDOW`); a desktop session names it in
  * `_NET_ACTIVE_WINDOW`; with neither, the keyboard focus is what is left.
- * A window is the group's when its `_NET_WM_PID` is a process of that group.
+ * A window is the group's when its `_NET_WM_PID` is a process of that group,
+ * or, for a group that runs in a pid namespace of its own (a flatpak), the
+ * pid one of the group's processes has in that namespace (see `InnerMatch`).
  */
 
 /** Atoms read from the root and from windows, interned once per display. */
@@ -52,11 +54,28 @@ export interface WindowFinder {
    * them. Null when the display cannot tie a window to a process.
    */
   windowsOf: (group: number) => Promise<number[] | null>
+  /** Every window the display lists, whoever's it is. */
+  windows: () => Promise<number[]>
+}
+
+/**
+ * How a window is tied to a group through the pids its processes have in a
+ * namespace below its leader's. A pid inside a namespace says nothing about
+ * which namespace: every flatpak's app is pid 2 in its own. So such a match
+ * is taken only for a window that was not on the display before the group
+ * started (`known`), and only for the group whose namespaced processes are
+ * the ones looked for (`pidsOf` is empty for any other).
+ */
+export interface InnerMatch {
+  pidsOf: (group: number) => ReadonlySet<number>
+  /** Windows on the display before the group started; filled by the caller. */
+  known: ReadonlySet<number>
 }
 
 export function windowFinder(
   x11: X11,
-  groupOf: (pid: number) => number | null = processGroup
+  groupOf: (pid: number) => number | null = processGroup,
+  inner: InnerMatch = { pidsOf: () => new Set(), known: new Set() }
 ): WindowFinder {
   let interned: Promise<Map<Atom, number | null>> | null = null
   const atoms = (): Promise<Map<Atom, number | null>> => {
@@ -102,14 +121,20 @@ export function windowFinder(
 
   const ofGroup = async (named: Map<Atom, number | null>, group: number): Promise<number[]> => {
     const ours: number[] = []
+    let namespaced: ReadonlySet<number> | null = null
     for (const window of await candidates(named)) {
       const pid = await pidOf(window, named.get('_NET_WM_PID'))
-      if (pid !== null && groupOf(pid) === group) ours.push(window)
+      if (pid === null) continue
+      if (groupOf(pid) === group) ours.push(window)
+      else if (!inner.known.has(window) && (namespaced ??= inner.pidsOf(group)).has(pid)) {
+        ours.push(window)
+      }
     }
     return ours
   }
 
   return {
+    windows: async () => candidates(await atoms()),
     windowsOf: async (group) => {
       const named = await atoms()
       if (!named.get('_NET_WM_PID')) return null
