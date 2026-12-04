@@ -108,6 +108,10 @@ export const de: Catalog = {
   'app.holdToForce': '{key} erneut gedrückt halten, um ihn zu erzwingen.',
   'app.forceClose': 'Schließen erzwingen',
   'app.askingEmulatorToQuit': 'Der Emulator wird zum Beenden aufgefordert…',
+  'app.cancelLaunch': 'Abbrechen',
+  'app.holdToCancel': '{key} gedrückt halten, um abzubrechen.',
+  'app.cancellingLaunch':
+    'Wird abgebrochen. Ein Spielstand, der gerade geschrieben wird, wird zuerst fertig…',
   'app.closingEmulatorNow': 'Wird jetzt geschlossen…',
   'app.couldNotClose': 'Es läuft noch. Galleon hat keine andere Möglichkeit, es zu schließen.',
 
@@ -1301,6 +1305,9 @@ export const de: Catalog = {
     'hinzu, oder wählen Sie auf dem Emulatoren-Bildschirm einen anderen Emulator für diese ' +
     'Plattform.',
   'launch.stoppedBeforeStart': 'Vor dem Start des Spiels abgebrochen',
+  'launch.checkingSave': 'Spielstand wird geprüft…',
+  'launch.downloadingSave': 'Spielstand wird heruntergeladen…',
+  'launch.launching': 'Wird gestartet…',
   'steam.notInstalled': 'Dieses Steam-Spiel ist nicht mehr installiert.',
   'steam.addSteamRunning':
     'Steam läuft und schreibt seine Verknüpfungsliste beim Beenden neu. Beende Steam (Steam > Beenden) und führe dies dann erneut aus. Es wurde nichts geändert.',

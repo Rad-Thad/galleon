@@ -107,6 +107,9 @@ export const es: Catalog = {
   'app.holdToForce': 'Mantén {key} otra vez para forzarlo.',
   'app.forceClose': 'Forzar el cierre',
   'app.askingEmulatorToQuit': 'Pidiendo al emulador que se cierre…',
+  'app.cancelLaunch': 'Cancelar',
+  'app.holdToCancel': 'Mantén {key} para cancelar.',
+  'app.cancellingLaunch': 'Cancelando. Una partida que se está escribiendo se termina antes…',
   'app.closingEmulatorNow': 'Cerrándolo ahora…',
   'app.couldNotClose': 'Sigue en ejecución. Galleon no tiene otra forma de cerrarlo.',
 
@@ -1269,6 +1272,9 @@ export const es: Catalog = {
     '{emulator} no tiene ningún lanzador instalado para «{system}». Añade uno desde ' +
     '{emulator}, o elige otro emulador para esta plataforma en la pantalla Emuladores.',
   'launch.stoppedBeforeStart': 'Detenido antes de que el juego arrancara',
+  'launch.checkingSave': 'Comprobando la partida guardada…',
+  'launch.downloadingSave': 'Descargando la partida guardada…',
+  'launch.launching': 'Iniciando…',
   'steam.notInstalled': 'Ese juego de Steam ya no está instalado.',
   'steam.addSteamRunning':
     'Steam está abierto y reescribe su lista de accesos directos al salir. Cierra Steam (Steam > Salir) y vuelve a ejecutar esto. No se ha cambiado nada.',

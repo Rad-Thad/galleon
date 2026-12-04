@@ -62,10 +62,13 @@ const taken: Taken[] = []
  * makes two runs of the same commit give the same picture: a shot taken while
  * covers are still arriving, or while the highlight is still sliding onto a
  * tab, differs from the next by however far it had got.
+ *
+ * `spinning` is for a screen whose spinner is what it shows: one held mid-wait
+ * on purpose, where waiting for it to stop would wait out the scene itself.
  */
-async function shoot(app: App, name: string): Promise<void> {
+async function shoot(app: App, name: string, { spinning = false } = {}): Promise<void> {
   await app.waitFor(
-    `document.querySelector('.spinner') === null &&
+    `(${spinning} || document.querySelector('.spinner') === null) &&
      [...document.images].every((image) => image.complete) &&
      document.fonts.status === 'loaded' &&
      document.getAnimations().every((motion) =>
@@ -227,8 +230,22 @@ async function signedIn(): Promise<void> {
           `(await window.rommix.library.installed()).some((one) => one.romId === 3)`,
           'the game to arrive'
         )
+        // Held in the moment before the emulator runs, so the overlay is caught
+        // saying what the launch is doing and offering to cancel it.
+        const release = scenario.server.holdNowPlaying()
         await app.choose('[data-action="play"]')
-        await app.waitFor(`document.querySelector('.overlay')`, 'the running overlay')
+        await app.waitFor(
+          `document.querySelector('.overlay [data-action="cancel-launch"]')`,
+          'the launch overlay'
+        )
+        // Its spinner turns for as long as the launch is held, which is the
+        // point of the screen, so the shot does not wait for it to stop.
+        await shoot(app, 'launching', { spinning: true })
+        release()
+        await app.waitFor(
+          `document.querySelector('.overlay [data-action="close-emulator"]')`,
+          'the running overlay'
+        )
         await shoot(app, 'running')
       })
   } finally {

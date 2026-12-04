@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { en } from '@shared/i18n/en.ts'
 import { atHome, standInEmulator, startApp, type App, type StartOptions } from './driver.ts'
@@ -63,6 +72,24 @@ function played(home: string): { romId: number; settled: boolean; session?: true
   return games.map(({ romId, settled, session }) =>
     session ? { romId, settled, session: true } : { romId, settled }
   )
+}
+
+/** Start noting what the launch overlay is told about each stage of a launch. */
+async function recordStages(app: App): Promise<void> {
+  await app.read(`(() => {
+    window.__stages = []
+    window.__stopStages?.()
+    window.__stopStages = window.rommix.running.onState((state) => {
+      if (state.running) window.__stages.push(state.stage ?? null)
+    })
+    return true
+  })()`)
+}
+
+/** The stages noted since `recordStages`, each once however often it was resent. */
+async function stagesSeen(app: App): Promise<(string | null)[]> {
+  const all = await app.read<(string | null)[]>(`window.__stages`)
+  return all.filter((stage, at) => at === 0 || stage !== all[at - 1])
 }
 
 /** Whether the app's log has said this. */
@@ -396,11 +423,14 @@ describe('an approved upload the process did not live to finish', () => {
 describe('the games played this boot', () => {
   let server: FakeRomm
   let app: App
+  /** The save the stand-in writes, and the file a pull brings down. */
+  let savePath: string
 
   before(async () => {
     server = await startFakeRomm()
     const retroarch = standInEmulator()
     const configHome = mkdtempSync(join(tmpdir(), 'rommix-xdg-'))
+    savePath = join(configHome, 'retroarch', 'saves', 'cavestory.srm')
     const coreDir = join(configHome, 'retroarch', 'cores')
     mkdirSync(coreDir, { recursive: true })
     writeFileSync(join(coreDir, `${CORE}_libretro.so`), '')
@@ -414,7 +444,7 @@ describe('the games played this boot', () => {
       },
       env: {
         XDG_CONFIG_HOME: configHome,
-        ROMMIX_STAND_IN_SAVE: join(configHome, 'retroarch', 'saves', 'cavestory.srm'),
+        ROMMIX_STAND_IN_SAVE: savePath,
         ROMMIX_STAND_IN_SAVE_CONTENT: WROTE
       }
     })
@@ -455,10 +485,19 @@ describe('the games played this boot', () => {
 
   test('a session played with the server away stays outstanding until its saves go', async () => {
     await server.goAway()
+    await recordStages(app)
     const result = await app.read<{ ok: boolean; error: string | null }>(
       `window.rommix.game.launch(1)`
     )
     assert.equal(result.ok, true, result.error ?? '')
+    // Checking for a save that could not be had, then launching, then nothing
+    // to say once the emulator has the screen.
+    assert.deepEqual(await stagesSeen(app), [
+      null,
+      en['launch.checkingSave'],
+      en['launch.launching'],
+      null
+    ])
     assert.deepEqual(unsent(app.home), [1])
     assert.deepEqual(played(app.home), [{ romId: 1, settled: false }])
     await homeSays(app, 'waiting')
@@ -497,6 +536,68 @@ describe('the games played this boot', () => {
     await app.read(`(await window.rommix.system.updateSettings({ syncSavesUp: false }), true)`)
     await app.waitFor(`!document.querySelector('[data-saves-upload]')`, 'the line to go')
     await app.read(`(await window.rommix.system.updateSettings({ syncSavesUp: true }), true)`)
+    await homeSays(app, 'all-uploaded')
+  })
+
+  test('Cancel while a save comes down finishes that save and starts nothing', async () => {
+    // A save here that the server's copy is newer than, so the pull has a file
+    // to write over and a backup to take on the way.
+    mkdirSync(dirname(savePath), { recursive: true })
+    writeFileSync(savePath, 'the save this device had')
+    // What the stand-in leaves each time it runs, cleared so that its absence
+    // afterwards says this launch never started it.
+    rmSync(`${savePath}.found`, { force: true })
+    const anHourAgo = new Date(Date.now() - 3_600_000)
+    utimesSync(savePath, anHourAgo, anHourAgo)
+    const newer = 'the save another device sent up, long enough to arrive in two halves'
+    server.holdSave({ romId: 1, fileName: 'cavestory.srm', emulator: 'retroarch', content: newer })
+    const release = server.holdSaveDownloads()
+    const askedBefore = server.asked.length
+    const playedBefore = played(app.home)
+    await recordStages(app)
+
+    await app.read(`(() => { window.__launch = window.rommix.game.launch(1); return true })()`)
+    await until(
+      'the pull to start bringing the save down',
+      () => server.asked.some((one) => /^\/api\/saves\/\d+\/content(\?|$)/.test(one.path)),
+      RESUME_MS
+    )
+    // The overlay says what the launch is doing, and offers to cancel it rather
+    // than to close an emulator there is not yet.
+    await app.waitFor(
+      `document.body.textContent.includes(${JSON.stringify(en['launch.downloadingSave'])})`,
+      'the overlay to say the save is coming down'
+    )
+    await app.choose('[data-action="cancel-launch"]')
+    await app.waitFor(
+      `document.body.textContent.includes(${JSON.stringify(en['app.cancellingLaunch'])})`,
+      'the overlay to say it is cancelling'
+    )
+
+    release()
+    const result = await app.read<{ ok: boolean; error: string | null }>(`window.__launch`)
+    assert.equal(result.ok, false)
+    assert.equal(result.error, en['launch.stoppedBeforeStart'])
+    assert.deepEqual(await stagesSeen(app), [
+      null,
+      en['launch.checkingSave'],
+      en['launch.downloadingSave']
+    ])
+
+    // The write that was under way was finished, whole, and nothing beside it
+    // is left half-written. The emulator never ran: it would have left its
+    // `.found` copy and written over the save, and RomM would have been told
+    // it was played.
+    assert.equal(readFileSync(savePath, 'utf8'), newer)
+    assert.deepEqual(readdirSync(dirname(savePath)), ['cavestory.srm'])
+    const asked = server.asked.slice(askedBefore)
+    assert.ok(
+      !asked.some((one) => one.method === 'PUT' && one.path === '/api/roms/1/props'),
+      'RomM should not have been told the game is being played'
+    )
+    assert.equal(asked.filter((one) => one.path === '/api/play-sessions').length, 0)
+    assert.deepEqual(played(app.home), playedBefore)
+    await app.waitFor(`!document.querySelector('.overlay, .curtain')`, 'the overlay to come down')
     await homeSays(app, 'all-uploaded')
   })
 })

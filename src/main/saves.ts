@@ -524,8 +524,11 @@ export class SaveSync {
    * writes nothing is three different situations — the server holds none, it
    * holds some and none could be used, it holds some and none were newer — and
    * whoever is reading the log is trying to tell them apart.
+   *
+   * `run` hears each file that actually comes down, which is how a launch can
+   * say it is downloading a save rather than only checking for one.
    */
-  async pull(target: SaveTarget): Promise<PullCount> {
+  async pull(target: SaveTarget, run?: SaveRun): Promise<PullCount> {
     return this.oneAtATime(target.rom.id, async () => {
       if (!this.store.settings.syncSavesDown) {
         log.debug('saves', 'automatic pull is switched off', { romId: target.rom.id })
@@ -533,8 +536,8 @@ export class SaveSync {
       }
       const paths = this.locate(target)
 
-      const saves = await this.pullKind(target, paths, 'save')
-      const states = await this.pullKind(target, paths, 'state')
+      const saves = await this.pullKind(target, paths, 'save', run)
+      const states = await this.pullKind(target, paths, 'state', run)
       return {
         written: saves.written + states.written,
         offered: saves.offered + states.offered,

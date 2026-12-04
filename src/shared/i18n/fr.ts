@@ -105,6 +105,9 @@ export const fr: Catalog = {
   'app.holdToForce': 'Maintenez de nouveau {key} pour le forcer.',
   'app.forceClose': 'Forcer la fermeture',
   'app.askingEmulatorToQuit': "Demande à l'émulateur de quitter…",
+  'app.cancelLaunch': 'Annuler',
+  'app.holdToCancel': 'Maintenez {key} pour annuler.',
+  'app.cancellingLaunch': 'Annulation. Une sauvegarde en cours d’écriture est d’abord terminée…',
   'app.closingEmulatorNow': 'Fermeture en cours…',
   'app.couldNotClose': "Il tourne toujours. Galleon n'a aucun autre moyen de le fermer.",
 
@@ -1285,6 +1288,9 @@ export const fr: Catalog = {
     '{emulator} n’a aucun lanceur installé pour « {system} ». Ajoutez-en un depuis {emulator}, ' +
     'ou choisissez un autre émulateur pour cette plateforme sur l’écran Émulateurs.',
   'launch.stoppedBeforeStart': 'Arrêté avant le démarrage du jeu',
+  'launch.checkingSave': 'Vérification de la sauvegarde…',
+  'launch.downloadingSave': 'Téléchargement de la sauvegarde…',
+  'launch.launching': 'Lancement…',
   'steam.notInstalled': "Ce jeu Steam n'est plus installé.",
   'steam.addSteamRunning':
     "Steam est ouvert, et il réécrit sa liste de raccourcis en quittant. Quittez Steam (Steam > Quitter), puis relancez cette commande. Rien n'a été modifié.",

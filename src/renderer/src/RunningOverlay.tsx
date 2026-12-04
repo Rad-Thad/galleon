@@ -78,7 +78,7 @@ export function RunningOverlay(): JSX.Element {
             </p>
           </div>
           <FocusLayer>
-            <RunningActions />
+            <RunningActions beforeStart={runningStage !== null} />
           </FocusLayer>
         </div>
       </div>
@@ -96,7 +96,7 @@ export function RunningOverlay(): JSX.Element {
             connection and then says nothing. Without them the panel claims the
             focus layer with nothing focusable and no handler on it, so B, Start,
             the D-pad and A are all dead and there is no way out of RomMix. */}
-        <RunningActions />
+        <RunningActions beforeStart />
       </Overlay>
     )
   }
@@ -176,8 +176,14 @@ const FORCE_AFTER_MS = 6000
  *
  * Start does each step in turn, because it is the only press that reaches
  * RomMix while something else has the pad.
+ *
+ * `beforeStart` is the part of a launch with no emulator yet: the same press
+ * cancels the launch instead, and says so, because "close the emulator" names
+ * something that does not exist. A save already coming down is finished before
+ * the launch gives up (see `Launcher.launch`), which is why cancelling can take
+ * a moment and the panel says what it is waiting for.
  */
-function RunningActions(): JSX.Element {
+function RunningActions({ beforeStart = false }: { beforeStart?: boolean }): JSX.Element {
   const { t } = useI18n()
   const keyLabel = useKeyLabel()
   const [asked, setAsked] = useState(false)
@@ -251,7 +257,26 @@ function RunningActions(): JSX.Element {
   // Said because the request is not the outcome: an emulator is given time to
   // save, so the overlay stays up for a moment and would otherwise look like a
   // button that did nothing.
-  if (asked) return <p className="muted">{t('app.askingEmulatorToQuit')}</p>
+  if (asked) {
+    return (
+      <p className="muted">
+        {t(beforeStart ? 'app.cancellingLaunch' : 'app.askingEmulatorToQuit')}
+      </p>
+    )
+  }
+
+  if (beforeStart) {
+    return (
+      <>
+        <p className="muted">{t('app.holdToCancel', { key: keyLabel('START') })}</p>
+        <div className="btn-row">
+          <FocusButton icon="cancel" variant="danger" action="cancel-launch" onSelect={stop}>
+            {t('app.cancelLaunch')}
+          </FocusButton>
+        </div>
+      </>
+    )
+  }
 
   return (
     <>
