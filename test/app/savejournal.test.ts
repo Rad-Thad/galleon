@@ -41,6 +41,15 @@ function unsent(home: string): number[] {
   return games.map((one) => one.romId)
 }
 
+/** Waits until Home's line on the saves says `state`, in words as well as by name. */
+async function homeSays(app: App, state: 'all-uploaded' | 'waiting'): Promise<void> {
+  const words = state === 'all-uploaded' ? en['home.savesUploaded'] : en['home.savesWaiting']
+  await app.waitFor(
+    `document.querySelector('[data-saves-upload="${state}"]')?.textContent === ${JSON.stringify(words)}`,
+    `Home to say ${state}`
+  )
+}
+
 /** The games played this boot, and whether each has nothing left to send. */
 function played(home: string): { romId: number; settled: boolean }[] {
   const path = join(home, 'config', 'played_this_boot.json')
@@ -308,6 +317,8 @@ describe('the games played this boot', () => {
     assert.equal(result.error, en['launch.stoppedBeforeStart'])
     assert.equal(server.asked.filter((one) => one.path === '/api/play-sessions').length, 0)
     assert.deepEqual(played(app.home), [])
+    // Nothing played, nothing queued: nothing is only on this device.
+    await homeSays(app, 'all-uploaded')
   })
 
   test('a session played with the server away stays outstanding until its saves go', async () => {
@@ -318,11 +329,13 @@ describe('the games played this boot', () => {
     assert.equal(result.ok, true, result.error ?? '')
     assert.deepEqual(unsent(app.home), [1])
     assert.deepEqual(played(app.home), [{ romId: 1, settled: false }])
+    await homeSays(app, 'waiting')
 
     await server.comeBack()
     await until('the catch-up to send the save', () => unsent(app.home).length === 0, RESUME_MS)
     assert.ok(server.uploaded.some((one) => one.romId === 1))
     assert.deepEqual(played(app.home), [{ romId: 1, settled: true }])
+    await homeSays(app, 'all-uploaded')
   })
 
   test('asked first, it stays outstanding until the player approves what it wrote', async () => {
@@ -339,10 +352,19 @@ describe('the games played this boot', () => {
     // Nothing failed, so nothing is queued: only the record says it is not up.
     assert.deepEqual(unsent(app.home), [])
     assert.deepEqual(played(app.home), [{ romId: 1, settled: false }])
+    await homeSays(app, 'waiting')
 
     // The recheck after the approved push is what finds nothing left.
     await app.read(`(await window.rommix.saves.pushSelected(1, ${JSON.stringify(paths)}), true)`)
     assert.equal(server.uploaded.length, sentBefore + 1)
     assert.deepEqual(played(app.home), [{ romId: 1, settled: true }])
+    await homeSays(app, 'all-uploaded')
+  })
+
+  test('with sending saves up switched off, Home says nothing about them', async () => {
+    await app.read(`(await window.rommix.system.updateSettings({ syncSavesUp: false }), true)`)
+    await app.waitFor(`!document.querySelector('[data-saves-upload]')`, 'the line to go')
+    await app.read(`(await window.rommix.system.updateSettings({ syncSavesUp: true }), true)`)
+    await homeSays(app, 'all-uploaded')
   })
 })

@@ -240,6 +240,8 @@ export const es: Catalog = {
 
   'home.continuePlaying': 'Seguir jugando',
   'home.readyToPlay': 'Listos para jugar',
+  'home.savesUploaded': 'Todas las partidas están subidas',
+  'home.savesWaiting': 'Partidas pendientes de subir',
   'home.favourites': 'Favoritos',
   'home.recentlyAdded': 'Añadidos hace poco',
   'home.empty':

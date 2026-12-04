@@ -4,6 +4,7 @@ import type {
   SaveAsset,
   SaveDeleteScope,
   SavePushPreview,
+  SavesUploadState,
   SavesWaiting,
   SaveSyncResult
 } from '@shared/types'
@@ -41,6 +42,9 @@ export function registerSaveIpc(rommix: RomMixApp, handle: Handle): void {
    * `RomMixApp.waitingSaves`.
    */
   handle('saves:waiting', (): Promise<SavesWaiting[]> => rommix.waitingSaves())
+
+  /** Whether every save this boot produced is on RomM, for Home. */
+  handle('saves:uploadState', (): SavesUploadState => rommix.savesUploadState())
 
   handle('saves:pull', async (romId: number): Promise<SaveSyncResult> =>
     saveSync.pullNow(await saveContext(rommix, romId), saveProgress(rommix))

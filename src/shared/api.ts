@@ -36,6 +36,7 @@ import type {
   SaveAsset,
   SaveDeleteScope,
   SavePushPreview,
+  SavesUploadState,
   SavesWaiting,
   SaveSyncResult,
   Settings,
@@ -284,6 +285,13 @@ export interface RomMixBridge {
      * rather than announced.
      */
     onSent(listener: (romIds: number[]) => void): () => void
+    /**
+     * Whether every save this boot produced is on RomM: what Home shows, so
+     * the player knows whether it is safe to restart into another system.
+     */
+    uploadState(): Promise<SavesUploadState>
+    /** The same, pushed whenever it changes. */
+    onUploadState(listener: (state: SavesUploadState) => void): () => void
     /**
      * How a pull or a push is getting on, while it runs.
      *

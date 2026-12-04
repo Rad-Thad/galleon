@@ -20,6 +20,7 @@ import type {
   RomUserStatus,
   ConflictChoice,
   SaveDeleteScope,
+  SavesUploadState,
   SavesWaiting,
   Settings,
   UpdateStatus
@@ -90,6 +91,9 @@ const bridge: RomMixBridge = {
     onWaiting: (listener: (waiting: SavesWaiting[]) => void) =>
       subscribe<SavesWaiting[]>('saves:waiting', listener),
     onSent: (listener: (romIds: number[]) => void) => subscribe<number[]>('saves:sent', listener),
+    uploadState: () => ipcRenderer.invoke('saves:uploadState'),
+    onUploadState: (listener: (state: SavesUploadState) => void) =>
+      subscribe<SavesUploadState>('saves:uploadState', listener),
     onProgress: (listener: (progress: SaveProgress) => void) =>
       subscribe<SaveProgress>('saves:progress', listener),
     pull: (romId: number) => ipcRenderer.invoke('saves:pull', romId),

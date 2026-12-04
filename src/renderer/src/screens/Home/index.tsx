@@ -1,5 +1,5 @@
-import { type JSX, type Ref, useMemo, useState } from 'react'
-import type { RommRom, RomQuery } from '@shared/types'
+import { type JSX, type Ref, useEffect, useMemo, useState } from 'react'
+import type { RommRom, RomQuery, SavesUploadState } from '@shared/types'
 import { resolveSystem } from '@config/systems'
 import {
   ArtBackdrop,
@@ -65,6 +65,44 @@ function useShelf(query: RomQuery, offline: boolean | null): Shelf {
   })
 
   return { items: roms, loaded: settled, error, loadMore, retry: reload }
+}
+
+/**
+ * Whether every save this boot produced is on RomM.
+ *
+ * On Home because Home is where the player is when they decide to stop: the
+ * answer to "may I restart into Android now?". Nothing at all with sending saves
+ * up switched off, since then neither answer is true, and nothing before the
+ * main process has answered, rather than a guess that might be the wrong one.
+ */
+function SavesUploadLine(): JSX.Element | null {
+  const { t } = useI18n()
+  const [state, setState] = useState<SavesUploadState | null>(null)
+
+  useEffect(() => {
+    // A pushed state is newer than the answer to an ask that set off before
+    // it, so the ask never overwrites one.
+    let pushed = false
+    void window.rommix.saves.uploadState().then((first) => {
+      if (!pushed) setState(first)
+    })
+    return window.rommix.saves.onUploadState((next) => {
+      pushed = true
+      setState(next)
+    })
+  }, [])
+
+  if (state === null || state === 'off') return null
+  const uploaded = state === 'all-uploaded'
+  return (
+    <div
+      className={`saves-state saves-state--${uploaded ? 'ok' : 'waiting'}`}
+      data-saves-upload={state}
+    >
+      <Icon name={uploaded ? 'confirm' : 'push'} size={16} />
+      <span>{uploaded ? t('home.savesUploaded') : t('home.savesWaiting')}</span>
+    </div>
+  )
 }
 
 /** How many of the games on disk the shelf shows before Downloads takes over. */
@@ -153,6 +191,7 @@ export function HomeScreen(): JSX.Element {
   return (
     <div className="content">
       {offline ? <div className="notice notice--warn">{t('app.offlineNotice')}</div> : null}
+      <SavesUploadLine />
 
       {/* Above the shelves rather than instead of them: "Ready to play" is
           built from the download index and works with no server at all, so

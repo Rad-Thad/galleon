@@ -5256,3 +5256,22 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none.
 - Next: #462 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes; then M2-17 part 2b (#464).
+
+## 2026-12-04 01:58 UTC session cse_0178hDCBGZGjEcG8tBuADxxK (routine run)
+
+- Device results: no new results since 7cfeb8c@deck; no safety failures, no regressions.
+- Worked on: #475 (#462, M0-10's perf scenario to nightly) merged at 537f8036397e2d00b718f428a9342138706b7d29; then M2-17 part 2b, the save-upload state on Home (tracking issue #464).
+- Result: PR (this one).
+  - `Store.onSavesRecordChange` is called after every write `savesUploadState` reads: the unsent-saves queue, the games played this boot, and the settings. One hook on the writes, so no path that settles a game can forget to say so.
+  - `App.announceSavesUploadState` sends `saves:uploadState` only when the answer changed. IPC `saves:uploadState` answers it on request; preload and `RomMixApi` gain `saves.uploadState()` and `saves.onUploadState()`.
+  - Home shows "All saves uploaded" (check, green) or "Saves waiting to upload" (upload arrow, amber) above the hero; nothing with sending up switched off, and nothing before the first answer. Both strings in all four catalogues, translated.
+- Evidence:
+  - `src/main/store.test.ts` "every write behind the upload state is announced": 65 pass.
+  - `test/app/savejournal.test.ts` 'the games played this boot': Home says all-uploaded with nothing played; waiting after a session with the server away, all-uploaded after the catch-up; waiting while a session's files wait for approval, all-uploaded after the approved push; the line goes with `syncSavesUp` off and returns with it on. 7 pass (under a `--no-sandbox` wrapper, as root).
+  - Mutation: `announceSavesUploadState` without its send fails 3 of those scenarios.
+  - `npm run shots:nova`: looked at `home.png`: "✓ All saves uploaded" in green above the hero, aligned with the content's left edge, nothing clipped or overlapping.
+  - check.sh green up to `test:install`, which fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: in the PR.
+- CI wall time: #475 x64 8:59, arm64 1:38. This PR's in the next entry.
+- Device / acceptance: none. M2-17 stays `passes: false`.
+- Next: a game left outstanding by a crash during play has no queue entry, so nothing rechecks it on its own; the catch-up should `recheckPlayed` each outstanding game played this boot (line 4's "within a minute"). Then part 3 (the overlay's Cancel) and part 4 (`saves.journal`).

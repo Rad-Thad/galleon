@@ -241,6 +241,8 @@ export const fr: Catalog = {
 
   'home.continuePlaying': 'Reprendre une partie',
   'home.readyToPlay': 'Prêts à jouer',
+  'home.savesUploaded': 'Toutes les sauvegardes sont envoyées',
+  'home.savesWaiting': 'Sauvegardes en attente d’envoi',
   'home.favourites': 'Favoris',
   'home.recentlyAdded': 'Ajoutés récemment',
   'home.empty':
