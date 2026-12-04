@@ -20,6 +20,7 @@ import type { ReadOnlyGuard } from './romm/guard.ts'
 import { Privacy } from './privacy.ts'
 import { readRommixSignin } from './rommiximport.ts'
 import { SaveSync } from './saves.ts'
+import { savesUploadState } from './savesuploaded.ts'
 import { homeFromEnvironment, libraryFolder, rootPaths } from './root.ts'
 import {
   chooseDefaultLibrary,
@@ -54,6 +55,7 @@ import {
   type LibraryFolderChoice,
   type LibraryMovePlan,
   type LibraryMoveResult,
+  type SavesUploadState,
   type SavesWaiting,
   type StockLibraryOffer
 } from '@shared/types'
@@ -503,7 +505,41 @@ export class RomMixApp {
    */
   private settleUnsentSaves(romId: number, because: string): void {
     this.store.clearUnsentSaves(romId)
+    this.store.settlePlayed(this.launcher.boot, romId)
     log.info('saves', 'nothing left to send for this game', { romId, because })
+  }
+
+  /** Whether every save this boot produced is on RomM. See `savesUploadState`. */
+  savesUploadState(): SavesUploadState {
+    return savesUploadState({
+      syncSavesUp: this.store.settings.syncSavesUp,
+      unsent: this.store.unsentSaves,
+      played: this.store.playedThisBoot(this.launcher.boot)
+    })
+  }
+
+  /**
+   * Look again at a game played this boot whose session left files unsent,
+   * after something may have sent them: a push the player approved, or the
+   * game screen's Push saves.
+   *
+   * Asked of the server rather than worked out from what the push reported,
+   * because the player may have approved only some of the files, and what
+   * matters is what is still only here.
+   */
+  async recheckPlayed(romId: number): Promise<void> {
+    const held = this.store.playedThisBoot(this.launcher.boot).find((row) => row.romId === romId)
+    if (!held || held.settled || !this.store.settings.syncSavesUp) return
+    try {
+      const preview = await this.saveSync.previewPush(await saveContext(this, romId), held.since)
+      if (preview.files.length === 0) this.store.settlePlayed(this.launcher.boot, romId)
+    } catch (cause) {
+      // Left unsettled: a save nobody could check is not one to call uploaded.
+      log.info('saves', 'could not look again at what a session left', {
+        romId,
+        reason: (cause as Error).message
+      })
+    }
   }
 
   /**

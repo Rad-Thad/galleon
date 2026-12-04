@@ -18,6 +18,7 @@ import { AUTH_MODES, DEFAULT_THEME, ROM_STORAGES, THEMES, UPDATE_POLICIES } from
 import type {
   InstalledRom,
   PendingDownload,
+  PlayedThisBoot,
   ServerConfig,
   Settings,
   UnsentSaves
@@ -320,6 +321,7 @@ export class Store {
   private readonly migrationsPath: string
   private readonly unsentPath: string
   private readonly playPath: string
+  private readonly playedPath: string
 
   private settingsCache: Settings
   private serverCache: ServerConfig | null
@@ -349,6 +351,7 @@ export class Store {
     this.migrationsPath = join(this.dir, 'migrations.json')
     this.unsentPath = join(this.dir, 'unsent_saves.json')
     this.playPath = join(this.dir, 'unsent_play.json')
+    this.playedPath = join(this.dir, 'played_this_boot.json')
     // `mkdirSync`'s mode is filtered by the umask and ignored for a folder that
     // was already there, so both are held to their modes here, on every start.
     holdMode(this.dir, DIR_MODE)
@@ -756,6 +759,49 @@ export class Store {
   clearUnsentSaves(romId: number): void {
     const kept = this.unsentSaves.filter((row) => row.romId !== romId)
     writeJsonAtomic(this.unsentPath, { games: kept })
+  }
+
+  // -- games played since the machine started ------------------------------
+
+  /**
+   * The games played since `bootId` started, or none when the record on disk
+   * is from an earlier boot.
+   *
+   * On disk rather than in memory because Galleon can be closed and opened
+   * again within one boot, and a game played before that still counts.
+   */
+  playedThisBoot(bootId: string): PlayedThisBoot[] {
+    if (readJson<{ bootId?: unknown }>(this.playedPath, {}).bootId !== bootId) return []
+    return readRecords<PlayedThisBoot>(
+      this.playedPath,
+      'games',
+      (entry) => isNumber(entry.since) && isBoolean(entry.settled)
+    )
+  }
+
+  /**
+   * Note how a game's latest session left its saves.
+   *
+   * While the game is still outstanding the earliest moment wins, as in
+   * `noteUnsentSaves`: two sessions with files still to send are one span of
+   * files, and a recheck from the later start would leave the first one's out.
+   */
+  notePlayed(bootId: string, entry: PlayedThisBoot): void {
+    const played = this.playedThisBoot(bootId)
+    const held = played.find((row) => row.romId === entry.romId)
+    const since = held && !held.settled ? Math.min(held.since, entry.since) : entry.since
+    const kept = played.filter((row) => row.romId !== entry.romId)
+    writeJsonAtomic(this.playedPath, { bootId, games: [...kept, { ...entry, since }] })
+  }
+
+  /**
+   * Mark a game played this boot as having nothing left to send. A game not
+   * played this boot is left out rather than added: settling its saves says
+   * nothing about whether it was played.
+   */
+  settlePlayed(bootId: string, romId: number): void {
+    const held = this.playedThisBoot(bootId).find((row) => row.romId === romId)
+    if (held && !held.settled) this.notePlayed(bootId, { ...held, settled: true })
   }
 
   // -- play this device owes the server -------------------------------------

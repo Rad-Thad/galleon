@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
+import { en } from '@shared/i18n/en.ts'
 import { atHome, standInEmulator, startApp, type App, type StartOptions } from './driver.ts'
 import { startFakeRomm, type FakeRomm } from './server.ts'
 
@@ -38,6 +39,16 @@ function unsent(home: string): number[] {
   if (!existsSync(path)) return []
   const { games } = JSON.parse(readFileSync(path, 'utf8')) as { games: { romId: number }[] }
   return games.map((one) => one.romId)
+}
+
+/** The games played this boot, and whether each has nothing left to send. */
+function played(home: string): { romId: number; settled: boolean }[] {
+  const path = join(home, 'config', 'played_this_boot.json')
+  if (!existsSync(path)) return []
+  const { games } = JSON.parse(readFileSync(path, 'utf8')) as {
+    games: { romId: number; settled: boolean }[]
+  }
+  return games.map(({ romId, settled }) => ({ romId, settled }))
 }
 
 describe('a session whose upload the process did not live to finish', () => {
@@ -98,11 +109,13 @@ describe('a session whose upload the process did not live to finish', () => {
       RESUME_MS
     )
     assert.deepEqual(unsent(first.home), [1], 'the upload in flight should be noted on disk')
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
 
     await first.crash()
     release()
     assert.deepEqual(server.uploaded, [], 'nothing should have arrived before the kill')
     assert.deepEqual(unsent(first.home), [1], 'the note should outlive the process')
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
   })
 
   test('and the next start sends it and clears the note', async () => {
@@ -120,6 +133,8 @@ describe('a session whose upload the process did not live to finish', () => {
     // Never forced: the drain asks the server the way the session would have.
     assert.equal(sent[0].overwrite, false)
     await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
+    // Sent by the drain, which leaves the game played this boot settled.
+    assert.deepEqual(played(second!.home), [{ romId: 1, settled: true }])
   })
 })
 
@@ -197,6 +212,8 @@ describe('an approved upload the process did not live to finish', () => {
     )
     // Asked first, nothing sent and nothing noted: the question is the record.
     assert.deepEqual(server.uploaded, [])
+    // But it is not uploaded, so the game played this boot is outstanding.
+    assert.deepEqual(played(first.home), [{ romId: 1, settled: false }])
 
     const release = server.holdUploads()
     await first.read(
@@ -223,5 +240,109 @@ describe('an approved upload the process did not live to finish', () => {
     )
     assert.deepEqual(unsent(second.home), [1])
     assert.deepEqual(server.uploaded, [])
+    assert.deepEqual(played(second.home), [{ romId: 1, settled: false }])
+  })
+})
+
+/**
+ * Which games played this boot still have files to send: the record 'All
+ * saves uploaded' is read from.
+ *
+ * Launched through the bridge rather than the Play button, so the test holds
+ * the launch's own answer and knows when it is over; the button is
+ * `games.test.ts`'s to drive.
+ */
+describe('the games played this boot', () => {
+  let server: FakeRomm
+  let app: App
+
+  before(async () => {
+    server = await startFakeRomm()
+    const retroarch = standInEmulator()
+    const configHome = mkdtempSync(join(tmpdir(), 'rommix-xdg-'))
+    const coreDir = join(configHome, 'retroarch', 'cores')
+    mkdirSync(coreDir, { recursive: true })
+    writeFileSync(join(coreDir, `${CORE}_libretro.so`), '')
+    app = await startApp({
+      baseUrl: server.baseUrl,
+      token: server.token,
+      settings: {
+        systemEmulators: { genesis: 'retroarch' },
+        emulatorPaths: { retroarch: retroarch.path },
+        confirmSavePush: false
+      },
+      env: {
+        XDG_CONFIG_HOME: configHome,
+        ROMMIX_STAND_IN_SAVE: join(configHome, 'retroarch', 'saves', 'cavestory.srm'),
+        ROMMIX_STAND_IN_SAVE_CONTENT: WROTE
+      }
+    })
+    await atHome(app)
+    await app.read(`(await window.rommix.downloads.start(1), true)`)
+    await app.waitFor(
+      `(await window.rommix.library.installed()).some((one) => one.romId === 1)`,
+      'the game to arrive'
+    )
+  })
+
+  after(async () => {
+    await app?.stop()
+    await server?.close().catch(() => undefined)
+  })
+
+  test('a launch stopped before its emulator ran counts for nothing', async () => {
+    const release = server.holdNowPlaying()
+    await app.read(`(() => { window.__launch = window.rommix.game.launch(1); return true })()`)
+    await until(
+      'the launch to mark the game as playing',
+      () => server.asked.some((one) => one.method === 'PUT' && one.path === '/api/roms/1/props'),
+      RESUME_MS
+    )
+    await app.read(`(await window.rommix.running.stop(), true)`)
+    release()
+    const result = await app.read<{ ok: boolean; error: string | null }>(`window.__launch`)
+
+    // Stopped where the launcher checks for it, before the emulator runs, so
+    // no session was ever reported either.
+    assert.equal(result.ok, false)
+    assert.equal(result.error, en['launch.stoppedBeforeStart'])
+    assert.equal(server.asked.filter((one) => one.path === '/api/play-sessions').length, 0)
+    assert.deepEqual(played(app.home), [])
+  })
+
+  test('a session played with the server away stays outstanding until its saves go', async () => {
+    await server.goAway()
+    const result = await app.read<{ ok: boolean; error: string | null }>(
+      `window.rommix.game.launch(1)`
+    )
+    assert.equal(result.ok, true, result.error ?? '')
+    assert.deepEqual(unsent(app.home), [1])
+    assert.deepEqual(played(app.home), [{ romId: 1, settled: false }])
+
+    await server.comeBack()
+    await until('the catch-up to send the save', () => unsent(app.home).length === 0, RESUME_MS)
+    assert.ok(server.uploaded.some((one) => one.romId === 1))
+    assert.deepEqual(played(app.home), [{ romId: 1, settled: true }])
+  })
+
+  test('asked first, it stays outstanding until the player approves what it wrote', async () => {
+    await app.read(`(await window.rommix.system.updateSettings({ confirmSavePush: true }), true)`)
+    const sentBefore = server.uploaded.length
+    const result = await app.read<{
+      ok: boolean
+      error: string | null
+      pendingPush: { files: { path: string }[] } | null
+    }>(`window.rommix.game.launch(1)`)
+    assert.equal(result.ok, true, result.error ?? '')
+    const paths = (result.pendingPush?.files ?? []).map((one) => one.path)
+    assert.ok(paths.length > 0, 'the session should leave its save waiting to be approved')
+    // Nothing failed, so nothing is queued: only the record says it is not up.
+    assert.deepEqual(unsent(app.home), [])
+    assert.deepEqual(played(app.home), [{ romId: 1, settled: false }])
+
+    // The recheck after the approved push is what finds nothing left.
+    await app.read(`(await window.rommix.saves.pushSelected(1, ${JSON.stringify(paths)}), true)`)
+    assert.equal(server.uploaded.length, sentBefore + 1)
+    assert.deepEqual(played(app.home), [{ romId: 1, settled: true }])
   })
 })
