@@ -5386,7 +5386,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b, the app side of `saves.journal`; the design steps are on #464. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
 
-## 2026-12-04 07:55 UTC session cse_0178hDCAUNu8Te62pXXZViYw (routine run)
+## 2026-12-04 07:40 UTC session cse_0178hDCAUNu8Te62pXXZViYw (routine run)
 
 - Device results:
   - DEVICE-RESULTS 40d6300@deck complete (already recorded above; nothing newer).
