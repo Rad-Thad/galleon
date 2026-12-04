@@ -78,7 +78,8 @@ jobs:
 
       # Which slow work this change needs (docs/PLAN.md section 4). A pull
       # request is checked out as a merge commit and main moves by squash
-      # merges, so the first parent is the base in both cases. Docker RomM 5.2.0
+      # merges, so the first parent is the base in both cases. Docker Jellyfin
+      # runs once, on x64, when the Watch client or its harness changed. Docker RomM 5.2.0
       # runs once, on x64, when client, save or fixture code changed, and the
       # save round trips on both architectures; a manual dispatch runs every
       # version on both architectures. Packaging is left out
@@ -107,6 +108,10 @@ jobs:
           else
             profiles=
           fi
+          jellyfin=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || grep -qE '^(src/main/jellyfin/|test/jellyfin/)' <<<"$changed"; then
+            [ "$ARCH" = x64 ] && jellyfin=true
+          fi
           docs_only=false
           if [ -n "$changed" ] && ! grep -qvE '(\.md$|^docs/|^\.github/ISSUE_TEMPLATE/)' <<<"$changed"; then
             docs_only=true
@@ -120,6 +125,7 @@ jobs:
           echo "package=$package" >>"$GITHUB_OUTPUT"
           echo "romm_profiles=$profiles" >>"$GITHUB_OUTPUT"
           echo "saves=$saves" >>"$GITHUB_OUTPUT"
+          echo "jellyfin=$jellyfin" >>"$GITHUB_OUTPUT"
 
       # The same gates `.release-it.js` runs before it prepares a release, repeated
       # here because a pull request never goes through release-it. Once, on x64:
@@ -215,6 +221,14 @@ jobs:
       - name: Save round trips
         if: steps.changes.outputs.saves == 'true'
         run: npm run test:saves
+
+      # A disposable Jellyfin, provisioned through its own API with a generated
+      # clip and a fixture Live TV tuner, for the Watch client's real-server
+      # suite — see test/jellyfin/README.md. Once, on x64, when the client or
+      # the harness changed.
+      - name: Docker Jellyfin
+        if: steps.changes.outputs.jellyfin == 'true'
+        run: npm run test:jellyfin
 
       # `npm run appimage` is these two together; they are split so that a
       # failing bundle and a failing package are separate red steps. The

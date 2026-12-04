@@ -1,0 +1,31 @@
+# A disposable Jellyfin for the Watch client's real-server suite (M9-09).
+#
+#   node test/jellyfin/make-media.mjs
+#   docker compose -f test/jellyfin/compose.yml up -d
+#   node test/jellyfin/provision.mjs
+#
+# Nothing is persisted: configuration, database and cache live on tmpfs, so
+# every `up` starts at the server's startup wizard and a test cannot pass
+# because of what an earlier run left. The image is pinned by digest, a
+# multi-architecture index, so an upstream re-tag cannot change the server
+# under the tests and the same file runs on the arm64 runner. Its version is
+# the one `schema/` describes.
+name: galleon-jellyfin
+
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    tmpfs:
+      - /config
+      - /cache
+    volumes:
+      - ./media:/media:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:8096/System/Info/Public || exit 1']
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    # Loopback only, so nothing outside the machine can reach it. lib.mjs
+    # holds the same address (BASE_URL).
+    ports:
+      - 127.0.0.1:18096:8096
