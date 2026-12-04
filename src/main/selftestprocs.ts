@@ -15,6 +15,7 @@ import { join } from 'node:path'
 /** A process of the group, not a zombie, with its pids outermost first. */
 export interface Member {
   pid: number
+  ppid: number
   nspid: number[]
 }
 
@@ -44,7 +45,7 @@ export function groupMembers(
     try {
       const stat = read(join(procDir, name, 'stat'))
       // Counted from the last closing bracket, as the command name may hold one.
-      const [state, , pgrp] = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
+      const [state, ppid, pgrp] = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
       if (Number(pgrp) !== group || state === 'Z') continue
       const pid = Number(name)
       const line = read(join(procDir, name, 'status'))
@@ -58,7 +59,7 @@ export function groupMembers(
             .map(Number)
             .filter((n) => Number.isInteger(n) && n > 0)
         : []
-      members.push({ pid, nspid: nspid.length > 0 ? nspid : [pid] })
+      members.push({ pid, ppid: Number(ppid), nspid: nspid.length > 0 ? nspid : [pid] })
     } catch {
       continue
     }
@@ -89,14 +90,30 @@ export function innerPids(group: number, members: readonly Member[]): Set<number
 
 /**
  * Whom a stop asks to quit: the group's processes below its leader's
- * namespace, except each namespace's init (pid 1 there). Asking those lets
- * the emulator quit as it would for a player; its namespace's init then
- * exits with the emulator's status and `bwrap` passes it on. `bwrap` takes no
- * SIGTERM itself: it would die of it and take the emulator's status with it.
- * Empty for a group with no nested member, which is asked as a whole.
+ * namespace, except each namespace's init (pid 1 there) and a launcher (see
+ * `isLauncher`). Asking those lets the emulator quit as it would for a
+ * player; its namespace's init then exits with the emulator's status and
+ * `bwrap` passes it on. `bwrap` takes no SIGTERM itself: it would die of it
+ * and take the emulator's status with it. Empty for a group with no nested
+ * member, which is asked as a whole.
  */
 export function stopTargets(group: number, members: readonly Member[]): number[] {
-  return nested(group, members)
-    .filter((m) => m.nspid[m.nspid.length - 1] !== 1)
+  const inner = nested(group, members)
+  return inner
+    .filter((m) => m.nspid[m.nspid.length - 1] !== 1 && !isLauncher(m, inner))
     .map((m) => m.pid)
+}
+
+/**
+ * Whether `m` is the namespace's first process with a child of its own, such
+ * as a script that starts the emulator without `exec` and waits on it. The
+ * namespace's init exits as soon as its first process does, and the kernel
+ * then kills everything left in the namespace, so a SIGTERM to the script
+ * would cut the emulator off mid-save. Left alone, the script ends when the
+ * emulator does and passes its status on.
+ */
+function isLauncher(m: Member, inner: readonly Member[]): boolean {
+  const parent = inner.find((p) => p.pid === m.ppid)
+  if (!parent || parent.nspid[parent.nspid.length - 1] !== 1) return false
+  return inner.some((c) => c.ppid === m.pid)
 }

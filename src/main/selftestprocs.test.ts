@@ -4,8 +4,9 @@ import { groupMembers, innerPids, stopTargets, type Member } from './selftestpro
 
 /**
  * A flatpak's group as `/proc` shows it: `bwrap` leads in the reader's
- * namespace, the namespace's init (`bwrap` again, pid 1 inside) and the
- * emulator (pid 2 inside) below it, and the emulator's own child (pid 3).
+ * namespace, the namespace's init (`bwrap` again, pid 1 inside) below it,
+ * then the app's command (pid 2 inside), a script that starts the emulator
+ * (pid 3) without `exec` and waits on it.
  */
 
 type Entry = { stat: string; status?: string }
@@ -30,7 +31,7 @@ const status = (...nspid: number[]) => `Name:\tx\nPid:\t${nspid[0]}\nNSpid:\t${n
 const FLATPAK = {
   '500': { stat: '500 (bwrap) S 7 500 7 0', status: status(500) },
   '501': { stat: '501 (bwrap) S 500 500 7 0', status: status(501, 1) },
-  '502': { stat: '502 (retroarch) S 501 500 7 0', status: status(502, 2) },
+  '502': { stat: '502 (emu-wrapper) S 501 500 7 0', status: status(502, 2) },
   '503': { stat: '503 (a) b) S 502 500 7 0', status: status(503, 3) },
   '504': { stat: '504 (gone) Z 502 500 7 0', status: status(504, 4) },
   '600': { stat: '600 (other) S 1 600 600 0', status: status(600, 2) }
@@ -41,12 +42,12 @@ describe('a group running in a pid namespace of its own', () => {
 
   test('lists its live members with their pids in every namespace', () => {
     assert.deepEqual(
-      members.map((m) => [m.pid, m.nspid]),
+      members.map((m) => [m.pid, m.ppid, m.nspid]),
       [
-        [500, [500]],
-        [501, [501, 1]],
-        [502, [502, 2]],
-        [503, [503, 3]]
+        [500, 7, [500]],
+        [501, 500, [501, 1]],
+        [502, 501, [502, 2]],
+        [503, 502, [503, 3]]
       ]
     )
   })
@@ -55,8 +56,16 @@ describe('a group running in a pid namespace of its own', () => {
     assert.deepEqual([...innerPids(500, members)].sort(), [1, 2, 3])
   })
 
-  test('is asked to stop below bwrap, never through bwrap or its namespace init', () => {
-    assert.deepEqual(stopTargets(500, members), [502, 503])
+  test('is asked to stop below bwrap, never through bwrap, its namespace init or the launcher', () => {
+    // The script's death would end the namespace and kill the emulator with it.
+    assert.deepEqual(stopTargets(500, members), [503])
+  })
+
+  test('asks the first process itself when it is the emulator, and every process below it', () => {
+    const direct = members.filter((m) => m.pid !== 503)
+    assert.deepEqual(stopTargets(500, direct), [502])
+    const helper = { pid: 504, ppid: 503, nspid: [504, 4] }
+    assert.deepEqual(stopTargets(500, [...members, helper]), [503, 504])
   })
 
   test('takes its base from the shallowest member once the leader has gone', () => {

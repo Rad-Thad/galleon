@@ -9,6 +9,7 @@ import {
   commandVersion,
   binaryPath,
   descendantsOf,
+  launchersOf,
   execPrefix,
   findMatchingFile,
   flatpakAvailable,
@@ -320,6 +321,24 @@ test('flathub counts only when it is on the user installation', async () => {
 
   fakeFlatpak({ remotes: 'fedora' })
   assert.equal(await flathubConfigured(), false)
+})
+
+test("a sandbox's first process that waits on the emulator is not asked to quit", () => {
+  // Sandbox init 500 runs a script 501 that started the emulator 502, which
+  // has a helper 503; another sandbox's init 600 runs its emulator 601 directly.
+  const tree = ps([
+    [500, 400],
+    [501, 500],
+    [502, 501],
+    [503, 502],
+    [600, 400],
+    [601, 600],
+    [700, 1],
+    [701, 700]
+  ])
+  assert.deepEqual(launchersOf(tree, [500, 600]), [501])
+  assert.deepEqual(launchersOf(tree, []), [])
+  assert.deepEqual(launchersOf('', [500]), [])
 })
 
 test('nothing running means there is nothing to stop', async () => {
