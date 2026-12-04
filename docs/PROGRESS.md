@@ -5358,3 +5358,20 @@ Lines the tooling reads (exact forms):
 - CI wall time: #480 x64 9:16, arm64 2:47.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4, the device check `saves.journal` (line 4): a self-test scenario against the on-device fake RomM that plays the RetroArch payload, kills Galleon mid-upload, restarts it, and checks the journal finishes the upload and Home's line (all uploaded / waiting / all uploaded again), with screenshots; its entry in TESTING.md's catalogue and a CI proof against fakes. The run stopped at a clean boundary to stay clear of the usage limit: everything is merged and no claim is held.
+
+## 2026-12-04 06:50 UTC session cse_0178hDCAHL8ekCK4esUz8KG3 (routine run)
+
+- Device results:
+  - DEVICE-RESULTS a142b31@deck complete
+  - DEVICE-RESULTS 40d6300@deck complete
+  - No safety failures, no regressions, nothing newly passing. The Nova's bridge is still last seen 2026-11-01 (battery below 40%); the Deck's is current.
+- Worked on: M2-17 part 4a (tracking #464), this PR (#482).
+- Result: the on-device fake RomM has a control on loopback (`test/device/fake-romm/control.ts`, `controlUrl` in its ready file, the same token). It can hold uploads in flight, dropping one whose client goes; stop the API and start it again on the same address; and report what it stored, with no bytes, device ids or tokens. This is what `saves.journal` will drive to kill Galleon mid-upload and to take the server down and up.
+- Evidence:
+  - `test/saves/fake-control.test.ts`: 5 pass, stable over 5 runs. Removing the "client went" drop check fails two of them.
+  - `scripts/device-bundle.test.ts`: the bundled fake names `controlUrl` and serves `/state`.
+  - check.sh green through the device shell scripts (3126 unit tests pass, coverage floors held). `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b, the app side of `saves.journal`. It needs a way to run the real session and upload path against the fake while the test app stays read-only on the owner's server, and a real kill and restart of the Galleon doing the upload. Then part 4c: run.sh passes `controlUrl` in the request's `fakeRomm`, asks for the check, and the catalogue entry follows.

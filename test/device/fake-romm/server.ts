@@ -31,6 +31,38 @@ export interface FakeRommOptions {
 export interface FakeRomm {
   baseUrl: string
   close(): Promise<void>
+  /**
+   * While on, an upload is read whole and then left unanswered, so a check
+   * can kill the app with the upload in flight. Turning it off answers the
+   * uploads still held. One whose connection goes while it is held is
+   * dropped unstored, as a server that never got it.
+   */
+  holdUploads(hold: boolean): void
+  /**
+   * Stops answering on the base URL, as a server that has gone away: every
+   * connection is closed, held uploads with them, and nothing listens there.
+   */
+  stop(): Promise<void>
+  /** Listens on the same base URL again, with everything it held kept. */
+  start(): Promise<void>
+  state(): FakeRommState
+}
+
+/** What a check reads back: no tokens, no device ids, no bytes. */
+export interface FakeRommState {
+  listening: boolean
+  holding: boolean
+  held: number
+  /** Held uploads whose client went before they were released. */
+  dropped: number
+  uploads: StoredUpload[]
+}
+
+export interface StoredUpload {
+  romId: number
+  fileName: string
+  contentHash: string | null
+  slot: string | null
 }
 
 interface Device {
@@ -119,6 +151,15 @@ export async function startFakeRomm(options: FakeRommOptions): Promise<FakeRomm>
   const devices: Device[] = []
   const roms = new Set(options.romIds)
   const sessions = new SyncSessions(USER_ID, roms)
+  const stored: StoredUpload[] = []
+  let holding = false
+  let listening = false
+  let dropped = 0
+  /** The held uploads' releases; each is called once, on release or stop. */
+  const held = new Set<() => void>()
+  const releaseHeld = (): void => {
+    for (const release of held) release()
+  }
 
   async function answer(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://fake')
@@ -182,19 +223,40 @@ export async function startFakeRomm(options: FakeRommOptions): Promise<FakeRomm>
       if (!roms.has(romId)) return json(res, { detail: 'Rom not found' }, 404)
       const file = await uploaded(req, sent)
       if (!file) return json(res, { detail: 'No save file' }, 400)
+      if (holding) {
+        const gone = await new Promise<boolean>((resolve) => {
+          const release = (): void => {
+            held.delete(release)
+            res.off('close', went)
+            resolve(false)
+          }
+          const went = (): void => {
+            held.delete(release)
+            resolve(true)
+          }
+          held.add(release)
+          res.once('close', went)
+        })
+        // The client went while it waited: RomM would never have read it.
+        if (gone || res.destroyed || req.socket.destroyed) {
+          dropped += 1
+          return
+        }
+      }
+      const hash = await hashOf(file.bytes, options.scratch)
       const result = saves.upload({
         romId,
         fileName: file.name,
         bytes: file.bytes,
-        hash: await hashOf(file.bytes, options.scratch),
+        hash,
         emulator: query.get('emulator'),
         slot: query.get('slot'),
         deviceId,
         overwrite: query.get('overwrite') === 'true'
       })
-      return result.status === 200
-        ? json(res, result.save)
-        : json(res, { detail: result.detail }, result.status)
+      if (result.status !== 200) return json(res, { detail: result.detail }, result.status)
+      stored.push({ romId, fileName: file.name, contentHash: hash, slot: query.get('slot') })
+      return json(res, result.save)
     }
     if (path === '/api/saves' && req.method === 'GET') {
       return json(res, saves.list(Number(query.get('rom_id')), deviceId))
@@ -266,14 +328,34 @@ export async function startFakeRomm(options: FakeRommOptions): Promise<FakeRomm>
       json(res, { detail: (cause as Error).message }, 500)
     })
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const listen = (at: number): Promise<void> =>
+    new Promise((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(at, '127.0.0.1', () => {
+        server.off('error', reject)
+        listening = true
+        resolve()
+      })
+    })
+  const stop = (): Promise<void> =>
+    new Promise((resolve) => {
+      if (!listening) return resolve()
+      listening = false
+      server.close(() => resolve())
+      server.closeAllConnections()
+      releaseHeld()
+    })
+  await listen(0)
   const { port } = server.address() as AddressInfo
   return {
     baseUrl: `http://127.0.0.1:${port}`,
-    close: () =>
-      new Promise((resolve) => {
-        server.closeAllConnections()
-        server.close(() => resolve())
-      })
+    close: stop,
+    holdUploads: (hold) => {
+      holding = hold
+      if (!hold) releaseHeld()
+    },
+    stop,
+    start: () => (listening ? Promise.resolve() : listen(port)),
+    state: () => ({ listening, holding, held: held.size, dropped, uploads: [...stored] })
   }
 }

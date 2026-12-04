@@ -8,9 +8,10 @@
  *
  * The token comes from the environment rather than the command line, which
  * any process on the device can read. Once listening it writes `--ready`, a
- * JSON `{ baseUrl, pid }`, by rename so a reader never sees half of it; the
- * pid is what run.sh records and signals, never a match on command lines.
- * SIGTERM or SIGINT closes the server and exits 0.
+ * JSON `{ baseUrl, controlUrl, pid }`, by rename so a reader never sees half
+ * of it; the pid is what run.sh records and signals, never a match on command
+ * lines. `controlUrl` is where a check steers it (`control.ts`). SIGTERM or
+ * SIGINT closes both servers and exits 0.
  *
  * It is the AppImage's Electron, whose executable is named `galleon`, and
  * the bridge and run.sh take a process of that exact name for Galleon in use
@@ -18,6 +19,7 @@
  * becomes its process name (`comm`, cut to 15 characters).
  */
 import { renameSync, writeFileSync } from 'node:fs'
+import { startControl } from './control.ts'
 import { startFakeRomm } from './server.ts'
 
 export const FAKE_ROMM_TITLE = 'galleon-fakeromm'
@@ -54,13 +56,17 @@ async function main(): Promise<void> {
   process.title = FAKE_ROMM_TITLE
   const options = parseArgs(process.argv.slice(2), process.env)
   const server = await startFakeRomm(options)
+  const control = await startControl(server, options.token)
   const stop = (): void => {
-    void server.close().then(() => process.exit(0))
+    void Promise.all([server.close(), control.close()]).then(() => process.exit(0))
   }
   process.on('SIGTERM', stop)
   process.on('SIGINT', stop)
   const partial = `${options.ready}.partial`
-  writeFileSync(partial, `${JSON.stringify({ baseUrl: server.baseUrl, pid: process.pid })}\n`)
+  writeFileSync(
+    partial,
+    `${JSON.stringify({ baseUrl: server.baseUrl, controlUrl: control.url, pid: process.pid })}\n`
+  )
   renameSync(partial, options.ready)
 }
 
