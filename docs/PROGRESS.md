@@ -5398,7 +5398,7 @@ Lines the tooling reads (exact forms):
   - Mutation: without `serveOnly` both scenarios fail.
   - `src/main/selftestchild.test.ts` (5) and `romm.test.ts` "pinned to one test server" (sign-in to a typed address and a read after the store's server changed are both refused; nothing reaches another server).
   - check.sh: 3132 unit tests pass, coverage floors held. `test:install` fails here only because the session's `rm` guard hides `rm` from `install.sh` (untouched; CI runs it).
-- Evaluator: in the PR.
+- Evaluator: PASS on #484, quoted in the PR. Its note for part 4b-2: make the child's home inside the test home only, and spawn and signal the child by its recorded pid.
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2, the parent side: the `saves.journal` scenario makes the child's home and request, spawns the child and records its pid, plays the RetroArch payload in it, holds the upload through the fake's control, SIGKILLs that pid and starts it again. It then checks the upload arrives (`/state`) and Home's line, with screenshots, for the fake up, `/stop` and `/start`. Then part 4c (run.sh passes `controlUrl`; the catalogue entry).
