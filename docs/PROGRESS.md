@@ -5795,3 +5795,14 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M9-10 part 4 (#516, steps there): an IPC handler that finds mpv, starts an `MpvPlayback` with `mpvSocketPath` and a `JellyfinPlayback`, and answers `mpv-missing`. It also gives the Flatpak mpv access to the socket's directory, keeps one playback at a time, and reclaims Galleon's window. Then the pad's controls, and the `watch.play` and `watch.live` checks.
 - Notes: open a PR with its `Feature:` line already in the body. CI's body check reads the body from the event, and re-running a job reads the first body again, so fixing a body after the PR is open needs a new push. The run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
+
+## 2026-12-05 00:36 UTC session cse_0178hDCAA9Ha8GSQ6UdBVW4Q (routine run)
+
+- Device results: none new since 9f1229e@deck (Deck last seen 2026-12-05T00:10Z, "no new nightly").
+- Worked on: M9-10 part 4 (tracking #516), this PR.
+- Result: `src/main/mpv/player.ts`: `WatchPlayer`, what the IPC layer will ask to play. It finds mpv afresh and answers `mpv-missing` without starting anything or making a folder; a request while one plays (or while mpv is still being looked for) answers `busy`; a start that throws, or no private runtime folder (`NoRuntimeFolderError`), leaves it free again; the renderer's `ended` callback is told once per playback, after the screen is Galleon's again. The sockets now live in a 0700 folder of Galleon's own under `XDG_RUNTIME_DIR` (`MPV_SOCKET_FOLDER`), so the Flatpak mpv is started with `--filesystem=xdg-run/galleon-mpv` and sees nothing else of the runtime folder.
+- Evidence: `src/main/mpv/player.test.ts` (11), among them "with no mpv, nothing is started, no folder is made, and the answer is mpv-missing", "a second request while one plays is refused, and one after it ends is started", "two requests at once start one player, even while mpv is still being looked for", "the Flatpak mpv is let into the socket folder and nothing else", "the socket folder is made for this user only, under the runtime folder", "the mpv stand-in, started through the main process, plays, stops and says where it stopped"; 10 runs in a row passed. check.sh green through the device shell scripts (3255 unit tests, coverage 97.10/94.77/96.32); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-10 `passes: false`.
+- Next: M9-10 part 5: the `watch:play` and `watch:stop` channels and the `watch:ended` event, with the stream URL built so the token stays off mpv's command line and out of its logged output (mpv's tail is logged on a failure); then the pad's controls, and the `watch.play` and `watch.live` checks.
