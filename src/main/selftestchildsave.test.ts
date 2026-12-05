@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, test } from 'node:test'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { EmulatorState, SaveContext, SavePaths } from '@config/emulators'
 import { emulatorById, readLibretroConfig } from '@config/emulators'
 import { fileSystemEnvironment } from './saveenv.ts'
-import { sandboxedState, saveFolders, savesInSandbox } from './selftestchildsave.ts'
+import type { RommRom } from '@shared/types'
+import type { RommClient } from './romm/index.ts'
+import { SaveSync } from './saves.ts'
+import {
+  childSandbox,
+  childSaveConfinement,
+  sandboxedState,
+  saveFolders,
+  savesInSandbox
+} from './selftestchildsave.ts'
+import { Store } from './store.ts'
 import { planSandbox, prepareSandbox, resolveLinks, sandboxFolders } from './selftestsandbox.ts'
 
 /**
@@ -165,7 +175,7 @@ describe("RetroArch's save in the sandbox, on disk", () => {
     })
     assert.equal(plan.kind, 'run')
     if (plan.kind !== 'run') throw new Error('no plan')
-    return { owner, owned, plan, romPath }
+    return { root, owner, owned, plan, romPath, home }
   }
 
   /** Save sync's question, as `SaveSync.locate` puts it. */
@@ -236,5 +246,141 @@ describe("RetroArch's save in the sandbox, on disk", () => {
     for (const dir of saveFolders(located(sandboxedState(owned, plan.folders), romPath, owner))) {
       assert.ok(!dir.startsWith(`${owner}/`), dir)
     }
+  })
+})
+
+describe("the child's game, started and synced in the sandbox", () => {
+  /** An owner with a native RetroArch, as in the block above, and a child's home. */
+  function machine() {
+    const root = scratch()
+    const owner = join(root, 'owner')
+    const cores = join(owner, 'cores')
+    write(join(cores, 'snes9x_libretro.so'), '')
+    write(
+      join(owner, '.config', 'retroarch', 'retroarch.cfg'),
+      `libretro_directory = "${cores}"\nsavefile_directory = "${join(owner, 'ra-saves')}"\n`
+    )
+    const bin = join(root, 'bin', 'retroarch')
+    write(bin, '')
+    const romPath = join(root, 'library', 'roms', 'snes', 'game.sfc')
+    write(romPath, '')
+    const emulator = state({
+      install: { kind: 'binary', ref: bin },
+      paths: {
+        home: owner,
+        roms: join(root, 'library', 'roms'),
+        saves: join(owner, 'ra-saves'),
+        states: join(owner, 'ra-states'),
+        bios: null
+      },
+      configDir: join(owner, '.config'),
+      dataDir: join(owner, '.local', 'share')
+    })
+    const home = join(root, 'child-home')
+    const target = {
+      rom: { id: 7, fs_name: 'game.sfc', name: 'Game' } as RommRom,
+      emulator,
+      system: 'snes',
+      romPath
+    }
+    const ownerOf = { home: owner, flatpakUserDir: join(owner, '.local', 'share', 'flatpak') }
+    return { root, owner, home, target, ownerOf, folders: sandboxFolders(home, 'retroarch') }
+  }
+
+  test('the game starts as the sandbox plan says, with the sandbox laid out first', () => {
+    const { home, target, ownerOf, folders } = machine()
+    const start = childSandbox({ home, owner: ownerOf, parentEnv: { CHILD_MARK: 'kept' } })(target)
+    assert.equal(start.kind, 'run')
+    if (start.kind !== 'run') return
+    assert.equal(start.cwd, folders.root)
+    assert.equal(start.env.XDG_CONFIG_HOME, folders.config)
+    assert.equal(start.env.XDG_DATA_HOME, folders.data)
+    // Derived from Galleon's own environment, as every planned start is.
+    assert.equal(start.env.CHILD_MARK, 'kept')
+    const append = start.argv[start.argv.indexOf('--appendconfig') + 1]
+    assert.ok(append.startsWith(`${folders.root}/`), append)
+    assert.ok(existsSync(append), 'the appended config is written before the start')
+  })
+
+  test('with no owner in the request nothing is planned, laid out or played', () => {
+    const { home, target, folders } = machine()
+    const start = childSandbox({ home, owner: null, parentEnv: {} })(target)
+    assert.deepEqual(start, { kind: 'skip', reason: 'cannot-sandbox: no-owner' })
+    assert.equal(existsSync(folders.root), false)
+  })
+
+  test('an install the sandbox cannot hold is not played', () => {
+    const { home, target, ownerOf } = machine()
+    const scripts = { ...target, emulator: state({ install: { kind: 'scripts', ref: '/x' } }) }
+    const start = childSandbox({ home, owner: ownerOf, parentEnv: {} })(scripts)
+    assert.deepEqual(start, { kind: 'skip', reason: 'cannot-sandbox: scripts-install' })
+  })
+
+  /** A save sync whose server holds nothing and notes each file sent. */
+  function sync(home: string): { saveSync: SaveSync; sent: string[] } {
+    const sent: string[] = []
+    const client = {
+      saves: async () => [],
+      states: async () => [],
+      devices: async () => [],
+      uploadSave: async (_romId: number, from: string, fileName: string) => {
+        sent.push(from)
+        return { id: 1, file_name: fileName }
+      },
+      uploadState: async (_romId: number, from: string, fileName: string) => {
+        sent.push(from)
+        return { id: 2, file_name: fileName }
+      }
+    } as unknown as RommClient
+    const saveSync = new SaveSync(new Store(join(home, 'config')), client, join(home, 'backups'))
+    return { saveSync, sent }
+  }
+
+  function played(path: string): void {
+    write(path, 'played')
+    const when = new Date('2026-12-05T10:00:00.000Z')
+    utimesSync(path, when, when)
+  }
+  const SINCE = new Date('2026-12-05T09:00:00.000Z').getTime()
+
+  test("a drain in the child sends the sandbox's save and never the owner's", async () => {
+    const { owner, home, target, ownerOf, folders } = machine()
+    assert.equal(childSandbox({ home, owner: ownerOf, parentEnv: {} })(target).kind, 'run')
+    played(join(owner, 'ra-saves', 'game.srm'))
+    played(join(folders.saves, 'game.srm'))
+    const { saveSync, sent } = sync(home)
+    saveSync.confine = childSaveConfinement(home, ownerOf)
+
+    await saveSync.drain(target, SINCE, { sendUnasked: true })
+
+    assert.deepEqual(sent, [join(folders.saves, 'game.srm')])
+  })
+
+  test("unconfined, the same drain would have sent the owner's save", async () => {
+    const { owner, home, target } = machine()
+    played(join(owner, 'ra-saves', 'game.srm'))
+    const { saveSync, sent } = sync(home)
+
+    await saveSync.drain(target, SINCE, { sendUnasked: true })
+
+    assert.deepEqual(sent, [join(owner, 'ra-saves', 'game.srm')])
+  })
+
+  test('before the sandbox is laid out, or with no owner, the child syncs nothing', async () => {
+    const { owner, home, target, ownerOf, folders } = machine()
+    played(join(owner, 'ra-saves', 'game.srm'))
+    for (const who of [ownerOf, null]) {
+      const { saveSync, sent } = sync(home)
+      saveSync.confine = childSaveConfinement(home, who)
+      await saveSync.drain(target, SINCE, { sendUnasked: true })
+      assert.deepEqual(sent, [], JSON.stringify(who))
+    }
+    // With no owner, even a save in the sandbox stays where it is.
+    childSandbox({ home, owner: ownerOf, parentEnv: {} })(target)
+    played(join(folders.saves, 'game.srm'))
+    const { saveSync, sent } = sync(home)
+    saveSync.confine = childSaveConfinement(home, null)
+    await saveSync.drain(target, SINCE, { sendUnasked: true })
+    assert.deepEqual(sent, [])
   })
 })

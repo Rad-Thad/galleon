@@ -203,6 +203,8 @@ describe("a self-test child's session cut off mid-upload", () => {
   let second: App | undefined
   let options: StartOptions
   let tokenDir: string
+  let ownerSaves: string
+  let ownerDir: string | undefined
   let release: (() => void) | undefined
 
   before(async () => {
@@ -215,7 +217,13 @@ describe("a self-test child's session cut off mid-upload", () => {
     tokenDir = mkdtempSync(join(tmpdir(), 'galleon-child-token-'))
     const tokenFile = join(tokenDir, 'token')
     writeFileSync(tokenFile, `${server.token}\n`)
+    ownerSaves = join(configHome, 'retroarch', 'saves')
+    // Known before the start, so the stand-in can be told where the sandbox
+    // keeps its saves: the child plays only inside it (`childSandbox`).
+    const home = mkdtempSync(join(tmpdir(), 'galleon-child-home-'))
+    const owner = (ownerDir = mkdtempSync(join(tmpdir(), 'galleon-child-owner-')))
     options = {
+      home,
       crashable: true,
       signedOut: true,
       baseUrl: server.baseUrl,
@@ -227,7 +235,7 @@ describe("a self-test child's session cut off mid-upload", () => {
       },
       env: {
         XDG_CONFIG_HOME: configHome,
-        ROMMIX_STAND_IN_SAVE: join(configHome, 'retroarch', 'saves', 'cavestory.srm'),
+        ROMMIX_STAND_IN_SAVE: join(home, 'sandbox', 'retroarch', 'saves', 'cavestory.srm'),
         ROMMIX_STAND_IN_SAVE_CONTENT: WROTE
       },
       files: {
@@ -236,7 +244,8 @@ describe("a self-test child's session cut off mid-upload", () => {
           fakeRomm: { baseUrl: server.baseUrl, tokenFile },
           // The self-test cannot press Play in the child's window, so the
           // child is asked to play here, from the main process.
-          play: { romId: 1 }
+          play: { romId: 1 },
+          owner: { home: owner, flatpakUserDir: join(owner, '.local', 'share', 'flatpak') }
         })
       }
     }
@@ -249,6 +258,7 @@ describe("a self-test child's session cut off mid-upload", () => {
     await (second ?? first)?.stop()
     await server?.close().catch(() => undefined)
     rmSync(tokenDir, { recursive: true, force: true })
+    if (ownerDir) rmSync(ownerDir, { recursive: true, force: true })
     release?.()
   })
 
@@ -262,6 +272,9 @@ describe("a self-test child's session cut off mid-upload", () => {
     assert.ok(logged(first.home, 'ready as a self-test child'))
     assert.ok(!logged(first.home, 'core socket'), 'a child should start no core socket')
     assert.ok(logged(first.home, 'playing the requested game'))
+    assert.ok(logged(first.home, 'the child plays in the sandbox'))
+    // The owner's save folder is never written, the sandbox's is.
+    assert.equal(existsSync(ownerSaves), false)
     assert.deepEqual(unsent(first.home), [1])
     await first.crash()
     release?.()

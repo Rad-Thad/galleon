@@ -138,6 +138,28 @@ describe('the child request to play', () => {
     }
   })
 
+  test("keeps the owner's install, only as absolute paths and only its two fields", () => {
+    const owner = { home: '/home/deck', flatpakUserDir: '/home/deck/.local/share/flatpak' }
+    assert.deepEqual(parseChildRequest({ schema: 1, fakeRomm, owner: { ...owner, extra: 1 } }), {
+      kind: 'request',
+      request: { schema: 1, fakeRomm, owner }
+    })
+    for (const bad of [
+      null,
+      '/home/deck',
+      {},
+      { home: 'deck', flatpakUserDir: owner.flatpakUserDir },
+      { home: owner.home, flatpakUserDir: 7 },
+      { home: '/home/\0deck', flatpakUserDir: owner.flatpakUserDir }
+    ]) {
+      assert.deepEqual(
+        parseChildRequest({ schema: 1, fakeRomm, owner: bad }),
+        { kind: 'refused', reason: 'child-owner' },
+        JSON.stringify(bad)
+      )
+    }
+  })
+
   /** A home, and deps that note what they were asked in order. */
   function playing(arrives = true): { home: string; calls: string[]; deps: PlayDeps } {
     const home = mkdtempSync(join(tmpdir(), 'galleon-child-'))

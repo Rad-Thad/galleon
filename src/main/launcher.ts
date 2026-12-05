@@ -52,6 +52,22 @@ interface LaunchOptions {
 }
 
 /**
+ * A launch started inside a sandbox rather than from the install as it is.
+ * See `Launcher.sandbox`.
+ */
+export type SandboxedStart =
+  | {
+      kind: 'run'
+      argv: string[]
+      /** The whole environment, already derived from Galleon's own. */
+      env: Record<string, string>
+      cwd: string
+      /** Called once the emulator has exited, before its saves are sent. */
+      exited: () => void
+    }
+  | { kind: 'skip'; reason: string }
+
+/**
  * `onStage`, told only when what it would say changes.
  *
  * A save coming down reports every chunk it receives, and each would otherwise
@@ -253,6 +269,15 @@ export class Launcher {
   /** The boot the games played here are counted against. See `Store.playedThisBoot`. */
   readonly boot = bootId()
 
+  /**
+   * Set only in the self-test child: how to start a game inside the
+   * self-test's emulator sandbox, laid out by the time it answers. A launch it
+   * skips plays nothing. A sandboxed launch installs no core and writes no
+   * launch files or settings of its own, since the sandbox's recipe holds
+   * everything the emulator reads and a missing core is one of its `needs`.
+   */
+  sandbox: ((options: LaunchOptions) => SandboxedStart) | null = null
+
   /** Build the argv for an emulator, or null when it cannot run this system. */
   buildCommand(options: LaunchOptions): string[] | null {
     const { emulator, system, romPath, variant } = options
@@ -297,7 +322,11 @@ export class Launcher {
 
     if (this.current || this.screenTaken()) return failure(t('launch.alreadyRunning'))
 
-    const argv = this.buildCommand(options)
+    const sandboxed = this.sandbox?.(options) ?? null
+    // Only the self-test child sets a sandbox, and its launch result is read
+    // from its log, never put on screen, so the reason stays a code.
+    if (sandboxed?.kind === 'skip') return failure(sandboxed.reason)
+    const argv = sandboxed ? sandboxed.argv : this.buildCommand(options)
     if (!argv) {
       return failure(t('launch.cannotRunSystem', { emulator: emulator.name, system }))
     }
@@ -367,7 +396,7 @@ export class Launcher {
        * purpose.
        */
       try {
-        const core = await missingCore(emulator, system, variant)
+        const core = sandboxed ? null : await missingCore(emulator, system, variant)
         if (core) {
           options.onStage?.(t('launch.installingCore', { core: core.name }))
           await installCore(
@@ -389,15 +418,7 @@ export class Launcher {
       // before anything else is touched, so a launch that cannot have them
       // fails before the saves have moved.
       try {
-        await writeLaunchFiles(
-          launcherDir(emulator.id),
-          emulatorById(emulator.id)?.launchFiles?.({ system, variant }) ?? []
-        )
-        await applySettingsEdits(
-          emulator.configDir,
-          emulatorById(emulator.id)?.settingsEdits?.({ system, variant }) ?? [],
-          settingsBackups(emulator.id)
-        )
+        if (!sandboxed) await this.writeLaunchSettings(emulator, system, variant)
       } catch (cause) {
         return failure((cause as Error).message, command)
       }
@@ -491,8 +512,10 @@ export class Launcher {
         session,
         emulator.install,
         emulatorById(emulator.id)?.env,
-        noteSession
+        noteSession,
+        sandboxed
       )
+      sandboxed?.exited()
       // The emulator is gone, so the session's own push below is what remains,
       // and a restart that finds it cut off has nothing to wait for.
       this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
@@ -659,6 +682,24 @@ export class Launcher {
     }
   }
 
+  /** The files the descriptor's `launch` reads, and the settings edits it needs. */
+  private async writeLaunchSettings(
+    emulator: EmulatorState,
+    system: string,
+    variant: string | undefined
+  ): Promise<void> {
+    const descriptor = emulatorById(emulator.id)
+    await writeLaunchFiles(
+      launcherDir(emulator.id),
+      descriptor?.launchFiles?.({ system, variant }) ?? []
+    )
+    await applySettingsEdits(
+      emulator.configDir,
+      descriptor?.settingsEdits?.({ system, variant }) ?? [],
+      settingsBackups(emulator.id)
+    )
+  }
+
   /**
    * Note that this session's saves are still on this disk and not on RomM.
    *
@@ -709,7 +750,8 @@ export class Launcher {
     session: { kill: () => void; forceKill: (() => void) | null },
     install: ResolvedInstall | null,
     env: Readonly<Record<string, string>> = {},
-    spawned: (pid: number) => void = () => {}
+    spawned: (pid: number) => void = () => {},
+    sandboxed: Extract<SandboxedStart, { kind: 'run' }> | null = null
   ): Promise<ExitReport> {
     return new Promise((resolvePromise) => {
       // The session the emulator is closed through: `spawnEmulator` makes the
@@ -720,7 +762,11 @@ export class Launcher {
       //
       // Not `unref`ed, unlike the one in `runEmulator`: this is a session, and
       // RomMix waits on it.
-      const child = spawnEmulator(argv, env)
+      // A sandboxed start's environment is whole already: the descriptor's
+      // variables are in it, and so is what it unset.
+      const child = sandboxed
+        ? spawnEmulator(argv, {}, sandboxed.env, sandboxed.cwd)
+        : spawnEmulator(argv, env)
       if (child.pid) spawned(child.pid)
 
       const tail = watchOutput(child)
