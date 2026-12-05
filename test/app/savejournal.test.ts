@@ -15,7 +15,7 @@ import { after, before, describe, test } from 'node:test'
 import { en } from '@shared/i18n/en.ts'
 import { atHome, standInEmulator, startApp, type App, type StartOptions } from './driver.ts'
 import { startFakeRomm, type FakeRomm } from './server.ts'
-import { CHILD_STATE_FILE } from '../../src/main/selftestchildstate.ts'
+import { readChildState } from '../../src/main/selftestchildstate.ts'
 
 /**
  * A session's upload, cut off by the process dying, finished by the next start.
@@ -51,16 +51,16 @@ function unsent(home: string): number[] {
   return games.map((one) => one.romId)
 }
 
-/** Waits until Home's line on the saves says `state`, in words as well as by name. */
-/** What the self-test child last recorded about its saves, or null. */
-function childState(home: string): { state: string } | null {
-  try {
-    return JSON.parse(readFileSync(join(home, CHILD_STATE_FILE), 'utf8')) as { state: string }
-  } catch {
-    return null
-  }
+/**
+ * What this start of the self-test child recorded about its saves, or null.
+ * By pid, as the device check reads it: a killed start's record stays in the
+ * home its restart shares.
+ */
+function childState(app: App): string | null {
+  return readChildState(app.home, app.pid, (path) => readFileSync(path, 'utf8'))?.state ?? null
 }
 
+/** Waits until Home's line on the saves says `state`, in words as well as by name. */
 async function homeSays(app: App, state: 'all-uploaded' | 'waiting'): Promise<void> {
   const words = state === 'all-uploaded' ? en['home.savesUploaded'] : en['home.savesWaiting']
   await app.waitFor(
@@ -300,7 +300,7 @@ describe("a self-test child's session cut off mid-upload", () => {
     second = await startApp({ ...options, resume: first.home })
     await until(
       'the restart to record its saves as waiting',
-      () => childState(second!.home)?.state === 'waiting',
+      () => childState(second!) === 'waiting',
       RESUME_MS
     )
     assert.deepEqual(server.uploaded, [], 'nothing can arrive while the server is gone')
@@ -321,6 +321,11 @@ describe("a self-test child's session cut off mid-upload", () => {
     await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
     await atHome(second)
     await homeSays(second, 'all-uploaded')
+    await until(
+      'the restart to record its saves as all uploaded',
+      () => childState(second!) === 'all-uploaded',
+      RESUME_MS
+    )
     // The request still names the game, and the restart plays nothing.
     assert.ok(logged(second.home, 'the requested game was played by an earlier start'))
     assert.equal(

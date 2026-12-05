@@ -330,3 +330,35 @@ test("a frame may load the interface, a manual and the PDF viewer's own pages, a
     assert.equal(frameMayNavigate(away, document), false, away)
   }
 })
+
+test('a listener to the saves upload state hears the answer as it stands, even one announced before it', () => {
+  const app = Object.create(RomMixApp.prototype) as RomMixApp
+  const sent: string[] = []
+  const store = {
+    settings: { syncSavesUp: true },
+    unsentSaves: [{ romId: 1, since: 0 }],
+    playedThisBoot: () => []
+  }
+  Object.assign(app, {
+    store,
+    launcher: { boot: 'boot' },
+    announcedUploadState: null,
+    onUploadState: null,
+    send: (channel: string, state: string) => sent.push(`${channel}:${state}`)
+  })
+  // The store announces while the app starts, before anyone listens, as a
+  // restart with a journalled upload does.
+  app.announceSavesUploadState()
+  assert.deepEqual(sent, ['saves:uploadState:waiting'])
+
+  const heard: string[] = []
+  app.watchUploadState((state) => heard.push(state))
+  assert.deepEqual(heard, ['waiting'])
+
+  // After that only a change is heard, as Home is only sent a change.
+  app.announceSavesUploadState()
+  assert.deepEqual(heard, ['waiting'])
+  store.unsentSaves = []
+  app.announceSavesUploadState()
+  assert.deepEqual(heard, ['waiting', 'all-uploaded'])
+})

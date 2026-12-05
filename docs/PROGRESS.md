@@ -6248,25 +6248,27 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS 52a455fe3871424d90b27b985e49a0871328ce24@deck complete
 - Previous unit: #563 (M1-19 part 3a, the `bios.targets` scenario), merged at c6f2def8ae8a6da1470b052b0d6545cd62f38c59. Evaluator: PASS on the second review; the first FAILed for an untested guard, which is now covered. CI: x64 8:17, arm64 1:44. M1-19 part 3b is parked with its steps on #560, behind this device failure (rule 2).
 - Worked on: M2-17 (tracking #464), this PR: the self-test child always records what its Home shows.
-- Cause: the child wrote its record only after two things settled. The Home probe had to see two frames painted, and `capturePage` had to come back. Neither wait had a limit. A window nobody can see paints no frames, so its frame callbacks never run. That is likely the child's window on the Deck, behind the parent's under gamescope. Under Xvfb every window paints, so CI never saw it. A child that is never painted writes no record, which is exactly the silent `waiting-not-shown-timeout`.
-- Result: every wait in `src/main/selftestchildstate.ts` is bounded:
-  - Each frame in the probe has `FRAME_MS`. A page that shows the state but paints no frame answers `not-painted`.
-  - The probe's answer has its own limit plus `PROBE_GRACE_MS`, past which it is `probe-timeout`.
-  - The capture has `CAPTURE_MS`, past which it is `capture-timeout`.
+- Cause: the store announces the saves upload state whenever its records change, which happens while the app starts. On the restart the journal already makes that state `waiting`, so `waiting` was announced before the child attached its listener. The child's own announce was then dropped as unchanged. No record was written, which is exactly the silent `waiting-not-shown-timeout`. The first start began at `all-uploaded`, so its later change to `waiting` reached the listener; that is why only the restart was silent.
+- Result:
+  - `RomMixApp.watchUploadState` attaches the listener and sends it the answer as it stands, whatever was announced before. Only a change is sent after that. The child calls it in `src/main/index.ts`.
+  - Every wait in `src/main/selftestchildstate.ts` is now bounded, so a record always comes and a missed shot names its cause:
+    - Each frame in the probe has `FRAME_MS`. A page that shows the state but paints no frame, as one nobody can see does not, answers `not-painted`.
+    - The probe's answer has its own limit plus `PROBE_GRACE_MS`, past which it is `probe-timeout`.
+    - The capture has `CAPTURE_MS`, past which it is `capture-timeout`.
 
-  The record now always comes, well inside `WAITING_MS`, and a missed shot names its cause as `waiting-no-shot-<why>`. The parent's check is unchanged.
-
+    The parent reports these as `waiting-no-shot-<why>`. The parent's check is unchanged.
 - Evidence:
+  - `test/app/savejournal.test.ts` restarts the real child in the Deck's order: kill, fake away, restart. It reads the restart's record by pid, as the device check does, and expects `waiting`. With the fake back, it expects the upload, Home saying so, and the restart's record at `all-uploaded`. On the old code the waiting test fails: no record from the restart in 45 s (14 pass, 1 fail). With the fix all 15 pass.
+  - `src/main/app.test.ts`: "a listener to the saves upload state hears the answer as it stands, even one announced before it".
   - `src/main/selftestchildstate.test.ts`:
     - "records the state unphotographed, saying why, when the page or the capture never answers"
     - "the probe answers not-painted from a page that shows the state but paints no frame". This runs the real probe with frame callbacks that never fire, and then with ones that do.
 
-    Both hang on the old code until the test timeout, with no record.
+    Both hang on the old code.
 
-  - `test/app/savejournal.test.ts` now restarts the real child in the Deck's order: kill, fake away, restart. It asserts the record says `waiting`, then that the upload finishes and Home says so once the fake is back (15 pass). CI could not see the missing paint, so this guards the order, not the cause.
-  - check.sh green through the device shell scripts (3406 unit tests, coverage 97.60/94.57/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
+  - check.sh green through the device shell scripts (3407 unit tests, coverage 97.61/94.58/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
   - docs/TESTING.md names the new reasons.
 - Evaluator: below, in the PR.
 - CI wall time: in the next entry.
-- Device / acceptance: the next Deck nightly either passes the waiting stage or fails it as `waiting-no-shot-not-painted`, `-probe-timeout` or `-capture-timeout`. If it fails, make the child's window paint while it is photographed (it is the test's own window, and no game runs then). M2-17 `passes: false`.
+- Device / acceptance: the next Deck nightly should pass the waiting stage. A missed shot names its cause (`waiting-no-shot-not-painted`, `-probe-timeout` or `-capture-timeout`). M2-17 `passes: false`.
 - Next: read that run's `saves.journal`. Then M1-19 part 3b (#560).
