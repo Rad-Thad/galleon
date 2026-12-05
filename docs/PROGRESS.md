@@ -6109,3 +6109,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; run.sh does not ask for `saves.journal` yet. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-5 (#464): run.sh starts the fake and asks for `saves.journal` when the bundle's `harness-request.json` lists it; then the 'All saves uploaded' part of the device check (the fake stopped and started, with screenshots of the child's Home).
+
+## 2026-12-05 17:08 UTC session cse_0178hDCDFPtH8372bYFGaSrt (routine run)
+
+- Device results: none new since 1debc5c@deck. Deck last seen 2026-12-05T16:17Z ("no new nightly").
+- Worked on: #553 (M2-17 part 4b-2c-4b-2, the `saves.journal` scenario), merged at 19b78f4b8f4d4060b7f1a70f55d56386791783be. Evaluator: PASS on e3831e4, after a first FAIL. That FAIL found two problems: the cleanup re-swept a reaped child's group, and the child's emulator was left running when the check ended mid-game. Both are fixed and tested. CI: x64 8:09, arm64 1:38. #552 was opened on a stale branch name an earlier run had left (`claude/M2-17-journal-scenario`, merged as #540) and was closed unmerged. Use a fresh branch name per unit.
+- Device / acceptance: M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2c-5 (#464): when the bundle's `harness-request.json` lists `saves.journal`, run.sh starts the fake and asks for the check. On the first device run, see whether `sessionMembers` reaches a flatpak RetroArch (the evaluator's note). Then the 'All saves uploaded' part of the check: stop and start the fake, with screenshots of the child's Home.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
