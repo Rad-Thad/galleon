@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { log } from '../log.ts'
+import { writeMpvControls } from './controls.ts'
 import { findMpv, MPV_FLATPAK, MPV_MISSING, type MpvFound, type MpvProgram } from './find.ts'
 import { MPV_SOCKET_FOLDER, mpvSocketPath } from './ipc.ts'
 import type { PlaybackEnd, PlaybackReporter, WatchItem } from './playback.ts'
@@ -28,6 +29,8 @@ export interface WatchPlayerDeps {
   socketPath: (playback: number) => string | null
   /** Makes the folder the socket goes in, for this user only. */
   makeSocketFolder: (path: string) => Promise<void>
+  /** Writes the pad's controls into the socket's folder; answers mpv's arguments for them. */
+  writeControls: (folder: string) => Promise<readonly string[]>
   start: (
     argv: readonly string[],
     item: WatchItem,
@@ -67,6 +70,7 @@ export function defaultPlayerDeps(
     makeSocketFolder: async (path) => {
       await mkdir(path, { recursive: true, mode: 0o700 })
     },
+    writeControls: writeMpvControls,
     start,
     ended
   }
@@ -99,14 +103,21 @@ export class WatchPlayer {
       }
       const socket = this.deps.socketPath(++this.count)
       if (socket === null) throw new NoRuntimeFolderError()
-      await this.deps.makeSocketFolder(dirname(socket))
+      const folder = dirname(socket)
+      await this.deps.makeSocketFolder(folder)
+      const controls = await this.deps.writeControls(folder)
       // mpv is in a process group of its own and would outlive a Galleon
       // that began closing while it was being looked for.
       if (this.closed) {
         this.busy = false
         return { kind: 'busy' }
       }
-      playback = this.deps.start(mpvCommand(found.program), item, socket, reporter)
+      playback = this.deps.start(
+        [...mpvCommand(found.program), ...controls],
+        item,
+        socket,
+        reporter
+      )
     } catch (cause) {
       this.busy = false
       throw cause

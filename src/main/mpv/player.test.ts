@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
 import { signalProcessGroup } from '../host.ts'
+import { controlArguments, INPUT_FILE, inputConf } from './controls.ts'
 import { MPV_FLATPAK, MPV_MISSING, MPV_PATH, type MpvFound } from './find.ts'
 import { connectMpv, MPV_SOCKET_FOLDER } from './ipc.ts'
 import { MpvPlayback, type PlaybackEnd, type PlaybackReporter, type WatchItem } from './playback.ts'
@@ -81,6 +82,7 @@ function deps(overrides: Partial<WatchPlayerDeps> = {}): WatchPlayerDeps & {
     find: async () => AT_PATH,
     socketPath: (n) => `/run/user/1000/${MPV_SOCKET_FOLDER}/1-${n}.sock`,
     makeSocketFolder: async (path) => void folders.push(path),
+    writeControls: async (folder) => [`--controls-in=${folder}`],
     start: (argv, _item, socket) => {
       starts.push({ argv, socket })
       return manual()
@@ -109,7 +111,10 @@ describe('Watch player', () => {
     const player = new WatchPlayer(d)
     assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
     assert.deepEqual(d.starts, [
-      { argv: [MPV_PATH], socket: `/run/user/1000/${MPV_SOCKET_FOLDER}/1-1.sock` }
+      {
+        argv: [MPV_PATH, `--controls-in=/run/user/1000/${MPV_SOCKET_FOLDER}`],
+        socket: `/run/user/1000/${MPV_SOCKET_FOLDER}/1-1.sock`
+      }
     ])
     assert.deepEqual(d.folders, [`/run/user/1000/${MPV_SOCKET_FOLDER}`])
   })
@@ -263,6 +268,22 @@ describe('Watch player', () => {
     assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
   })
 
+  test('controls that cannot be written start nothing and leave the player free', async () => {
+    let fail = true
+    const d = deps({
+      writeControls: async (folder) => {
+        if (fail) throw new Error('read-only')
+        return [`--controls-in=${folder}`]
+      }
+    })
+    const player = new WatchPlayer(d)
+    await assert.rejects(player.play(ITEM, SILENT), /read-only/)
+    assert.deepEqual(d.starts, [])
+    assert.equal(player.playing, false)
+    fail = false
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
+  })
+
   test('the socket folder is made for this user only, under the runtime folder', async () => {
     const runtime = scratch()
     const d = defaultPlayerDeps(
@@ -278,6 +299,7 @@ describe('Watch player', () => {
 
   test('the mpv stand-in, started through the main process, plays, stops and says where it stopped', async () => {
     const runtime = scratch()
+    const argsFile = join(scratch(), 'args.json')
     const focused: number[] = []
     const ends: PlaybackEnd[] = []
     let progressed = 0
@@ -290,7 +312,7 @@ describe('Watch player', () => {
             const child = spawn(process.execPath, [FAKE_MPV, ...command.slice(1)], {
               detached: true,
               stdio: ['ignore', 'pipe', 'pipe'],
-              env: { ...process.env, FAKE_MPV: 'play' }
+              env: { ...process.env, FAKE_MPV: 'play', FAKE_MPV_ARGS: argsFile }
             })
             if (child.pid) started.push(child.pid)
             return child
@@ -317,6 +339,11 @@ describe('Watch player', () => {
 
     assert.deepEqual(ends, [{ itemId: 'abc123', positionSeconds: 102.5, failed: false }])
     assert.equal(focused.length, 1)
+    // mpv was pointed at the pad's controls, written where it can read them.
+    const args: string[] = JSON.parse(readFileSync(argsFile, 'utf8'))
+    const folder = join(runtime, MPV_SOCKET_FOLDER)
+    for (const arg of controlArguments(folder)) assert.ok(args.includes(arg), arg)
+    assert.equal(readFileSync(join(folder, INPUT_FILE), 'utf8'), inputConf())
     assert.equal(player.playing, false)
   })
 })
