@@ -180,7 +180,7 @@ describe('mpvSocketPath', () => {
   test("one socket per playback, under the user's runtime folder", () => {
     assert.equal(
       mpvSocketPath({ XDG_RUNTIME_DIR: '/run/user/1000' }, 3, 4242),
-      '/run/user/1000/galleon-mpv-4242-3.sock'
+      '/run/user/1000/galleon-mpv/4242-3.sock'
     )
   })
 

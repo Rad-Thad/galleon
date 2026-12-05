@@ -126,6 +126,13 @@ export class MpvIpc extends EventEmitter<MpvIpcEvents> {
 }
 
 /**
+ * The folder under `XDG_RUNTIME_DIR` that holds the sockets: one folder of
+ * Galleon's own, so a Flatpak mpv can be let into it (`xdg-run/<folder>`)
+ * without being let into the rest of the user's runtime files.
+ */
+export const MPV_SOCKET_FOLDER = 'galleon-mpv'
+
+/**
  * Where one playback's socket goes: under `XDG_RUNTIME_DIR`, which only this
  * user can enter and which the session clears, so no other user can drive the
  * player and no socket outlives the login. Null without one, as the sockets
@@ -138,7 +145,7 @@ export function mpvSocketPath(
 ): string | null {
   const runtime = env.XDG_RUNTIME_DIR
   if (!runtime || !runtime.startsWith('/')) return null
-  return join(runtime, `galleon-mpv-${pid}-${playback}.sock`)
+  return join(runtime, MPV_SOCKET_FOLDER, `${pid}-${playback}.sock`)
 }
 
 export interface ConnectOptions {
