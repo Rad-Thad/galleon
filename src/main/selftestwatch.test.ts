@@ -1,22 +1,34 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
 import { signalProcessGroup } from './host.ts'
 import { MPV_MISSING, MPV_PATH } from './mpv/find.ts'
-import { connectMpv } from './mpv/ipc.ts'
+import { connectMpv, MPV_SOCKET_FOLDER } from './mpv/ipc.ts'
 import { MpvPlayback, type PlaybackEnd, type PlaybackReporter } from './mpv/playback.ts'
 import { defaultPlayerDeps, WatchPlayer } from './mpv/player.ts'
 import { SKIP, type ScenarioContext } from './selftest.ts'
-import { startFakeJellyfin, type FakeJellyfin } from './selftestfakejellyfin.ts'
+import { FAKE_CHANNEL_ID, startFakeJellyfin, type FakeJellyfin } from './selftestfakejellyfin.ts'
 import { REFOCUS_MS, WINDOW_TIMEOUT_MS, type WindowSighting } from './selftestlaunch.ts'
 import {
   END_TIMEOUT_MS,
   HOME_PREFIX,
+  LIVE_PLAY_MS,
+  MPV_LOG,
   mpvHome,
+  watchLiveScenario,
   watchPlayScenario,
+  WATCH_LIVE_CHECK,
   WATCH_PLAY_CHECK,
   type CheckPlayer,
   type WatchPlayDeps
@@ -168,9 +180,68 @@ function deps(overrides: Partial<WatchPlayDeps> = {}): WatchPlayDeps {
     windows: () => windows(),
     version: '0.20.0',
     playMs: 50,
+    socketFolder: null,
     ...clock(),
     ...overrides
   }
+}
+
+/**
+ * Watch's own player with the mpv stand-in in place of mpv, started as the
+ * device starts it, its sockets under `runtime`; `ended` is told when a
+ * playback has ended, and `mpvEnv` adds to the stand-in's environment.
+ */
+function standInPlayer(
+  runtime: string,
+  options: {
+    mpvEnv?: Record<string, string>
+    homes?: string[]
+    focused?: number[]
+    ended?: () => void
+  } = {}
+): WatchPlayDeps['player'] {
+  return (onEnd, started, mpvEnv) =>
+    new WatchPlayer({
+      ...defaultPlayerDeps(
+        (argv, item, socket, reporter) =>
+          new MpvPlayback(argv, item, socket, {
+            spawn: (command) => {
+              assert.deepEqual(command.slice(0, 1), [MPV_PATH])
+              const child = spawn(process.execPath, [FAKE_MPV, ...command.slice(1)], {
+                detached: true,
+                stdio: ['ignore', 'pipe', 'pipe'],
+                env: {
+                  ...process.env,
+                  ...mpvEnv,
+                  FAKE_MPV: 'play',
+                  FAKE_MPV_FETCH: '1',
+                  ...options.mpvEnv
+                }
+              })
+              options.homes?.push(mpvEnv.HOME)
+              assert.ok(existsSync(mpvEnv.HOME), 'mpv’s home is there while it plays')
+              if (child.pid) {
+                spawned.push(child.pid)
+                started(child.pid)
+              }
+              return child
+            },
+            connect: connectMpv,
+            reporter,
+            reclaimFocus: () => void options.focused?.push(Date.now()),
+            signalGroup: signalProcessGroup,
+            progressMs: 20,
+            stopGraceMs: 300,
+            connectOptions: { attempts: 50, delayMs: 20 }
+          }),
+        (end) => {
+          options.ended?.()
+          onEnd(end)
+        },
+        { XDG_RUNTIME_DIR: runtime }
+      ),
+      find: async () => ({ kind: 'found', program: { kind: 'path', argv: [MPV_PATH] } })
+    })
 }
 
 describe('watch.play', () => {
@@ -180,42 +251,7 @@ describe('watch.play', () => {
     const focused: number[] = []
     let ended = false
     const homes: string[] = []
-    const player: WatchPlayDeps['player'] = (onEnd, started, mpvEnv) =>
-      new WatchPlayer({
-        ...defaultPlayerDeps(
-          (argv, item, socket, reporter) =>
-            new MpvPlayback(argv, item, socket, {
-              spawn: (command) => {
-                assert.deepEqual(command.slice(0, 1), [MPV_PATH])
-                const child = spawn(process.execPath, [FAKE_MPV, ...command.slice(1)], {
-                  detached: true,
-                  stdio: ['ignore', 'pipe', 'pipe'],
-                  env: { ...process.env, ...mpvEnv, FAKE_MPV: 'play', FAKE_MPV_FETCH: '1' }
-                })
-                homes.push(mpvEnv.HOME)
-                assert.ok(existsSync(mpvEnv.HOME), 'mpv’s home is there while it plays')
-                if (child.pid) {
-                  spawned.push(child.pid)
-                  started(child.pid)
-                }
-                return child
-              },
-              connect: connectMpv,
-              reporter,
-              reclaimFocus: () => void focused.push(Date.now()),
-              signalGroup: signalProcessGroup,
-              progressMs: 20,
-              stopGraceMs: 300,
-              connectOptions: { attempts: 50, delayMs: 20 }
-            }),
-          (end) => {
-            ended = true
-            onEnd(end)
-          },
-          { XDG_RUNTIME_DIR: runtime }
-        ),
-        find: async () => ({ kind: 'found', program: { kind: 'path', argv: [MPV_PATH] } })
-      })
+    const player = standInPlayer(runtime, { homes, focused, ended: () => (ended = true) })
     let group: number | null = null
     const testHome = work()
     const looks = windows(SHOWN, () => ended)
@@ -226,11 +262,13 @@ describe('watch.play', () => {
       work: testHome,
       version: '0.20.0',
       fakeJellyfin: kept.start,
+      socketFolder: join(runtime, MPV_SOCKET_FOLDER),
       playMs: 300
     })(context())
 
     assert.ok(!Array.isArray(result))
     assert.equal(result.id, WATCH_PLAY_CHECK)
+    assert.deepEqual(readdirSync(runtime), [], 'the socket folder the check made is removed')
     assert.equal(result.reason, null, JSON.stringify(result.metrics))
     assert.equal(result.result, 'pass')
     assert.equal(result.metrics.positionSeconds, 12.5)
@@ -519,3 +557,134 @@ describe('watch.play', () => {
     assert.equal(player.closes, 1, 'the player made before the throw is closed')
   })
 })
+
+describe('watch.live', () => {
+  async function liveThroughStandIn(mpvEnv: Record<string, string> = {}): Promise<{
+    result: Awaited<ReturnType<ReturnType<typeof watchLiveScenario>>>
+    runtime: string
+    testHome: string
+    fake: FakeJellyfin
+  }> {
+    const runtime = mkdtempSync(join(tmpdir(), 'galleon-watch-live-'))
+    made.push(runtime)
+    let ended = false
+    let group: number | null = null
+    const testHome = work()
+    const kept = keptFake()
+    const player = standInPlayer(runtime, { mpvEnv, ended: () => (ended = true) })
+    const result = await watchLiveScenario({
+      player: (onEnd, started, env) => player(onEnd, (pid) => started((group = pid)), env),
+      windows: () => ({
+        ...windows(SHOWN, () => ended),
+        findWindow: async (g) => (g === group ? SHOWN : null)
+      }),
+      work: testHome,
+      version: '0.20.0',
+      fakeJellyfin: kept.start,
+      socketFolder: join(runtime, MPV_SOCKET_FOLDER),
+      playMs: 300
+    })(context())
+    return { result, runtime, testHome, fake: kept.fake() }
+  }
+
+  test('the mpv stand-in, started through Watch’s own path, plays the fake’s live channel with no stall in its log', async () => {
+    const { result, runtime, testHome, fake } = await liveThroughStandIn()
+    assert.ok(!Array.isArray(result))
+    assert.equal(result.id, WATCH_LIVE_CHECK)
+    assert.equal(result.reason, null, JSON.stringify(result.metrics))
+    assert.equal(result.result, 'pass')
+    assert.equal(result.metrics.stalls, 0)
+    assert.equal(fake.seen.liveStreams, 1)
+    assert.equal(result.metrics.tokenInUrl, 0)
+    assert.deepEqual(result.thresholds, {
+      windowMs: WINDOW_TIMEOUT_MS,
+      refocusMs: REFOCUS_MS,
+      tokenInUrl: 0,
+      stalls: 0
+    })
+    assert.deepEqual(readdirSync(testHome), [], 'mpv’s home and its log are removed')
+    assert.deepEqual(readdirSync(runtime), [], 'the socket folder the check made is removed')
+  })
+
+  test('a stall in mpv’s log fails the check as stalled', async () => {
+    const { result } = await liveThroughStandIn({ FAKE_MPV_STALL: '1' })
+    assert.ok(!Array.isArray(result))
+    assert.deepEqual([result.result, result.reason], ['fail', 'stalled'])
+    assert.equal(result.metrics.stalls, 1)
+  })
+
+  test('an mpv that kept no log fails the check as no-log, never a pass', async () => {
+    const result = await watchLiveScenario(deps())(context())
+    assert.ok(!Array.isArray(result))
+    assert.deepEqual([result.result, result.reason], ['fail', 'no-log'])
+    assert.equal(result.metrics.stalls, null)
+  })
+
+  test('mpv is told to keep its log in its own config folder, a Flatpak mpv’s too', async () => {
+    const seen: string[][] = []
+    const player = fakePlayer()
+    const result = await watchLiveScenario(
+      deps({
+        player: (e, s, env) => {
+          const folders = [
+            join(env.XDG_CONFIG_HOME, 'mpv'),
+            join(env.HOME, '.var', 'app', 'io.mpv.Mpv', 'config', 'mpv')
+          ]
+          seen.push(folders.map((f) => readFileSync(join(f, 'mpv.conf'), 'utf8')))
+          // The Flatpak's folder is the one mpv wrote to.
+          writeFileSync(join(folders[1], MPV_LOG), '[   1.000][v][cplayer] Starting playback...\n')
+          return player(e, s, env)
+        }
+      })
+    )(context())
+    assert.deepEqual(seen, [[`log-file=~~/${MPV_LOG}\n`, `log-file=~~/${MPV_LOG}\n`]])
+    assert.ok(!Array.isArray(result))
+    assert.equal(result.reason, null, JSON.stringify(result.metrics))
+    assert.equal(result.metrics.stalls, 0)
+  })
+
+  test('the channel is what is asked for, and it must play past half the time it was given', async () => {
+    const asked: string[] = []
+    const player = fakePlayer({ position: 1 })
+    const result = await watchLiveScenario(
+      deps({
+        playMs: 4000,
+        player: (e, s, env) => {
+          writeLog(env)
+          const inner = player(e, s, env)
+          return { ...inner, play: (item, r) => (asked.push(item.itemId), inner.play(item, r)) }
+        }
+      })
+    )(context())
+    assert.deepEqual(asked, [FAKE_CHANNEL_ID])
+    assert.ok(!Array.isArray(result))
+    assert.equal(result.reason, 'not-played')
+  })
+
+  test('it plays for its own time when none is given', async () => {
+    const c = clock()
+    const player = fakePlayer()
+    const { playMs: _unused, ...rest } = deps({ ...c })
+    const result = await watchLiveScenario({
+      ...rest,
+      player: (e, s, env) => (writeLog(env), player(e, s, env))
+    })(context())
+    assert.ok(!Array.isArray(result))
+    assert.equal(result.reason, 'not-played', 'the stand-in’s 4 s is short of half of it')
+    assert.ok(c.now() >= LIVE_PLAY_MS)
+  })
+
+  test('a socket folder that was there before the check is left', async () => {
+    const runtime = mkdtempSync(join(tmpdir(), 'galleon-watch-kept-'))
+    made.push(runtime)
+    const folder = join(runtime, MPV_SOCKET_FOLDER)
+    mkdirSync(folder)
+    await watchLiveScenario(deps({ socketFolder: folder }))(context())
+    assert.ok(existsSync(folder))
+  })
+})
+
+/** Writes an mpv log with no stall where the check told mpv to keep it. */
+function writeLog(env: Readonly<Record<string, string>>): void {
+  writeFileSync(join(env.XDG_CONFIG_HOME, 'mpv', MPV_LOG), '[   1.000][v][cplayer] playing\n')
+}

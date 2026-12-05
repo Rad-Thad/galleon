@@ -24,7 +24,13 @@ import {
   emulatorScenarios,
   placeSaveBeside
 } from './selftestemulators.ts'
-import { deviceWatchPlayer, WATCH_PLAY_CHECK, watchPlayScenario } from './selftestwatch.ts'
+import {
+  deviceWatchPlayer,
+  WATCH_LIVE_CHECK,
+  WATCH_PLAY_CHECK,
+  watchLiveScenario,
+  watchPlayScenario
+} from './selftestwatch.ts'
 import { noticeProbe, ownWindowsOnDisplay } from './selftestnowindow.ts'
 import { IDENTITY_CHECK, identityScenario } from './selftestidentity.ts'
 import { PROGRESS_CHECK, progressPage, progressScenario } from './selftestprogress.ts'
@@ -373,6 +379,15 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [
             WATCH_PLAY_CHECK,
             watchPlayScenario({
+              player: deviceWatchPlayer(() => rommix.reclaimScreen()),
+              windows: () => cycleWindows(),
+              work: resolveRoot(),
+              version: app.getVersion()
+            })
+          ],
+          [
+            WATCH_LIVE_CHECK,
+            watchLiveScenario({
               player: deviceWatchPlayer(() => rommix.reclaimScreen()),
               windows: () => cycleWindows(),
               work: resolveRoot(),

@@ -12,8 +12,11 @@
 // FAKE_MPV_COMMANDS, when set, names a file each command is appended to as a JSON line.
 // FAKE_MPV_FETCH, when set, has `loadfile` fetch the stream with the headers it was
 // given, as mpv would, and time-pos follow only once the first bytes have come.
+// A `log-file=` in $XDG_CONFIG_HOME/mpv/mpv.conf is written to as mpv writes its own;
+// FAKE_MPV_STALL, when set, logs that playback waited for the stream once it was loaded.
 import { createServer } from 'node:net'
-import { appendFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const args = process.argv.slice(2)
 const option = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
@@ -24,6 +27,9 @@ if (mode === 'deaf') process.on('SIGTERM', () => {})
 const record = process.env.FAKE_MPV_ARGS
 if (record) writeFileSync(record, JSON.stringify(args))
 
+const logFile = configuredLog()
+const logLine = (line) => logFile && appendFileSync(logFile, `${line}\n`)
+logLine('[   0.000][v][cplayer] fake mpv started')
 process.stderr.write(`fake mpv ${mode}\n`)
 if (mode === 'fail') {
   process.stderr.write('Failed to open the file.\n')
@@ -55,6 +61,11 @@ if (mode === 'nosocket' || mode === 'deaf') {
         }
         if (command[0] === 'set_property' && command[1] === 'http-header-fields') {
           headers = command[2]
+        }
+        if (command[0] === 'loadfile' && process.env.FAKE_MPV_STALL) {
+          logLine(
+            '[   5.895][v][cplayer] Enter buffering (buffer went from 100% -> 0%) [0.000000s].'
+          )
         }
         if (command[0] === 'loadfile' && process.env.FAKE_MPV_FETCH) {
           void firstBytes(command[1], headers).then((ok) => {
@@ -93,6 +104,24 @@ if (mode === 'nosocket' || mode === 'deaf') {
     })
   })
   server.listen(option('input-ipc-server'))
+}
+
+// The log file mpv.conf names, with `~~/` as mpv's own folder, as mpv reads it.
+function configuredLog() {
+  const folder = join(
+    process.env.XDG_CONFIG_HOME ?? join(process.env.HOME ?? '/', '.config'),
+    'mpv'
+  )
+  let conf = ''
+  try {
+    conf = readFileSync(join(folder, 'mpv.conf'), 'utf8')
+  } catch {
+    return null
+  }
+  const line = conf.split('\n').find((l) => l.startsWith('log-file='))
+  if (!line) return null
+  const path = line.slice('log-file='.length).trim()
+  return path.startsWith('~~/') ? join(folder, path.slice(3)) : path
 }
 
 // Reads the start of the stream and lets the rest go; false when it was refused.
