@@ -5850,7 +5850,7 @@ Lines the tooling reads (exact forms):
 - Next: M9-10 part 7 (#516, steps there): the pad's controls. mpv has the focus while it plays, so Galleon's renderer hears no pad then; the bindings go to mpv itself (its gamepad input, with a Galleon-written input config passed on its command line), mapping play and pause, seek, audio and subtitle tracks, and Back to quit. Then the `watch.play` and `watch.live` device checks with a fake Jellyfin on the device.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. `test:app` still cannot run on this VM (Electron traps as root).
 
-## 2026-12-05 04:00 UTC session cse_0178hDCB7W4USkuZ3eBftwP8 (routine run)
+## 2026-12-05 03:45 UTC session cse_0178hDCB7W4USkuZ3eBftwP8 (routine run)
 
 - Device results: none new since c11c485@deck (Deck last seen 2026-12-05T03:08Z, "no new nightly").
 - Worked on: M9-10 part 7 (tracking #516), this PR.
