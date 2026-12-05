@@ -5923,3 +5923,15 @@ Lines the tooling reads (exact forms):
 - Next: ingest the Deck's next nightly (`watch.live`, then M9-10's `passes`). After that, M2-17 part 4b-2 (#464, steps there): the child's emulator in the self-test's sandbox. It is more than one sitting, so split it.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. Docker's daemon was not running at the start; `sudo dockerd` in the background brought it up for init.sh.
 - PR bodies need a `Feature:` line, `Feature: none (<why>)` for a PROGRESS-only PR. This entry's first push failed the PR-body gate for lack of one.
+
+## 2026-12-05 07:30 UTC session cse_0178hDCCoZsToYQfeGsxEJVw (routine run)
+
+- Device results: 463f3f0@deck complete; no safety failures, no regressions, no flips (`watch.live` is not in that build). Deck last seen 2026-12-05T07:08Z ("no new nightly").
+  - DEVICE-RESULTS 463f3f025f9e42d2ac4f290783c76c0b0651a2ee@deck complete
+- Worked on: M2-17 part 4b-2b-1 (tracking #464), this PR: where the self-test child's save sync looks for a game played in the sandbox.
+- Result: `src/main/selftestchildsave.ts`. `sandboxedState` gives save sync the emulator's state rooted in the sandbox (config and data roots, save, state and BIOS folders; the game stays in the child's library), so it reads the sandbox's config and never the owner's. `savesInSandbox` holds only when every folder save sync would read or write, searched ones too, is below the sandbox's root; the child will refuse to play otherwise.
+- Evidence: `src/main/selftestchildsave.test.ts` (10), on disk with the real RetroArch descriptor and recipe: "save sync looks in the folders the appended config tells RetroArch to write in" (the sandbox's empty config plus the appended one, read as RetroArch reads them, name the same folders and sort nothing into subfolders), "asked with the owner's state it would name the owner's folders, which the check refuses", "before the sandbox is laid out it falls through to the owner's config, which the check refuses" (so `prepareSandbox` comes before the question). check.sh green through the device shell scripts (3329 unit tests, coverage 97.29/94.71/96.24); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2b-2: the child's launch goes through `planSandbox` and `prepareSandbox` (argv, env, unset, cwd, strays), with the owner's install context taken from the parent's request rather than the child's own redirected XDG roots, and save sync handed `sandboxedState`; a plan that skips, or `savesInSandbox` false, plays nothing and says why in the child's log. Then part 4b-2c, the parent's `saves.journal` scenario (steps in #464).
