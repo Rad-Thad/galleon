@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -200,12 +201,16 @@ describe('saves.journal', () => {
   const SHA = 'a'.repeat(40)
 
   /**
-   * Stands in for the child Galleon: each start uploads what its journal says
-   * is owed, and keeps running as an app does. `forgets` loses the journal, so
-   * a restart owes nothing; `quits` leaves at once; `stubborn` ignores SIGTERM.
+   * Stands in for the child Galleon: each start records its Home as waiting,
+   * uploads what its journal says is owed, trying again while the fake is
+   * away, records 'All saves uploaded' once it went, and keeps running as an
+   * app does. `forgets` loses the journal, so a restart owes nothing; `quits`
+   * leaves at once; `stubborn` ignores SIGTERM; `silent` records nothing;
+   * `boasts` says all is uploaded from the start; `unphotographed` records
+   * states without shots; `mute` never records the upload.
    */
   const STAND_IN = `
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 const home = process.env.GALLEON_HOME
 const mode = process.argv[2]
@@ -232,14 +237,31 @@ writeFileSync(join(home, 'pids'), process.pid + '\\n', { flag: 'a' })
 const owed = !existsSync(journal) || mode !== 'forgets'
 writeFileSync(journal, 'owed')
 setInterval(() => {}, 1000)
+const record = (state) => {
+  if (mode === 'silent') return
+  const shot = mode === 'unphotographed' ? null : 'shots/home-' + state + '.png'
+  if (shot) {
+    mkdirSync(join(home, 'shots'), { recursive: true })
+    writeFileSync(join(home, shot), 'png-' + state)
+  }
+  writeFileSync(join(home, 'self-test-child.state.json'), JSON.stringify({
+    schema: 1, pid: process.pid, state, shot, ...(shot ? {} : { reason: 'not-drawn' })
+  }))
+}
+record(mode === 'boasts' ? 'all-uploaded' : 'waiting')
 if (owed) {
-  const form = new FormData()
-  form.append('saveFile', new Blob([Buffer.from('the session')]), 'game.srm')
-  await fetch(asked.fakeRomm.baseUrl + '/api/saves?rom_id=' + asked.play.romId, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token },
-    body: form
-  }).catch(() => {})
+  for (;;) {
+    const form = new FormData()
+    form.append('saveFile', new Blob([Buffer.from('the session')]), 'game.srm')
+    const sent = await fetch(asked.fakeRomm.baseUrl + '/api/saves?rom_id=' + asked.play.romId, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: form
+    }).then((answer) => answer.ok, () => false)
+    if (sent) break
+    await new Promise((done) => setTimeout(done, 50))
+  }
+  if (mode !== 'mute') record('all-uploaded')
 }
 }
 `
@@ -258,6 +280,7 @@ if (owed) {
     const request = {
       schema: 1,
       sha: SHA,
+      resultsDir: join(dir, 'results'),
       fakeRomm: { baseUrl: fake.baseUrl, tokenFile: join(dir, 'token'), controlUrl: control.url }
     } as unknown as SelfTestRequest
     const scenario = (mode: string, extra: Partial<JournalSources> = {}) =>
@@ -265,7 +288,14 @@ if (owed) {
         work: dir,
         command: { file: process.execPath, args: [script, mode] },
         owner: () => OWNER,
-        times: { held: 10_000, resume: 10_000, exit: 5_000, drop: 5_000, poll: 50 },
+        times: {
+          held: 10_000,
+          waiting: 10_000,
+          uploaded: 10_000,
+          exit: 5_000,
+          drop: 5_000,
+          poll: 50
+        },
         ...extra
       })
     const pids = (): number[] => {
@@ -324,16 +354,70 @@ if (owed) {
     assert.ok(existsSync(join(dir, CHILD_HOME, CHILD_FILE)))
     const left = await state()
     assert.equal(left.holding, false, 'the fake is left answering')
+    assert.equal(left.listening, true, 'the fake is left listening')
     assert.deepEqual(
       left.uploads.map((upload) => upload.romId),
       [JOURNAL_GAME_ID]
     )
+    // Both of the restart's Homes, copied out of the child's home as evidence.
+    assert.deepEqual(answer.evidence, [
+      'shots/journal-home-waiting.png',
+      'shots/journal-home-all-uploaded.png'
+    ])
+    const results = join(dir, 'results')
+    assert.equal(readFileSync(join(results, answer.evidence[0]), 'utf8'), 'png-waiting')
+    assert.equal(readFileSync(join(results, answer.evidence[1]), 'utf8'), 'png-all-uploaded')
+    assert.equal(typeof answer.metrics.uploadedMs, 'number')
+    assert.ok((answer.metrics.uploadedMs as number) >= (answer.metrics.resumeMs as number))
+  })
+
+  test("fails on what the restart's Home says, and leaves the fake listening", async (t) => {
+    const { request, scenario, state } = await setup(t)
+    const quick = {
+      held: 10_000,
+      waiting: 1_000,
+      uploaded: 1_000,
+      exit: 5_000,
+      drop: 5_000,
+      poll: 50
+    }
+    const cases: [string, string, string[]][] = [
+      ['silent', 'waiting-not-shown-timeout', []],
+      ['boasts', 'not-waiting', []],
+      ['unphotographed', 'waiting-no-shot-not-drawn', []],
+      ['mute', 'uploaded-not-shown-timeout', ['shots/journal-home-waiting.png']]
+    ]
+    for (const [mode, reason, evidence] of cases) {
+      const answer = (await scenario(mode, { times: quick })(context(request))) as CheckResult
+      assert.deepEqual(
+        { result: answer.result, reason: answer.reason, evidence: answer.evidence },
+        { result: 'fail', reason, evidence },
+        mode
+      )
+      const left = await state()
+      assert.equal(left.listening, true, `${mode}: the fake is started again`)
+      assert.equal(left.holding, false, mode)
+    }
+  })
+
+  test("reads only the restart's own record, never the killed start's", async (t) => {
+    const { request, scenario } = await setup(t)
+    // The first start records its Home as all uploaded; the restart says nothing.
+    let starts = 0
+    const answer = (await scenario('silent', {
+      times: { held: 10_000, waiting: 1_000, uploaded: 1_000, exit: 5_000, drop: 5_000, poll: 50 },
+      spawn: ((file: string, args: string[], options: object) => {
+        starts++
+        return spawn(file, [args[0], starts === 1 ? 'boasts' : 'silent'], options as never)
+      }) as never
+    })(context(request))) as CheckResult
+    assert.equal(answer.reason, 'waiting-not-shown-timeout')
   })
 
   test('fails when the restart does not finish the upload', async (t) => {
     const { request, scenario, pids } = await setup(t)
     const answer = (await scenario('forgets', {
-      times: { held: 10_000, resume: 1_000, exit: 5_000, drop: 5_000, poll: 50 }
+      times: { held: 10_000, waiting: 10_000, uploaded: 1_000, exit: 5_000, drop: 5_000, poll: 50 }
     })(context(request))) as CheckResult
     assert.equal(answer.result, 'fail')
     assert.equal(answer.reason, 'upload-not-resumed-timeout')
@@ -356,7 +440,7 @@ if (owed) {
   test('kills a restart that will not stop when asked, and says so', async (t) => {
     const { request, scenario, pids } = await setup(t)
     const answer = (await scenario('stubborn', {
-      times: { held: 10_000, resume: 10_000, exit: 300, drop: 5_000, poll: 50 }
+      times: { held: 10_000, waiting: 10_000, uploaded: 10_000, exit: 300, drop: 5_000, poll: 50 }
     })(context(request))) as CheckResult
     assert.equal(answer.reason, 'child-not-stopped')
     assert.ok(pids().every((pid) => !alive(pid)))
