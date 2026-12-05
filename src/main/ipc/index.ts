@@ -10,6 +10,7 @@ import { registerServerIpc } from './server.ts'
 import { registerSteamIpc } from './steam.ts'
 import { registerSystemIpc } from './system.ts'
 import { registerUpdateIpc } from './updates.ts'
+import { registerWatchIpc } from './watch.ts'
 
 /**
  * The IPC surface, one module per thing the interface can ask about.
@@ -42,4 +43,5 @@ export function registerIpc(rommix: RomMixApp, host = '/'): void {
   registerEmulatorIpc(rommix, handle)
   registerSystemIpc(rommix, handle, host)
   registerUpdateIpc(rommix, handle)
+  registerWatchIpc(rommix, handle)
 }

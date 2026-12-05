@@ -23,7 +23,8 @@ import type {
   SavesUploadState,
   SavesWaiting,
   Settings,
-  UpdateStatus
+  UpdateStatus,
+  WatchEnded
 } from '@shared/types'
 
 /**
@@ -137,6 +138,12 @@ const bridge: RomMixBridge = {
   steam: {
     games: () => ipcRenderer.invoke('steam:games'),
     launch: (appid: string) => ipcRenderer.invoke('steam:launch', appid)
+  },
+  watch: {
+    play: (itemId: string, resumeSeconds: number) =>
+      ipcRenderer.invoke('watch:play', itemId, resumeSeconds),
+    stop: () => ipcRenderer.invoke('watch:stop'),
+    onEnded: (listener: (end: WatchEnded) => void) => subscribe<WatchEnded>('watch:ended', listener)
   },
   running: {
     stop: () => ipcRenderer.invoke('running:stop'),

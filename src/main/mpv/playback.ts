@@ -95,6 +95,9 @@ export function mpvArguments(item: WatchItem, socketPath: string): string[] {
     '--fullscreen',
     '--no-terminal',
     '--idle=yes',
+    // A Jellyfin stream is a plain file; without this mpv may hand a URL it
+    // recognises to youtube-dl, a program Galleon neither ships nor vouches for.
+    '--ytdl=no',
     `--start=${start}`,
     `--input-ipc-server=${socketPath}`
   ]
@@ -213,7 +216,11 @@ export class MpvPlayback {
       // mpv that quit before it could be driven ended as its exit says; one
       // still running that cannot be driven is stopped, and has failed.
       const running = !this.exited
-      log.warn('watch', 'no IPC with mpv', { cause, running })
+      if (cause instanceof MpvLoadError) {
+        log.warn('watch', 'mpv refused the stream', { reason: cause.reason, running })
+      } else {
+        log.warn('watch', 'no IPC with mpv', { cause, running })
+      }
       if (running) await this.terminate()
       const exitFailed = await exit
       failed = running || exitFailed
@@ -240,6 +247,9 @@ export class MpvPlayback {
     let unplayable = false
     ipc.on('event', (event) => {
       if (event.event !== 'end-file') return
+      // A redirect is mpv moving on to the file a playlist or redirect named,
+      // which is still this playback.
+      if (event.reason === 'redirect') return
       if (event.reason === 'error') unplayable = true
       log.info('watch', 'mpv finished the file', { reason: event.reason })
       void this.stop()

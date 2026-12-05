@@ -13,7 +13,9 @@ export function registerSteamIpc(rommix: RomMixApp, handle: Handle): void {
   // The overlay already covers the library while either runs; this is for a
   // call that arrives anyway, which must not raise a second overlay.
   const busy = (appid: string): boolean => {
-    if (!rommix.steam.playing && rommix.launcher.playing === null) return false
+    if (!rommix.steam.playing && rommix.launcher.playing === null && !rommix.watch.playing) {
+      return false
+    }
     log.warn('steam', 'a Steam launch asked for while something runs', { appid })
     return true
   }

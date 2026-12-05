@@ -63,6 +63,8 @@ export async function launchGame(
   variant?: string
 ): Promise<LaunchResult> {
   const { store, library, launcher } = rommix
+  // An emulator started while mpv plays would map its window over it.
+  if (rommix.watch.playing) throw new RommError(t('launch.alreadyRunning'))
   const { installed, emulator } = await launchContext(rommix, romId)
   const { effective, noLauncher } = launchOptions(rommix, emulator, installed.system)
 

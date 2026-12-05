@@ -48,6 +48,8 @@ import { realHome } from './xdg.ts'
 import { PageTimes } from './pagetimes.ts'
 import { reclaimScreen } from './reclaim.ts'
 import { SteamSession } from './steam/session.ts'
+import { defaultPlaybackDeps, MpvPlayback } from './mpv/playback.ts'
+import { defaultPlayerDeps, WatchPlayer } from './mpv/player.ts'
 import {
   isInProgress,
   isStopped,
@@ -202,6 +204,22 @@ export class RomMixApp {
   readonly steam = new SteamSession((state) => this.send('running:state', state))
   /** How each page of the library was spent, for the self-test to read. */
   readonly pageTimes = new PageTimes()
+  /**
+   * Watch's player. Where each playback stopped is pushed once the screen is
+   * Galleon's again, so the renderer can put the focus back on that item.
+   */
+  readonly watch = new WatchPlayer(
+    defaultPlayerDeps(
+      (argv, item, socket, reporter) =>
+        new MpvPlayback(
+          argv,
+          item,
+          socket,
+          defaultPlaybackDeps(reporter, () => this.reclaimScreen())
+        ),
+      (end) => this.send('watch:ended', end)
+    )
+  )
 
   /** Cached emulator probe; refreshed on demand rather than on every call. */
   private emulatorCache: EmulatorState[] | null = null
@@ -256,6 +274,8 @@ export class RomMixApp {
       this.updates.stop()
       this.connection.stop()
       this.watchOrphans(false)
+      // mpv is in a process group of its own, so it would outlive Galleon.
+      await this.watch.stop()
       await this.launcher.shutdown()
       log.info('app', '--- RomMix quitting ---')
     })()

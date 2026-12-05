@@ -1109,6 +1109,12 @@ const bridge: RomMixBridge = {
     games: () => later([]),
     launch: () => later(undefined)
   },
+  // The preview has no mpv to start.
+  watch: {
+    play: () => later({ kind: 'mpv-missing' as const }),
+    stop: () => later(undefined),
+    onEnded: noSubscription
+  },
   running: {
     stop: () => later(undefined),
     forceStop: () => later(undefined),

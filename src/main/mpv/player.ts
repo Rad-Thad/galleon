@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { log } from '../log.ts'
 import { findMpv, MPV_FLATPAK, MPV_MISSING, type MpvFound, type MpvProgram } from './find.ts'
 import { MPV_SOCKET_FOLDER, mpvSocketPath } from './ipc.ts'
-import type { PlaybackEnd, WatchItem } from './playback.ts'
+import type { PlaybackEnd, PlaybackReporter, WatchItem } from './playback.ts'
 
 /**
  * Watch's player: what the IPC layer asks to play, one item at a time.
@@ -28,7 +28,12 @@ export interface WatchPlayerDeps {
   socketPath: (playback: number) => string | null
   /** Makes the folder the socket goes in, for this user only. */
   makeSocketFolder: (path: string) => Promise<void>
-  start: (argv: readonly string[], item: WatchItem, socketPath: string) => RunningPlayback
+  start: (
+    argv: readonly string[],
+    item: WatchItem,
+    socketPath: string,
+    reporter: PlaybackReporter
+  ) => RunningPlayback
   /** Told once per playback, after the screen is Galleon's again. */
   ended: (end: PlaybackEnd) => void
 }
@@ -79,7 +84,8 @@ export class WatchPlayer {
     return this.busy
   }
 
-  async play(item: WatchItem): Promise<PlayAnswer> {
+  /** `reporter` is told about this playback alone, so each is reported to the session it was asked from. */
+  async play(item: WatchItem, reporter: PlaybackReporter): Promise<PlayAnswer> {
     if (this.busy) return { kind: 'busy' }
     this.busy = true
     let playback: RunningPlayback
@@ -92,7 +98,7 @@ export class WatchPlayer {
       const socket = this.deps.socketPath(++this.count)
       if (socket === null) throw new NoRuntimeFolderError()
       await this.deps.makeSocketFolder(dirname(socket))
-      playback = this.deps.start(mpvCommand(found.program), item, socket)
+      playback = this.deps.start(mpvCommand(found.program), item, socket, reporter)
     } catch (cause) {
       this.busy = false
       throw cause

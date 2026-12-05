@@ -8,6 +8,7 @@
 //   unplayable  as play, but the file it is told to load ends at once with an error
 //   ends      as play, but the file it is told to load ends at once, played to its end
 //   refuses   as play, but refuse to set the request headers
+//   redirects as play, but the file it is told to load first ends in a redirect
 // FAKE_MPV_COMMANDS, when set, names a file each command is appended to as a JSON line.
 import { createServer } from 'node:net'
 import { appendFileSync, writeFileSync } from 'node:fs'
@@ -57,6 +58,9 @@ if (mode === 'nosocket' || mode === 'deaf') {
         send({ request_id, error: 'success' })
         if (command[0] === 'loadfile' && mode === 'unplayable') {
           send({ event: 'end-file', reason: 'error', file_error: 'loading failed' })
+        }
+        if (command[0] === 'loadfile' && mode === 'redirects') {
+          send({ event: 'end-file', reason: 'redirect' })
         }
         if (command[0] === 'loadfile' && mode === 'ends') {
           send({ event: 'end-file', reason: 'eof' })
