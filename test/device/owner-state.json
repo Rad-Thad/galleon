@@ -21,7 +21,11 @@
     ".var/app/org.DolphinEmu.dolphin-emu/config",
     ".var/app/org.DolphinEmu.dolphin-emu/data",
     ".var/app/org.ppsspp.PPSSPP/config",
-    ".var/app/org.ppsspp.PPSSPP/data"
+    ".var/app/org.ppsspp.PPSSPP/data",
+    ".config/mpv",
+    ".cache/mpv",
+    ".local/state/mpv",
+    ".var/app/io.mpv.Mpv"
   ],
   "pointers": [
     { "file": ".config/rommix/root", "folders": ["config", "saves"] },

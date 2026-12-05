@@ -375,6 +375,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             watchPlayScenario({
               player: deviceWatchPlayer(() => rommix.reclaimScreen()),
               windows: () => cycleWindows(),
+              work: resolveRoot(),
               version: app.getVersion()
             })
           ],

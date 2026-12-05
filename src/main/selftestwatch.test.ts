@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
@@ -14,6 +14,8 @@ import { startFakeJellyfin, type FakeJellyfin } from './selftestfakejellyfin.ts'
 import { REFOCUS_MS, WINDOW_TIMEOUT_MS, type WindowSighting } from './selftestlaunch.ts'
 import {
   END_TIMEOUT_MS,
+  HOME_PREFIX,
+  mpvHome,
   watchPlayScenario,
   WATCH_PLAY_CHECK,
   type CheckPlayer,
@@ -152,8 +154,16 @@ function clock(): { now: () => number; sleep: (ms: number) => Promise<void> } {
   }
 }
 
+function work(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'galleon-watch-work-'))
+  made.push(dir)
+  return dir
+}
+
 function deps(overrides: Partial<WatchPlayDeps> = {}): WatchPlayDeps {
   return {
+    work: work(),
+    flatpakUserDir: '/owner/.local/share/flatpak',
     player: fakePlayer(),
     windows: () => windows(),
     version: '0.20.0',
@@ -169,7 +179,8 @@ describe('watch.play', () => {
     made.push(runtime)
     const focused: number[] = []
     let ended = false
-    const player: WatchPlayDeps['player'] = (onEnd, started) =>
+    const homes: string[] = []
+    const player: WatchPlayDeps['player'] = (onEnd, started, mpvEnv) =>
       new WatchPlayer({
         ...defaultPlayerDeps(
           (argv, item, socket, reporter) =>
@@ -179,8 +190,10 @@ describe('watch.play', () => {
                 const child = spawn(process.execPath, [FAKE_MPV, ...command.slice(1)], {
                   detached: true,
                   stdio: ['ignore', 'pipe', 'pipe'],
-                  env: { ...process.env, FAKE_MPV: 'play', FAKE_MPV_FETCH: '1' }
+                  env: { ...process.env, ...mpvEnv, FAKE_MPV: 'play', FAKE_MPV_FETCH: '1' }
                 })
+                homes.push(mpvEnv.HOME)
+                assert.ok(existsSync(mpvEnv.HOME), 'mpv’s home is there while it plays')
                 if (child.pid) {
                   spawned.push(child.pid)
                   started(child.pid)
@@ -204,11 +217,13 @@ describe('watch.play', () => {
         find: async () => ({ kind: 'found', program: { kind: 'path', argv: [MPV_PATH] } })
       })
     let group: number | null = null
+    const testHome = work()
     const looks = windows(SHOWN, () => ended)
     const kept = keptFake()
     const result = await watchPlayScenario({
-      player: (onEnd, started) => player(onEnd, (pid) => started((group = pid))),
+      player: (onEnd, started, mpvEnv) => player(onEnd, (pid) => started((group = pid)), mpvEnv),
       windows: () => ({ ...looks, findWindow: async (g) => (g === group ? SHOWN : null) }),
+      work: testHome,
       version: '0.20.0',
       fakeJellyfin: kept.start,
       playMs: 300
@@ -234,6 +249,10 @@ describe('watch.play', () => {
     })
     assert.equal(focused.length, 1)
     assert.ok(kept.closed(), 'the fake Jellyfin is closed')
+    // mpv was started in a home of its own under the test home, gone afterwards.
+    assert.equal(homes.length, 1)
+    assert.ok(homes[0].startsWith(join(testHome, HOME_PREFIX)))
+    assert.deepEqual(readdirSync(testHome), [])
     // The stop report says where the clip was stopped.
     const stop = kept.fake().seen.reports.find((r) => r.route === 'stop')
     assert.equal(stop?.positionSeconds, 12.5)
@@ -424,10 +443,49 @@ describe('watch.play', () => {
     const ends: PlaybackEnd[] = []
     const player = fakePlayer({ position: 7 })
     const result = await watchPlayScenario(
-      deps({ player: (e, s) => player((end) => (ends.push(end), e(end)), s) })
+      deps({ player: (e, s, env) => player((end) => (ends.push(end), e(end)), s, env) })
     )(context())
     assert.ok(!Array.isArray(result))
     assert.equal(result.metrics.positionSeconds, 7)
     assert.equal(ends.length, 1)
+  })
+
+  test('mpv’s every folder is under its own home, and a Flatpak mpv is still found where the owner installed it', async () => {
+    const testHome = work()
+    const given: Record<string, string>[] = []
+    const player = fakePlayer()
+    const result = await watchPlayScenario(
+      deps({ work: testHome, player: (e, s, env) => (given.push({ ...env }), player(e, s, env)) })
+    )(context())
+    assert.ok(!Array.isArray(result))
+    assert.equal(result.result, 'pass')
+    assert.equal(given.length, 1)
+    const home = given[0].HOME
+    assert.ok(home.startsWith(join(testHome, HOME_PREFIX)))
+    assert.deepEqual(given[0], mpvHome(home, '/owner/.local/share/flatpak'))
+    for (const key of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME']) {
+      assert.ok(given[0][key].startsWith(`${home}/`), key)
+    }
+    assert.deepEqual(readdirSync(testHome), [], 'mpv’s home is removed when the check ends')
+  })
+
+  test('mpv’s home is removed even when the check is a skip or the fake cannot start', async () => {
+    const skipped = work()
+    await watchPlayScenario(
+      deps({ work: skipped, player: fakePlayer({ answer: { kind: MPV_MISSING } }) })
+    )(context())
+    assert.deepEqual(readdirSync(skipped), [])
+    const broken = work()
+    await assert.rejects(
+      watchPlayScenario(
+        deps({
+          work: broken,
+          fakeJellyfin: async () => {
+            throw new Error('no port')
+          }
+        })
+      )(context())
+    )
+    assert.deepEqual(readdirSync(broken), [])
   })
 })

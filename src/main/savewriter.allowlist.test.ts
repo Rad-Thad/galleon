@@ -78,6 +78,7 @@ const ALLOWED: Record<string, string> = {
   'main/selftestshortcut.ts': 'copies of the Steam shortcut lists in the test home',
   'main/selfteststeam.ts': "the Steam launch handshake files in the request's handshake folder",
   'main/selftestshots.ts': "the screenshots in the request's results folder",
+  'main/selftestwatch.ts': "mpv's own home below the test home for watch.play, and its removal",
   'main/selftestupdate.ts': "the update rehearsal's folder in the test home",
   'main/settingsedits.ts': "the staged copy of an emulator's own settings file, beside it",
   'main/steam/registersteam.ts':

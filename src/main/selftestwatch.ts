@@ -1,3 +1,5 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { join } from 'node:path'
 import { spawnEmulator } from './childenv.ts'
 import type { JellyfinFetch, JellyfinSession } from './jellyfin/auth.ts'
 import { JellyfinPlayback } from './jellyfin/playback.ts'
@@ -10,6 +12,7 @@ import { SKIP } from './selftest.ts'
 import type { CycleWindows } from './selftestemulators.ts'
 import { POLL_MS, REFOCUS_MS, WINDOW_TIMEOUT_MS, type WindowSighting } from './selftestlaunch.ts'
 import { jellyfinClientInfo, nodeFetch, requestWatch } from './watch.ts'
+import { xdgDataHome } from './xdg.ts'
 
 /**
  * `watch.play`: a clip from a fake Jellyfin on loopback, played through
@@ -21,6 +24,11 @@ import { jellyfinClientInfo, nodeFetch, requestWatch } from './watch.ts'
  * check learns where the playback ended and which mpv it started without the
  * renderer in between. The fake's session is never stored: the owner's own
  * Jellyfin session, if the test home had one, is neither read nor replaced.
+ *
+ * mpv writes its own folders on every start and reads the owner's config and
+ * scripts, which could save a position or change how it shows, so the
+ * check's mpv gets a home of its own under the test home, as an emulator's
+ * sandbox does, removed when the check ends.
  */
 
 export const WATCH_PLAY_CHECK = 'watch.play'
@@ -37,6 +45,9 @@ export const PLAY_MS = 5000
  */
 export const END_TIMEOUT_MS = 30_000
 
+/** Below the test home, made fresh for each run of the check. */
+export const HOME_PREFIX = 'watch-home-'
+
 /** The player the check plays through; see `deviceWatchPlayer`. */
 export type CheckPlayer = Pick<WatchPlayer, 'play' | 'stop' | 'close'>
 
@@ -44,8 +55,17 @@ export interface WatchPlayDeps {
   /**
    * A player whose ends go to `ended`, and which tells `started` the pid of
    * each mpv it starts, the leader of the group its window is looked for in.
+   * Each mpv is started with `env` over Galleon's own environment.
    */
-  player: (ended: (end: PlaybackEnd) => void, started: (pid: number) => void) => CheckPlayer
+  player: (
+    ended: (end: PlaybackEnd) => void,
+    started: (pid: number) => void,
+    env: Readonly<Record<string, string>>
+  ) => CheckPlayer
+  /** The test home; mpv's own home is made under it. */
+  work: string
+  /** Where the owner's Flatpaks are installed, so a Flatpak mpv is still found from mpv's home. */
+  flatpakUserDir?: string
   windows: () => Pick<CycleWindows, 'findWindow' | 'ownFocused' | 'markPresent' | 'close'>
   version: string
   fakeJellyfin?: () => Promise<FakeJellyfin>
@@ -60,12 +80,17 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
   const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)))
   const playMs = deps.playMs ?? PLAY_MS
   return async ({ signal }) => {
-    const fake = await (deps.fakeJellyfin ?? startFakeJellyfin)()
+    const home = await mkdtemp(join(deps.work, HOME_PREFIX))
+    const fake = await (deps.fakeJellyfin ?? startFakeJellyfin)().catch(async (cause) => {
+      await rm(home, { recursive: true, force: true })
+      throw cause
+    })
     // Set from the player's callbacks, so read through these rather than narrowed.
     const seen: { end: PlaybackEnd | null; pid: number | null } = { end: null, pid: null }
     const player = deps.player(
       (e) => void (seen.end ??= e),
-      (p) => void (seen.pid ??= p)
+      (p) => void (seen.pid ??= p),
+      mpvHome(home, deps.flatpakUserDir ?? defaultFlatpakUserDir())
     )
     const windows = deps.windows()
     try {
@@ -147,8 +172,29 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
       await player.close()
       await windows.close()
       await fake.close()
+      await rm(home, { recursive: true, force: true })
     }
   }
+}
+
+/**
+ * mpv's environment: every folder it keeps things in under `home`. Flatpak
+ * keeps an app's own folders under `HOME` too, so a Flatpak mpv is held there
+ * as well, while it is still looked for where the owner installed it.
+ */
+export function mpvHome(home: string, flatpakUserDir: string): Record<string, string> {
+  return {
+    HOME: home,
+    XDG_CONFIG_HOME: join(home, 'config'),
+    XDG_DATA_HOME: join(home, 'data'),
+    XDG_STATE_HOME: join(home, 'state'),
+    XDG_CACHE_HOME: join(home, 'cache'),
+    FLATPAK_USER_DIR: flatpakUserDir
+  }
+}
+
+function defaultFlatpakUserDir(): string {
+  return process.env.FLATPAK_USER_DIR || join(xdgDataHome(), 'flatpak')
 }
 
 /** Why the check fails, in the order a player would notice; null when it passes. */
@@ -206,14 +252,14 @@ function result(
  * is, whose mpv is spawned the same way, with its pid passed on.
  */
 export function deviceWatchPlayer(reclaim: () => void): WatchPlayDeps['player'] {
-  return (ended, started) =>
+  return (ended, started, env) =>
     new WatchPlayer(
       defaultPlayerDeps(
         (argv, item, socket, reporter) =>
           new MpvPlayback(argv, item, socket, {
             ...defaultPlaybackDeps(reporter, reclaim),
             spawn: (command) => {
-              const child = spawnEmulator(command)
+              const child = spawnEmulator(command, env)
               if (child.pid !== undefined) started(child.pid)
               return child
             }
