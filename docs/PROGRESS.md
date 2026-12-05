@@ -5828,3 +5828,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M9-10 part 6 (#516, steps there): the `watch:play`, `watch:stop` channels and the `watch:ended` event, with the stream URL and the `Authorization` header built from the stored Jellyfin session; ignore an `end-file` with reason `redirect`, add `--ytdl=no`, and log a refused load as such (#523's evaluator notes). Then the pad's controls, and the `watch.play` and `watch.live` checks.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. A squash-merged branch's remote tip has to be replaced (lease on the old tip) before the next push.
+
+## 2026-12-05 02:20 UTC session cse_0178hDCDGy9PHoFYPLcPEMT1 (routine run)
+
+- Device results: 6b04360@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-05T02:13Z ("no new nightly").
+  - DEVICE-RESULTS 6b0436082043f89169d5566fe0807d4d3a9afdcf@deck complete
+- Worked on: M9-10 part 6 (tracking #516), this PR.
+- Result: `watch:play` (item id, resume seconds) answers `started`, `mpv-missing`, `busy` (something plays, or a game or Steam game has the screen) or `signed-out`, and refuses anything but a Jellyfin item id; `watch:stop`; `watch:ended` carries `{ itemId, positionSeconds, failed }` once the screen is Galleon's again. The stream is the item's own file (`jellyfinStream`), the token only in an `Authorization` header line. Each playback is reported to the session it was asked from (`WatchPlayer.play(item, reporter)`). The app owns the player and closes it on shutdown (`WatchPlayer.close`), and `Launcher.screenTaken` refuses a game in the same step that claims the session, so neither mpv nor an emulator can map a window over the other. From #523's notes: `end-file` with reason `redirect` is ignored, `--ytdl=no`, a refused load is logged as one.
+- Evidence: `src/main/watch.test.ts` (7), `src/main/jellyfin/stream.test.ts` (2), `src/main/launcherscreen.test.ts` (failed before the fix), `src/main/mpv/player.test.ts` "each playback is reported to the reporter it was asked with", "closing while mpv is still being looked for starts nothing, then or after", "closing stops what is playing"; `playback.test.ts` "a redirect is part of the playback, which goes on until it is stopped". 10 runs in a row of the touched files passed. check.sh green through the device shell scripts (3272 unit tests, coverage 97.25/94.65/96.17); `test:install` fails here only because of the session's `rm` guard; `test:app` cannot run on this VM (Electron traps as root), CI's x64 leg runs it.
+- Evaluator: FAIL (a Watch playback could start during a game launch's awaits; mpv could start after shutdown began), then PASS on 0c88bf9 after both were fixed with tests.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M9-10 `passes: false`.
+- Next: M9-10 part 7: the pad's controls over IPC (play and pause, seek, audio and subtitle tracks, Back to stop), then the `watch.play` and `watch.live` device checks with a fake Jellyfin on the device.
