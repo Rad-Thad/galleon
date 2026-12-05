@@ -5935,3 +5935,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2b-2: the child's launch goes through `planSandbox` and `prepareSandbox` (argv, env, unset, cwd, strays), with the owner's install context taken from the parent's request rather than the child's own redirected XDG roots, and save sync handed `sandboxedState`; a plan that skips, or `savesInSandbox` false, plays nothing and says why in the child's log. Then part 4b-2c, the parent's `saves.journal` scenario (steps in #464).
+
+## 2026-12-05 07:52 UTC session cse_0178hDCCoZsToYQfeGsxEJVw (routine run)
+
+- Device results: none new since 463f3f0@deck (Deck last seen 2026-12-05T07:08Z, "no new nightly").
+- Worked on: #535 (M2-17 part 4b-2b-1, the child's save sync rooted in the sandbox), merged at ad8c8e68545a5e168d1429fc3dcd8c964224fca1. Evaluator: PASS on 44551ef; its note that a test comment overstated the sort-flag check is fixed in f69933c.
+- CI wall time this run: #535 x64 8:33, arm64 1:21. Both under the 10-minute target.
+- Device / acceptance: none new. M9-10 waits on `watch.live` from the Deck's next nightly. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2b-2 (#464, steps there): send the child's launch through `planSandbox` and `prepareSandbox`, and hand save sync `sandboxedState`. Check that `SaveSync.locate` receives the sandboxed home, configDir and dataDir.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
