@@ -5944,3 +5944,14 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M9-10 waits on `watch.live` from the Deck's next nightly. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2b-2 (#464, steps there): send the child's launch through `planSandbox` and `prepareSandbox`, and hand save sync `sandboxedState`. Check that `SaveSync.locate` receives the sandboxed home, configDir and dataDir.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
+
+## 2026-12-05 08:30 UTC session cse_0178hDCDbh1nY3bm4o45mZ6c (routine run)
+
+- Device results:
+  - DEVICE-RESULTS ad8c8e68545a5e168d1429fc3dcd8c964224fca1@deck complete
+  - PASSES M9-10 device:ad8c8e68545a5e168d1429fc3dcd8c964224fca1@deck
+  - No safety failures, no regressions. `watch.live` passes on the Deck: mpv played the fake Jellyfin's live channel with no stall in its log.
+- Worked on: ingesting the result above (features.json `passes` only).
+- Evaluator: not needed (the flip comes from `device-results.mjs --apply`).
+- Device / acceptance: M9-10 passes. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2b-2 (#464, steps there).
