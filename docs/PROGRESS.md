@@ -5988,3 +5988,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-2 (#464): fakeromm.py and run.sh pass `--game` for the RetroArch payload; then the parent's `saves.journal` scenario, which writes the child's request (`fakeRomm`, `play`, `owner`), spawns the child, holds and kills it mid-upload, and restarts it.
+
+## 2026-12-05 10:55 UTC session cse_0178hDCCDeCCuvD6tQ6diSMU (routine run)
+
+- Device results: none new since f5dbfa7@deck (entry above).
+- Worked on: #540 (M2-17 part 4b-2c-1, the device fake serves a payload as a game), merged at 246d2ac6682689dbf50efca3ff6812d81bbab8c4. Evaluator: PASS on 30dbc0e. CI: x64 10:45, arm64 3:05. x64 is over the 10-minute target on this run; `ci-times.mjs` gives a median of 8:23 over 10 pull requests, so no CI unit follows.
+- This PR, M2-17 part 4b-2c-2 (tracking #464): run.sh hands the fake RetroArch's SNES payload as a game. `fakeromm.py start --game <id>=<path>` (repeatable) passes each on to the program, and refuses, before an AppImage is extracted, one that is not a positive id and a regular file that is not itself a link. run.sh passes `roms/snes/galleon-snes-save.sfc` as game `FAKE_ROMM_GAME_ID` once the payloads were copied.
+- Evidence: `test/device/test_fakeromm.py` (2 new: "each game reaches the program", "a game that is not an id and a file starts nothing", seven bad forms, a link among them); `scripts/device-bundle-requests.test.ts` "run.sh starts the fake RomM ...", now with the SNES payload in the bundle, reads `GET /api/roms/2` from the fake run.sh started (`galleon-snes-save.sfc` on `snes`). check.sh green through the device shell scripts (3345 unit tests, coverage 97.56/94.67/96.21); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2c-3 (#464): `controlUrl` into the self-test request's `fakeRomm` (selftestrequest.py, run.sh, `parseRequest`), then the parent's `saves.journal` scenario: the child's request (`fakeRomm`, `play: { romId: 2 }`, `owner`), spawn, hold, kill mid-upload, restart.

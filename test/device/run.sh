@@ -245,13 +245,21 @@ fi
 # saves.fake-server. Its state, the extracted AppImage with it, lives in the
 # test folder and goes when it is stopped, after the app or in --cleanup.
 # It knows only the ROM ids it is given, the ones the self-test saves under.
+# RetroArch's SNES payload, once copied, is also a game it serves
+# (FAKE_ROMM_GAME_ID), which the self-test's child downloads and plays.
 FAKE_ROMM_ROM_IDS=1
+FAKE_ROMM_GAME_ID=2
+snes_payload='roms/snes/galleon-snes-save.sfc'
 fake_state="$GALLEON_TEST_DIR/fake-romm"
 fake_url=
 if grep -q '"saves\.fake-server"' "$here/harness-request.json" 2>/dev/null; then
   if [ -x "${GALLEON_APPIMAGE:-}" ]; then
+    set --
+    if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$snes_payload"; then
+      set -- --game "$FAKE_ROMM_GAME_ID=$GALLEON_HOME/$snes_payload"
+    fi
     fake=$(python3 "$here/fakeromm.py" start --dir "$fake_state" --appimage "$GALLEON_APPIMAGE" \
-      --program "$here/fake-romm/fake-romm.cjs" --rom-ids "$FAKE_ROMM_ROM_IDS" 2>>"$log")
+      --program "$here/fake-romm/fake-romm.cjs" --rom-ids "$FAKE_ROMM_ROM_IDS" "$@" 2>>"$log")
     fake_url=$(printf '%s' "$fake" |
       sed -n 's|.*"baseUrl": *"\(http://127\.0\.0\.1:[1-9][0-9]*\)".*|\1|p')
   fi
@@ -319,7 +327,6 @@ for name in $profiles; do set -- "$@" --profile "$name"; done
 # that payload was copied: a cycle without one is only a skip.
 # RetroArch's SNES cartridge writes its battery SRAM, so its exit must leave a
 # changed save folder.
-snes_payload='roms/snes/galleon-snes-save.sfc'
 if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$snes_payload"; then
   set -- "$@" --payload "retroarch=$snes_payload" --saving retroarch \
     --check launch.retroarch --check exit.retroarch
