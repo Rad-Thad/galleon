@@ -10,6 +10,7 @@ import { SKIP, type CheckResult, type SelfTestRequest } from './selftest.ts'
 import {
   CHILD_HOME,
   childRequest,
+  endChildSessions,
   fakeControl,
   JOURNAL_CHECK,
   JOURNAL_GAME_ID,
@@ -208,8 +209,22 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 const home = process.env.GALLEON_HOME
 const mode = process.argv[2]
+import { spawn } from 'node:child_process'
 if (mode === 'quits') process.exit(0)
 if (mode === 'stubborn') process.on('SIGTERM', () => {})
+if (mode === 'plays') {
+  // An emulator, as the launcher starts one: leading its own session, noted
+  // by pid and start time, and never quitting by itself.
+  const game = spawn('sleep', ['600'], { detached: true, stdio: 'ignore' })
+  const stat = readFileSync('/proc/' + game.pid + '/stat', 'utf8')
+  const started = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19])
+  const home = process.env.GALLEON_HOME
+  writeFileSync(join(home, 'game-pid'), String(game.pid))
+  writeFileSync(join(home, 'config', 'played_this_boot.json'), JSON.stringify({
+    bootId: 'b', games: [{ romId: 2, since: 0, settled: false, session: { leader: game.pid, started } }]
+  }))
+  setInterval(() => {}, 1000)
+} else {
 const asked = JSON.parse(readFileSync(join(home, 'self-test-child.json'), 'utf8'))
 const token = readFileSync(asked.fakeRomm.tokenFile, 'utf8').trim()
 const journal = join(home, 'journal')
@@ -225,6 +240,7 @@ if (owed) {
     headers: { Authorization: 'Bearer ' + token },
     body: form
   }).catch(() => {})
+}
 }
 `
 
@@ -275,6 +291,15 @@ if (owed) {
       romsLeft: 0
     }
   })
+
+  function zombie(pid: number): boolean {
+    try {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+      return stat.slice(stat.lastIndexOf(')') + 2).startsWith('Z')
+    } catch {
+      return false
+    }
+  }
 
   function alive(pid: number): boolean {
     try {
@@ -353,6 +378,37 @@ if (owed) {
     assert.ok(pids().every((pid) => !alive(pid)))
   })
 
+  test("ends the child's emulator when the check ends while the game runs", async (t) => {
+    const { dir, request, scenario } = await setup(t)
+    const stop = new AbortController()
+    const gamePid = join(dir, CHILD_HOME, 'game-pid')
+    const answer = (await scenario('plays', {
+      wait: async (ms) => {
+        if (existsSync(gamePid)) stop.abort()
+        await new Promise((done) => setTimeout(done, ms))
+      }
+    })(context(request, stop.signal))) as CheckResult
+    assert.equal(answer.reason, SKIP.aborted)
+    const game = Number(readFileSync(gamePid, 'utf8'))
+    // SIGKILLed; the stand-in's own exit leaves it to init to reap.
+    await new Promise((done) => setTimeout(done, 200))
+    assert.ok(!alive(game) || zombie(game), 'the game is not left running')
+  })
+
+  test("a reaped child's group is swept once, and never signalled after", async (t) => {
+    const { request, scenario } = await setup(t)
+    const asked: number[] = []
+    const answer = (await scenario('good', {
+      members: (group) => {
+        asked.push(group)
+        return []
+      }
+    })(context(request))) as CheckResult
+    assert.equal(answer.result, 'pass', answer.reason ?? '')
+    assert.equal(asked.length, 2, 'one sweep for each start, none again in the cleanup')
+    assert.equal(new Set(asked).size, 2)
+  })
+
   test('fails without the fake, its control or its token, starting nothing', async () => {
     const dir = work()
     const spawned: string[] = []
@@ -381,6 +437,48 @@ if (owed) {
     }
     assert.deepEqual(reasons, ['no-fake-romm', 'no-fake-control', 'no-token'])
     assert.deepEqual(spawned, [])
+  })
+
+  test('ends only the live members of sessions the child noted, by pid and start', () => {
+    const dir = work()
+    mkdirSync(join(dir, 'config'))
+    writeFileSync(
+      join(dir, 'config', 'played_this_boot.json'),
+      JSON.stringify({
+        bootId: 'b',
+        games: [
+          { romId: 2, session: { leader: 40, started: 7 } },
+          { romId: 3 },
+          { romId: 4, session: { leader: 1, started: 1 } },
+          { romId: 5, session: { leader: 'x', started: 1 } },
+          null
+        ]
+      })
+    )
+    const asked: unknown[] = []
+    const killed: [number, string][] = []
+    endChildSessions(
+      dir,
+      (session) => {
+        asked.push(session)
+        return [40, 41]
+      },
+      (pid, signal) => {
+        killed.push([pid, signal])
+        if (pid === 41) throw new Error('ESRCH')
+      }
+    )
+    assert.deepEqual(asked, [{ leader: 40, started: 7 }])
+    assert.deepEqual(killed, [
+      [40, 'SIGKILL'],
+      [41, 'SIGKILL']
+    ])
+    // No record, or one that is not a list of games, ends nothing.
+    endChildSessions(work(), () => assert.fail('nothing to read'))
+    writeFileSync(join(dir, 'config', 'played_this_boot.json'), 'not json')
+    endChildSessions(dir, () => assert.fail('nothing to read'))
+    writeFileSync(join(dir, 'config', 'played_this_boot.json'), '{"games":{}}')
+    endChildSessions(dir, () => assert.fail('nothing to read'))
   })
 
   test('plays the game run.sh serves the fake as one', () => {

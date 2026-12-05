@@ -391,11 +391,17 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             JOURNAL_CHECK,
             journalScenario({
               work: resolveRoot(),
-              // This same Galleon: the packaged image is its own program,
-              // and an unpackaged one is Electron given the app's folder.
+              // This same Galleon, started as this one was: the packaged
+              // image is its own program and an unpackaged one is Electron
+              // given the app's folder, each with the switches this one got
+              // (the launcher script's backend choice among them). Switches
+              // only, since an operand can be a URL carrying a token.
               command: {
                 file: process.execPath,
-                args: app.isPackaged ? [] : [app.getAppPath()]
+                args: [
+                  ...(app.isPackaged ? [] : [app.getAppPath()]),
+                  ...process.argv.slice(1).filter((arg) => arg.startsWith('--'))
+                ]
               }
             })
           ],

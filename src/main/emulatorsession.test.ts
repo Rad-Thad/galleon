@@ -7,6 +7,7 @@ import { describe, test } from 'node:test'
 import {
   processStart,
   procTable,
+  sessionMembers,
   sessionRunning,
   statFields,
   type ProcessTable
@@ -126,5 +127,27 @@ describe('procTable', () => {
       await new Promise((done) => setTimeout(done, 50))
     }
     assert.equal(sessionRunning({ leader: pid, started: started! }), false)
+  })
+})
+
+describe('sessionMembers', () => {
+  test('the leader and everything in its session, never a zombie', () => {
+    const rows = table({
+      10: { sid: 10, start: 500 },
+      11: { sid: 10, start: 501 },
+      12: { sid: 10, start: 502, state: 'Z' },
+      13: { sid: 13, start: 503 }
+    })
+    assert.deepEqual(sessionMembers({ leader: 10, started: 500 }, rows), [10, 11])
+  })
+
+  test('what outlived a gone leader still belongs to it', () => {
+    const rows = table({ 11: { sid: 10, start: 501 } })
+    assert.deepEqual(sessionMembers({ leader: 10, started: 500 }, rows), [11])
+  })
+
+  test('nothing once the leader pid is another process', () => {
+    const rows = table({ 10: { sid: 10, start: 900 }, 11: { sid: 10, start: 901 } })
+    assert.deepEqual(sessionMembers({ leader: 10, started: 500 }, rows), [])
   })
 })

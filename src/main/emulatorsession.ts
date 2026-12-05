@@ -104,3 +104,25 @@ export function sessionRunning(
     return fields?.[STATE_FIELD] !== ZOMBIE && Number(fields?.[SESSION_FIELD]) === session.leader
   })
 }
+
+/**
+ * The live processes of the session, by the rule `sessionRunning` reads: none
+ * once the leader's pid belongs to a process with another start time, since
+ * the session id is then no longer this session's. Zombies are left out; they
+ * can neither be stopped nor write anything.
+ */
+export function sessionMembers(
+  session: Pick<EmulatorSession, 'leader' | 'started'>,
+  table: ProcessTable = procTable()
+): number[] {
+  const leader = table.stat(session.leader)
+  if (leader && Number(leader[START_FIELD]) !== session.started) return []
+  return table.pids().filter((pid) => {
+    const fields = table.stat(pid)
+    return (
+      fields !== null &&
+      fields[STATE_FIELD] !== ZOMBIE &&
+      (pid === session.leader || Number(fields[SESSION_FIELD]) === session.leader)
+    )
+  })
+}

@@ -1,7 +1,8 @@
 import { spawn as spawnProcess, type ChildProcess } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { sessionMembers } from './emulatorsession.ts'
 import { log } from './log.ts'
 import { groupMembers } from './selftestprocs.ts'
 import { CHILD_FILE, ownerInstall, type ChildOwner, type ChildRequest } from './selftestchild.ts'
@@ -168,6 +169,8 @@ export const POLL_MS = 500
 export interface JournalSources {
   /** The live members of a process group; see `groupMembers`. */
   members?: (group: number) => unknown[]
+  /** Ends what is left of the emulator sessions the child recorded; see `endChildSessions`. */
+  endSessions?: (home: string) => void
   /** The test home; the child's home is made under it. */
   work: string
   /** The program that starts a Galleon, and what goes before nothing else. */
@@ -200,6 +203,7 @@ export function journalScenario(sources: JournalSources): Scenario {
   const now = sources.now ?? Date.now
   const wait = sources.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)))
   const members = sources.members ?? ((group: number) => groupMembers(group))
+  const endSessions = sources.endSessions ?? endChildSessions
   const times = {
     held: HELD_MS,
     resume: RESUME_MS,
@@ -311,6 +315,9 @@ export function journalScenario(sources: JournalSources): Scenario {
       return result('pass', metrics, null)
     } finally {
       for (const child of children) await stop(child, 'SIGKILL')
+      // The child's emulator leads a session of its own and outlives it, so a
+      // check that ends while the game runs would leave it playing.
+      endSessions(home)
       // Whatever happened above, the fake is left answering for the checks
       // after this one.
       await control.hold(false)
@@ -328,6 +335,8 @@ function stored(state: FakeState): number {
 interface Child {
   process: ChildProcess
   exited: boolean
+  /** Its group was swept after it went, and is never signalled again. */
+  swept: boolean
   gone: Promise<void>
 }
 
@@ -341,7 +350,7 @@ function startChild(
   env: NodeJS.ProcessEnv
 ): Child {
   const process = spawn(command.file, command.args, { env, detached: true, stdio: 'ignore' })
-  const child: Child = { process, exited: false, gone: Promise.resolve() }
+  const child: Child = { process, exited: false, swept: false, gone: Promise.resolve() }
   child.gone = new Promise<void>((done) => {
     const exit = (): void => {
       child.exited = true
@@ -361,8 +370,8 @@ function startChild(
  * Signal the group the child leads and wait for the child to go. The group
  * is signalled while its leader is unreaped, or while it still has members,
  * when its id cannot have been taken by anything else; once the child is
- * gone, a SIGKILL sweeps what of the group outlived it. True once the child
- * is gone.
+ * gone, a SIGKILL sweeps what of the group outlived it, once. True once the
+ * child is gone.
  */
 async function stopChild(
   child: Child,
@@ -375,12 +384,56 @@ async function stopChild(
 ): Promise<boolean> {
   const { limit, wait, members } = deps
   const pid = child.process.pid
-  if (pid === undefined) return true
+  if (pid === undefined || child.swept) return true
   if (!child.exited) signalGroup(pid, signal)
   const gone = await Promise.race([child.gone.then(() => true), wait(limit).then(() => false)])
   if (!gone) return false
   if (members(pid).length > 0) signalGroup(pid, 'SIGKILL')
+  // Once swept the group may empty, and its id is then free for anything.
+  child.swept = true
   return true
+}
+
+/**
+ * SIGKILL what is left of each emulator session the child noted in its
+ * played-this-boot record (`Launcher`'s `noteSession`), named by leader pid
+ * and start time so a reused pid is never taken for it (`sessionMembers`).
+ * Read from the file rather than through the store: the child is gone and
+ * its boot is this one, so every row there is this check's.
+ */
+export function endChildSessions(
+  home: string,
+  members: (session: { leader: number; started: number }) => number[] = (session) =>
+    sessionMembers(session),
+  kill: (pid: number, signal: NodeJS.Signals) => void = (pid, signal) => process.kill(pid, signal)
+): void {
+  let games: unknown
+  try {
+    games = (
+      JSON.parse(readFileSync(join(home, 'config', 'played_this_boot.json'), 'utf8')) as {
+        games?: unknown
+      }
+    ).games
+  } catch {
+    return
+  }
+  if (!Array.isArray(games)) return
+  for (const game of games) {
+    const session = (game as { session?: { leader?: unknown; started?: unknown } } | null)?.session
+    const leader = session?.leader
+    const started = session?.started
+    if (!Number.isSafeInteger(leader) || !Number.isFinite(started) || (leader as number) <= 1) {
+      continue
+    }
+    for (const pid of members({ leader: leader as number, started: started as number })) {
+      log.info('selftest', "ending the journal check's child's emulator", { pid })
+      try {
+        kill(pid, 'SIGKILL')
+      } catch {
+        // Already gone.
+      }
+    }
+  }
 }
 
 function signalGroup(pid: number, signal: NodeJS.Signals): void {
