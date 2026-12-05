@@ -2721,7 +2721,7 @@
     ],
     "verification": "device",
     "depends_on": ["M9-09"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M9-11",
