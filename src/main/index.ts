@@ -181,6 +181,9 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
     const owner = child.request.owner ?? null
     rommix.launcher.sandbox = childSandbox({ home: resolveRoot(), owner, parentEnv: process.env })
     rommix.saveSync.confine = childSaveConfinement(resolveRoot(), owner)
+    // Nobody is at its window to approve a session's upload, and an upload
+    // waiting on approval is never sent, so there is nothing to cut off.
+    rommix.store.updateSettings({ confirmSavePush: false })
     // Its screens are photographed into the run's records, which must not
     // name the owner's server, offered from stock RomMix's sign-in.
     rommix.hideIdentity()
@@ -460,7 +463,9 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
         download: (romId) => startDownload(rommix, romId),
         whenIdle: () => rommix.downloads.whenIdle(),
         installed: (romId) => rommix.library.installedNow(romId) !== undefined,
-        launch: (romId) => launchGame(rommix, romId)
+        launch: (romId) => launchGame(rommix, romId),
+        running: (romId) => rommix.launcher.running === romId,
+        stop: () => void rommix.launcher.stop()
       })
       return
     }

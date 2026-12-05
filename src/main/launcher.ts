@@ -64,6 +64,12 @@ export type SandboxedStart =
       cwd: string
       /** Called once the emulator has exited, before its saves are sent. */
       exited: () => void
+      /**
+       * How Stop and Force reach it, given the group the spawn leads: the
+       * sandbox knows which of its processes to ask. Never through flatpak's
+       * own list of instances, which would also hold the owner's.
+       */
+      signal: (group: number, signal: NodeJS.Signals) => void
     }
   | { kind: 'skip'; reason: string }
 
@@ -234,6 +240,8 @@ export class Launcher {
     /** Close it outright. Null until there is a process to send it to. */
     forceKill: (() => void) | null
     stopped: boolean
+    /** Whether its emulator has been spawned. */
+    running: boolean
     /** Resolves when `launch` has finished accounting for this session. */
     settled: Promise<void>
     finish: () => void
@@ -249,6 +257,14 @@ export class Launcher {
    */
   get playing(): number | null {
     return this.current?.romId ?? null
+  }
+
+  /**
+   * The game whose emulator is running right now, or null: `playing` from
+   * the spawn on, when Stop reaches a process rather than the work before it.
+   */
+  get running(): number | null {
+    return this.current?.running ? this.current.romId : null
   }
 
   constructor(
@@ -377,6 +393,7 @@ export class Launcher {
         beforeSpawn.abort()
       },
       stopped: false,
+      running: false,
       settled,
       finish
     }
@@ -496,6 +513,7 @@ export class Launcher {
         // There is a process now, so the launch has nothing left to say: the
         // screen belongs to the emulator, and Stop now reaches it.
         stage(null)
+        session.running = true
         const started = processStart(pid)
         if (started === null) return
         const flatpak = emulator.install?.kind === 'flatpak' ? emulator.install.ref : undefined
@@ -775,18 +793,30 @@ export class Launcher {
 
       const startedAt = Date.now()
       let signalled = false
-      session.kill = () => {
-        signalled = true
-        askToQuit(child, install)
-      }
-      session.forceKill = () => {
-        // Marked as signalled here too, not only in `kill`. A flatpak's force
-        // path signals the sandbox rather than this child, so the child exits
-        // with an ordinary non-zero code and no signal of its own — which
-        // `readExit` would otherwise read as a crash, report as "quit
-        // immediately", and skip the play session for.
-        signalled = true
-        void forceQuit(child, install)
+      if (sandboxed && child.pid) {
+        const group = child.pid
+        session.kill = () => {
+          signalled = true
+          sandboxed.signal(group, 'SIGTERM')
+        }
+        session.forceKill = () => {
+          signalled = true
+          sandboxed.signal(group, 'SIGKILL')
+        }
+      } else {
+        session.kill = () => {
+          signalled = true
+          askToQuit(child, install)
+        }
+        session.forceKill = () => {
+          // Marked as signalled here too, not only in `kill`. A flatpak's force
+          // path signals the sandbox rather than this child, so the child exits
+          // with an ordinary non-zero code and no signal of its own — which
+          // `readExit` would otherwise read as a crash, report as "quit
+          // immediately", and skip the play session for.
+          signalled = true
+          void forceQuit(child, install)
+        }
       }
 
       child.on('error', (err) => {

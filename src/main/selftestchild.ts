@@ -128,7 +128,23 @@ export interface PlayDeps {
   installed: (romId: number) => boolean
   /** Play the game, resolving when its session has ended. */
   launch: (romId: number) => Promise<unknown>
+  /** Whether the game's emulator is running, past the work before its start. */
+  running: (romId: number) => boolean
+  /** Ask the running game to quit, as a player's Stop does. */
+  stop: () => void
+  wait?: (ms: number) => Promise<void>
 }
+
+/**
+ * How long the requested game is played before the child stops it: past the
+ * emulator's own start-up, so the stop is the one a player makes and the
+ * emulator writes its save on the way out. Nobody is at the child's controls,
+ * and a game left to run would hold its session's upload back for good.
+ */
+export const PLAY_MS = 20_000
+
+/** How often the child looks for the game's emulator to be running. */
+export const RUNNING_POLL_MS = 250
 
 /**
  * Download and play the requested game, once per home.
@@ -156,7 +172,11 @@ export async function playRequested(request: ChildRequest, deps: PlayDeps): Prom
       return 'not-installed'
     }
     log.info('selftest', 'playing the requested game', { romId })
-    await deps.launch(romId)
+    let over = false
+    const session = deps.launch(romId).finally(() => {
+      over = true
+    })
+    await Promise.all([session, stopAfterPlay(romId, deps, () => over)])
     return 'played'
   } catch (error) {
     log.warn('selftest', 'the requested game could not be played', {
@@ -165,6 +185,17 @@ export async function playRequested(request: ChildRequest, deps: PlayDeps): Prom
     })
     return 'failed'
   }
+}
+
+/** Stops the game once it has run for `PLAY_MS`, unless its session ended first. */
+async function stopAfterPlay(romId: number, deps: PlayDeps, over: () => boolean): Promise<void> {
+  const wait = deps.wait ?? ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+  while (!over() && !deps.running(romId)) await wait(RUNNING_POLL_MS)
+  if (over()) return
+  await wait(PLAY_MS)
+  if (over() || !deps.running(romId)) return
+  log.info('selftest', 'stopping the requested game', { romId })
+  deps.stop()
 }
 
 function absolute(value: unknown): value is string {

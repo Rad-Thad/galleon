@@ -17,6 +17,7 @@ import {
   straysToClear,
   type SandboxRequest
 } from './selftestsandbox.ts'
+import { signalEmulator } from './selftestemulators.ts'
 
 /**
  * Where the self-test child's save sync looks for the save of a game it
@@ -176,7 +177,9 @@ export function childSandbox(
       cwd: plan.cwd,
       exited: () => {
         clearStrays(strays)
-      }
+      },
+      // As the launch checks stop theirs: a flatpak's emulator, not its bwrap.
+      signal: (group, signal) => signalEmulator(group, signal)
     }
   }
 }
