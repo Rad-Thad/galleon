@@ -98,8 +98,8 @@ def game_args(games):
     """The program's `--game` arguments, or None when one is not an id and a file.
 
     Checked here as well as by the fake, so a game that is not there is said
-    before an AppImage is extracted for nothing. Only a regular file, never
-    through a link: the fake serves whatever it is pointed at.
+    before an AppImage is extracted for nothing. Only a regular file that is
+    not itself a link: the fake serves whatever it is pointed at.
     """
     args = []
     for game in games:
