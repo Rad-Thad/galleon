@@ -6049,3 +6049,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-4 (#464): the parent's `saves.journal` scenario: write the child's request (`fakeRomm`, `play: { romId: 2 }`, `owner`), spawn and record the child's pid, `/hold`, wait for the upload, SIGKILL the recorded pid, release, restart, check `/state`.
+
+## 2026-12-05 13:22 UTC session cse_0178hDCCSy7wm3RqffLNZkYY (routine run)
+
+- Device results: none new since 9a87e6b@deck. Deck last seen 2026-12-05T12:08Z ("no new nightly").
+- Worked on: #546 (M2-17 part 4b-2c-3, the fake RomM's `controlUrl` reaches the self-test request), merged at 2c46424fcc8e4c77779d42c14df616d00a9fccbb. Evaluator: PASS on 67b866c8. CI: x64 8:17, arm64 1:44.
+- Device / acceptance: M0-21 `passes: true`; #542 stays open until a miss names its reason. M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2c-4 (#464, steps on the issue): the parent's `saves.journal` scenario.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. Edit a PR's body before pushing the head that needs it: a run reads the body as it stood when the push's event fired.
