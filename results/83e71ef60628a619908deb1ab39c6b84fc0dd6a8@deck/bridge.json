@@ -1,28 +1,28 @@
 {
-  "bridgeVersion": 3,
+  "bridgeVersion": 4,
   "budgetSeconds": 1800,
   "device": {
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-02T20:49:47Z",
+  "finishedAt": "2026-12-05T15:12:24Z",
   "preconditions": {
-    "freeMb": 397990,
+    "freeMb": 393817,
     "power": {
       "acOnline": true,
-      "batteryPct": 100,
+      "batteryPct": 99,
       "batteryStatus": "Not charging"
     }
   },
   "run": {
     "abortedByInput": false,
     "exitCode": 0,
-    "seconds": 152,
+    "seconds": 272,
     "timedOut": false
   },
   "sanitizer": {
     "dropped": [],
     "withheld": []
   },
-  "startedAt": "2026-12-02T20:47:14Z"
+  "startedAt": "2026-12-05T15:07:51Z"
 }
