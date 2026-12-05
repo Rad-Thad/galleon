@@ -438,7 +438,7 @@ describe('the run', () => {
       scenarios: new Map(),
       screenshots: async () => ({
         evidence: [],
-        missing: ['bios:screen-not-reached'],
+        missing: ['bios:screen-not-reached:not-drawn'],
         withheld: []
       }),
       guard: new ReadOnlyGuard(),
@@ -451,7 +451,7 @@ describe('the run', () => {
     assert.equal(complete?.result, 'fail')
     assert.equal(complete?.reason, 'screenshots-missing')
     assert.equal(complete?.metrics.screenshotsMissing, 1)
-    assert.deepEqual(summary.notes, ['screenshot bios:screen-not-reached'])
+    assert.deepEqual(summary.notes, ['screenshot bios:screen-not-reached:not-drawn'])
   })
 
   test('screenshots this build cannot take, or a capture that throws, leave the run partial', async () => {

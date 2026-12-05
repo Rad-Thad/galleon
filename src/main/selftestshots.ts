@@ -43,12 +43,38 @@ export const SHOT_MISSING = {
   aborted: 'aborted-by-user'
 } as const
 
+/**
+ * Why a screen was not reached, appended to `SHOT_MISSING.notReached`. A
+ * screen still behind its spinner waits on an answer (the server's, for the
+ * Emulators screen's platforms); one never drawn, or a page that stopped
+ * answering, does not, and the fix differs. The run's app log is bundled
+ * before the shots, so the entry is the only place this is read.
+ */
+export const NOT_REACHED = {
+  noMenuItem: 'no-menu-item',
+  notDrawn: 'not-drawn',
+  stillLoading: 'still-loading',
+  probeFailed: 'probe-failed',
+  pageStopped: 'page-stopped'
+} as const
+
+export type NotReached = (typeof NOT_REACHED)[keyof typeof NOT_REACHED]
+
+const PROBE_ANSWERS: ReadonlySet<string> = new Set([
+  NOT_REACHED.noMenuItem,
+  NOT_REACHED.notDrawn,
+  NOT_REACHED.stillLoading
+])
+
 export const SHOT_WITHHELD = 'draws-library'
 
 export interface ShotsOutcome {
   /** Paths of the shots taken, relative to the results folder. */
   evidence: string[]
-  /** `<screen>:<code>` for each requested screen without a shot. */
+  /**
+   * `<screen>:<code>` for each requested screen without a shot, and
+   * `<screen>:screen-not-reached:<why>` (see `NOT_REACHED`) for one not reached.
+   */
   missing: string[]
   /** Requested screens deliberately not captured. See `LIBRARY_SCREENS`. */
   withheld: string[]
@@ -56,7 +82,8 @@ export interface ShotsOutcome {
 
 /**
  * Run in the page: open one screen from the menu bar and resolve with null
- * once it has drawn without a spinner, or with a code saying why it did not.
+ * once it has drawn without a spinner, or with a `NOT_REACHED` code saying why
+ * it did not.
  * The click reaches the item the way its own `onSelect` does, as the grid
  * scroll's does (see `scrollProbe`). The shot waits for the screen to settle,
  * then two frames, so the compositor holds what the screen drew rather than
@@ -78,13 +105,17 @@ export function screenProbe(screen: string, timeoutMs = SCREEN_TIMEOUT_MS): stri
       return null
     }
     const menu = await waitFor(() => document.querySelector(${item}))
-    if (!menu) return 'no-menu-item'
+    if (!menu) return ${JSON.stringify(NOT_REACHED.noMenuItem)}
     menu.click()
     const screen = await waitFor(() => {
       const here = document.querySelector(${drawn})
       return here && !here.querySelector('.spinner') ? here : null
     })
-    if (!screen) return 'not-drawn'
+    if (!screen) {
+      return document.querySelector(${drawn})
+        ? ${JSON.stringify(NOT_REACHED.stillLoading)}
+        : ${JSON.stringify(NOT_REACHED.notDrawn)}
+    }
     // Transitions too, such as the menu's mark sliding to the new item, or the
     // shot catches it halfway. Endless ones, a spinner's, never finish.
     const settling = document.getAnimations()
@@ -134,8 +165,8 @@ export async function takeScreenshots(options: ShotsOptions): Promise<ShotsOutco
       outcome.missing.push(`${screen}:${SHOT_MISSING.aborted}`)
       continue
     }
-    if (!reached) {
-      outcome.missing.push(`${screen}:${SHOT_MISSING.notReached}`)
+    if (reached !== null) {
+      outcome.missing.push(`${screen}:${SHOT_MISSING.notReached}:${reached}`)
       continue
     }
     const path = `${SHOTS_DIR}/${screen}.png`
@@ -146,32 +177,36 @@ export async function takeScreenshots(options: ShotsOptions): Promise<ShotsOutco
 }
 
 /**
- * True once the screen has drawn. The probe's own timeout runs only while the
- * page draws frames, so a stopped renderer is given up on from here as well,
- * as is an abort.
+ * Null once the screen has drawn, or why it was not reached. The probe's own
+ * timeout runs only while the page draws frames, so a stopped renderer is
+ * given up on from here as well, as is an abort.
  */
 async function openScreen(
   contents: Pick<WebContents, 'executeJavaScript'>,
   screen: string,
   timeoutMs: number,
   signal: AbortSignal
-): Promise<boolean> {
+): Promise<NotReached | null> {
   const probed = contents.executeJavaScript(screenProbe(screen, timeoutMs), true).then(
-    (failed: unknown) => {
-      if (failed !== null) log.warn('selftest', 'a screen was not reached', { screen, failed })
-      return failed === null
+    (failed: unknown): NotReached | null => {
+      if (failed === null) return null
+      log.warn('selftest', 'a screen was not reached', { screen, failed })
+      // Anything else came from a page this build did not script.
+      return typeof failed === 'string' && PROBE_ANSWERS.has(failed)
+        ? (failed as NotReached)
+        : NOT_REACHED.probeFailed
     },
     (cause: unknown) => {
       log.warn('selftest', 'opening a screen failed', { screen, cause })
-      return false
+      return NOT_REACHED.probeFailed
     }
   )
   let timer: NodeJS.Timeout | undefined
   let onAbort: (() => void) | undefined
-  const gaveUp = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), 2 * timeoutMs)
+  const gaveUp = new Promise<NotReached>((resolve) => {
+    timer = setTimeout(() => resolve(NOT_REACHED.pageStopped), 2 * timeoutMs)
     timer.unref()
-    onAbort = () => resolve(false)
+    onAbort = () => resolve(NOT_REACHED.pageStopped)
     signal.addEventListener('abort', onAbort, { once: true })
   })
   return Promise.race([probed, gaveUp]).finally(() => {

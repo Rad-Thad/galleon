@@ -3,8 +3,10 @@ import { afterEach, describe, test } from 'node:test'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Window } from 'happy-dom'
 import {
   LIBRARY_SCREENS,
+  NOT_REACHED,
   SCREENS,
   SHOTS_DIR,
   SHOT_MISSING,
@@ -61,6 +63,66 @@ describe('screenProbe', () => {
     assert.match(script, /\[data-route=\\"settings\\"\]/)
     assert.match(script, /\[data-screen=\\"settings\\"\]/)
     assert.match(script, /4321/)
+  })
+})
+
+/**
+ * The probe run against a page: a menu item whose click draws the screen, a
+ * spinner inside it for `spinnerMs` (forever when null), or no screen at all.
+ */
+async function probe(
+  screen: string,
+  options: { menu?: boolean; draws?: boolean; spinnerMs?: number | null; timeoutMs?: number }
+): Promise<unknown> {
+  const { menu = true, draws = true, spinnerMs = null, timeoutMs = 300 } = options
+  const window = new Window({ url: 'http://localhost/' })
+  const document = window.document
+  try {
+    if (menu) {
+      const nav = document.createElement('nav')
+      nav.className = 'topbar__nav'
+      const item = document.createElement('button')
+      item.setAttribute('data-route', screen)
+      item.addEventListener('click', () => {
+        if (!draws) return
+        const here = document.createElement('div')
+        here.setAttribute('data-screen', screen)
+        const spinner = document.createElement('div')
+        spinner.className = 'spinner'
+        here.appendChild(spinner)
+        document.body.appendChild(here)
+        if (spinnerMs !== null) setTimeout(() => spinner.remove(), spinnerMs)
+      })
+      nav.appendChild(item)
+      document.body.appendChild(nav)
+    }
+    const run = new Function(
+      'document',
+      'requestAnimationFrame',
+      `return ${screenProbe(screen, timeoutMs)}`
+    ) as (doc: unknown, raf: (done: () => void) => void) => Promise<unknown>
+    const doc = Object.assign(document, { getAnimations: () => [] })
+    return await run(doc, (done) => setTimeout(done, 1))
+  } finally {
+    await window.happyDOM.close()
+  }
+}
+
+describe('screenProbe in a page', () => {
+  test('a screen that draws once its spinner goes is reached', async () => {
+    assert.equal(await probe('emulators', { spinnerMs: 20 }), null)
+  })
+
+  test('a spinner that outlasts the wait is still loading, not undrawn', async () => {
+    assert.equal(await probe('emulators', { spinnerMs: null }), NOT_REACHED.stillLoading)
+  })
+
+  test('a screen that never appears is not drawn', async () => {
+    assert.equal(await probe('emulators', { draws: false }), NOT_REACHED.notDrawn)
+  })
+
+  test('a menu without the item says so', async () => {
+    assert.equal(await probe('emulators', { menu: false }), NOT_REACHED.noMenuItem)
   })
 })
 
@@ -129,8 +191,28 @@ describe('takeScreenshots', () => {
       screens: ['bios', 'settings'],
       signal: live
     })
-    assert.deepEqual(outcome.missing, [`bios:${SHOT_MISSING.notReached}`])
+    assert.deepEqual(outcome.missing, [`bios:${SHOT_MISSING.notReached}:${NOT_REACHED.notDrawn}`])
     assert.deepEqual(outcome.evidence, [`${SHOTS_DIR}/settings.png`])
+
+    const loading = await takeScreenshots({
+      contents: page({ emulators: NOT_REACHED.stillLoading }),
+      resultsDir: results,
+      screens: ['emulators'],
+      signal: live
+    })
+    assert.deepEqual(loading.missing, [
+      `emulators:${SHOT_MISSING.notReached}:${NOT_REACHED.stillLoading}`
+    ])
+
+    const stranger = await takeScreenshots({
+      contents: page({ emulators: 'something else <b>' }),
+      resultsDir: results,
+      screens: ['emulators'],
+      signal: live
+    })
+    assert.deepEqual(stranger.missing, [
+      `emulators:${SHOT_MISSING.notReached}:${NOT_REACHED.probeFailed}`
+    ])
 
     const broken = page()
     broken.executeJavaScript = async () => Promise.reject(new Error('gone'))
@@ -140,7 +222,9 @@ describe('takeScreenshots', () => {
       screens: ['emulators'],
       signal: live
     })
-    assert.deepEqual(threw.missing, [`emulators:${SHOT_MISSING.notReached}`])
+    assert.deepEqual(threw.missing, [
+      `emulators:${SHOT_MISSING.notReached}:${NOT_REACHED.probeFailed}`
+    ])
 
     const empty = await takeScreenshots({
       contents: page({}, Buffer.alloc(0)),
@@ -173,7 +257,9 @@ describe('takeScreenshots', () => {
       signal: live,
       timeoutMs: 5
     })
-    assert.deepEqual(outcome.missing, [`settings:${SHOT_MISSING.notReached}`])
+    assert.deepEqual(outcome.missing, [
+      `settings:${SHOT_MISSING.notReached}:${NOT_REACHED.pageStopped}`
+    ])
   })
 
   test('an abort ends the wait for a screen, and nothing after it is opened', async () => {
