@@ -6258,7 +6258,7 @@ Lines the tooling reads (exact forms):
 
     The parent reports these as `waiting-no-shot-<why>`. The parent's check is unchanged.
 - Evidence:
-  - `test/app/savejournal.test.ts` restarts the real child in the Deck's order: kill, fake away, restart. It reads the restart's record by pid, as the device check does, and expects `waiting`. With the fake back, it expects the upload, Home saying so, and the restart's record at `all-uploaded`. On the old code the waiting test fails: no record from the restart in 45 s (14 pass, 1 fail). With the fix all 15 pass.
+  - `test/app/savejournal.test.ts` restarts the real child in the Deck's order: kill, fake away, restart. It tells the restart's record from the killed start's by pid, as the device check does, and expects `waiting`. The killed start's pid comes from its own record, not from the test driver, whose pid on CI's first push was not the app's. With the fake back, it expects the upload, Home saying so, and the restart's record at `all-uploaded`. On the old code the waiting test fails: no record from the restart in 45 s (14 pass, 1 fail). With the fix all 15 pass.
   - `src/main/app.test.ts`: "a listener to the saves upload state hears the answer as it stands, even one announced before it".
   - `src/main/selftestchildstate.test.ts`:
     - "records the state unphotographed, saying why, when the page or the capture never answers"
