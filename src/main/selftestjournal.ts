@@ -1,11 +1,13 @@
 import { spawn as spawnProcess, type ChildProcess } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionMembers } from './emulatorsession.ts'
 import { log } from './log.ts'
 import { groupMembers } from './selftestprocs.ts'
 import { CHILD_FILE, ownerInstall, type ChildOwner, type ChildRequest } from './selftestchild.ts'
+import { readChildState, type ChildStateRecord } from './selftestchildstate.ts'
+import { SHOTS_DIR } from './selftestshots.ts'
 import { SKIP, type CheckResult, type FakeRomm, type Scenario } from './selftest.ts'
 
 /**
@@ -157,8 +159,14 @@ export const JOURNAL_GAME_ID = 2
  * `PLAY_MS`, quit and begin its upload before the check gives up.
  */
 export const HELD_MS = 180_000
-/** How long the restart has to finish the upload from its journal. */
-export const RESUME_MS = 90_000
+/** How long the restart has to start and show its saves as waiting, the fake stopped. */
+export const WAITING_MS = 60_000
+/**
+ * How long the restart has, once the fake is back, to finish the upload from
+ * its journal and show 'All saves uploaded' (M2-17's acceptance: within a
+ * minute).
+ */
+export const UPLOADED_MS = 60_000
 /** How long a signalled child has to be gone. */
 export const EXIT_MS = 15_000
 /** How long the fake has to notice the killed child's connection went. */
@@ -181,7 +189,16 @@ export interface JournalSources {
   now?: () => number
   wait?: (ms: number) => Promise<void>
   /** Shortened in tests, never on the device. */
-  times?: Partial<{ held: number; resume: number; exit: number; drop: number; poll: number }>
+  times?: Partial<{
+    held: number
+    waiting: number
+    uploaded: number
+    exit: number
+    drop: number
+    poll: number
+  }>
+  /** Reads the child's state record; see `readChildState`. */
+  read?: (path: string) => string
 }
 
 /**
@@ -204,9 +221,11 @@ export function journalScenario(sources: JournalSources): Scenario {
   const wait = sources.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)))
   const members = sources.members ?? ((group: number) => groupMembers(group))
   const endSessions = sources.endSessions ?? endChildSessions
+  const read = sources.read ?? ((path: string) => readFileSync(path, 'utf8'))
   const times = {
     held: HELD_MS,
-    resume: RESUME_MS,
+    waiting: WAITING_MS,
+    uploaded: UPLOADED_MS,
     exit: EXIT_MS,
     drop: DROP_MS,
     poll: POLL_MS,
@@ -258,11 +277,14 @@ export function journalScenario(sources: JournalSources): Scenario {
     const missed = (
       stage: string,
       reason: string,
-      metrics: CheckResult['metrics'] = {}
+      metrics: CheckResult['metrics'] = {},
+      evidence: string[] = []
     ): CheckResult =>
       reason === SKIP.aborted
-        ? result('skip', metrics, SKIP.aborted)
-        : result('fail', metrics, STAGED.has(reason) ? `${stage}-${reason}` : reason)
+        ? result('skip', metrics, SKIP.aborted, evidence)
+        : result('fail', metrics, STAGED.has(reason) ? `${stage}-${reason}` : reason, evidence)
+    /** Set while this check has the fake stopped, so it is never left that way. */
+    let fakeStopped = false
 
     try {
       const holding = await control.hold(true)
@@ -294,25 +316,72 @@ export function journalScenario(sources: JournalSources): Scenario {
       if (before > 0)
         return result('fail', { heldMs, storedBeforeRestart: before }, 'stored-before-restart')
 
+      // The restart comes up with the fake gone, as after a reboot out of
+      // range: its Home has to say the saves are waiting, not that they are up.
+      const stopped = await control.stop()
+      if (stopped.kind === 'failed') return result('fail', { heldMs }, stopped.reason)
+      fakeStopped = true
       const second = start()
-      const restartedAt = now()
-      const resumed = await until(second, times.resume, (state) => stored(state) >= 1)
-      if (resumed.kind === 'missed') {
-        return missed('upload-not-resumed', resumed.reason, {
-          heldMs,
-          dropped: released.state.dropped
-        })
+      const pid = second.process.pid ?? -1
+      let shown: ChildStateRecord | null = null
+      const waiting = await until(second, times.waiting, () => {
+        shown = readChildState(home, pid, read)
+        return shown !== null
+      })
+      if (waiting.kind === 'missed') return missed('waiting-not-shown', waiting.reason, { heldMs })
+      const seen = shown as ChildStateRecord | null
+      if (seen?.state !== 'waiting') {
+        return result('fail', { heldMs, shownWhileStopped: seen?.state ?? null }, 'not-waiting')
       }
-      const metrics = {
+      if (stored(waiting.state) > 0) {
+        return result('fail', { heldMs }, 'stored-while-stopped')
+      }
+      const evidence: string[] = []
+      const waitingShot = takeShot(home, seen, request.resultsDir)
+      if (!waitingShot) return result('fail', { heldMs }, `waiting-no-shot-${why(seen)}`)
+      evidence.push(waitingShot)
+
+      const back = await control.start()
+      if (back.kind === 'failed') return result('fail', { heldMs }, back.reason)
+      fakeStopped = false
+      const backAt = now()
+      const resumed = await until(second, times.uploaded, (state) => stored(state) >= 1)
+      if (resumed.kind === 'missed') {
+        return missed(
+          'upload-not-resumed',
+          resumed.reason,
+          {
+            heldMs,
+            dropped: released.state.dropped
+          },
+          evidence
+        )
+      }
+      const resumeMs = now() - backAt
+      const uploaded = await until(second, Math.max(0, backAt + times.uploaded - now()), () => {
+        shown = readChildState(home, pid, read)
+        return shown?.state === 'all-uploaded'
+      })
+      const metrics: CheckResult['metrics'] = {
         heldMs,
-        resumeMs: now() - restartedAt,
+        resumeMs,
         dropped: resumed.state.dropped,
         stored: stored(resumed.state)
       }
-      if (!(await stop(second, 'SIGTERM'))) {
-        return result('fail', metrics, 'child-not-stopped')
+      if (uploaded.kind === 'missed') {
+        return missed('uploaded-not-shown', uploaded.reason, metrics, evidence)
       }
-      return result('pass', metrics, null)
+      metrics.uploadedMs = now() - backAt
+      const last = shown as ChildStateRecord | null
+      const uploadedShot = last ? takeShot(home, last, request.resultsDir) : null
+      if (!uploadedShot) {
+        return result('fail', metrics, `uploaded-no-shot-${why(last)}`, evidence)
+      }
+      evidence.push(uploadedShot)
+      if (!(await stop(second, 'SIGTERM'))) {
+        return result('fail', metrics, 'child-not-stopped', evidence)
+      }
+      return result('pass', metrics, null, evidence)
     } finally {
       for (const child of children) await stop(child, 'SIGKILL')
       // The child's emulator leads a session of its own and outlives it, so a
@@ -320,6 +389,7 @@ export function journalScenario(sources: JournalSources): Scenario {
       endSessions(home)
       // Whatever happened above, the fake is left answering for the checks
       // after this one.
+      if (fakeStopped) await control.start()
       await control.hold(false)
     }
   }
@@ -444,10 +514,36 @@ function signalGroup(pid: number, signal: NodeJS.Signals): void {
   }
 }
 
+/**
+ * Copy the shot a child's record names into the run's results, and return its
+ * path there, or null when the record has none or it could not be copied.
+ * `readChildState` has already held the record's path inside the child's
+ * shots folder, so nothing else of the child's home can be copied out.
+ */
+function takeShot(home: string, record: ChildStateRecord, resultsDir: string): string | null {
+  if (!record.shot) return null
+  const evidence = join(SHOTS_DIR, `journal-home-${record.state}.png`)
+  try {
+    mkdirSync(join(resultsDir, SHOTS_DIR), { recursive: true })
+    copyFileSync(join(home, record.shot), join(resultsDir, evidence))
+  } catch (cause) {
+    log.warn('selftest', "the child's shot could not be copied", { state: record.state, cause })
+    return null
+  }
+  return evidence
+}
+
+/** Why a record has no shot, as a code for the check's reason. */
+function why(record: ChildStateRecord | null): string {
+  if (!record) return 'no-record'
+  return record.reason ?? 'not-copied'
+}
+
 function result(
   outcome: 'pass' | 'fail' | 'skip',
   metrics: CheckResult['metrics'],
-  reason: string | null
+  reason: string | null,
+  evidence: string[] = []
 ): CheckResult {
-  return { id: JOURNAL_CHECK, result: outcome, metrics, thresholds: {}, reason, evidence: [] }
+  return { id: JOURNAL_CHECK, result: outcome, metrics, thresholds: {}, reason, evidence }
 }

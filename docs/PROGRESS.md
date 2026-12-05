@@ -6149,3 +6149,26 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. The parent's check does not read the record yet. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-6b (#464): the parent's sequence. After the drop, stop the fake (`POST /stop`) and release the hold. Then restart the child and wait for its record to say `waiting`. Start the fake (`POST /start`). Wait for the stored upload and for `all-uploaded` within a minute. Copy both shots into the run's evidence, then stop the child.
+
+## 2026-12-05 18:58 UTC session cse_0178hDCBfdr5kPE8Wqg3Q9cN (routine run)
+
+- Device results: none new since ceec82a@deck. Deck last seen 2026-12-05T18:11Z ("no new nightly").
+- Previous unit: #557 (M2-17 part 4b-2c-6a, the child records what its Home says), merged at 50ee9b7741b8c28f094fe340b4dd898997d74344. Evaluator: PASS. CI on the final head: x64 9:45, arm64 1:39. The first head failed only `features-check`, because the PROGRESS entry was dated after its push. Date an entry before the push that carries it.
+- Worked on: this PR, M2-17 part 4b-2c-6b (tracking #464): the parent's 'All saves uploaded' sequence in `saves.journal`.
+- Result: `journalScenario` now runs this sequence after the kill and the drop:
+  1. It stops the fake (`POST /stop`) and restarts the child.
+  2. Within `WAITING_MS`, the restart's own record (by pid; `readChildState`) must say `waiting`, with a shot.
+  3. It starts the fake again.
+  4. Within `UPLOADED_MS`, the fake must store the upload and the restart's record must say `all-uploaded`, with a shot.
+  5. Both shots are copied into the run's results as `shots/journal-home-waiting.png` and `shots/journal-home-all-uploaded.png`, the check's evidence. `RESUME_MS` is gone. `resumeMs` and the new `uploadedMs` are timed from the fake's restart.
+     However the check ends, a fake it stopped is started again.
+- Evidence: `src/main/selftestjournal.test.ts`, against the real fake and its control:
+  - The pass test now checks both shots as evidence, `uploadedMs`, and the fake left listening.
+  - New: `waiting-not-shown-timeout` (silent), `not-waiting` (says uploaded while the fake is stopped), `waiting-no-shot-not-drawn`, and `uploaded-not-shown-timeout` keeping the waiting shot. Each leaves the fake listening.
+  - New: the killed start's record is never read as the restart's.
+  - check.sh green through the device shell scripts (3384 unit tests, coverage 97.58/94.59/96.14). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
+  - docs/TESTING.md describes the sequence.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck nightly runs the full `saves.journal`. M2-17 is not READY-FOR-DEVICE yet, because acceptance line 2 also needs the Decky panel (M3-01). `passes: false`.
+- Next: read the next Deck run's `saves.journal` and look at its two shots. Then the Decky half of line 2 comes with M3-01.
