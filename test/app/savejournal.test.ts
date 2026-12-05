@@ -15,6 +15,7 @@ import { after, before, describe, test } from 'node:test'
 import { en } from '@shared/i18n/en.ts'
 import { atHome, standInEmulator, startApp, type App, type StartOptions } from './driver.ts'
 import { startFakeRomm, type FakeRomm } from './server.ts'
+import { CHILD_STATE_FILE } from '../../src/main/selftestchildstate.ts'
 
 /**
  * A session's upload, cut off by the process dying, finished by the next start.
@@ -51,6 +52,15 @@ function unsent(home: string): number[] {
 }
 
 /** Waits until Home's line on the saves says `state`, in words as well as by name. */
+/** What the self-test child last recorded about its saves, or null. */
+function childState(home: string): { state: string } | null {
+  try {
+    return JSON.parse(readFileSync(join(home, CHILD_STATE_FILE), 'utf8')) as { state: string }
+  } catch {
+    return null
+  }
+}
+
 async function homeSays(app: App, state: 'all-uploaded' | 'waiting'): Promise<void> {
   const words = state === 'all-uploaded' ? en['home.savesUploaded'] : en['home.savesWaiting']
   await app.waitFor(
@@ -283,8 +293,22 @@ describe("a self-test child's session cut off mid-upload", () => {
     assert.deepEqual(server.uploaded, [], 'nothing should have arrived before the kill')
   })
 
-  test('and its restart finishes the upload from the journal, and Home says so', async () => {
+  test('its restart with the server gone records that the save is waiting', async () => {
+    // As saves.journal does on the device: the fake is stopped before the
+    // restart, as after a reboot out of range.
+    await server.goAway()
     second = await startApp({ ...options, resume: first.home })
+    await until(
+      'the restart to record its saves as waiting',
+      () => childState(second!.home)?.state === 'waiting',
+      RESUME_MS
+    )
+    assert.deepEqual(server.uploaded, [], 'nothing can arrive while the server is gone')
+  })
+
+  test('and once the server is back it finishes the upload from the journal, and Home says so', async () => {
+    await server.comeBack()
+    assert.ok(second, 'the restart is running')
     await until(
       'the save to arrive',
       () => server.uploaded.some((one) => one.romId === 1),

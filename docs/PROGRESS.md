@@ -6241,3 +6241,32 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M1-19 `passes: false`.
 - Next: M1-19 part 3b. Wire `bios.targets` into the self-test (`src/main/index.ts`). Prove it in `test:app`'s self-test against a stub emulator. Have run.sh ask for it. Describe it in docs/TESTING.md. Then READY-FOR-DEVICE M1-19.
+
+## 2026-12-05 20:59 UTC session cse_0178hDCDArmzKpjauQPMiKtx (routine run)
+
+- Device results: 52a455f@deck complete. No safety failures. `saves.journal` fails `waiting-not-shown-timeout` (heldMs 22092). This is the first Deck run with #557 and #558: the restart, with the fake stopped, wrote no record within `WAITING_MS`. M2-17 has never passed, so no `passes` flips and no regression issue opens. The work continues in #464. `saves.fake-server`, `safety.owner-state` and `safety.server-readonly` passed. The other fails are the known three: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`.
+  - DEVICE-RESULTS 52a455fe3871424d90b27b985e49a0871328ce24@deck complete
+- Previous unit: #563 (M1-19 part 3a, the `bios.targets` scenario), merged at c6f2def8ae8a6da1470b052b0d6545cd62f38c59. Evaluator: PASS on the second review; the first FAILed for an untested guard, which is now covered. CI: x64 8:17, arm64 1:44. M1-19 part 3b is parked with its steps on #560, behind this device failure (rule 2).
+- Worked on: M2-17 (tracking #464), this PR: the self-test child always records what its Home shows.
+- Cause: the child wrote its record only after two things settled. The Home probe had to see two frames painted, and `capturePage` had to come back. Neither wait had a limit. A window nobody can see paints no frames, so its frame callbacks never run. That is likely the child's window on the Deck, behind the parent's under gamescope. Under Xvfb every window paints, so CI never saw it. A child that is never painted writes no record, which is exactly the silent `waiting-not-shown-timeout`.
+- Result: every wait in `src/main/selftestchildstate.ts` is bounded:
+  - Each frame in the probe has `FRAME_MS`. A page that shows the state but paints no frame answers `not-painted`.
+  - The probe's answer has its own limit plus `PROBE_GRACE_MS`, past which it is `probe-timeout`.
+  - The capture has `CAPTURE_MS`, past which it is `capture-timeout`.
+
+  The record now always comes, well inside `WAITING_MS`, and a missed shot names its cause as `waiting-no-shot-<why>`. The parent's check is unchanged.
+
+- Evidence:
+  - `src/main/selftestchildstate.test.ts`:
+    - "records the state unphotographed, saying why, when the page or the capture never answers"
+    - "the probe answers not-painted from a page that shows the state but paints no frame". This runs the real probe with frame callbacks that never fire, and then with ones that do.
+
+    Both hang on the old code until the test timeout, with no record.
+
+  - `test/app/savejournal.test.ts` now restarts the real child in the Deck's order: kill, fake away, restart. It asserts the record says `waiting`, then that the upload finishes and Home says so once the fake is back (15 pass). CI could not see the missing paint, so this guards the order, not the cause.
+  - check.sh green through the device shell scripts (3406 unit tests, coverage 97.60/94.57/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
+  - docs/TESTING.md names the new reasons.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck nightly either passes the waiting stage or fails it as `waiting-no-shot-not-painted`, `-probe-timeout` or `-capture-timeout`. If it fails, make the child's window paint while it is photographed (it is the test's own window, and no game runs then). M2-17 `passes: false`.
+- Next: read that run's `saves.journal`. Then M1-19 part 3b (#560).
