@@ -6070,7 +6070,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-4b (#464), the parent's `saves.journal` scenario. The child's home needs `setupComplete` (and `updates: 'off'`) in its settings before the first start, as the app test's `seed` writes, or it opens on setup.
 
-## 2026-12-05 15:05 UTC session cse_0178hDC9eJB7HRxKMk3Q4uua (routine run)
+## 2026-12-05 14:54 UTC session cse_0178hDC9eJB7HRxKMk3Q4uua (routine run)
 
 - Device results: none new since 5271f8b@deck. Deck last seen 2026-12-05T14:10Z ("no new nightly").
 - Worked on: #548 (M2-17 part 4b-2c-4a, the self-test child stops its game and sends its save unasked), merged at 83e71ef60628a619908deb1ab39c6b84fc0dd6a8. Evaluator: PASS on 79beaf3. Its one note, a loose comment on `Launcher.running`, was fixed in 66cb225. CI: x64 8:03, arm64 1:38.
