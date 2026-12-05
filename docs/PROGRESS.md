@@ -5840,3 +5840,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 7: the pad's controls over IPC (play and pause, seek, audio and subtitle tracks, Back to stop), then the `watch.play` and `watch.live` device checks with a fake Jellyfin on the device.
+
+## 2026-12-05 03:00 UTC session cse_0178hDCDGy9PHoFYPLcPEMT1 (routine run)
+
+- Device results: none new since 6b04360@deck (Deck last seen 2026-12-05T02:13Z, "no new nightly").
+- Worked on: #525 (M9-10 part 6, the `watch:play`, `watch:stop` channels and the `watch:ended` event), merged at 7ac86d4c9ec944aa380eb36ab47f7dd53590aaaf. Evaluator: FAIL then PASS on 0c88bf9.
+- CI wall time this run: #525 x64 9:05, arm64 1:39. Both under the 10-minute target.
+- Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M9-10 part 7 (#516, steps there): the pad's controls. mpv has the focus while it plays, so Galleon's renderer hears no pad then; the bindings go to mpv itself (its gamepad input, with a Galleon-written input config passed on its command line), mapping play and pause, seek, audio and subtitle tracks, and Back to quit. Then the `watch.play` and `watch.live` device checks with a fake Jellyfin on the device.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. `test:app` still cannot run on this VM (Electron traps as root).
