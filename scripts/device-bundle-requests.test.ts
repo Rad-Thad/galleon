@@ -123,7 +123,10 @@ describe('device-bundle: requests and payloads', () => {
   })
 
   test("run.sh starts the fake RomM on the AppImage's Electron when asked, and stops it after the app", () => {
-    const bundle = unpackLikeTheBridge(built())
+    const { from, manifest } = fetchedPayloads(['roms/snes/galleon-snes-save.sfc'])
+    const out = mkdtempSync(join(tmpdir(), 'bundle-out-'))
+    writeBundle({ root: ROOT, out, sha: SHA, builtAt: BUILT_AT, payloads: from, manifest })
+    const bundle = unpackLikeTheBridge(out)
     writeFileSync(join(bundle, 'harness-request.json'), '{"checks": ["saves.fake-server"]}\n')
     const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'fake.json')
     // Extracted, the AppImage holds an "Electron" that is this Node; run, it
@@ -145,8 +148,11 @@ describe('device-bundle: requests and payloads', () => {
       'req = urllib.request.Request(fake["baseUrl"] + "/api/saves?rom_id=1",\n' +
       '    headers={"Authorization": "Bearer " + token})\n' +
       'status = urllib.request.urlopen(req).status\n' +
+      'req = urllib.request.Request(fake["baseUrl"] + "/api/roms/2",\n' +
+      '    headers={"Authorization": "Bearer " + token})\n' +
+      'game = json.load(urllib.request.urlopen(req))\n' +
       'json.dump({"status": status, "requested": fake["baseUrl"], "checks": asked["checks"],\n' +
-      '    **ready}, open(sys.argv[1], "w"))' +
+      '    "game": [game["fs_name"], game["platform_slug"]], **ready}, open(sys.argv[1], "w"))' +
       `' '${seen}'\n` +
       selfTestApp().slice('#!/bin/sh\n'.length)
     const { run, results, testDir } = runHarness(bundle, SHA, appimage)
@@ -158,6 +164,8 @@ describe('device-bundle: requests and payloads', () => {
     assert.match(fake.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
     assert.equal(fake.requested, fake.baseUrl, 'the request names the fake it started')
     assert.ok(fake.checks.includes('saves.fake-server'), 'the app is asked for the check')
+    // RetroArch's SNES payload, which the self-test's child downloads to play.
+    assert.deepEqual(fake.game, ['galleon-snes-save.sfc', 'snes'])
     assert.ok(!running(fake.pid), 'the fake is stopped')
     assert.ok(!existsSync(join(testDir, 'fake-romm')), 'its state and the extracted AppImage go')
     const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))

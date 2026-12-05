@@ -14,7 +14,11 @@ so `stop`, from the run's end or from a later `run.sh --cleanup`, signals it
 only while it is still that process. `stop` then removes the state folder,
 the extracted AppImage with it.
 
-  fakeromm.py start --dir DIR --appimage PATH --program PATH --rom-ids 1,2
+Each `--game ID=PATH` is a file the fake serves as a game to download
+(`fake-romm/games.ts`): the self-test's child Galleon downloads it from the
+fake and plays it, as it would from RomM.
+
+  fakeromm.py start --dir DIR --appimage PATH --program PATH --rom-ids 1,2 [--game ID=PATH]...
   fakeromm.py stop --dir DIR   exit 0 when nothing recorded is left running
 """
 
@@ -90,9 +94,31 @@ def stop(state, wait=STOP_WAIT_SECONDS):
     return 0
 
 
+def game_args(games):
+    """The program's `--game` arguments, or None when one is not an id and a file.
+
+    Checked here as well as by the fake, so a game that is not there is said
+    before an AppImage is extracted for nothing. Only a regular file, never
+    through a link: the fake serves whatever it is pointed at.
+    """
+    args = []
+    for game in games:
+        rom_id, sep, path = game.partition("=")
+        if not (sep and rom_id.isascii() and rom_id.isdigit() and int(rom_id) > 0
+                and os.path.isabs(path) and os.path.isfile(path)
+                and not os.path.islink(path)):
+            return None
+        args += ["--game", f"{int(rom_id)}={path}"]
+    return args
+
+
 def start(state, appimage, program, rom_ids, extract_wait=EXTRACT_SECONDS,
-          ready_wait=READY_SECONDS):
+          ready_wait=READY_SECONDS, games=()):
     """The fake's base URL, or None with the reason on stderr and nothing left running."""
+    served = game_args(games)
+    if served is None:
+        print("fake-romm: a game is not a ROM id and a file", file=sys.stderr)
+        return None
     _remove(state)
     os.makedirs(os.path.join(state, "scratch"))
     try:
@@ -116,7 +142,7 @@ def start(state, appimage, program, rom_ids, extract_wait=EXTRACT_SECONDS,
         with open(os.path.join(state, "fake-romm.log"), "wb") as log:
             child = subprocess.Popen(
                 [electron, program, "--rom-ids", rom_ids,
-                 "--scratch", os.path.join(state, "scratch"), "--ready", ready],
+                 "--scratch", os.path.join(state, "scratch"), "--ready", ready, *served],
                 cwd=state, env=env, stdin=subprocess.DEVNULL, stdout=log,
                 stderr=subprocess.STDOUT)
     except OSError as error:
@@ -163,13 +189,14 @@ def main(argv=None):
     st.add_argument("--appimage", required=True)
     st.add_argument("--program", required=True)
     st.add_argument("--rom-ids", required=True)
+    st.add_argument("--game", action="append", default=[])
     sp = sub.add_parser("stop")
     sp.add_argument("--dir", required=True)
     args = parser.parse_args(argv)
     if args.command == "stop":
         return stop(args.dir)
     base_url = start(args.dir, os.path.abspath(args.appimage), os.path.abspath(args.program),
-                     args.rom_ids)
+                     args.rom_ids, games=args.game)
     if base_url is None:
         return 1
     print(json.dumps({"baseUrl": base_url}))

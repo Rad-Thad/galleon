@@ -70,7 +70,8 @@ class FakeRommTest(unittest.TestCase):
         self.addCleanup(os.environ.pop, "FAKE_MODE", None)
         self.addCleanup(os.environ.pop, "FAKE_HOLD", None)
         url = fakeromm.start(self.state, kwargs.pop("appimage", None) or self.appimage(),
-                             self.program, "3,7", ready_wait=kwargs.pop("ready_wait", 5))
+                             self.program, "3,7", ready_wait=kwargs.pop("ready_wait", 5),
+                             games=kwargs.pop("games", ()))
         pid = fakeromm.recorded(self.state)
         if pid is not None:
             self.started.append(pid)
@@ -93,6 +94,32 @@ class FakeRommTest(unittest.TestCase):
         self.assertNotIn(token, " ".join(seen["argv"]))
         self.assertEqual(seen["argv"][:2], ["--rom-ids", "3,7"])
         self.assertEqual(stat.S_IMODE(os.stat(os.path.join(self.state, "token")).st_mode), 0o600)
+
+    def payload(self, name="hello.sfc"):
+        folder = os.path.join(self.tmp.name, "roms", "snes")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, name)
+        with open(path, "wb") as handle:
+            handle.write(b"homebrew")
+        return path
+
+    def test_each_game_reaches_the_program(self):
+        one, two = self.payload(), self.payload("other.sfc")
+        url, _ = self.start(games=[f"2={one}", f"5={two}"])
+        self.assertEqual(url, "http://127.0.0.1:4567")
+        self.assertEqual(self.seen()["argv"][6:], ["--game", f"2={one}", "--game", f"5={two}"])
+
+    def test_a_game_that_is_not_an_id_and_a_file_starts_nothing(self):
+        path = self.payload()
+        link = os.path.join(self.tmp.name, "link.sfc")
+        os.symlink(path, link)
+        for game in [path, f"0={path}", f"x={path}", "2=roms/snes/hello.sfc",
+                     f"2={path}.missing", f"2={self.tmp.name}", f"2={link}"]:
+            with self.subTest(game=game):
+                url, pid = self.start(games=[game])
+                self.assertIsNone(url)
+                self.assertIsNone(pid)
+                self.assertFalse(os.path.exists(self.state))
 
     def test_a_fresh_token_each_start(self):
         self.start()
