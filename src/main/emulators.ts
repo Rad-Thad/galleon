@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { emulatorById, launchVariants, orderedEmulators } from '@config/emulators'
+import { declaredDirs, dirBases } from '@config/emulators/dirs'
 import type {
   DirBase,
-  DirSpec,
   EmulationPaths,
   EmulatorDescriptor,
   EmulatorState,
@@ -130,19 +130,14 @@ async function findRuleInstall(
   return { kind, ref: found.path, foundBy }
 }
 
-/**
- * Where a `DirSpec` base lands for a given install. A flatpak keeps config and
- * data inside its own per-app tree; a native install — or no install yet, while
- * one is still being looked for — uses the XDG roots.
- */
+/** Where each `DirSpec` base lands for a given install; see `dirBases`. */
 function baseDirs(install: ResolvedInstall | null, settings: Settings): Record<DirBase, string> {
-  const home = realHome()
-  const library = libraryFolder(settings.libraryRoot)
-  if (install?.kind === 'flatpak') {
-    const app = join(home, '.var', 'app', install.ref)
-    return { home, library, config: join(app, 'config'), data: join(app, 'data') }
-  }
-  return { home, library, config: xdgConfigHome(), data: xdgDataHome() }
+  return dirBases(install, {
+    home: realHome(),
+    library: libraryFolder(settings.libraryRoot),
+    xdgConfig: xdgConfigHome(),
+    xdgData: xdgDataHome()
+  })
 }
 
 /** Resolve a descriptor's declared path templates against a found install. */
@@ -151,19 +146,7 @@ function declaredPaths(
   install: ResolvedInstall,
   settings: Settings
 ): EmulationPaths {
-  const bases = baseDirs(install, settings)
-  const resolve = (spec: DirSpec | undefined): string | null =>
-    spec ? join(bases[spec.base], spec.path) : null
-
-  return {
-    // No emulator declares `home`; it is only shown in diagnostics, so the
-    // config root is the most useful thing to point at.
-    home: resolve(descriptor.dirs.home) ?? bases.config,
-    roms: resolve(descriptor.dirs.roms),
-    saves: resolve(descriptor.dirs.saves),
-    states: resolve(descriptor.dirs.states),
-    bios: resolve(descriptor.dirs.bios)
-  }
+  return declaredDirs(descriptor, baseDirs(install, settings))
 }
 
 // ---------------------------------------------------------------------------
