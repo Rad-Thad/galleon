@@ -6272,3 +6272,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly should pass the waiting stage. A missed shot names its cause (`waiting-no-shot-not-painted`, `-probe-timeout` or `-capture-timeout`). M2-17 `passes: false`.
 - Next: read that run's `saves.journal`. Then M1-19 part 3b (#560).
+
+## 2026-12-05 22:20 UTC session cse_0178hDCDArmzKpjauQPMiKtx (routine run)
+
+- Device results: c6f2def@deck complete. No safety failures and no regressions. `saves.journal` fails `waiting-not-shown-timeout` again, as expected: this build is from before #564, which fixes it. The other fails are the known three: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`. `selftest.complete` passed with all three shots.
+  - DEVICE-RESULTS c6f2def8ae8a6da1470b052b0d6545cd62f38c59@deck complete
+- Previous unit: #564 (M2-17, the self-test child hears the saves state announced before it listened), merged at 3f5b98097d3a9eb8341eb5cfc35658e8c2147cf9. Evaluator: PASS after two FAILs. The first FAIL: the app test read the killed start's record. Fixing that exposed the real cause. The second: CI's driver pid is not the app's, so the test now takes the killed start's pid from its record. CI: x64 8:44, arm64 1:27. The first head's x64 failed only that test.
+- Result of this run: five PRs merged:
+  - #561, #562 and #563: M1-19 parts 1, 2 and 3a, which cover the BIOS target folders, verified and unverified files, and the `bios.targets` scenario.
+  - #564: the `saves.journal` fix.
+- Device / acceptance: the next Deck nightly runs #564's fix. M1-19 and M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: read the next Deck run's `saves.journal`. Then M1-19 part 3b (#560 has the steps): wire `bios.targets`, write its app test, have run.sh ask for it, describe it in TESTING.md, and write READY-FOR-DEVICE.
+- Notes: the run stopped at a clean boundary, with a long session's context nearly spent, rather than start part 3b. Everything is merged and no claim is held. On this VM Electron runs only through a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`, because the VM runs as root.
