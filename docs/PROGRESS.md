@@ -5999,3 +5999,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-3 (#464): `controlUrl` into the self-test request's `fakeRomm` (selftestrequest.py, run.sh, `parseRequest`), then the parent's `saves.journal` scenario: the child's request (`fakeRomm`, `play: { romId: 2 }`, `owner`), spawn, hold, kill mid-upload, restart.
+
+## 2026-12-05 11:17 UTC session cse_0178hDCCDeCCuvD6tQ6diSMU (routine run)
+
+- Device results:
+  - DEVICE-RESULTS 246d2ac6682689dbf50efca3ff6812d81bbab8c4@deck complete
+  - Regression: `selftest.complete` fails on 246d2ac (deck) as `screenshots-missing`; the app's note is `screenshot emulators:screen-not-reached`. M0-21 goes back to false (`device-results.mjs --apply`), regression issue #542. No safety failures.
+- Worked on: #541 (M2-17 part 4b-2c-2, run.sh hands the fake the SNES payload as a game), merged at 35deb720a95602484a99c17a2fd86890c517b363. Evaluator: PASS on 736c1c3; its wording note is fixed in caa44c7. CI: x64 8:03, arm64 1:42 (final head). An earlier head failed features-check because the PROGRESS entry was dated after the PR's opening. This PR: the ingestion above.
+- Analysis (#542): the app in 246d2ac is byte for byte the app in f5dbfa7, whose Deck run took all three shots. 246d2ac changed only the test fake, its tests and docs. The Emulators screen draws a spinner until the server answers `library.platforms()` (`PlatformList`), and the shot waits `SCREEN_TIMEOUT_MS` for the screen to draw without one, so a slow answer from the owner's server leaves the shot missing. The run's app log was bundled before the shots, so it does not say which of the probe's codes (`no-menu-item`, `not-drawn`) it was.
+- Device / acceptance: M0-21 `passes: false` until the regression is fixed and a Deck run passes.
+- Next: #542 first (rule 2). Reproduce in a unit test of `takeScreenshots` with a screen whose spinner outlasts the wait. Carry the probe's code into the missing entry (`emulators:screen-not-reached:not-drawn`), so the next run says which it was. Then make the Emulators screen independent of the server's latency for the shot, without raising the timeout as the whole fix. After that, M2-17 part 4b-2c-3 (#464).
