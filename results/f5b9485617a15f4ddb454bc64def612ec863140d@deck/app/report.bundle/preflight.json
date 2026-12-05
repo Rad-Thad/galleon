@@ -1,0 +1,266 @@
+{
+  "flatpakAvailable": true,
+  "flathubConfigured": true,
+  "emulators": [
+    {
+      "id": "retrodeck",
+      "name": "RetroDECK",
+      "dispatch": "self",
+      "available": false,
+      "install": null,
+      "paths": {
+        "home": null,
+        "roms": null,
+        "saves": null,
+        "states": null,
+        "bios": null
+      },
+      "configDir": null,
+      "dataDir": null,
+      "unavailableReason": "RetroDECK is not installed."
+    },
+    {
+      "id": "emudeck",
+      "name": "EmuDeck",
+      "dispatch": "rommix",
+      "available": false,
+      "install": null,
+      "paths": {
+        "home": null,
+        "roms": null,
+        "saves": null,
+        "states": null,
+        "bios": null
+      },
+      "configDir": null,
+      "dataDir": null,
+      "unavailableReason": "EmuDeck is not installed."
+    },
+    {
+      "id": "retroarch",
+      "name": "RetroArch",
+      "dispatch": "rommix",
+      "available": true,
+      "install": {
+        "kind": "flatpak",
+        "ref": "org.libretro.RetroArch",
+        "location": "~/.local/share/flatpak/app/org.libretro.RetroArch/x86_64/stable/bb2d820347e177f8354caa39b1273c3c44c0f63f82c4e115c770bb44e85d26b2",
+        "foundBy": {
+          "rule": "RETROARCH",
+          "type": "staticpath",
+          "entry": "~/.local/share/flatpak/exports/bin/org.libretro.RetroArch",
+          "source": "bundled"
+        }
+      },
+      "paths": {
+        "home": "~/.var/app/org.libretro.RetroArch/config",
+        "roms": "~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~",
+        "saves": "~/.var/app/org.libretro.RetroArch/config/retroarch/saves",
+        "states": "~/.var/app/org.libretro.RetroArch/config/retroarch/states",
+        "bios": "~/.var/app/org.libretro.RetroArch/config/retroarch/system"
+      },
+      "configDir": "~/.var/app/org.libretro.RetroArch/config",
+      "dataDir": "~/.var/app/org.libretro.RetroArch/data",
+      "unavailableReason": null
+    },
+    {
+      "id": "eden",
+      "name": "Eden",
+      "dispatch": "rommix",
+      "available": false,
+      "install": null,
+      "paths": {
+        "home": null,
+        "roms": null,
+        "saves": null,
+        "states": null,
+        "bios": null
+      },
+      "configDir": null,
+      "dataDir": null,
+      "unavailableReason": "Eden is not installed."
+    },
+    {
+      "id": "shadps4",
+      "name": "shadPS4",
+      "dispatch": "rommix",
+      "available": false,
+      "install": null,
+      "paths": {
+        "home": null,
+        "roms": null,
+        "saves": null,
+        "states": null,
+        "bios": null
+      },
+      "configDir": null,
+      "dataDir": null,
+      "unavailableReason": "shadPS4 is not installed."
+    },
+    {
+      "id": "duckstation",
+      "name": "DuckStation",
+      "dispatch": "rommix",
+      "available": true,
+      "install": {
+        "kind": "flatpak",
+        "ref": "org.duckstation.DuckStation",
+        "location": "~/.local/share/flatpak/app/org.duckstation.DuckStation/x86_64/stable/f7a8cd13d0d46cbfd38c6ff7f999abacf241c96979654ea27f73d87199111329"
+      },
+      "paths": {
+        "home": "~/.var/app/org.duckstation.DuckStation/config",
+        "roms": "~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~",
+        "saves": "~/.var/app/org.duckstation.DuckStation/data/duckstation/memcards",
+        "states": null,
+        "bios": "~/.var/app/org.duckstation.DuckStation/data/duckstation/bios"
+      },
+      "configDir": "~/.var/app/org.duckstation.DuckStation/config",
+      "dataDir": "~/.var/app/org.duckstation.DuckStation/data",
+      "unavailableReason": null
+    },
+    {
+      "id": "armsx2",
+      "name": "ARMSX2",
+      "dispatch": "rommix",
+      "available": false,
+      "install": null,
+      "paths": {
+        "home": null,
+        "roms": null,
+        "saves": null,
+        "states": null,
+        "bios": null
+      },
+      "configDir": null,
+      "dataDir": null,
+      "unavailableReason": "ARMSX2 is not installed."
+    },
+    {
+      "id": "dolphin",
+      "name": "Dolphin",
+      "dispatch": "rommix",
+      "available": true,
+      "install": {
+        "kind": "flatpak",
+        "ref": "org.DolphinEmu.dolphin-emu",
+        "location": "~/.local/share/flatpak/app/org.DolphinEmu.dolphin-emu/x86_64/stable/d9d4e0994cd845e911622f1d5de8ecfda4658cfb9e3d49b166b1a74c169142a7",
+        "foundBy": {
+          "rule": "DOLPHIN",
+          "type": "staticpath",
+          "entry": "~/.local/share/flatpak/exports/bin/org.DolphinEmu.dolphin-emu",
+          "source": "bundled"
+        }
+      },
+      "paths": {
+        "home": "~/.var/app/org.DolphinEmu.dolphin-emu/config",
+        "roms": "~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~",
+        "saves": "~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/GC",
+        "states": null,
+        "bios": null
+      },
+      "configDir": "~/.var/app/org.DolphinEmu.dolphin-emu/config",
+      "dataDir": "~/.var/app/org.DolphinEmu.dolphin-emu/data",
+      "unavailableReason": null
+    },
+    {
+      "id": "ppsspp",
+      "name": "PPSSPP",
+      "dispatch": "rommix",
+      "available": true,
+      "install": {
+        "kind": "flatpak",
+        "ref": "org.ppsspp.PPSSPP",
+        "location": "~/.local/share/flatpak/app/org.ppsspp.PPSSPP/x86_64/stable/78e84ec29ecde050a117087bc552937b408c3a0b6a5837bfe467ccbde95b8bbb",
+        "foundBy": {
+          "rule": "PPSSPP",
+          "type": "staticpath",
+          "entry": "~/.local/share/flatpak/exports/bin/org.ppsspp.PPSSPP",
+          "source": "bundled"
+        }
+      },
+      "paths": {
+        "home": "~/.var/app/org.ppsspp.PPSSPP/config",
+        "roms": "~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~",
+        "saves": "~/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SAVEDATA",
+        "states": null,
+        "bios": null
+      },
+      "configDir": "~/.var/app/org.ppsspp.PPSSPP/config",
+      "dataDir": "~/.var/app/org.ppsspp.PPSSPP/data",
+      "unavailableReason": null
+    },
+    {
+      "id": "flycast",
+      "name": "Flycast",
+      "dispatch": "rommix",
+      "available": true,
+      "install": {
+        "kind": "flatpak",
+        "ref": "org.flycast.Flycast",
+        "location": "~/.local/share/flatpak/app/org.flycast.Flycast/x86_64/stable/0f8d2124d1c17696baec607c417d817f0331878c0e88f207c118b82c4dc7a9a1",
+        "foundBy": {
+          "rule": "FLYCAST",
+          "type": "staticpath",
+          "entry": "~/.local/share/flatpak/exports/bin/org.flycast.Flycast",
+          "source": "bundled"
+        }
+      },
+      "paths": {
+        "home": "~/.var/app/org.flycast.Flycast/config",
+        "roms": "~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~",
+        "saves": "~/.var/app/org.flycast.Flycast/data/flycast",
+        "states": null,
+        "bios": "~/.var/app/org.flycast.Flycast/data/flycast"
+      },
+      "configDir": "~/.var/app/org.flycast.Flycast/config",
+      "dataDir": "~/.var/app/org.flycast.Flycast/data",
+      "unavailableReason": null
+    },
+    {
+      "id": "melonds",
+      "name": "melonDS",
+      "dispatch": "rommix",
+      "available": false,
+      "install": null,
+      "paths": {
+        "home": null,
+        "roms": null,
+        "saves": null,
+        "states": null,
+        "bios": null
+      },
+      "configDir": null,
+      "dataDir": null,
+      "unavailableReason": "melonDS is not installed."
+    }
+  ],
+  "romsWritable": true,
+  "drives": [
+    {
+      "path": "~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~",
+      "freeBytes": 412512751616,
+      "totalBytes": 510405902336,
+      "volume": {
+        "mountPoint": "/var/home",
+        "fsType": "btrfs",
+        "label": "bazzite-deck_fedora"
+      }
+    }
+  ],
+  "power": {
+    "cpuGovernor": "powersave",
+    "cpuCurKHz": 2059282,
+    "cpuMaxKHz": 3501250,
+    "gpuGovernor": "unknown",
+    "gpuCurHz": null,
+    "gpuMaxHz": null,
+    "profile": "unknown",
+    "profileId": "unknown",
+    "defaultProfile": "unknown",
+    "perf": "unknown"
+  },
+  "logPath": "~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~/app.log",
+  "notes": [
+    "Games are downloaded to ~/galleon-device-tests/f5b9485617a15f4ddb454bc64def612ec863140d~ Add that folder to each emulator's own game directories, or they will not list what Galleon has downloaded."
+  ]
+}
