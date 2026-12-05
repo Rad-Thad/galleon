@@ -242,8 +242,9 @@ fi
 
 # The fake RomM (fakeromm.py, M2-20) on 127.0.0.1, run by the AppImage's own
 # Electron as Node, while the bundle's harness-request.json asks for
-# saves.fake-server or saves.journal, the checks that save to it. Its state, the extracted AppImage with it, lives in the
-# test folder and goes when it is stopped, after the app or in --cleanup.
+# saves.fake-server or saves.journal, the checks that save to it. Its
+# state, the extracted AppImage with it, lives in the test folder and goes
+# when it is stopped, after the app or in --cleanup.
 # It knows only the ROM ids it is given, the ones the self-test saves under.
 # RetroArch's SNES payload, once copied, is also a game it serves
 # (FAKE_ROMM_GAME_ID), which the self-test's child downloads and plays.
