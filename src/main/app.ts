@@ -251,6 +251,8 @@ export class RomMixApp {
     this.library.on('installed', () => this.send('library:installed', this.library.installed))
     this.library.on('adopted', (entries) => this.send('library:adopted', entries))
     this.store.onSavesRecordChange = () => this.announceSavesUploadState()
+    // An emulator started while mpv plays would map its window over it.
+    this.launcher.screenTaken = () => this.watch.playing
   }
 
   /**
@@ -275,7 +277,7 @@ export class RomMixApp {
       this.connection.stop()
       this.watchOrphans(false)
       // mpv is in a process group of its own, so it would outlive Galleon.
-      await this.watch.stop()
+      await this.watch.close()
       await this.launcher.shutdown()
       log.info('app', '--- RomMix quitting ---')
     })()

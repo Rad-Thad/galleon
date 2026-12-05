@@ -77,6 +77,8 @@ export class WatchPlayer {
   /** Held from the request until the playback has ended, across every await between. */
   private busy = false
   private count = 0
+  /** Set when Galleon is going; see `close`. */
+  private closed = false
 
   constructor(private readonly deps: WatchPlayerDeps) {}
 
@@ -86,7 +88,7 @@ export class WatchPlayer {
 
   /** `reporter` is told about this playback alone, so each is reported to the session it was asked from. */
   async play(item: WatchItem, reporter: PlaybackReporter): Promise<PlayAnswer> {
-    if (this.busy) return { kind: 'busy' }
+    if (this.busy || this.closed) return { kind: 'busy' }
     this.busy = true
     let playback: RunningPlayback
     try {
@@ -98,6 +100,12 @@ export class WatchPlayer {
       const socket = this.deps.socketPath(++this.count)
       if (socket === null) throw new NoRuntimeFolderError()
       await this.deps.makeSocketFolder(dirname(socket))
+      // mpv is in a process group of its own and would outlive a Galleon
+      // that began closing while it was being looked for.
+      if (this.closed) {
+        this.busy = false
+        return { kind: 'busy' }
+      }
       playback = this.deps.start(mpvCommand(found.program), item, socket, reporter)
     } catch (cause) {
       this.busy = false
@@ -119,5 +127,11 @@ export class WatchPlayer {
   /** Stops what is playing; its end is told through `ended` as any other. */
   async stop(): Promise<void> {
     await this.current?.stop()
+  }
+
+  /** Stops what is playing and starts nothing more, for when Galleon is going. */
+  async close(): Promise<void> {
+    this.closed = true
+    await this.stop()
   }
 }

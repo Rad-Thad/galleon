@@ -193,6 +193,27 @@ describe('Watch player', () => {
     assert.equal(given[0], mine)
   })
 
+  test('closing while mpv is still being looked for starts nothing, then or after', async () => {
+    let found!: (value: MpvFound) => void
+    const d = deps({ find: () => new Promise<MpvFound>((resolve) => (found = resolve)) })
+    const player = new WatchPlayer(d)
+    const asked = player.play(ITEM, SILENT)
+    await player.close()
+    found(AT_PATH)
+    assert.deepEqual(await asked, { kind: 'busy' })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'busy' })
+    assert.equal(d.starts.length, 0)
+    assert.equal(player.playing, false)
+  })
+
+  test('closing stops what is playing', async () => {
+    const playback = manual()
+    const player = new WatchPlayer(deps({ start: () => playback }))
+    await player.play(ITEM, SILENT)
+    await player.close()
+    assert.equal(playback.stops, 1)
+  })
+
   test('a start that throws leaves the player free again', async () => {
     let fail = true
     const d = deps({
