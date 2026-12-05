@@ -5873,7 +5873,7 @@ Lines the tooling reads (exact forms):
 ## 2026-12-05 04:38 UTC session cse_0178hDCBYNYNU7jB5LAZUYQV (routine run)
 
 - Device results: 26cddf8@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-05T04:13Z ("no new nightly").
-  - DEVICE-RESULTS 26cddf8@deck complete
+  - DEVICE-RESULTS 26cddf83719e21db0e9903a676f628b3afb731c5@deck complete
 - Worked on: M9-10 part 8a (tracking #516), this PR: the `watch.play` device check.
 - Result: `src/main/selftestfakejellyfin.ts`: a fake Jellyfin in Galleon's process, on 127.0.0.1, serving one clip made frame by frame (raw YUV4MPEG2, no sound, nothing shipped) only to a request with its token in the `Authorization` header, taking the start, progress and stop reports, and counting a token sent in an address. `src/main/selftestwatch.ts`: `watch.play` plays that clip through Watch's own path (`requestWatch`, a `WatchPlayer` made as the app's, mpv over its socket), looks for mpv's focused, full-screen window in the group of the pid it started, plays `PLAY_MS`, stops it, and needs Galleon's window focused within `REFOCUS_MS` of the stop; no mpv is `skip` `mpv-missing`. The check's mpv has a home of its own below the test home (`HOME`, the XDG folders; `FLATPAK_USER_DIR` kept at the owner's so a Flatpak mpv is still found), removed when the check ends, and mpv's own folders (`.config/mpv`, `.cache/mpv`, `.local/state/mpv`, `.var/app/io.mpv.Mpv`) are in `owner-state.json`. run.sh asks for it. `deviceCycle`'s window lookups are now `cycleWindows`, shared. The mpv stand-in can fetch the stream with its headers (`FAKE_MPV_FETCH`).
 - Evidence: `src/main/selftestwatch.test.ts` (20, among them "mpv's every folder is under its own home", "mpv's home is removed even when the check is a skip or the fake cannot start"), among them "the mpv stand-in, started through Watch's own path, plays the fake's clip and gives the screen back", "with no mpv the check is a skip, never a pass", "a token sent in the address fails the check whatever else went well"; `selftestfakejellyfin.test.ts` (6). A real mpv 0.37 (apt, not a dependency) under Xvfb passed the scenario: position 4.3 s, one stream, start and stop reported, nothing refused, refocus 275 ms (window list faked), with nothing written to the real home's mpv folders. check.sh green through the device shell scripts (3305 unit tests, coverage 97.26/94.67/96.20); `test:install` fails here only because of the session's `rm` guard.
@@ -5881,3 +5881,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 8b: `watch.live`, a live MPEG-TS or HLS stream from the fake's tuner played 30 s with no stall in mpv's log; then READY-FOR-DEVICE M9-10.
+
+## 2026-12-05 05:25 UTC session cse_0178hDCBYNYNU7jB5LAZUYQV (routine run)
+
+- Device results: c8274b6@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-05T05:10Z ("no new nightly").
+  - DEVICE-RESULTS c8274b6c876b359dd8529a7b9b805f5a5621edec@deck complete
+- Worked on: #530 (M9-10 part 8a, the `watch.play` device check), merged at 7099471203cdb9460c6053af8c12dccff183c553. Evaluator: FAIL (the check's mpv used the owner's home), then PASS on 03155c9 and on the final diff 0a276bb.
+- CI wall time this run: #530 x64 9:19, arm64 1:49. Both under the 10-minute target. (The first push failed the PR-body gate only: the body had no `Feature:` line. The fix went out with the next commit, since editing a body starts no run.)
+- Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M9-10 part 8b (#516, steps there): `watch.live`. The fake Jellyfin's tuner gives a live MPEG-TS or HLS stream, and mpv must play it for 30 s with no stall in its log. Use the same `mpvHome`, remove the socket folder under the runtime folder once a check ends, then write READY-FOR-DEVICE M9-10.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. The PR body needs a `Feature: <id>` line.
