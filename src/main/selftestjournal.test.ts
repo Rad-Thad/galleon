@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { after, describe, test } from 'node:test'
 import { startControl } from '../../test/device/fake-romm/control.ts'
 import { startFakeRomm, type FakeRommState } from '../../test/device/fake-romm/server.ts'
@@ -11,12 +11,15 @@ import { SKIP, type CheckResult, type SelfTestRequest } from './selftest.ts'
 import {
   CHILD_HOME,
   childRequest,
+  CHILD_READY_LINE,
   endChildSessions,
   fakeControl,
   JOURNAL_CHECK,
   JOURNAL_GAME_ID,
   journalScenario,
   prepareChildHome,
+  RESTART_LINES,
+  restartFacts,
   type ControlAnswer,
   type FakeState,
   type JournalSources
@@ -211,7 +214,7 @@ describe('saves.journal', () => {
    */
   const STAND_IN = `
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 const home = process.env.GALLEON_HOME
 const mode = process.argv[2]
 import { spawn } from 'node:child_process'
@@ -288,6 +291,7 @@ if (owed) {
         work: dir,
         command: { file: process.execPath, args: [script, mode] },
         owner: () => OWNER,
+        facts: async () => ({}),
         times: {
           held: 10_000,
           waiting: 10_000,
@@ -416,11 +420,20 @@ if (owed) {
 
   test('fails when the restart does not finish the upload', async (t) => {
     const { request, scenario, pids } = await setup(t)
+    const looked: string[] = []
     const answer = (await scenario('forgets', {
-      times: { held: 10_000, waiting: 10_000, uploaded: 1_000, exit: 5_000, drop: 5_000, poll: 50 }
+      times: { held: 10_000, waiting: 10_000, uploaded: 1_000, exit: 5_000, drop: 5_000, poll: 50 },
+      facts: async (home) => {
+        looked.push(home)
+        // Read while the restart still runs, before the check's cleanup.
+        return { sessionsLeft: 2, restartAlive: pids().filter(alive).length }
+      }
     })(context(request))) as CheckResult
     assert.equal(answer.result, 'fail')
     assert.equal(answer.reason, 'upload-not-resumed-timeout')
+    assert.deepEqual(looked, [join(dirname(request.resultsDir), CHILD_HOME)])
+    assert.equal(answer.metrics.sessionsLeft, 2)
+    assert.equal(answer.metrics.restartAlive, 1)
     assert.ok(
       pids().every((pid) => !alive(pid)),
       'the restart is stopped all the same'
@@ -568,5 +581,84 @@ if (owed) {
   test('plays the game run.sh serves the fake as one', () => {
     const runSh = readFileSync(join(import.meta.dirname, '../../test/device/run.sh'), 'utf8')
     assert.match(runSh, new RegExp(`^FAKE_ROMM_GAME_ID=${JOURNAL_GAME_ID}$`, 'm'))
+  })
+})
+
+describe('what a restart whose upload never came is left with', () => {
+  function home(log: string | null, games: unknown[]): string {
+    const dir = work()
+    mkdirSync(join(dir, 'config'))
+    writeFileSync(join(dir, 'config', 'played_this_boot.json'), JSON.stringify({ games }))
+    if (log !== null) {
+      mkdirSync(join(dir, 'logs'))
+      writeFileSync(join(dir, 'logs', 'app.log'), log)
+    }
+    return dir
+  }
+
+  const line = (category: string, text: string): string =>
+    `2026-12-05T23:10:04.418Z INFO  ${category.padEnd(10)} ${text} {"romId":2}`
+
+  test("counts the noted sessions' live processes, their running flatpaks and the restart's lines", async () => {
+    const log = [
+      // The killed start's lines are not the restart's.
+      line('app', CHILD_READY_LINE),
+      line('app', RESTART_LINES.catchUps),
+      line('saves', RESTART_LINES.drains),
+      line('app', CHILD_READY_LINE),
+      line('app', RESTART_LINES.catchUps),
+      line('saves', RESTART_LINES.orphanWaits),
+      line('saves', RESTART_LINES.orphanSkips),
+      line('server', RESTART_LINES.serverBack),
+      line('app', RESTART_LINES.catchUps),
+      line('saves', RESTART_LINES.orphanWaits),
+      line('saves', RESTART_LINES.orphanSkips),
+      ''
+    ].join('\n')
+    const dir = home(log, [
+      { romId: 2, session: { leader: 40, started: 7, flatpak: 'org.example.Emu' } },
+      { romId: 3, session: { leader: 50, started: 9 } },
+      { romId: 4, session: { leader: 60, started: 9, flatpak: 'org.example.Gone' } },
+      { romId: 5 }
+    ])
+    const asked: string[] = []
+    const facts = await restartFacts(dir, {
+      members: ({ leader }) => (leader === 40 ? [] : leader === 50 ? [50, 51] : []),
+      running: async (appId) => {
+        asked.push(appId)
+        return appId === 'org.example.Emu'
+      }
+    })
+    assert.deepEqual(asked, ['org.example.Emu', 'org.example.Gone'])
+    assert.deepEqual(facts, {
+      sessionsLeft: 2,
+      flatpakLeft: 1,
+      catchUps: 2,
+      serverBack: 1,
+      orphanWaits: 2,
+      orphanSkips: 2,
+      drains: 0,
+      drainErrors: 0
+    })
+  })
+
+  test('no record counts no sessions, and no log or no start in it counts nothing', async () => {
+    const none = { members: () => assert.fail('no session'), running: async () => true }
+    const empty = await restartFacts(home(null, []), none)
+    assert.equal(empty.sessionsLeft, 0)
+    assert.equal(empty.flatpakLeft, 0)
+    for (const metric of Object.keys(RESTART_LINES)) assert.equal(empty[metric], null, metric)
+    const unstarted = await restartFacts(home(line('app', RESTART_LINES.catchUps), []), none)
+    assert.equal(unstarted.catchUps, null)
+    assert.deepEqual(await restartFacts(work(), none), { ...empty })
+  })
+
+  test('each line it counts is one the app logs', () => {
+    const source = ['app.ts', 'index.ts', 'connection.ts']
+      .map((file) => readFileSync(join(import.meta.dirname, file), 'utf8'))
+      .join('\n')
+    for (const text of [CHILD_READY_LINE, ...Object.values(RESTART_LINES)]) {
+      assert.ok(source.includes(`'${text}'`), text)
+    }
   })
 })
