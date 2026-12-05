@@ -6097,3 +6097,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2c-4b-2 (#464, steps on the issue): the parent's `saves.journal` scenario.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
+
+## 2026-12-05 16:45 UTC session cse_0178hDCDFPtH8372bYFGaSrt (routine run)
+
+- Device results: 1debc5c@deck complete; no safety failures, no regressions, nothing newly passing (the same three fails as 83e71ef: `power.deck-profile` #468, `argosy.shapes`, `startup.cold`).
+  - DEVICE-RESULTS 1debc5cd8f161eea6e2d5590e4432eb31ceea539@deck complete
+- Worked on: this PR, M2-17 part 4b-2c-4b-2 (tracking #464): the parent's `saves.journal` scenario.
+- Result: `journalScenario` (`src/main/selftestjournal.ts`), registered in `index.ts` with this same program as the child (`process.execPath`, plus the app's folder when unpackaged). It holds the fake's uploads, lays out the child's home, spawns the child detached and records it, waits for one held upload, SIGKILLs the group the recorded spawn leads, waits for the fake to drop the held upload, releases the hold, checks nothing was stored, restarts the child, waits for the stored upload of `JOURNAL_GAME_ID`, and stops the restart with SIGTERM. A group is signalled only while its leader is unreaped or still has members; every child is killed and the hold released however the check ends; input ends it as `aborted-by-user`.
+- Evidence: `src/main/selftestjournal.test.ts` "saves.journal" (7): against the real fake and its control, with a stand-in child process: passes with `dropped` 1 and `stored` 1 and both starts gone; fails `upload-not-resumed-timeout` when the restart forgets the journal; `upload-not-held-child-exited`; `child-not-stopped` for a restart that ignores SIGTERM, still killed; a skip on input; `no-fake-romm`, `no-fake-control`, `no-token` with nothing spawned; `JOURNAL_GAME_ID` is run.sh's `FAKE_ROMM_GAME_ID`. check.sh green through the device shell scripts (3368 unit tests, coverage 97.59/94.63/96.17); shellcheck of install.sh and the licence guard run by hand; `test:install` fails here only because of the session's `rm` guard. docs/TESTING.md describes the scenario.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none; run.sh does not ask for `saves.journal` yet. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2c-5 (#464): run.sh starts the fake and asks for `saves.journal` when the bundle's `harness-request.json` lists it; then the 'All saves uploaded' part of the device check (the fake stopped and started, with screenshots of the child's Home).

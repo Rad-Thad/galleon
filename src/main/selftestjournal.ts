@@ -1,7 +1,11 @@
+import { spawn as spawnProcess, type ChildProcess } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { CHILD_FILE, type ChildOwner, type ChildRequest } from './selftestchild.ts'
-import type { FakeRomm } from './selftest.ts'
+import { log } from './log.ts'
+import { groupMembers } from './selftestprocs.ts'
+import { CHILD_FILE, ownerInstall, type ChildOwner, type ChildRequest } from './selftestchild.ts'
+import { SKIP, type CheckResult, type FakeRomm, type Scenario } from './selftest.ts'
 
 /**
  * The parent's side of `saves.journal` (M2-17): the home the self-test child
@@ -137,4 +141,260 @@ function isFakeState(value: unknown): value is FakeState {
         typeof (upload as Record<string, unknown>).romId === 'number'
     )
   )
+}
+
+export const JOURNAL_CHECK = 'saves.journal'
+
+/**
+ * The game the child plays: the one run.sh hands the fake as a game
+ * (`FAKE_ROMM_GAME_ID`, RetroArch's SNES payload), which must be this id.
+ */
+export const JOURNAL_GAME_ID = 2
+
+/**
+ * How long the first start has to download the game, play it for
+ * `PLAY_MS`, quit and begin its upload before the check gives up.
+ */
+export const HELD_MS = 180_000
+/** How long the restart has to finish the upload from its journal. */
+export const RESUME_MS = 90_000
+/** How long a signalled child has to be gone. */
+export const EXIT_MS = 15_000
+/** How long the fake has to notice the killed child's connection went. */
+export const DROP_MS = 10_000
+/** How often the fake's state is read while waiting. */
+export const POLL_MS = 500
+
+export interface JournalSources {
+  /** The live members of a process group; see `groupMembers`. */
+  members?: (group: number) => unknown[]
+  /** The test home; the child's home is made under it. */
+  work: string
+  /** The program that starts a Galleon, and what goes before nothing else. */
+  command: { file: string; args: string[] }
+  env?: NodeJS.ProcessEnv
+  owner?: () => ChildOwner
+  spawn?: typeof spawnProcess
+  now?: () => number
+  wait?: (ms: number) => Promise<void>
+  /** Shortened in tests, never on the device. */
+  times?: Partial<{ held: number; resume: number; exit: number; drop: number; poll: number }>
+}
+
+/**
+ * `saves.journal` (M2-17): a Galleon of its own plays the requested game
+ * against the on-device fake RomM and is killed while the fake holds its
+ * session's upload unanswered; started again, it has to finish the upload
+ * from its journal alone.
+ *
+ * The fake's hold is what makes the kill land mid-upload every time rather
+ * than by luck of timing: the bytes have left, nothing has been stored, and
+ * the only record that they are owed is the journal on the child's disk.
+ * Every signal goes to the group a recorded spawn leads, and only while
+ * that spawn is unreaped, so nothing that is not this check's child is ever
+ * signalled.
+ */
+export function journalScenario(sources: JournalSources): Scenario {
+  const owner = sources.owner ?? (() => ownerInstall())
+  const spawn = sources.spawn ?? spawnProcess
+  const now = sources.now ?? Date.now
+  const wait = sources.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)))
+  const members = sources.members ?? ((group: number) => groupMembers(group))
+  const times = {
+    held: HELD_MS,
+    resume: RESUME_MS,
+    exit: EXIT_MS,
+    drop: DROP_MS,
+    poll: POLL_MS,
+    ...sources.times
+  }
+
+  return async ({ request, signal }) => {
+    const fake = request.fakeRomm
+    if (!fake) return result('fail', {}, 'no-fake-romm')
+    if (!fake.controlUrl) return result('fail', {}, 'no-fake-control')
+    let token: string
+    try {
+      token = (await readFile(fake.tokenFile, 'utf8')).trim()
+    } catch {
+      return result('fail', {}, 'no-token')
+    }
+    if (!token) return result('fail', {}, 'no-token')
+    const control = fakeControl(fake.controlUrl, token)
+    const home = prepareChildHome(sources.work, childRequest(fake, JOURNAL_GAME_ID, owner()))
+    const children: Child[] = []
+    const stop = (child: Child, how: 'SIGTERM' | 'SIGKILL'): Promise<boolean> =>
+      stopChild(child, how, { limit: times.exit, wait, members })
+    const start = (): Child => {
+      const child = startChild(spawn, sources.command, {
+        ...(sources.env ?? process.env),
+        GALLEON_HOME: home
+      })
+      children.push(child)
+      return child
+    }
+
+    /** Reads the fake until `done` holds, the child goes, time runs out or input stops the run. */
+    const until = async (
+      child: Child | null,
+      limit: number,
+      done: (state: FakeState) => boolean
+    ): Promise<{ kind: 'met'; state: FakeState } | { kind: 'missed'; reason: string }> => {
+      const end = now() + limit
+      for (;;) {
+        if (signal.aborted) return { kind: 'missed', reason: SKIP.aborted }
+        const answer = await control.state()
+        if (answer.kind === 'failed') return { kind: 'missed', reason: answer.reason }
+        if (done(answer.state)) return { kind: 'met', state: answer.state }
+        if (child?.exited) return { kind: 'missed', reason: 'child-exited' }
+        if (now() >= end) return { kind: 'missed', reason: 'timeout' }
+        await wait(times.poll)
+      }
+    }
+    const missed = (
+      stage: string,
+      reason: string,
+      metrics: CheckResult['metrics'] = {}
+    ): CheckResult =>
+      reason === SKIP.aborted
+        ? result('skip', metrics, SKIP.aborted)
+        : result('fail', metrics, STAGED.has(reason) ? `${stage}-${reason}` : reason)
+
+    try {
+      const holding = await control.hold(true)
+      if (holding.kind === 'failed') return result('fail', {}, holding.reason)
+
+      const first = start()
+      const startedAt = now()
+      const held = await until(first, times.held, (state) => state.held >= 1)
+      if (held.kind === 'missed') return missed('upload-not-held', held.reason)
+      const heldMs = now() - startedAt
+
+      // The kill: no chance to finish, flush or say goodbye, as a crash or a
+      // battery pulled out.
+      if (!(await stop(first, 'SIGKILL'))) {
+        return result('fail', { heldMs }, 'child-not-killed')
+      }
+      // Released only once the fake has seen the connection go, so the held
+      // upload is dropped as a server that never got it would, and is never
+      // stored for the killed process.
+      const dropped = await until(
+        null,
+        times.drop,
+        (state) => state.dropped >= 1 || state.held === 0
+      )
+      if (dropped.kind === 'missed') return missed('upload-not-dropped', dropped.reason, { heldMs })
+      const released = await control.hold(false)
+      if (released.kind === 'failed') return result('fail', { heldMs }, released.reason)
+      const before = stored(released.state)
+      if (before > 0)
+        return result('fail', { heldMs, storedBeforeRestart: before }, 'stored-before-restart')
+
+      const second = start()
+      const restartedAt = now()
+      const resumed = await until(second, times.resume, (state) => stored(state) >= 1)
+      if (resumed.kind === 'missed') {
+        return missed('upload-not-resumed', resumed.reason, {
+          heldMs,
+          dropped: released.state.dropped
+        })
+      }
+      const metrics = {
+        heldMs,
+        resumeMs: now() - restartedAt,
+        dropped: resumed.state.dropped,
+        stored: stored(resumed.state)
+      }
+      if (!(await stop(second, 'SIGTERM'))) {
+        return result('fail', metrics, 'child-not-stopped')
+      }
+      return result('pass', metrics, null)
+    } finally {
+      for (const child of children) await stop(child, 'SIGKILL')
+      // Whatever happened above, the fake is left answering for the checks
+      // after this one.
+      await control.hold(false)
+    }
+  }
+}
+
+/** Reasons that mean nothing without the stage they ended. */
+const STAGED = new Set(['timeout', 'child-exited'])
+
+function stored(state: FakeState): number {
+  return state.uploads.filter((upload) => upload.romId === JOURNAL_GAME_ID).length
+}
+
+interface Child {
+  process: ChildProcess
+  exited: boolean
+  gone: Promise<void>
+}
+
+/**
+ * A Galleon in the child's home, leading a group of its own so its helper
+ * processes go with it, and never sharing the parent's terminal.
+ */
+function startChild(
+  spawn: typeof spawnProcess,
+  command: { file: string; args: string[] },
+  env: NodeJS.ProcessEnv
+): Child {
+  const process = spawn(command.file, command.args, { env, detached: true, stdio: 'ignore' })
+  const child: Child = { process, exited: false, gone: Promise.resolve() }
+  child.gone = new Promise<void>((done) => {
+    const exit = (): void => {
+      child.exited = true
+      done()
+    }
+    process.once('exit', exit)
+    process.once('error', (cause) => {
+      log.warn('selftest', 'the journal check could not start its child', { cause })
+      exit()
+    })
+  })
+  log.info('selftest', 'the journal check started its child', { pid: process.pid ?? null })
+  return child
+}
+
+/**
+ * Signal the group the child leads and wait for the child to go. The group
+ * is signalled while its leader is unreaped, or while it still has members,
+ * when its id cannot have been taken by anything else; once the child is
+ * gone, a SIGKILL sweeps what of the group outlived it. True once the child
+ * is gone.
+ */
+async function stopChild(
+  child: Child,
+  signal: 'SIGTERM' | 'SIGKILL',
+  deps: {
+    limit: number
+    wait: (ms: number) => Promise<void>
+    members: (group: number) => unknown[]
+  }
+): Promise<boolean> {
+  const { limit, wait, members } = deps
+  const pid = child.process.pid
+  if (pid === undefined) return true
+  if (!child.exited) signalGroup(pid, signal)
+  const gone = await Promise.race([child.gone.then(() => true), wait(limit).then(() => false)])
+  if (!gone) return false
+  if (members(pid).length > 0) signalGroup(pid, 'SIGKILL')
+  return true
+}
+
+function signalGroup(pid: number, signal: NodeJS.Signals): void {
+  try {
+    process.kill(-pid, signal)
+  } catch {
+    // Already gone, which is what was wanted.
+  }
+}
+
+function result(
+  outcome: 'pass' | 'fail' | 'skip',
+  metrics: CheckResult['metrics'],
+  reason: string | null
+): CheckResult {
+  return { id: JOURNAL_CHECK, result: outcome, metrics, thresholds: {}, reason, evidence: [] }
 }
