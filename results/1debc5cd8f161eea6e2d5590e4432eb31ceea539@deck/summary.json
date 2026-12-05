@@ -27,8 +27,8 @@
       ],
       "id": "deck.screen-dark",
       "metrics": {
-        "darkPercent": 98,
-        "samples": 140,
+        "darkPercent": 99,
+        "samples": 220,
         "woken": "yes"
       },
       "reason": null,
@@ -36,6 +36,22 @@
       "thresholds": {
         "darkPercentMin": 90
       }
+    },
+    {
+      "evidence": [
+        "logs/harness.log"
+      ],
+      "id": "power.deck-profile",
+      "metrics": {
+        "afterWatts": 6,
+        "beforeWatts": 6,
+        "levelsApplied": 0,
+        "levelsAsked": 3,
+        "seenWatts": "performance:6 balanced:6 balanced:6"
+      },
+      "reason": "level-not-applied",
+      "result": "fail",
+      "thresholds": {}
     },
     {
       "evidence": [
@@ -51,8 +67,8 @@
       "evidence": [],
       "id": "build.identity",
       "metrics": {
-        "commit": "28a80267abba6cfe554e976ce8ecefcd4109aa8c",
-        "expectedCommit": "28a80267abba6cfe554e976ce8ecefcd4109aa8c",
+        "commit": "1debc5cd8f161eea6e2d5590e4432eb31ceea539",
+        "expectedCommit": "1debc5cd8f161eea6e2d5590e4432eb31ceea539",
         "expectedVersion": "0.20.0",
         "version": "0.20.0"
       },
@@ -67,7 +83,7 @@
         "cpuGovernor": "powersave",
         "measuredFrom": "process",
         "profileObserved": "unknown",
-        "startupMs": 7692
+        "startupMs": 7224
       },
       "reason": "over-threshold",
       "result": "fail",
@@ -111,7 +127,7 @@
       "evidence": [],
       "id": "server.heartbeat",
       "metrics": {
-        "heartbeatMs": 46,
+        "heartbeatMs": 54,
         "meMs": 16,
         "serverVersion": "5.2.0"
       },
@@ -124,7 +140,7 @@
       "id": "download.small",
       "metrics": {
         "bytes": 262144,
-        "downloadMs": 216,
+        "downloadMs": 195,
         "hashAlgorithm": "md5",
         "platform": "snes",
         "progressEvents": 3
@@ -139,7 +155,7 @@
       "evidence": [],
       "id": "update.verify",
       "metrics": {
-        "bytes": 120605228,
+        "bytes": 120667874,
         "image": "Galleon-x86_64.AppImage"
       },
       "reason": null,
@@ -162,7 +178,7 @@
       ],
       "id": "report.bundle",
       "metrics": {
-        "bundle": "reports/2026-12-02T22-11-43Z.zip",
+        "bundle": "reports/2026-12-05T16-14-03Z.zip",
         "files": 11
       },
       "reason": null,
@@ -188,13 +204,13 @@
       "evidence": [],
       "id": "focus.return",
       "metrics": {
-        "exits": 0,
+        "exits": 4,
         "missed": null,
-        "refocused": 0,
-        "worstRefocusMs": null
+        "refocused": 4,
+        "worstRefocusMs": 5
       },
-      "reason": "no-exit-measured",
-      "result": "skip",
+      "reason": null,
+      "result": "pass",
       "thresholds": {
         "worstRefocusMs": 6000
       }
@@ -204,10 +220,16 @@
       "id": "focus.no-new-window",
       "metrics": {
         "browserWindowsBefore": 1,
-        "windowsBefore": 2
+        "browserWindowsMost": 1,
+        "emulator": "retroarch",
+        "noticeDuring": 0,
+        "noticeMs": 4,
+        "windowsAfter": 2,
+        "windowsBefore": 2,
+        "windowsMost": 2
       },
-      "reason": "no-game-shown",
-      "result": "skip",
+      "reason": null,
+      "result": "pass",
       "thresholds": {
         "noticeMs": 5000,
         "windowsChanged": 0
@@ -217,7 +239,7 @@
       "evidence": [],
       "id": "steam.list",
       "metrics": {
-        "listMs": 150,
+        "listMs": 192,
         "shortcutListsUnreadable": 0,
         "shortcuts": 0,
         "shortcutsWithCover": 0,
@@ -255,17 +277,20 @@
       "id": "download.progress",
       "metrics": {
         "bytes": 524484608,
-        "firstByteMs": 401,
-        "measuredBps": 70582929,
+        "cancelMs": 101,
+        "firstByteMs": 202,
+        "measuredBps": 67669484,
         "platform": "psp",
-        "receivedBytes": 241515869,
-        "shownBps": 69877401,
+        "rateTrace": "64.7 71.3 69.6 65.1 66.0 60.9",
+        "receivedBytes": 251049613,
+        "shownBps": 66236695,
         "shownSecondsLeft": 5,
-        "speedOffPct": 1,
-        "timeLeftOffPct": 24.7
+        "shownTrace": "65.9 63.2",
+        "speedOffPct": 2.1,
+        "timeLeftOffPct": 0
       },
-      "reason": "time-left-off",
-      "result": "fail",
+      "reason": null,
+      "result": "pass",
       "thresholds": {
         "maxBytes": 419430400,
         "minBytes": 524288000,
@@ -279,7 +304,7 @@
       "metrics": {
         "attempts": 2,
         "importedScheme": "http",
-        "probeMs": 79,
+        "probeMs": 53,
         "scheme": "http"
       },
       "reason": null,
@@ -294,7 +319,7 @@
         "fileMode": "600",
         "folderMode": "700",
         "keyringAvailable": "no",
-        "restartMs": 18,
+        "restartMs": 21,
         "tokenKind": "client"
       },
       "reason": null,
@@ -308,7 +333,7 @@
       "id": "manual.open",
       "metrics": {
         "dominant": 0.18,
-        "drawnMs": 1136,
+        "drawnMs": 1050,
         "platform": "dc",
         "tones": 1018,
         "viewer": "success"
@@ -347,7 +372,7 @@
         "notExact": 0,
         "notUpdated": 0,
         "othersChanged": 0,
-        "roundtripMs": 16
+        "roundtripMs": 15
       },
       "reason": null,
       "result": "pass",
@@ -358,20 +383,124 @@
       }
     },
     {
+      "evidence": [
+        "app/shots/pairing-screen.png"
+      ],
+      "id": "pairing.screen",
+      "metrics": {
+        "codeInside": 1,
+        "height": 720,
+        "qrInside": 1,
+        "scrolls": 0,
+        "urlInside": 1,
+        "width": 1280,
+        "windowHeight": 720,
+        "windowWidth": 1280
+      },
+      "reason": "not-the-nova-screen",
+      "result": "skip",
+      "thresholds": {
+        "height": 960,
+        "width": 1280
+      }
+    },
+    {
       "evidence": [],
-      "id": "launch.retroarch",
-      "metrics": {},
-      "reason": "not-installed",
+      "id": "import.rommix",
+      "metrics": {
+        "rommix": "none"
+      },
+      "reason": "no-rommix",
       "result": "skip",
       "thresholds": {}
     },
     {
       "evidence": [],
+      "id": "watch.play",
+      "metrics": {
+        "failed": 0,
+        "focused": 1,
+        "fullscreen": 1,
+        "positionSeconds": 4.6,
+        "refocusMs": 445,
+        "refused": 0,
+        "startReports": 1,
+        "stopReports": 1,
+        "streams": 1,
+        "tokenInUrl": 0,
+        "windowMs": 1109
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "refocusMs": 6000,
+        "tokenInUrl": 0,
+        "windowMs": 30000
+      }
+    },
+    {
+      "evidence": [],
+      "id": "watch.live",
+      "metrics": {
+        "failed": 0,
+        "focused": 1,
+        "fullscreen": 1,
+        "positionSeconds": 29.6,
+        "refocusMs": 419,
+        "refused": 0,
+        "stalls": 0,
+        "startReports": 1,
+        "stopReports": 1,
+        "streams": 1,
+        "tokenInUrl": 0,
+        "windowMs": 1033
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "refocusMs": 6000,
+        "stalls": 0,
+        "tokenInUrl": 0,
+        "windowMs": 30000
+      }
+    },
+    {
+      "evidence": [],
+      "id": "launch.retroarch",
+      "metrics": {
+        "biosFiles": 0,
+        "focused": 1,
+        "fullscreen": null,
+        "windowMs": 786
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "windowMs": 30000
+      }
+    },
+    {
+      "evidence": [],
       "id": "exit.retroarch",
-      "metrics": {},
-      "reason": "not-installed",
-      "result": "skip",
-      "thresholds": {}
+      "metrics": {
+        "code": 0,
+        "exitMs": 274,
+        "killed": 0,
+        "refocusMs": 3,
+        "refocused": 1,
+        "saveChanged": 1,
+        "signal": null,
+        "straysRemoved": 0
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "code": 0,
+        "exitMs": 10000,
+        "killed": 0,
+        "refocusMs": 6000,
+        "saveChanged": 1
+      }
     },
     {
       "evidence": [],
@@ -392,50 +521,113 @@
     {
       "evidence": [],
       "id": "launch.dolphin",
-      "metrics": {},
-      "reason": "not-installed",
-      "result": "skip",
-      "thresholds": {}
+      "metrics": {
+        "biosFiles": 0,
+        "focused": 1,
+        "fullscreen": null,
+        "windowMs": 1845
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "windowMs": 30000
+      }
     },
     {
       "evidence": [],
       "id": "exit.dolphin",
-      "metrics": {},
-      "reason": "not-installed",
-      "result": "skip",
-      "thresholds": {}
+      "metrics": {
+        "code": 0,
+        "exitMs": 771,
+        "killed": 0,
+        "refocusMs": 5,
+        "refocused": 1,
+        "saveChanged": 0,
+        "signal": null,
+        "straysRemoved": 0
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "code": 0,
+        "exitMs": 10000,
+        "killed": 0,
+        "refocusMs": 6000
+      }
     },
     {
       "evidence": [],
       "id": "launch.ppsspp",
-      "metrics": {},
-      "reason": "not-installed",
-      "result": "skip",
-      "thresholds": {}
+      "metrics": {
+        "biosFiles": 0,
+        "focused": 1,
+        "fullscreen": null,
+        "windowMs": 785
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "windowMs": 30000
+      }
     },
     {
       "evidence": [],
       "id": "exit.ppsspp",
-      "metrics": {},
-      "reason": "not-installed",
-      "result": "skip",
-      "thresholds": {}
+      "metrics": {
+        "code": 0,
+        "exitMs": 782,
+        "killed": 0,
+        "refocusMs": 3,
+        "refocused": 1,
+        "saveChanged": 0,
+        "signal": null,
+        "straysRemoved": 0
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "code": 0,
+        "exitMs": 10000,
+        "killed": 0,
+        "refocusMs": 6000
+      }
     },
     {
       "evidence": [],
       "id": "launch.flycast",
-      "metrics": {},
-      "reason": "not-installed",
-      "result": "skip",
-      "thresholds": {}
+      "metrics": {
+        "biosFiles": 0,
+        "focused": 1,
+        "fullscreen": null,
+        "windowMs": 530
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "windowMs": 30000
+      }
     },
     {
       "evidence": [],
       "id": "exit.flycast",
-      "metrics": {},
-      "reason": "not-installed",
-      "result": "skip",
-      "thresholds": {}
+      "metrics": {
+        "code": 0,
+        "exitMs": 269,
+        "killed": 0,
+        "refocusMs": 4,
+        "refocused": 1,
+        "saveChanged": 0,
+        "signal": null,
+        "straysRemoved": 0
+      },
+      "reason": null,
+      "result": "pass",
+      "thresholds": {
+        "code": 0,
+        "exitMs": 10000,
+        "killed": 0,
+        "refocusMs": 6000
+      }
     },
     {
       "evidence": [],
@@ -459,7 +651,7 @@
       "metrics": {
         "galleonSurvived": 1,
         "prompt": "none",
-        "startMs": 1838,
+        "startMs": 1835,
         "started": 1,
         "targetEnded": 1
       },
@@ -473,7 +665,7 @@
       "metrics": {
         "bytes": 32768,
         "downloadMs": 7,
-        "uploadMs": 64
+        "uploadMs": 62
       },
       "reason": null,
       "result": "pass",
@@ -501,7 +693,7 @@
       ],
       "id": "selftest.complete",
       "metrics": {
-        "checks": 35,
+        "checks": 39,
         "notRun": 0,
         "screenshots": 3,
         "screenshotsMissing": 0,
@@ -516,7 +708,7 @@
     }
   ],
   "device": {},
-  "finishedAt": "2026-12-02T22:13:25Z",
+  "finishedAt": "2026-12-05T16:17:20Z",
   "notes": [
     "harness checks: harness.run and safety.owner-state; the app's follow once it has started",
     "sign-in: bridge-readonly-token",
@@ -529,13 +721,13 @@
   "safety": {
     "deviceIdOnSaveRequests": 0,
     "ownerStateChanged": [],
-    "romsDownloadedBytes": 241778013,
+    "romsDownloadedBytes": 251573901,
     "romsLeft": 0,
     "serverWritesAttempted": 0
   },
   "schema": 1,
-  "sha": "28a80267abba6cfe554e976ce8ecefcd4109aa8c",
-  "startedAt": "2026-12-02T22:10:51Z",
+  "sha": "1debc5cd8f161eea6e2d5590e4432eb31ceea539",
+  "startedAt": "2026-12-05T16:12:51Z",
   "status": "complete",
   "version": "0.20.0"
 }
