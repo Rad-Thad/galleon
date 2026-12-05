@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { armsx2 } from './armsx2/index.ts'
+import { declaredDirs, dirBases } from './dirs.ts'
+import { duckstation } from './duckstation/index.ts'
 import { eden } from './eden/index.ts'
 import { flycast } from './flycast/index.ts'
 import { retroarch } from './retroarch/index.ts'
@@ -233,4 +236,99 @@ test('Flycast takes the Dreamcast boot ROM and flash into its data folder', () =
   for (const fileName of ['dc_boot.bin', 'dc_flash.bin']) {
     assert.equal(place(flycast, context({ system: 'dreamcast', fileName, bios: data })), data)
   }
+})
+
+/**
+ * Armada's emulators, as armadaOS installs them (docs/DEVICE-FACTS.md):
+ * DuckStation and ARMSX2 as AppImages in `~/Applications`, Flycast and
+ * RetroArch as flatpaks. Each file is followed from the descriptor's declared
+ * folder, resolved for that install, to the folder it is copied into, which
+ * must be the one the emulator reads.
+ */
+const ARMADA_HOME = '/home/armada'
+const ARMADA_ROOTS = {
+  home: ARMADA_HOME,
+  library: `${ARMADA_HOME}/Games`,
+  xdgConfig: `${ARMADA_HOME}/.config`,
+  xdgData: `${ARMADA_HOME}/.local/share`
+}
+
+const ARMADA_TARGETS: readonly {
+  descriptor: EmulatorDescriptor
+  install: { kind: 'appimage' | 'flatpak'; ref: string }
+  system: string
+  files: readonly string[]
+  folder: string
+}[] = [
+  {
+    descriptor: duckstation,
+    install: { kind: 'appimage', ref: `${ARMADA_HOME}/Applications/DuckStation-arm64.AppImage` },
+    system: 'psx',
+    files: ['scph5501.bin', 'SCPH1001.BIN'],
+    folder: `${ARMADA_HOME}/.local/share/duckstation/bios`
+  },
+  {
+    descriptor: armsx2,
+    install: { kind: 'appimage', ref: `${ARMADA_HOME}/Applications/ARMSX2.AppImage` },
+    system: 'ps2',
+    files: ['SCPH-70012_BIOS_V12_USA_200.BIN'],
+    folder: `${ARMADA_HOME}/.config/ARMSX2/bios`
+  },
+  {
+    descriptor: flycast,
+    install: { kind: 'flatpak', ref: 'org.flycast.Flycast' },
+    system: 'dreamcast',
+    files: ['dc_boot.bin', 'dc_flash.bin'],
+    folder: `${ARMADA_HOME}/.var/app/org.flycast.Flycast/data/flycast`
+  },
+  {
+    descriptor: retroarch,
+    install: { kind: 'flatpak', ref: 'org.libretro.RetroArch' },
+    system: 'psx',
+    files: ['scph5501.bin'],
+    folder: `${ARMADA_HOME}/.var/app/org.libretro.RetroArch/config/retroarch/system`
+  },
+  {
+    descriptor: retroarch,
+    install: { kind: 'flatpak', ref: 'org.libretro.RetroArch' },
+    system: 'gba',
+    files: ['gba_bios.bin'],
+    folder: `${ARMADA_HOME}/.var/app/org.libretro.RetroArch/config/retroarch/system`
+  }
+]
+
+for (const target of ARMADA_TARGETS) {
+  test(`Armada's ${target.descriptor.name} takes ${target.system} BIOS files into ${target.folder}`, () => {
+    const bases = dirBases(target.install, ARMADA_ROOTS)
+    const paths = declaredDirs(target.descriptor, bases)
+    assert.equal(paths.bios, target.folder)
+    for (const fileName of target.files) {
+      const ctx: BiosContext = {
+        system: target.system,
+        fileName,
+        paths,
+        configDir: bases.config,
+        dataDir: bases.data,
+        installDir: null,
+        home: ARMADA_HOME,
+        env: machine({})
+      }
+      assert.equal(place(target.descriptor, ctx), target.folder, fileName)
+    }
+  })
+}
+
+test('a native install of the same emulator uses the XDG roots, not a flatpak tree', () => {
+  const bases = dirBases({ kind: 'binary', ref: '/usr/bin/flycast' }, ARMADA_ROOTS)
+  assert.equal(declaredDirs(flycast, bases).bios, `${ARMADA_HOME}/.local/share/flycast`)
+  const none = dirBases(null, ARMADA_ROOTS)
+  assert.equal(declaredDirs(retroarch, none).bios, `${ARMADA_HOME}/.config/retroarch/system`)
+})
+
+test('a folder a descriptor does not declare stays unknown, and home falls back to config', () => {
+  const bases = dirBases({ kind: 'appimage', ref: '/x.AppImage' }, ARMADA_ROOTS)
+  const paths = declaredDirs(duckstation, bases)
+  assert.equal(paths.states, null)
+  assert.equal(paths.home, ARMADA_ROOTS.xdgConfig)
+  assert.equal(paths.roms, ARMADA_ROOTS.library)
 })

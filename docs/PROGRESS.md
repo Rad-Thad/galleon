@@ -6183,3 +6183,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: the next Deck nightly runs the full `saves.journal`. M2-17 `passes: false`. It is not READY-FOR-DEVICE until the Decky half of acceptance line 2 comes with M3-01. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: read that run's `saves.journal` and look at `shots/journal-home-waiting.png` and `shots/journal-home-all-uploaded.png`. A miss names its stage.
 - Notes: the run stopped at a clean boundary, because the next M2-17 step is read from the device. Everything is merged and no claim is held.
+
+## 2026-12-05 19:33 UTC session cse_0178hDCDArmzKpjauQPMiKtx (routine run)
+
+- Device results: 50ee9b7@deck complete. No safety failures, no regressions, nothing newly passing. `saves.journal` passed again (dropped 1, stored 1, heldMs 22099, resumeMs 2013); this build is from before #558, so it ran the check without the 'All saves uploaded' stage. The same three fails: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`. `selftest.complete` passed. Deck last seen 2026-12-05T19:10Z ("no new nightly").
+  - DEVICE-RESULTS 50ee9b7741b8c28f094fe340b4dd898997d74344@deck complete
+- Worked on: M1-19 part 1 (tracking #560), this PR. M1-19 was eligible and not started: its dependencies (M1-02, M1-06, M0-22) all pass.
+- Result: `src/config/emulators/dirs.ts` holds what the main process used to work out on its own: where each `DirBase` lands for an install (`dirBases`: a flatpak's `~/.var/app/<id>` tree, else the XDG roots) and a descriptor's declared folders resolved against them (`declaredDirs`). `src/main/emulators.ts` calls both, so the BIOS folders the app copies into are the ones the tests check.
+- Evidence: `src/config/emulators/bios.test.ts` follows each Armada emulator from its descriptor, resolved for the install armadaOS makes, to the folder its BIOS files are copied into: DuckStation `~/.local/share/duckstation/bios`, ARMSX2 `~/.config/ARMSX2/bios`, Flycast `~/.var/app/org.flycast.Flycast/data/flycast` and RetroArch `~/.var/app/org.libretro.RetroArch/config/retroarch/system` (docs/DEVICE-FACTS.md). Two more tests cover a native install and an undeclared folder. check.sh green through the device shell scripts (3391 unit tests, coverage 97.59/94.62/96.16). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none yet. M1-19 `passes: false`.
+- Next: M1-19 part 2 (#560): the verified/unverified policy. An unverified file is installed only after the player confirms it, and "install all" leaves unverified files out and counts them. Then part 3, the device check `bios.targets`.
