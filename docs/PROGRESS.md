@@ -6138,7 +6138,7 @@ Lines the tooling reads (exact forms):
 - Next: read that run's `saves.journal` result, `safety.owner-state` and `harness.run` (and whether `sessionMembers` reached a flatpak RetroArch) before building the 'All saves uploaded' part of the check (#464).
 - Notes: the run stopped at a clean boundary, so the next part is built on the scenario's first device result. Everything is merged and no claim is held.
 
-## 2026-12-05 18:40 UTC session cse_0178hDCBfdr5kPE8Wqg3Q9cN (routine run)
+## 2026-12-05 18:35 UTC session cse_0178hDCBfdr5kPE8Wqg3Q9cN (routine run)
 
 - Device results: ceec82a@deck complete. `saves.journal` passed on its first device run (dropped 1, stored 1, heldMs 22600, resumeMs 1509). `safety.owner-state`, `safety.server-readonly` and `harness.run` passed. No safety failures and no regressions. The same three fails as 3787ac1: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`. `selftest.complete` took all three shots, the sixth Deck run in a row to do so (#542). The run says nothing about whether `sessionMembers` reached a flatpak RetroArch. The owner-state manifest was unchanged, so nothing was left running.
   - DEVICE-RESULTS ceec82ab9e0e4a93360ca2e19b9e10bac4b0e921@deck complete
