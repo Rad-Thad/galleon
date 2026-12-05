@@ -34,7 +34,7 @@ import {
 import { groupMembers, innerPids, stopTargets } from './selftestprocs.ts'
 import { processGroup, windowFinder, type WindowFinder } from './selftestwindows.ts'
 import { openDisplay, type X11 } from './x11.ts'
-import { realHome, xdgDataHome } from './xdg.ts'
+import { ownerInstall } from './selftestchild.ts'
 
 /**
  * The scenarios behind every `launch.<emulator>` and `exit.<emulator>` a
@@ -514,6 +514,7 @@ function besideRom(
 /** `EmulatorScenarioDeps.plan` on the device: the owner's install, read and never written. */
 export function devicePlan(home: string): EmulatorScenarioDeps['plan'] {
   return (state, system, romPath) => {
+    const owner = ownerInstall()
     const descriptor = emulatorById(state.id)
     if (!descriptor || !state.install) {
       return { kind: 'skip', reason: CANNOT_SANDBOX, detail: 'no-descriptor' }
@@ -525,12 +526,12 @@ export function devicePlan(home: string): EmulatorScenarioDeps['plan'] {
       romPath,
       home,
       owner: {
-        home: realHome(),
+        home: owner.home,
         configDir: state.configDir,
         dataDir: state.dataDir,
         env: fileSystemEnvironment()
       },
-      flatpakUserDir: process.env.FLATPAK_USER_DIR || join(xdgDataHome(), 'flatpak'),
+      flatpakUserDir: owner.flatpakUserDir,
       realPath: resolveLinks
     })
   }
