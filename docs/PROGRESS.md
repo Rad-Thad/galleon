@@ -6222,10 +6222,10 @@ Lines the tooling reads (exact forms):
   - It resolves the folder each of its system's known files goes to, with the BIOS screen's own `targetOf`.
   - It counts which of those files are already there. It only reads the owner's folders (`existingFiles`).
   - It installs one fixture BIOS where `targetOf` puts it for the emulator's sandbox (`devicePlan`). The fixture must land inside the folder the recipe points the emulator at (`plan.bios`). It is written beside that folder and hard-linked in, so it never replaces a file. It is then removed, and nothing else is.
-  - Metrics per emulator: `resolved`, `present`, `missing` and `placed`. When the emulator cannot be sandboxed, a `sandbox` metric carries the plan's cause instead.
+  - Metrics per emulator: `resolved`, `present`, `missing` (known files with a folder, not found there) and `placed`. When the emulator cannot be sandboxed, a `sandbox` metric carries the plan's cause instead.
   - The verdict: `skip` `no-bios-emulator` when no emulator has a BIOS folder, and `skip` `cannot-sandbox` when none can be sandboxed. `fail` `folder-unresolved:<id>` or `fixture-not-found:<id>`. Otherwise `pass`. No path is reported.
   - `targetOf` and `existingFiles` in `src/main/bios.ts` are exported for it, and `targetOf` takes the folders to answer for.
-- Evidence: `src/main/selftestbios.test.ts` (8 tests):
+- Evidence: `src/main/selftestbios.test.ts` (9 tests):
   - The pass: the owner's file is found whatever its case, the owner's folder is unchanged, the sandbox is left empty, and no owner path is reported.
   - A system with no known files.
   - A file already in the sandbox, which is left as it was.
@@ -6233,8 +6233,9 @@ Lines the tooling reads (exact forms):
   - A sandbox skip alone, and one beside a pass.
   - A fixture that cannot be placed.
   - An unresolved folder.
+  - A fixture the descriptor would place outside the sandbox's BIOS folder. RetroDECK's manifest names the owner's saves tree for it. It fails, and nothing is made in the owner's folder. With the guard removed, this test fails.
 
-  `savewriter.allowlist.test.ts` names the new module and where it writes. check.sh green through the device shell scripts (3403 unit tests, coverage 97.60/94.58/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
+  `savewriter.allowlist.test.ts` names the new module and where it writes. check.sh green through the device shell scripts (3404 unit tests, coverage 97.60/94.56/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
 
 - Evaluator: below, in the PR.
 - CI wall time: in the next entry.

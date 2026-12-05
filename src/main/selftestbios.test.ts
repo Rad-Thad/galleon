@@ -3,7 +3,9 @@ import { afterEach, test } from 'node:test'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { biosFor } from '@config/bios'
 import type { EmulatorState } from '@config/emulators'
+import { retrodeck } from '@config/emulators/retrodeck/index.ts'
 import type { SaveEnvironment } from '@config/emulators/savepaths'
 import { BIOS_TARGETS_CHECK, biosTargetsScenario, type BiosTargetsDeps } from './selftestbios.ts'
 import type { CheckResult, ScenarioContext } from './selftest.ts'
@@ -193,4 +195,39 @@ test('a BIOS folder that does not resolve to an absolute path fails', async () =
   assert.equal(result.result, 'fail')
   assert.equal(result.reason, 'folder-unresolved:duckstation')
   assert.equal(result.metrics['duckstation.resolved'], 0)
+})
+
+test("a fixture the descriptor would put outside the sandbox's BIOS folder is never written, and fails", async () => {
+  const home = scratch()
+  const ownerSaves = scratch()
+  // RetroDECK places a file wherever its component manifest says, here under
+  // the saves tree, which the sandbox does not stand in for. So the fixture's
+  // target is the owner's folder, and the check must refuse it.
+  const system = retrodeck.systems.find((one) => biosFor(one)?.files.length)
+  assert.ok(system)
+  const name = biosFor(system)?.files[0]?.name ?? ''
+  const manifest = JSON.stringify({
+    component: { bios: [{ filename: name, system, paths: '$saves_path/elsewhere' }] }
+  })
+  const disk: SaveEnvironment = {
+    ...env,
+    exists: (path) => path.endsWith('component_manifest.json'),
+    text: (path) => (path.endsWith('component_manifest.json') ? manifest : null)
+  }
+  const state = {
+    ...emulator('retrodeck', scratch()),
+    install: { kind: 'flatpak', ref: 'net.retrodeck.retrodeck', location: '/opt/retrodeck' },
+    paths: { home: null, roms: null, saves: ownerSaves, states: null, bios: scratch() }
+  } as unknown as EmulatorState
+
+  // A sandbox that exists, so nothing but the check itself stops the write.
+  mkdirSync(sandboxFolders(home, 'retrodeck').root, { recursive: true })
+
+  const result = await run({ home, env: disk, emulators: async () => [state] })
+
+  assert.equal(result.result, 'fail')
+  assert.equal(result.reason, 'fixture-not-found:retrodeck')
+  assert.equal(result.metrics['retrodeck.placed'], 0)
+  assert.deepEqual(readdirSync(ownerSaves), [], "nothing is made in the owner's folder")
+  assert.deepEqual(tree(sandboxFolders(home, 'retrodeck').root), [])
 })

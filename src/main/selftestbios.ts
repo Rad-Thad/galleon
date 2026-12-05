@@ -82,6 +82,7 @@ async function look(state: EmulatorState, deps: BiosTargetsDeps): Promise<Seen> 
   if (system === null) return unresolved
 
   let present = 0
+  let looked = 0
   let resolved = true
   for (const name of names.length > 0 ? names : [FIXTURE_NAME]) {
     const dir = targetOf(state, system, name, deps.env)
@@ -92,12 +93,14 @@ async function look(state: EmulatorState, deps: BiosTargetsDeps): Promise<Seen> 
       resolved = false
       continue
     }
-    if (names.includes(name) && (await existingFiles(dir)).has(name.toLowerCase())) present += 1
+    if (!names.includes(name)) continue
+    looked += 1
+    if ((await existingFiles(dir)).has(name.toLowerCase())) present += 1
   }
   if (!resolved) return unresolved
 
   const placed = placeFixture(state, system, names[0] ?? FIXTURE_NAME, deps)
-  return { id: state.id, resolved, present, missing: names.length - present, placed }
+  return { id: state.id, resolved, present, missing: looked - present, placed }
 }
 
 /**
