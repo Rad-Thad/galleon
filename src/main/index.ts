@@ -17,7 +17,14 @@ import { reportRefusal, runAndReport, takeRequest } from './selftest.ts'
 import { playRequested, readChildRequest } from './selftestchild.ts'
 import { DOWNLOAD_CHECK, downloadScenario } from './selftestdownload.ts'
 import { SDCARD_CHECK, sdCardScenario } from './selftestsdcard.ts'
-import { deviceCycle, devicePlan, emulatorScenarios, placeSaveBeside } from './selftestemulators.ts'
+import {
+  cycleWindows,
+  deviceCycle,
+  devicePlan,
+  emulatorScenarios,
+  placeSaveBeside
+} from './selftestemulators.ts'
+import { deviceWatchPlayer, WATCH_PLAY_CHECK, watchPlayScenario } from './selftestwatch.ts'
 import { noticeProbe, ownWindowsOnDisplay } from './selftestnowindow.ts'
 import { IDENTITY_CHECK, identityScenario } from './selftestidentity.ts'
 import { PROGRESS_CHECK, progressPage, progressScenario } from './selftestprogress.ts'
@@ -363,6 +370,15 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [STEAM_LAUNCH_CHECK, steamLaunchScenario()],
           [SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario({ work: resolveRoot() })],
           [FAKE_SERVER_CHECK, fakeServerScenario({ work: resolveRoot() })],
+          [
+            WATCH_PLAY_CHECK,
+            watchPlayScenario({
+              player: deviceWatchPlayer(() => rommix.reclaimScreen()),
+              windows: () => cycleWindows(),
+              work: resolveRoot(),
+              version: app.getVersion()
+            })
+          ],
           ...emulatorScenarios(selfTest.request.checks, {
             home: resolveRoot(),
             payloads: selfTest.request.payloads,

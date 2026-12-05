@@ -558,36 +558,66 @@ export function ownFocused(
  * first look for a window and closed after the cycle, and each cycle has its
  * own finder, since a finder keeps the atoms it found missing.
  */
+/** Looks at the windows on the display for one cycle; see `cycleWindows`. */
+export interface CycleWindows {
+  findWindow: LaunchDeps['findWindow']
+  ownFocused: LaunchDeps['ownFocused']
+  /** Marks every window already up as not the one about to be started. */
+  markPresent: () => Promise<void>
+  close: () => Promise<void>
+}
+
+/**
+ * The display, opened on the first look for a window and closed by `close`,
+ * with a finder of its own, since a finder keeps the atoms it found missing.
+ */
+export function cycleWindows(
+  env: NodeJS.ProcessEnv = process.env,
+  open: (env: NodeJS.ProcessEnv) => Promise<X11 | null> = openDisplay
+): CycleWindows {
+  const opened: { display: Promise<X11 | null> | null; finder: WindowFinder | null } = {
+    display: null,
+    finder: null
+  }
+  const known = new Set<number>()
+  const finder = async (): Promise<WindowFinder | null> => {
+    opened.display ??= open(env)
+    const x11 = await opened.display
+    if (!x11) return null
+    // Galleon's own group is never searched through its namespaces: its
+    // browser sandbox's pids there would match some other window's.
+    const own = processGroup(process.pid)
+    opened.finder ??= windowFinder(x11, processGroup, {
+      pidsOf: (g) => (g === own ? new Set() : innerPids(g, groupMembers(g))),
+      known
+    })
+    return opened.finder
+  }
+  const findWindow: LaunchDeps['findWindow'] = async (group) =>
+    (await finder())?.findWindow(group) ?? null
+  return {
+    findWindow,
+    ownFocused: ownFocused(findWindow),
+    markPresent: async () => {
+      for (const w of (await (await finder())?.windows()) ?? []) known.add(w)
+    },
+    close: async () => {
+      ;(await opened.display)?.close()
+    }
+  }
+}
+
+/** `EmulatorScenarioDeps.cycle` on the device, with `cycleWindows` for each cycle. */
 export function deviceCycle(
   env: NodeJS.ProcessEnv = process.env,
   open: (env: NodeJS.ProcessEnv) => Promise<X11 | null> = openDisplay,
   reclaim?: LaunchDeps['reclaim']
 ): EmulatorScenarioDeps['cycle'] {
   return async (emulator, plan, state, signal, expectSave, whileShown) => {
-    const opened: { display: Promise<X11 | null> | null; finder: WindowFinder | null } = {
-      display: null,
-      finder: null
-    }
-    const known = new Set<number>()
-    const finder = async (): Promise<WindowFinder | null> => {
-      opened.display ??= open(env)
-      const x11 = await opened.display
-      if (!x11) return null
-      // Galleon's own group is never searched through its namespaces: its
-      // browser sandbox's pids there would match some other window's.
-      const own = processGroup(process.pid)
-      opened.finder ??= windowFinder(x11, processGroup, {
-        pidsOf: (g) => (g === own ? new Set() : innerPids(g, groupMembers(g))),
-        known
-      })
-      return opened.finder
-    }
-    const findWindow: LaunchDeps['findWindow'] = async (group) =>
-      (await finder())?.findWindow(group) ?? null
+    const windows = cycleWindows(env, open)
     try {
       // What is already up cannot be the emulator's, whatever pid it names.
-      if (plan.kind === 'run')
-        for (const w of (await (await finder())?.windows()) ?? []) known.add(w)
+      if (plan.kind === 'run') await windows.markPresent()
       return await launchCycle(
         emulator,
         plan,
@@ -596,8 +626,8 @@ export function deviceCycle(
           signalGroup: (group, sig) => signalEmulator(group, sig),
           groupAlive: (group) => groupAlive(group),
           prepare: (p) => prepareSandbox(p, state.paths.bios),
-          findWindow,
-          ownFocused: ownFocused(findWindow),
+          findWindow: windows.findWindow,
+          ownFocused: windows.ownFocused,
           reclaim,
           whileShown,
           straysToClear: (p) => straysToClear(p),
@@ -608,7 +638,7 @@ export function deviceCycle(
         expectSave
       )
     } finally {
-      ;(await opened.display)?.close()
+      await windows.close()
     }
   }
 }
