@@ -5785,3 +5785,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: arm64 1:37; x64 in the next entry (its first run failed only the pull-request body check, as the PR was opened before its `Feature:` line was written, and a re-run reads the first body).
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 4: the IPC handler that starts a playback (with the Flatpak mpv given access to the socket's directory), answers `mpv-missing`, and reclaims the window; then the pad's controls, and the `watch.play` and `watch.live` checks.
+
+## 2026-12-05 00:16 UTC session cse_0178hDCAAnyu19Lo6x8cNzrn (routine run)
+
+- Device results: 9f1229e@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-05T00:10Z.
+  - DEVICE-RESULTS 9f1229ea4ef6debfd7b6be5bc219e8ba1ac266f6@deck complete
+- Worked on: #520 (M9-10 part 3, `MpvPlayback`), merged at aeea2c1bdf6c9a2ffc4e4bd04b937837095c24c0. CI: x64 8:36, arm64 1:36. Evaluator: FAIL then PASS on the final diff.
+- CI wall time this run: #520 x64 8:36, arm64 1:36. Both under the 10-minute target.
+- Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M9-10 part 4 (#516, steps there): an IPC handler that finds mpv, starts an `MpvPlayback` with `mpvSocketPath` and a `JellyfinPlayback`, and answers `mpv-missing`. It also gives the Flatpak mpv access to the socket's directory, keeps one playback at a time, and reclaims Galleon's window. Then the pad's controls, and the `watch.play` and `watch.live` checks.
+- Notes: open a PR with its `Feature:` line already in the body. CI's body check reads the body from the event, and re-running a job reads the first body again, so fixing a body after the PR is open needs a new push. The run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
