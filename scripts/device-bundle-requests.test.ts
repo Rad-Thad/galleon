@@ -122,68 +122,75 @@ describe('device-bundle: requests and payloads', () => {
     }
   })
 
-  test("run.sh starts the fake RomM on the AppImage's Electron when asked, and stops it after the app", () => {
-    const { from, manifest } = fetchedPayloads(['roms/snes/galleon-snes-save.sfc'])
-    const out = mkdtempSync(join(tmpdir(), 'bundle-out-'))
-    writeBundle({ root: ROOT, out, sha: SHA, builtAt: BUILT_AT, payloads: from, manifest })
-    const bundle = unpackLikeTheBridge(out)
-    writeFileSync(join(bundle, 'harness-request.json'), '{"checks": ["saves.fake-server"]}\n')
-    const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'fake.json')
-    // Extracted, the AppImage holds an "Electron" that is this Node; run, it
-    // is an app that calls the fake with the token run.sh made.
-    const appimage =
-      '#!/bin/sh\n' +
-      'if [ "$1" = --appimage-extract ]; then\n' +
-      '  mkdir -p squashfs-root\n' +
-      `  printf '#!/bin/sh\\nexec "%s" "$@"\\n' '${process.execPath}' >squashfs-root/galleon\n` +
-      '  chmod 0755 squashfs-root/galleon; exit 0\n' +
-      'fi\n' +
-      "python3 -I -c 'import json, os, sys, urllib.request\n" +
-      'home = os.environ["GALLEON_HOME"]\n' +
-      'asked = json.load(open(os.path.join(home, "self-test-request.json")))\n' +
-      'fake = asked["fakeRomm"]\n' +
-      'state = os.path.join(os.path.dirname(home), "fake-romm")\n' +
-      'ready = json.load(open(os.path.join(state, "ready.json")))\n' +
-      'token = open(fake["tokenFile"]).read().strip()\n' +
-      'req = urllib.request.Request(fake["baseUrl"] + "/api/saves?rom_id=1",\n' +
-      '    headers={"Authorization": "Bearer " + token})\n' +
-      'status = urllib.request.urlopen(req).status\n' +
-      'req = urllib.request.Request(fake["baseUrl"] + "/api/roms/2",\n' +
-      '    headers={"Authorization": "Bearer " + token})\n' +
-      'game = json.load(urllib.request.urlopen(req))\n' +
-      'req = urllib.request.Request(fake["controlUrl"] + "/state",\n' +
-      '    headers={"Authorization": "Bearer " + token})\n' +
-      'steered = urllib.request.urlopen(req).status\n' +
-      'json.dump({"status": status, "requested": fake["baseUrl"], "checks": asked["checks"],\n' +
-      '    "control": fake["controlUrl"], "steered": steered,\n' +
-      '    "game": [game["fs_name"], game["platform_slug"]], **ready}, open(sys.argv[1], "w"))' +
-      `' '${seen}'\n` +
-      selfTestApp().slice('#!/bin/sh\n'.length)
-    const { run, results, testDir } = runHarness(bundle, SHA, appimage)
-    assert.equal(run.status, 0, run.stderr)
-    const log = readFileSync(join(results, 'logs/harness.log'), 'utf8')
-    assert.match(log, /^fake RomM: http:\/\/127\.0\.0\.1:\d+$/m)
-    const fake = JSON.parse(readFileSync(seen, 'utf8'))
-    assert.equal(fake.status, 200)
-    assert.match(fake.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
-    assert.equal(fake.requested, fake.baseUrl, 'the request names the fake it started')
-    // saves.journal steers the fake through its control, also on loopback.
-    assert.match(fake.controlUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
-    assert.equal(fake.control, fake.controlUrl, 'the request names its control')
-    assert.equal(fake.steered, 200)
-    assert.ok(fake.checks.includes('saves.fake-server'), 'the app is asked for the check')
-    // RetroArch's SNES payload, which the self-test's child downloads to play.
-    assert.deepEqual(fake.game, ['galleon-snes-save.sfc', 'snes'])
-    assert.ok(!running(fake.pid), 'the fake is stopped')
-    assert.ok(!existsSync(join(testDir, 'fake-romm')), 'its state and the extracted AppImage go')
-    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
-    assert.equal(summary.checks[0].result, 'pass')
-    // The token stays on the device.
-    const token = /[0-9a-f]{64}/
-    for (const name of readdirSync(join(results, 'logs'))) {
-      assert.doesNotMatch(readFileSync(join(results, 'logs', name), 'utf8'), token, name)
-    }
-  })
+  // Either check that saves to the fake starts it, and asks the app for that check alone.
+  for (const [asked, other] of [
+    ['saves.fake-server', 'saves.journal'],
+    ['saves.journal', 'saves.fake-server']
+  ]) {
+    test(`run.sh starts the fake RomM on the AppImage's Electron for ${asked}, and stops it after the app`, () => {
+      const { from, manifest } = fetchedPayloads(['roms/snes/galleon-snes-save.sfc'])
+      const out = mkdtempSync(join(tmpdir(), 'bundle-out-'))
+      writeBundle({ root: ROOT, out, sha: SHA, builtAt: BUILT_AT, payloads: from, manifest })
+      const bundle = unpackLikeTheBridge(out)
+      writeFileSync(join(bundle, 'harness-request.json'), `{"checks": ["${asked}"]}\n`)
+      const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'fake.json')
+      // Extracted, the AppImage holds an "Electron" that is this Node; run, it
+      // is an app that calls the fake with the token run.sh made.
+      const appimage =
+        '#!/bin/sh\n' +
+        'if [ "$1" = --appimage-extract ]; then\n' +
+        '  mkdir -p squashfs-root\n' +
+        `  printf '#!/bin/sh\\nexec "%s" "$@"\\n' '${process.execPath}' >squashfs-root/galleon\n` +
+        '  chmod 0755 squashfs-root/galleon; exit 0\n' +
+        'fi\n' +
+        "python3 -I -c 'import json, os, sys, urllib.request\n" +
+        'home = os.environ["GALLEON_HOME"]\n' +
+        'asked = json.load(open(os.path.join(home, "self-test-request.json")))\n' +
+        'fake = asked["fakeRomm"]\n' +
+        'state = os.path.join(os.path.dirname(home), "fake-romm")\n' +
+        'ready = json.load(open(os.path.join(state, "ready.json")))\n' +
+        'token = open(fake["tokenFile"]).read().strip()\n' +
+        'req = urllib.request.Request(fake["baseUrl"] + "/api/saves?rom_id=1",\n' +
+        '    headers={"Authorization": "Bearer " + token})\n' +
+        'status = urllib.request.urlopen(req).status\n' +
+        'req = urllib.request.Request(fake["baseUrl"] + "/api/roms/2",\n' +
+        '    headers={"Authorization": "Bearer " + token})\n' +
+        'game = json.load(urllib.request.urlopen(req))\n' +
+        'req = urllib.request.Request(fake["controlUrl"] + "/state",\n' +
+        '    headers={"Authorization": "Bearer " + token})\n' +
+        'steered = urllib.request.urlopen(req).status\n' +
+        'json.dump({"status": status, "requested": fake["baseUrl"], "checks": asked["checks"],\n' +
+        '    "control": fake["controlUrl"], "steered": steered,\n' +
+        '    "game": [game["fs_name"], game["platform_slug"]], **ready}, open(sys.argv[1], "w"))' +
+        `' '${seen}'\n` +
+        selfTestApp().slice('#!/bin/sh\n'.length)
+      const { run, results, testDir } = runHarness(bundle, SHA, appimage)
+      assert.equal(run.status, 0, run.stderr)
+      const log = readFileSync(join(results, 'logs/harness.log'), 'utf8')
+      assert.match(log, /^fake RomM: http:\/\/127\.0\.0\.1:\d+$/m)
+      const fake = JSON.parse(readFileSync(seen, 'utf8'))
+      assert.equal(fake.status, 200)
+      assert.match(fake.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
+      assert.equal(fake.requested, fake.baseUrl, 'the request names the fake it started')
+      // saves.journal steers the fake through its control, also on loopback.
+      assert.match(fake.controlUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
+      assert.equal(fake.control, fake.controlUrl, 'the request names its control')
+      assert.equal(fake.steered, 200)
+      assert.ok(fake.checks.includes(asked), 'the app is asked for the check')
+      assert.ok(!fake.checks.includes(other), 'and not for the one the bundle left out')
+      // RetroArch's SNES payload, which the self-test's child downloads to play.
+      assert.deepEqual(fake.game, ['galleon-snes-save.sfc', 'snes'])
+      assert.ok(!running(fake.pid), 'the fake is stopped')
+      assert.ok(!existsSync(join(testDir, 'fake-romm')), 'its state and the extracted AppImage go')
+      const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+      assert.equal(summary.checks[0].result, 'pass')
+      // The token stays on the device.
+      const token = /[0-9a-f]{64}/
+      for (const name of readdirSync(join(results, 'logs'))) {
+        assert.doesNotMatch(readFileSync(join(results, 'logs', name), 'utf8'), token, name)
+      }
+    })
+  }
 
   test('run.sh starts no fake RomM unless asked', () => {
     const bundle = unpackLikeTheBridge(built())
@@ -284,6 +291,7 @@ describe('device-bundle: requests and payloads', () => {
     assert.ok(request?.checks.includes('selftest.complete'))
     // The bundle asks for it, and with no fake started the app fails it.
     assert.ok(request?.checks.includes('saves.fake-server'))
+    assert.ok(request?.checks.includes('saves.journal'))
     // Only the app can report these, so a request without them leaves the
     // features that name them unable to pass on the device.
     for (const id of ['build.identity', 'update.verify', 'import.rommix']) {
