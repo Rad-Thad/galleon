@@ -6172,3 +6172,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly runs the full `saves.journal`. M2-17 is not READY-FOR-DEVICE yet, because acceptance line 2 also needs the Decky panel (M3-01). `passes: false`.
 - Next: read the next Deck run's `saves.journal` and look at its two shots. Then the Decky half of line 2 comes with M3-01.
+
+## 2026-12-05 19:12 UTC session cse_0178hDCBfdr5kPE8Wqg3Q9cN (routine run)
+
+- Device results: none new since ceec82a@deck. Deck last seen 2026-12-05T18:11Z ("no new nightly").
+- Worked on: #558 (M2-17 part 4b-2c-6b, the parent's 'All saves uploaded' sequence in `saves.journal`), merged at 477b6f5fc1ca11518df29e4b37169b43114e3e66.
+  - Evaluator: PASS.
+  - Its notes were not blocking. Whether the real child draws `waiting` when it starts with the fake already stopped is settled by the next Deck run. The limits could also go into `thresholds`.
+  - CI: x64 9:32, arm64 1:46.
+- Device / acceptance: the next Deck nightly runs the full `saves.journal`. M2-17 `passes: false`. It is not READY-FOR-DEVICE until the Decky half of acceptance line 2 comes with M3-01. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: read that run's `saves.journal` and look at `shots/journal-home-waiting.png` and `shots/journal-home-all-uploaded.png`. A miss names its stage.
+- Notes: the run stopped at a clean boundary, because the next M2-17 step is read from the device. Everything is merged and no claim is held.
