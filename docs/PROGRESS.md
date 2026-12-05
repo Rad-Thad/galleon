@@ -5966,3 +5966,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: #537 x64 7:57, arm64 1:00; this PR in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c (#464): the parent's `saves.journal` scenario, which writes `owner` into the child's request.
+
+## 2026-12-05 09:30 UTC session cse_0178hDCDbh1nY3bm4o45mZ6c (routine run)
+
+- Device results: 53e38fc@deck complete; no safety failures, no regressions, no flips.
+  - DEVICE-RESULTS 53e38fcc7a24e25873d0ceed4a4d91f2df3c3a8f@deck complete
+- Worked on: #538 (M2-17 part 4b-2b-2, the child plays and syncs only inside the emulator sandbox), merged at 6f585b5360a9c3e52a38310293e6ccef0f54383e. Evaluator: FAIL (no PROGRESS entry), then PASS on 7b00e64d and on the final diff 93c8cdbc.
+- CI wall time this run: #538 x64 11:19, arm64 2:26 (final head). The x64 leg is over the 10-minute target on this run; `ci-times.mjs` gives a median of 8:29 over 10 pull requests, so no CI unit follows. Two earlier heads failed: the PR-body-dated PROGRESS entry (features-check takes entries dated up to the PR's opening) and the app test's child request without `owner`.
+- Device / acceptance: none new. M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2c (#464): the parent's `saves.journal` scenario, which starts the child with a request naming `owner` (the owner's home and per-user flatpak folder), kills it mid-upload and restarts it. On the Deck it skips on the missing SNES core until #505.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. `test:app` cannot run on this VM (local Electron crashes on start); CI's x64 leg is its gate. Date a PROGRESS entry no later than the PR's opening.
