@@ -6285,7 +6285,7 @@ Lines the tooling reads (exact forms):
 - Next: read the next Deck run's `saves.journal`. Then M1-19 part 3b (#560 has the steps): wire `bios.targets`, write its app test, have run.sh ask for it, describe it in TESTING.md, and write READY-FOR-DEVICE.
 - Notes: the run stopped at a clean boundary, with a long session's context nearly spent, rather than start part 3b. Everything is merged and no claim is held. On this VM Electron runs only through a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`, because the VM runs as root.
 
-## 2026-12-05 23:50 UTC session cse_0178hDCBQyYYgdG9EB3VHFjM (routine run)
+## 2026-12-05 23:36 UTC session cse_0178hDCBQyYYgdG9EB3VHFjM (routine run)
 
 - Device results: cef3152@deck complete, the first Deck run with #564. No safety failures and no regressions. `saves.journal` now passes the waiting stage (its shot shows 'Saves waiting to upload'), then fails `upload-not-resumed-timeout`: within `UPLOADED_MS` of the fake coming back, the restart stored nothing. M2-17 has never passed, so no `passes` flips. The other fails are the known three: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`.
   - DEVICE-RESULTS cef31524ed99848a15cd83c7c9c9f5cf58dd888a@deck complete
