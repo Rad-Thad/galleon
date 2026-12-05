@@ -4,7 +4,7 @@
  * Electron as Node, since the device has no Node of its own.
  *
  *   ELECTRON_RUN_AS_NODE=1 FAKE_ROMM_TOKEN=<token> <electron> fake-romm.cjs \
- *     --rom-ids 1,2 --scratch <dir> --ready <file>
+ *     --rom-ids 1,2 --scratch <dir> --ready <file> [--game <id>=<path>]...
  *
  * The token comes from the environment rather than the command line, which
  * any process on the device can read. Once listening it writes `--ready`, a
@@ -19,6 +19,8 @@
  * becomes its process name (`comm`, cut to 15 characters).
  */
 import { renameSync, writeFileSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
+import type { FakeGame } from './games.ts'
 import { startControl } from './control.ts'
 import { startFakeRomm } from './server.ts'
 
@@ -29,16 +31,20 @@ export interface Options {
   romIds: number[]
   scratch: string
   ready: string
+  /** Each `--game`: a file served as that ROM (`games.ts`). The flag may be repeated. */
+  games: FakeGame[]
 }
 
 export function parseArgs(argv: readonly string[], env: NodeJS.ProcessEnv): Options {
   const values = new Map<string, string>()
+  const games: FakeGame[] = []
   for (let i = 0; i < argv.length; i += 2) {
     const [flag, value] = [argv[i], argv[i + 1]]
-    if (!['--rom-ids', '--scratch', '--ready'].includes(flag) || value === undefined) {
+    if (!['--rom-ids', '--scratch', '--ready', '--game'].includes(flag) || value === undefined) {
       throw new Error(`unknown option ${flag}`)
     }
-    values.set(flag, value)
+    if (flag === '--game') games.push(parseGame(value))
+    else values.set(flag, value)
   }
   const token = env.FAKE_ROMM_TOKEN ?? ''
   if (!token) throw new Error('FAKE_ROMM_TOKEN is not set')
@@ -49,7 +55,18 @@ export function parseArgs(argv: readonly string[], env: NodeJS.ProcessEnv): Opti
   const scratch = values.get('--scratch')
   const ready = values.get('--ready')
   if (!scratch || !ready) throw new Error('--scratch and --ready are required')
-  return { token, romIds, scratch, ready }
+  return { token, romIds, scratch, ready, games }
+}
+
+/** `<id>=<path>`; split at the first `=`, so the path may hold one. */
+function parseGame(value: string): FakeGame {
+  const at = value.indexOf('=')
+  const romId = Number(value.slice(0, at))
+  const path = value.slice(at + 1)
+  if (at < 1 || !Number.isInteger(romId) || romId <= 0 || !isAbsolute(path)) {
+    throw new Error('--game must be <rom id>=<absolute path>')
+  }
+  return { romId, path }
 }
 
 async function main(): Promise<void> {

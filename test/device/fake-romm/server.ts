@@ -13,6 +13,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { localContentHash } from '../../../src/main/savehash.ts'
+import { answerGame, loadGames, type FakeGame } from './games.ts'
 import { SaveStore, type ClientSave } from './saves.ts'
 import { SyncSessions, type Completion } from './sync.ts'
 
@@ -26,6 +27,8 @@ export interface FakeRommOptions {
   romIds: readonly number[]
   /** Where an upload is put down while it is hashed, and removed from at once. */
   scratch: string
+  /** Games it serves to download; each is one of its ROMs, as `romIds` are. See `games.ts`. */
+  games?: readonly FakeGame[]
 }
 
 export interface FakeRomm {
@@ -149,7 +152,8 @@ async function uploaded(
 export async function startFakeRomm(options: FakeRommOptions): Promise<FakeRomm> {
   const saves = new SaveStore(USER_ID)
   const devices: Device[] = []
-  const roms = new Set(options.romIds)
+  const games = loadGames(options.games ?? [])
+  const roms = new Set([...options.romIds, ...games.keys()])
   const sessions = new SyncSessions(USER_ID, roms)
   const stored: StoredUpload[] = []
   let holding = false
@@ -212,6 +216,8 @@ export async function startFakeRomm(options: FakeRommOptions): Promise<FakeRomm>
         201
       )
     }
+
+    if (answerGame(games, req, res, path)) return
 
     const deviceId = query.get('device_id')
     if (deviceId && !devices.some((device) => device.id === deviceId)) {
