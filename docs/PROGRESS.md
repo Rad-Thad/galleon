@@ -6089,3 +6089,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-4b-2 (#464): the scenario. Hold, spawn the child (`GALLEON_HOME` = `prepareChildHome(resolveRoot(), ...)`), wait for one held upload, SIGKILL the recorded pid, release the hold, restart, wait for the stored upload, stop the recorded pid, and add the catalogue entry. Pass only the `controlUrl` that `isFakeRomm` validated.
+
+## 2026-12-05 15:56 UTC session cse_0178hDC9ftvQqRji9c1SGk5r (routine run)
+
+- Device results: none new since 83e71ef@deck. Deck last seen 2026-12-05T15:12Z ("no new nightly").
+- Worked on: #550 (M2-17 part 4b-2c-4b-1: the journal check's child home, request and control client), merged at 1debc5cd8f161eea6e2d5590e4432eb31ceea539. Evaluator: PASS. Its notes were followed: the allow-list order is fixed, and the scenario's two constraints are on #464. CI: x64 9:31, arm64 1:47 (final head). The first head failed only `features-check`, because the PROGRESS entry was dated after the push. Date an entry no later than the push that carries it.
+- Device / acceptance: M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M2-17 part 4b-2c-4b-2 (#464, steps on the issue): the parent's `saves.journal` scenario.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
