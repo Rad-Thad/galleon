@@ -81,19 +81,22 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
   const playMs = deps.playMs ?? PLAY_MS
   return async ({ signal }) => {
     const home = await mkdtemp(join(deps.work, HOME_PREFIX))
-    const fake = await (deps.fakeJellyfin ?? startFakeJellyfin)().catch(async (cause) => {
-      await rm(home, { recursive: true, force: true })
-      throw cause
-    })
+    // Everything made from here on is undone in `finally`, whichever step throws.
+    const open: {
+      fake?: FakeJellyfin
+      player?: CheckPlayer
+      windows?: ReturnType<WatchPlayDeps['windows']>
+    } = {}
     // Set from the player's callbacks, so read through these rather than narrowed.
     const seen: { end: PlaybackEnd | null; pid: number | null } = { end: null, pid: null }
-    const player = deps.player(
-      (e) => void (seen.end ??= e),
-      (p) => void (seen.pid ??= p),
-      mpvHome(home, deps.flatpakUserDir ?? defaultFlatpakUserDir())
-    )
-    const windows = deps.windows()
     try {
+      const fake = (open.fake = await (deps.fakeJellyfin ?? startFakeJellyfin)())
+      const player = (open.player = deps.player(
+        (e) => void (seen.end ??= e),
+        (p) => void (seen.pid ??= p),
+        mpvHome(home, deps.flatpakUserDir ?? defaultFlatpakUserDir())
+      ))
+      const windows = (open.windows = deps.windows())
       await windows.markPresent()
       const session: JellyfinSession = {
         server: fake.server,
@@ -169,9 +172,9 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
       }
       return result('pass', metrics, failure(early, sighting, ended, fake, refocusMs))
     } finally {
-      await player.close()
-      await windows.close()
-      await fake.close()
+      await open.player?.close()
+      await open.windows?.close()
+      await open.fake?.close()
       await rm(home, { recursive: true, force: true })
     }
   }

@@ -488,4 +488,34 @@ describe('watch.play', () => {
     )
     assert.deepEqual(readdirSync(broken), [])
   })
+
+  test('mpv’s home is removed when making the player or looking at the windows throws', async () => {
+    const noPlayer = work()
+    await assert.rejects(
+      watchPlayScenario(
+        deps({
+          work: noPlayer,
+          player: () => {
+            throw new Error('no player')
+          }
+        })
+      )(context())
+    )
+    assert.deepEqual(readdirSync(noPlayer), [])
+    const noDisplay = work()
+    const player = fakePlayer()
+    await assert.rejects(
+      watchPlayScenario(
+        deps({
+          work: noDisplay,
+          player,
+          windows: () => {
+            throw new Error('no display')
+          }
+        })
+      )(context())
+    )
+    assert.deepEqual(readdirSync(noDisplay), [])
+    assert.equal(player.closes, 1, 'the player made before the throw is closed')
+  })
 })
