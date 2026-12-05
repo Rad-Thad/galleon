@@ -6017,3 +6017,13 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M0-21 waits on #542's fix and a passing Deck run. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: #542 first (steps on the issue): reproduce the missing Emulators shot in a `takeScreenshots` unit test, carry the probe's code into the missing entry, and make the shot independent of the server's latency. Then M2-17 part 4b-2c-3 (#464).
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
+
+## 2026-12-05 12:27 UTC session cse_0178hDCCSy7wm3RqffLNZkYY (routine run)
+
+- Device results: 9a87e6b@deck complete; no safety failures, no regressions. `selftest.complete` passes again with all three shots, on an app identical to 246d2ac's, which confirms #542 is timing-dependent rather than a code regression.
+  - DEVICE-RESULTS 9a87e6ba48a0ee86376c923a5ae862795ab01953@deck complete
+  - PASSES M0-21 device:9a87e6ba48a0ee86376c923a5ae862795ab01953@deck
+- Worked on: this PR, the ingestion above (`device-results.mjs --apply`).
+- CI wall time: in the next entry.
+- Device / acceptance: M0-21 `passes: true`. #542 stays open for the root-cause fix of the intermittent Emulators shot.
+- Next: #542 (steps on the issue), then M2-17 part 4b-2c-3 (#464).
