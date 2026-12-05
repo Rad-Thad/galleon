@@ -10,6 +10,8 @@
 //   refuses   as play, but refuse to set the request headers
 //   redirects as play, but the file it is told to load first ends in a redirect
 // FAKE_MPV_COMMANDS, when set, names a file each command is appended to as a JSON line.
+// FAKE_MPV_FETCH, when set, has `loadfile` fetch the stream with the headers it was
+// given, as mpv would, and time-pos follow only once the first bytes have come.
 import { createServer } from 'node:net'
 import { appendFileSync, writeFileSync } from 'node:fs'
 
@@ -31,6 +33,8 @@ if (mode === 'nosocket' || mode === 'deaf') {
   setInterval(() => {}, 1000)
 } else {
   const start = Number(option('start') ?? 0)
+  let headers = []
+  let timePos = null
   const server = createServer((socket) => {
     let buffered = ''
     socket.setEncoding('utf8')
@@ -49,6 +53,16 @@ if (mode === 'nosocket' || mode === 'deaf') {
           send({ request_id, error: 'property unavailable' })
           continue
         }
+        if (command[0] === 'set_property' && command[1] === 'http-header-fields') {
+          headers = command[2]
+        }
+        if (command[0] === 'loadfile' && process.env.FAKE_MPV_FETCH) {
+          void firstBytes(command[1], headers).then((ok) => {
+            if (ok && timePos !== null) {
+              send({ event: 'property-change', id: timePos, name: 'time-pos', data: start + 12.5 })
+            }
+          })
+        }
         if (command[0] === 'quit') {
           if (mode === 'stuck') continue
           send({ request_id, error: 'success' })
@@ -66,8 +80,11 @@ if (mode === 'nosocket' || mode === 'deaf') {
           send({ event: 'end-file', reason: 'eof' })
         }
         if (command[0] === 'observe_property' && command[2] === 'time-pos') {
+          timePos = command[1]
           send({ event: 'property-change', id: command[1], name: 'time-pos', data: null })
-          send({ event: 'property-change', id: command[1], name: 'time-pos', data: start + 12.5 })
+          if (!process.env.FAKE_MPV_FETCH) {
+            send({ event: 'property-change', id: command[1], name: 'time-pos', data: start + 12.5 })
+          }
         }
         if (command[0] === 'observe_property' && command[2] === 'pause') {
           send({ event: 'property-change', id: command[1], name: 'pause', data: true })
@@ -76,4 +93,25 @@ if (mode === 'nosocket' || mode === 'deaf') {
     })
   })
   server.listen(option('input-ipc-server'))
+}
+
+// Reads the start of the stream and lets the rest go; false when it was refused.
+async function firstBytes(url, headerLines) {
+  const headers = Object.fromEntries(
+    headerLines.map((line) => [
+      line.slice(0, line.indexOf(':')),
+      line.slice(line.indexOf(':') + 1).trim()
+    ])
+  )
+  const controller = new AbortController()
+  try {
+    const response = await fetch(url, { headers, signal: controller.signal })
+    if (!response.ok) return false
+    const reader = response.body.getReader()
+    await reader.read()
+    controller.abort()
+    return true
+  } catch {
+    return false
+  }
 }
