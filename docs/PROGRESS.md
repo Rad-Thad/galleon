@@ -6298,3 +6298,23 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly's `saves.journal` metrics name the cause. M2-17 `passes: false`.
 - Next: fix what those metrics name. Then M1-19 part 3b (#560).
+
+## 2026-12-05 23:58 UTC session cse_0178hDCBQyYYgdG9EB3VHFjM (routine run)
+
+- Device results: no new Deck run since cef3152 (in the last entry).
+- Previous unit: #566 (M2-17, `saves.journal` reports what a restart whose upload never came is left with), merged at 878d042baf120893ec59b5e905437fcbb62e6aab. Evaluator: PASS; its notes were addressed before the merge. CI: x64 8:49, arm64 1:30. The first head's x64 failed only the PROGRESS check, because the entry's time was later than the check.
+- Worked on: M1-19 part 3b (tracking #560), this PR: `bios.targets` runs in the self-test.
+- Result:
+  - `src/main/index.ts` puts `biosTargetsScenario` in the self-test's scenarios. It uses the probe's emulators, `devicePlan` and `fileSystemEnvironment`, with the test home.
+  - run.sh asks for `bios.targets` on every run.
+  - docs/TESTING.md describes the check, its metrics and its reasons.
+- Evidence: `test/app/selftest.test.ts` "bios.targets reads the owner's BIOS folder and places a fixture only in the sandbox".
+  - Setup: HOME holds `~/Applications/DuckStation-x86_64.AppImage` and `~/.local/share/duckstation/bios/scph5501.bin`.
+  - It asserts `pass`, `duckstation.present` 1 and `duckstation.placed` 1. It also checks that the owner's folder is unchanged and that the summary names no owner path.
+  - It fails with the index.ts change stashed and passes with it.
+  - shellcheck of run.sh is clean. check.sh green through the device shell scripts; `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- READY-FOR-DEVICE M1-19
+- Device / acceptance: the next Deck nightly runs `bios.targets`. On armadaOS it waits for the Nova's run at acceptance. M1-19 `passes: false`.
+- Next: read `saves.journal`'s new metrics and `bios.targets` on the next Deck run.
