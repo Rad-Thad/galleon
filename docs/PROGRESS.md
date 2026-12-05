@@ -6027,3 +6027,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M0-21 `passes: true`. #542 stays open for the root-cause fix of the intermittent Emulators shot.
 - Next: #542 (steps on the issue), then M2-17 part 4b-2c-3 (#464).
+
+## 2026-12-05 12:45 UTC session cse_0178hDCCSy7wm3RqffLNZkYY (routine run)
+
+- Device results: none new since 9a87e6b@deck (entry above).
+- Worked on: this PR, #542 (regression, M0-21's missing Emulators shot on 246d2ac@deck): a screen not reached now says why, as `<screen>:screen-not-reached:<why>`, so the next miss names its cause. The run's app log is bundled before the shots, so the summary's note is the only place it can be read.
+- Result: `NOT_REACHED` in `src/main/selftestshots.ts`. The probe answers `still-loading` when the screen drew but its spinner outlasted the wait (the Emulators screen waits on the server's platforms), `not-drawn` when it never appeared, `no-menu-item`; the main side adds `probe-failed` (the script threw, or answered something it does not send) and `page-stopped` (the renderer stopped answering). docs/TESTING.md names them.
+- Evidence: `src/main/selftestshots.test.ts` "screenProbe in a page" (4, the real probe in happy-dom): "a spinner that outlasts the wait is still loading, not undrawn" fails on the old probe, which answered `not-drawn`; the takeScreenshots tests now expect each reason. check.sh green through the device shell scripts (3349 unit tests, coverage 97.56/94.69/96.22); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: #545 in the next entry; this PR's too.
+- Device / acceptance: M0-21 `passes: true` (9a87e6b@deck). #542 stays open until a Deck miss names its reason, or ten Deck runs in a row take every shot.
+- Next: M2-17 part 4b-2c-3 (#464).
