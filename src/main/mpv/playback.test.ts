@@ -330,6 +330,7 @@ describe("mpv's command line", () => {
     )
     assert.ok(args.includes('--start=0'))
     assert.ok(args.includes('--input-ipc-server=/run/s'))
+    assert.ok(args.includes('--ytdl=no'), 'no URL is handed to youtube-dl')
     assert.ok(!args.some((a) => a.includes('evil') || a.includes('Secret')))
   })
 })
@@ -343,6 +344,18 @@ describe('a stream mpv is sent over its socket', () => {
     assert.deepEqual(calls.signals, [], 'mpv quit when told, with no signal')
     assert.equal(calls.reports.at(-1)?.kind, 'stopped')
     assert.equal(calls.reports.at(-1)?.failed, true)
+    assert.equal(calls.focused, 1)
+  })
+
+  test('a redirect is part of the playback, which goes on until it is stopped', async () => {
+    const { deps, calls } = harness('redirects')
+    const playback = new MpvPlayback(['mpv'], ITEM, join(scratch(), 'mpv.sock'), deps)
+    await until(() => calls.reports.some((r) => r.kind === 'progress'))
+    assert.equal(calls.focused, 0, 'mpv is still playing')
+    await playback.stop()
+    const end = await playback.ended
+    assert.equal(end.failed, false)
+    assert.deepEqual(calls.signals, [])
     assert.equal(calls.focused, 1)
   })
 
@@ -363,7 +376,8 @@ describe('a stream mpv is sent over its socket', () => {
       end = await playback.ended
     })
     assert.equal(end?.failed, true)
-    assert.match(output, /MpvLoadError/)
+    assert.match(output, /mpv refused the stream/)
+    assert.doesNotMatch(output, /no IPC with mpv/)
     assert.match(output, /property unavailable/)
     assert.ok(!output.includes(TOKEN), 'the token is in the log')
     assert.deepEqual(calls.reports, [], 'nothing played, so nothing is reported')

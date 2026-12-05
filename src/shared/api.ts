@@ -41,7 +41,9 @@ import type {
   SaveSyncResult,
   Settings,
   StockLibraryOffer,
-  AuthMode
+  AuthMode,
+  WatchEnded,
+  WatchPlayAnswer
 } from './types/index.ts'
 import type { GameFile } from './gamefiles.ts'
 import type { PairingPoll, PairingStarted } from './pairing.ts'
@@ -382,6 +384,15 @@ export interface RomMixBridge {
     games(): Promise<SteamGameEntry[]>
     /** Hand the game to Steam; the overlay goes up for it. */
     launch(appid: string): Promise<void>
+  }
+  /** A Jellyfin item played full screen in mpv, one at a time. */
+  watch: {
+    /** Starts nothing unless it answers `started`; `resumeSeconds` is where the server says it resumes. */
+    play(itemId: string, resumeSeconds: number): Promise<WatchPlayAnswer>
+    /** Stops what is playing; where it stopped comes on `onEnded`. */
+    stop(): Promise<void>
+    /** Told once per playback, after Galleon has the screen again. */
+    onEnded(listener: (end: WatchEnded) => void): () => void
   }
   /**
    * Whatever is in front of RomMix, and the way to close it.

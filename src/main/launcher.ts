@@ -243,6 +243,13 @@ export class Launcher {
     readonly play: PlayReporter = new PlayReporter(store, client)
   ) {}
 
+  /**
+   * Whether something else of Galleon's has the screen; see `RomMixApp.watch`.
+   * Asked in the same step that claims the session, so nothing can start in
+   * between and have an emulator map its window over it.
+   */
+  screenTaken: () => boolean = () => false
+
   /** The boot the games played here are counted against. See `Store.playedThisBoot`. */
   readonly boot = bootId()
 
@@ -288,7 +295,7 @@ export class Launcher {
       }
     }
 
-    if (this.current) return failure(t('launch.alreadyRunning'))
+    if (this.current || this.screenTaken()) return failure(t('launch.alreadyRunning'))
 
     const argv = this.buildCommand(options)
     if (!argv) {

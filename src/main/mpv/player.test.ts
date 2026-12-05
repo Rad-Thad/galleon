@@ -7,7 +7,7 @@ import { after, describe, test } from 'node:test'
 import { signalProcessGroup } from '../host.ts'
 import { MPV_FLATPAK, MPV_MISSING, MPV_PATH, type MpvFound } from './find.ts'
 import { connectMpv, MPV_SOCKET_FOLDER } from './ipc.ts'
-import { MpvPlayback, type PlaybackEnd, type WatchItem } from './playback.ts'
+import { MpvPlayback, type PlaybackEnd, type PlaybackReporter, type WatchItem } from './playback.ts'
 import {
   defaultPlayerDeps,
   mpvCommand,
@@ -43,6 +43,11 @@ const ITEM: WatchItem = {
   url: 'http://127.0.0.1:1/clip.mkv',
   headers: [],
   resumeSeconds: 90
+}
+const SILENT: PlaybackReporter = {
+  started: async () => {},
+  progress: async () => {},
+  stopped: async () => {}
 }
 const AT_PATH: MpvFound = { kind: 'found', program: { kind: 'path', argv: [MPV_PATH] } }
 
@@ -93,7 +98,7 @@ describe('Watch player', () => {
   test('with no mpv, nothing is started, no folder is made, and the answer is mpv-missing', async () => {
     const d = deps({ find: async () => ({ kind: MPV_MISSING }) })
     const player = new WatchPlayer(d)
-    assert.deepEqual(await player.play(ITEM), { kind: MPV_MISSING })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: MPV_MISSING })
     assert.deepEqual(d.starts, [])
     assert.deepEqual(d.folders, [])
     assert.equal(player.playing, false)
@@ -102,7 +107,7 @@ describe('Watch player', () => {
   test('the mpv in /usr/bin is started on a socket in its own folder', async () => {
     const d = deps()
     const player = new WatchPlayer(d)
-    assert.deepEqual(await player.play(ITEM), { kind: 'started' })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
     assert.deepEqual(d.starts, [
       { argv: [MPV_PATH], socket: `/run/user/1000/${MPV_SOCKET_FOLDER}/1-1.sock` }
     ])
@@ -130,8 +135,8 @@ describe('Watch player', () => {
       }
     })
     const player = new WatchPlayer(d)
-    assert.deepEqual(await player.play(ITEM), { kind: 'started' })
-    assert.deepEqual(await player.play({ ...ITEM, itemId: 'other' }), { kind: 'busy' })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
+    assert.deepEqual(await player.play({ ...ITEM, itemId: 'other' }, SILENT), { kind: 'busy' })
     assert.equal(playbacks.length, 1)
 
     playbacks[0].finish({ itemId: 'abc123', positionSeconds: 95, failed: false })
@@ -139,7 +144,7 @@ describe('Watch player', () => {
     assert.deepEqual(d.ends, [{ itemId: 'abc123', positionSeconds: 95, failed: false }])
     assert.equal(player.playing, false)
 
-    assert.deepEqual(await player.play({ ...ITEM, itemId: 'other' }), { kind: 'started' })
+    assert.deepEqual(await player.play({ ...ITEM, itemId: 'other' }, SILENT), { kind: 'started' })
     assert.equal(sockets[1], `/run/user/1000/${MPV_SOCKET_FOLDER}/1-2.sock`)
   })
 
@@ -153,8 +158,8 @@ describe('Watch player', () => {
       }
     })
     const player = new WatchPlayer(d)
-    const first = player.play(ITEM)
-    const second = player.play(ITEM)
+    const first = player.play(ITEM, SILENT)
+    const second = player.play(ITEM, SILENT)
     release()
     assert.deepEqual(await second, { kind: 'busy' })
     assert.deepEqual(await first, { kind: 'started' })
@@ -165,12 +170,48 @@ describe('Watch player', () => {
     let socket: string | null = null
     const d = deps({ socketPath: () => socket })
     const player = new WatchPlayer(d)
-    await assert.rejects(player.play(ITEM), NoRuntimeFolderError)
+    await assert.rejects(player.play(ITEM, SILENT), NoRuntimeFolderError)
     assert.deepEqual(d.starts, [])
     assert.equal(player.playing, false)
 
     socket = '/run/user/1000/galleon-mpv/1-2.sock'
-    assert.deepEqual(await player.play(ITEM), { kind: 'started' })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
+  })
+
+  test('each playback is reported to the reporter it was asked with', async () => {
+    const given: PlaybackReporter[] = []
+    const d = deps({
+      start: (_argv, _item, _socket, reporter) => {
+        given.push(reporter)
+        return manual()
+      }
+    })
+    const player = new WatchPlayer(d)
+    const mine: PlaybackReporter = { ...SILENT }
+    await player.play(ITEM, mine)
+    assert.equal(given.length, 1)
+    assert.equal(given[0], mine)
+  })
+
+  test('closing while mpv is still being looked for starts nothing, then or after', async () => {
+    let found!: (value: MpvFound) => void
+    const d = deps({ find: () => new Promise<MpvFound>((resolve) => (found = resolve)) })
+    const player = new WatchPlayer(d)
+    const asked = player.play(ITEM, SILENT)
+    await player.close()
+    found(AT_PATH)
+    assert.deepEqual(await asked, { kind: 'busy' })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'busy' })
+    assert.equal(d.starts.length, 0)
+    assert.equal(player.playing, false)
+  })
+
+  test('closing stops what is playing', async () => {
+    const playback = manual()
+    const player = new WatchPlayer(deps({ start: () => playback }))
+    await player.play(ITEM, SILENT)
+    await player.close()
+    assert.equal(playback.stops, 1)
   })
 
   test('a start that throws leaves the player free again', async () => {
@@ -182,9 +223,9 @@ describe('Watch player', () => {
       }
     })
     const player = new WatchPlayer(d)
-    await assert.rejects(player.play(ITEM), /spawn broke/)
+    await assert.rejects(player.play(ITEM, SILENT), /spawn broke/)
     fail = false
-    assert.deepEqual(await player.play(ITEM), { kind: 'started' })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
   })
 
   test('stop asks the playing one to stop, and with nothing playing does nothing', async () => {
@@ -198,7 +239,7 @@ describe('Watch player', () => {
     })
     const player = new WatchPlayer(d)
     await player.stop()
-    await player.play(ITEM)
+    await player.play(ITEM, SILENT)
     await player.stop()
     assert.equal(playbacks[0].stops, 1)
   })
@@ -216,10 +257,10 @@ describe('Watch player', () => {
       }
     })
     const player = new WatchPlayer(d)
-    await player.play(ITEM)
+    await player.play(ITEM, SILENT)
     playbacks[0].finish({ itemId: 'abc123', positionSeconds: 90, failed: true })
     await until(() => !player.playing)
-    assert.deepEqual(await player.play(ITEM), { kind: 'started' })
+    assert.deepEqual(await player.play(ITEM, SILENT), { kind: 'started' })
   })
 
   test('the socket folder is made for this user only, under the runtime folder', async () => {
@@ -241,7 +282,7 @@ describe('Watch player', () => {
     const ends: PlaybackEnd[] = []
     let progressed = 0
     const base = defaultPlayerDeps(
-      (argv, item, socket) =>
+      (argv, item, socket, reporter) =>
         new MpvPlayback(argv, item, socket, {
           spawn: (command) => {
             // The stand-in in mpv's place, with the arguments mpv would get.
@@ -255,11 +296,7 @@ describe('Watch player', () => {
             return child
           },
           connect: connectMpv,
-          reporter: {
-            started: async () => {},
-            progress: async () => void progressed++,
-            stopped: async () => {}
-          },
+          reporter,
           reclaimFocus: () => void focused.push(Date.now()),
           signalGroup: signalProcessGroup,
           progressMs: 20,
@@ -270,8 +307,9 @@ describe('Watch player', () => {
       { XDG_RUNTIME_DIR: runtime }
     )
     const player = new WatchPlayer({ ...base, find: async () => AT_PATH })
+    const counting: PlaybackReporter = { ...SILENT, progress: async () => void progressed++ }
 
-    assert.deepEqual(await player.play(ITEM), { kind: 'started' })
+    assert.deepEqual(await player.play(ITEM, counting), { kind: 'started' })
     // Stopped once progress has been reported, so the stand-in's position has arrived.
     await until(() => progressed > 0)
     await player.stop()

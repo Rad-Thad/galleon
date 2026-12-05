@@ -63,6 +63,9 @@ export async function launchGame(
   variant?: string
 ): Promise<LaunchResult> {
   const { store, library, launcher } = rommix
+  // Said before anything is fetched; `Launcher.screenTaken` is what holds,
+  // since a playback can start during the awaits below.
+  if (rommix.watch.playing) throw new RommError(t('launch.alreadyRunning'))
   const { installed, emulator } = await launchContext(rommix, romId)
   const { effective, noLauncher } = launchOptions(rommix, emulator, installed.system)
 
