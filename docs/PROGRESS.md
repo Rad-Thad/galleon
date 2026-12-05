@@ -6117,3 +6117,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2c-5 (#464): when the bundle's `harness-request.json` lists `saves.journal`, run.sh starts the fake and asks for the check. On the first device run, see whether `sessionMembers` reaches a flatpak RetroArch (the evaluator's note). Then the 'All saves uploaded' part of the check: stop and start the fake, with screenshots of the child's Home.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
+
+## 2026-12-05 17:32 UTC session cse_0178hDCDXMKkFPntMvx7gimf (routine run)
+
+- Device results: 3787ac1@deck complete; no safety failures, no regressions, nothing newly passing (the same three fails as 1debc5c: `power.deck-profile` #468, `argosy.shapes`, `startup.cold`). `selftest.complete` took all three shots, the fifth Deck run in a row to do so (#542).
+  - DEVICE-RESULTS 3787ac1d59395b057889eb9a993b7be6f9a5412a@deck complete
+- Worked on: this PR, M2-17 part 4b-2c-5 (tracking #464): run.sh asks for `saves.journal`.
+- Result: run.sh starts the fake RomM when the bundle's `harness-request.json` lists `saves.fake-server` or `saves.journal`, and asks the app for each check the request lists, and only those. `test/device/harness-request.json` now lists `saves.journal`, so the next Deck nightly runs it. A Deck run takes about 4.5 minutes of its 30; the check's worst case (`HELD_MS` plus `RESUME_MS` plus the child's starts) fits.
+- Evidence: `scripts/device-bundle-requests.test.ts` "run.sh starts the fake RomM on the AppImage's Electron for saves.fake-server / for saves.journal, and stops it after the app" (each asks the app for its own check and not the other), and "run.sh gives the app a self-test request it takes" now expects `saves.journal` from the real request. check.sh green through the device shell scripts (3375 unit tests, coverage 97.58/94.62/96.14) and the licence guard by hand; `test:install` fails here only because of the session's `rm` guard. docs/TESTING.md says run.sh asks for it.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck run reports `saves.journal`; M2-17 is not READY-FOR-DEVICE yet, so no result flips it. M2-17 `passes: false`.
+- Next: read the first Deck `saves.journal` result (and whether `sessionMembers` reaches a flatpak RetroArch). Then the 'All saves uploaded' part of the check (#464): stop and start the fake, with screenshots of the child's Home.

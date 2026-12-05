@@ -242,7 +242,7 @@ fi
 
 # The fake RomM (fakeromm.py, M2-20) on 127.0.0.1, run by the AppImage's own
 # Electron as Node, while the bundle's harness-request.json asks for
-# saves.fake-server. Its state, the extracted AppImage with it, lives in the
+# saves.fake-server or saves.journal, the checks that save to it. Its state, the extracted AppImage with it, lives in the
 # test folder and goes when it is stopped, after the app or in --cleanup.
 # It knows only the ROM ids it is given, the ones the self-test saves under.
 # RetroArch's SNES payload, once copied, is also a game it serves
@@ -253,7 +253,7 @@ snes_payload='roms/snes/galleon-snes-save.sfc'
 fake_state="$GALLEON_TEST_DIR/fake-romm"
 fake_url=
 fake_control=
-if grep -q '"saves\.fake-server"' "$here/harness-request.json" 2>/dev/null; then
+if grep -qE '"saves\.(fake-server|journal)"' "$here/harness-request.json" 2>/dev/null; then
   if [ -x "${GALLEON_APPIMAGE:-}" ]; then
     set --
     if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$snes_payload"; then
@@ -362,6 +362,9 @@ fi
 # which is the answer the run should give.
 if grep -q '"saves\.fake-server"' "$here/harness-request.json" 2>/dev/null; then
   set -- "$@" --check saves.fake-server
+fi
+if grep -q '"saves\.journal"' "$here/harness-request.json" 2>/dev/null; then
+  set -- "$@" --check saves.journal
 fi
 app_budget=$((deadline - $(date +%s) - STOP_RESERVE_SECONDS))
 selftest_ok=
