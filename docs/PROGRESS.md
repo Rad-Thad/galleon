@@ -5806,3 +5806,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 5: the `watch:play` and `watch:stop` channels and the `watch:ended` event, with the stream URL built so the token stays off mpv's command line and out of its logged output (mpv's tail is logged on a failure); then the pad's controls, and the `watch.play` and `watch.live` checks.
+
+## 2026-12-05 01:00 UTC session cse_0178hDCAA9Ha8GSQ6UdBVW4Q (routine run)
+
+- Device results: none new since 9f1229e@deck (Deck last seen 2026-12-05T00:10Z, "no new nightly").
+- Merged: #522 (M9-10 part 4, `WatchPlayer`) at c11c485c9697094a18283ffc6615da6740b17b51. CI: x64 7:48, arm64 1:49. Evaluator: PASS on f3d8ae1.
+- Worked on: M9-10 part 5 (tracking #516), this PR.
+- Result: `src/main/mpv/playback.ts`: mpv starts idle with no URL on its command line, which any process on the device can read. Once the socket is up, the stream's header lines (`WatchItem.headers`, where Jellyfin's token goes) are set with `http-header-fields` and the stream is opened with `loadfile`. An `end-file` event has mpv told to quit, since an idle mpv would otherwise stay up with nothing to show; one with reason `error` ends the playback as failed. A refusal of either command becomes `MpvLoadError` with mpv's reason only: `MpvCommandError` keeps the whole command, and the log writes a cause's own fields.
+- Evidence: `src/main/mpv/playback.test.ts` "a stream mpv is sent over its socket": "a file that ends with an error is quit, ends as failed, and gives the screen back", "a file played to its end is quit, and that is not a failure", "headers mpv refuses end the playback as failed, and the token reaches no log line"; the first playback test now checks that the command line holds neither the URL nor the token and that the headers are set before `loadfile`. 10 runs of `src/main/mpv/*.test.ts` in a row passed. check.sh green through the device shell scripts (3258 unit tests, coverage 97.10/94.77/96.33); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the PR.
+- Device / acceptance: none. M9-10 `passes: false`.
+- Next: M9-10 part 6: the `watch:play` and `watch:stop` channels and the `watch:ended` event, building the stream URL and the `Authorization` header from the stored Jellyfin session; then the pad's controls, and the `watch.play` and `watch.live` checks.
