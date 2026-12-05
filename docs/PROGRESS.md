@@ -5989,7 +5989,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-2 (#464): fakeromm.py and run.sh pass `--game` for the RetroArch payload; then the parent's `saves.journal` scenario, which writes the child's request (`fakeRomm`, `play`, `owner`), spawns the child, holds and kills it mid-upload, and restarts it.
 
-## 2026-12-05 11:05 UTC session cse_0178hDCCDeCCuvD6tQ6diSMU (routine run)
+## 2026-12-05 10:55 UTC session cse_0178hDCCDeCCuvD6tQ6diSMU (routine run)
 
 - Device results: none new since f5dbfa7@deck (entry above).
 - Worked on: #540 (M2-17 part 4b-2c-1, the device fake serves a payload as a game), merged at 246d2ac6682689dbf50efca3ff6812d81bbab8c4. Evaluator: PASS on 30dbc0e. CI: x64 10:45, arm64 3:05. x64 is over the 10-minute target on this run; `ci-times.mjs` gives a median of 8:23 over 10 pull requests, so no CI unit follows.
