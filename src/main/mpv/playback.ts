@@ -3,7 +3,13 @@ import { spawnEmulator } from '../childenv.ts'
 import { signalProcessGroup } from '../host.ts'
 import { newPlaySessionId, type PlaybackReport } from '../jellyfin/playback.ts'
 import { log } from '../log.ts'
-import { CONNECT_DEFAULTS, connectMpv, type ConnectOptions, type MpvIpc } from './ipc.ts'
+import {
+  CONNECT_DEFAULTS,
+  connectMpv,
+  MpvCommandError,
+  type ConnectOptions,
+  type MpvIpc
+} from './ipc.ts'
 
 /**
  * One Watch playback in mpv, from start to the screen coming back.
@@ -17,8 +23,10 @@ import { CONNECT_DEFAULTS, connectMpv, type ConnectOptions, type MpvIpc } from '
 /** What to play. */
 export interface WatchItem {
   itemId: string
-  /** The stream mpv opens. */
+  /** The stream mpv opens; it carries no credential, which goes in `headers`. */
   url: string
+  /** HTTP header lines mpv sends with every request for the stream. */
+  headers: readonly string[]
   /** Where the server says it resumes. */
   resumeSeconds: number
 }
@@ -77,18 +85,31 @@ export function defaultPlaybackDeps(
 
 /**
  * mpv's command line: full screen, at the resume point, listening on the
- * socket. `--` ends the options, so a URL can never be read as one.
+ * socket, and idle until it is told what to open. The stream and its headers
+ * are sent over the socket instead, because a command line can be read by
+ * any process on the device, and the headers carry the server's token.
  */
 export function mpvArguments(item: WatchItem, socketPath: string): string[] {
   const start = Math.max(0, item.resumeSeconds)
   return [
     '--fullscreen',
     '--no-terminal',
+    '--idle=yes',
     `--start=${start}`,
-    `--input-ipc-server=${socketPath}`,
-    '--',
-    item.url
+    `--input-ipc-server=${socketPath}`
   ]
+}
+
+/**
+ * mpv's refusal of a command whose arguments carry a credential. The error
+ * mpv's client raises keeps the whole command, and a logged error must never
+ * hold the token.
+ */
+export class MpvLoadError extends Error {
+  constructor(readonly reason: string) {
+    super(`mpv could not open the stream: ${reason}`)
+    this.name = 'MpvLoadError'
+  }
 }
 
 /**
@@ -214,6 +235,15 @@ export class MpvPlayback {
   }
 
   private async drive(ipc: MpvIpc, exit: Promise<boolean>): Promise<boolean> {
+    // mpv is idle, so a file that ends, by its end or by an error, would
+    // leave it running with nothing to show; it is told to quit instead.
+    let unplayable = false
+    ipc.on('event', (event) => {
+      if (event.event !== 'end-file') return
+      if (event.reason === 'error') unplayable = true
+      log.info('watch', 'mpv finished the file', { reason: event.reason })
+      void this.stop()
+    })
     ipc.on('property', (name, value) => {
       if (name === 'time-pos' && typeof value === 'number' && Number.isFinite(value)) {
         this.position = Math.max(0, value)
@@ -223,6 +253,7 @@ export class MpvPlayback {
     })
     await ipc.observe('time-pos')
     await ipc.observe('pause')
+    await this.load(ipc)
     this.reportedStart = true
     await this.report(() => this.deps.reporter.started(this.snapshot()))
     const timer = setInterval(() => {
@@ -235,9 +266,19 @@ export class MpvPlayback {
       ).finally(() => (this.progressing = false))
     }, this.deps.progressMs)
     try {
-      return await exit
+      return (await exit) || unplayable
     } finally {
       clearInterval(timer)
+    }
+  }
+
+  private async load(ipc: MpvIpc): Promise<void> {
+    try {
+      await ipc.command('set_property', 'http-header-fields', [...this.item.headers])
+      await ipc.command('loadfile', this.item.url, 'replace')
+    } catch (cause) {
+      const reason = cause instanceof MpvCommandError ? cause.reason : 'closed'
+      throw new MpvLoadError(reason)
     }
   }
 

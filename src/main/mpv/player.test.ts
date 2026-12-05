@@ -38,7 +38,12 @@ function scratch(): string {
   return dir
 }
 
-const ITEM: WatchItem = { itemId: 'abc123', url: 'http://127.0.0.1:1/clip.mkv', resumeSeconds: 90 }
+const ITEM: WatchItem = {
+  itemId: 'abc123',
+  url: 'http://127.0.0.1:1/clip.mkv',
+  headers: [],
+  resumeSeconds: 90
+}
 const AT_PATH: MpvFound = { kind: 'found', program: { kind: 'path', argv: [MPV_PATH] } }
 
 /** A playback the test ends by hand. */

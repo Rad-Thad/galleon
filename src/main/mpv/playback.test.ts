@@ -10,6 +10,7 @@ import {
   mpvArguments,
   MpvPlayback,
   type MpvPlaybackDeps,
+  type PlaybackEnd,
   type PlaybackReporter,
   type WatchItem
 } from './playback.ts'
@@ -47,8 +48,9 @@ function harness(
   mode: string,
   overrides: Partial<MpvPlaybackDeps> = {},
   reporter?: PlaybackReporter
-): { deps: MpvPlaybackDeps; calls: Calls; argsFile: string } {
+): { deps: MpvPlaybackDeps; calls: Calls; argsFile: string; commandsFile: string } {
   const argsFile = join(scratch(), 'args.json')
+  const commandsFile = join(scratch(), 'commands.jsonl')
   const calls: Calls = { reports: [], focused: 0, signals: [], spawned: [] }
   const deps: MpvPlaybackDeps = {
     // The stand-in in place of the program, started as mpv would be: its own
@@ -57,7 +59,12 @@ function harness(
       const child = spawn(process.execPath, [FAKE_MPV, ...argv.slice(1)], {
         detached: true,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, FAKE_MPV: mode, FAKE_MPV_ARGS: argsFile }
+        env: {
+          ...process.env,
+          FAKE_MPV: mode,
+          FAKE_MPV_ARGS: argsFile,
+          FAKE_MPV_COMMANDS: commandsFile
+        }
       })
       if (child.pid) {
         calls.spawned.push(child.pid)
@@ -81,10 +88,45 @@ function harness(
     connectOptions: { attempts: 50, delayMs: 20 },
     ...overrides
   }
-  return { deps, calls, argsFile }
+  return { deps, calls, argsFile, commandsFile }
 }
 
-const ITEM: WatchItem = { itemId: 'abc123', url: 'http://127.0.0.1:1/clip.mkv', resumeSeconds: 90 }
+/** Stands in for the server's token wherever it could leak. */
+const TOKEN = 'tok3n-never-on-a-command-line'
+
+const ITEM: WatchItem = {
+  itemId: 'abc123',
+  url: 'http://127.0.0.1:1/Videos/abc123/stream?static=true',
+  headers: [`Authorization: MediaBrowser Client="Galleon", Token="${TOKEN}"`],
+  resumeSeconds: 90
+}
+
+function commandsSent(file: string): unknown[][] {
+  if (!existsSync(file)) return []
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as unknown[])
+}
+
+/**
+ * The warnings and errors the log wrote while `run` ran: those are the lines
+ * that carry a cause, and stdout is the test runner's own channel.
+ */
+async function warned(run: () => Promise<void>): Promise<string> {
+  const lines: string[] = []
+  const err = process.stderr.write.bind(process.stderr)
+  process.stderr.write = ((chunk: unknown): boolean => {
+    lines.push(String(chunk))
+    return true
+  }) as typeof process.stderr.write
+  try {
+    await run()
+  } finally {
+    process.stderr.write = err
+  }
+  return lines.join('')
+}
 
 /** Polls until `done`, which the playback's callbacks make true. */
 async function until(done: () => boolean): Promise<void> {
@@ -93,7 +135,7 @@ async function until(done: () => boolean): Promise<void> {
 
 describe('a playback in mpv', () => {
   test('mpv starts full screen at the resume point, is reported, and stopping says where it stopped', async () => {
-    const { deps, calls, argsFile } = harness('play')
+    const { deps, calls, argsFile, commandsFile } = harness('play')
     const playback = new MpvPlayback(['mpv'], ITEM, join(scratch(), 'mpv.sock'), deps)
     await until(() => calls.reports.some((r) => r.kind === 'progress'))
     await playback.stop()
@@ -104,7 +146,17 @@ describe('a playback in mpv', () => {
     assert.ok(args.includes('--fullscreen'))
     assert.ok(args.includes('--start=90'))
     assert.ok(args.some((a) => a.startsWith('--input-ipc-server=')))
-    assert.deepEqual(args.slice(-2), ['--', ITEM.url])
+    assert.ok(args.includes('--idle=yes'))
+    assert.ok(
+      !args.some((a) => a.includes(TOKEN) || a.includes(ITEM.url)),
+      'nothing to read off ps'
+    )
+    const sent = commandsSent(commandsFile)
+    const headers = sent.findIndex((c) => c[0] === 'set_property')
+    const load = sent.findIndex((c) => c[0] === 'loadfile')
+    assert.deepEqual(sent[headers], ['set_property', 'http-header-fields', ITEM.headers])
+    assert.deepEqual(sent[load], ['loadfile', ITEM.url, 'replace'])
+    assert.ok(headers < load, 'the headers are in place before the stream is asked for')
 
     assert.equal(calls.reports[0].kind, 'started')
     const progress = calls.reports.find((r) => r.kind === 'progress')
@@ -271,13 +323,50 @@ describe('a playback in mpv', () => {
 })
 
 describe("mpv's command line", () => {
-  test('a resume point before the start is the start, and a URL is never read as an option', () => {
+  test('a resume point before the start is the start, and neither the URL nor a header is on it', () => {
     const args = mpvArguments(
-      { itemId: 'x', url: '--script=evil.lua', resumeSeconds: -5 },
+      { itemId: 'x', url: '--script=evil.lua', headers: ['X-Secret: 1'], resumeSeconds: -5 },
       '/run/s'
     )
     assert.ok(args.includes('--start=0'))
     assert.ok(args.includes('--input-ipc-server=/run/s'))
-    assert.deepEqual(args.slice(-2), ['--', '--script=evil.lua'])
+    assert.ok(!args.some((a) => a.includes('evil') || a.includes('Secret')))
+  })
+})
+
+describe('a stream mpv is sent over its socket', () => {
+  test('a file that ends with an error is quit, ends as failed, and gives the screen back', async () => {
+    const { deps, calls } = harness('unplayable')
+    const playback = new MpvPlayback(['mpv'], ITEM, join(scratch(), 'mpv.sock'), deps)
+    const end = await playback.ended
+    assert.equal(end.failed, true)
+    assert.deepEqual(calls.signals, [], 'mpv quit when told, with no signal')
+    assert.equal(calls.reports.at(-1)?.kind, 'stopped')
+    assert.equal(calls.reports.at(-1)?.failed, true)
+    assert.equal(calls.focused, 1)
+  })
+
+  test('a file played to its end is quit, and that is not a failure', async () => {
+    const { deps, calls } = harness('ends')
+    const playback = new MpvPlayback(['mpv'], ITEM, join(scratch(), 'mpv.sock'), deps)
+    const end = await playback.ended
+    assert.equal(end.failed, false)
+    assert.deepEqual(calls.signals, [])
+    assert.equal(calls.focused, 1)
+  })
+
+  test('headers mpv refuses end the playback as failed, and the token reaches no log line', async () => {
+    const { deps, calls } = harness('refuses')
+    let end: PlaybackEnd | undefined
+    const output = await warned(async () => {
+      const playback = new MpvPlayback(['mpv'], ITEM, join(scratch(), 'mpv.sock'), deps)
+      end = await playback.ended
+    })
+    assert.equal(end?.failed, true)
+    assert.match(output, /MpvLoadError/)
+    assert.match(output, /property unavailable/)
+    assert.ok(!output.includes(TOKEN), 'the token is in the log')
+    assert.deepEqual(calls.reports, [], 'nothing played, so nothing is reported')
+    assert.equal(calls.focused, 1)
   })
 })
