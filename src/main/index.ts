@@ -65,6 +65,7 @@ import { PAIRING_SCREEN_CHECK, pairingPage, pairingScreenScenario } from './self
 import { IDLE_CHECK, idlePage, idleScenario, readTicks } from './selftestidle.ts'
 import { SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario } from './selftestshortcut.ts'
 import { FAKE_SERVER_CHECK, fakeServerScenario } from './selftestfakeromm.ts'
+import { JOURNAL_CHECK, journalScenario } from './selftestjournal.ts'
 import { MANUAL_CHECK, manualPage, manualScenario } from './selftestmanual.ts'
 import { STARTUP_CHECK, startupScenario, startupStart, watchHome } from './selfteststartup.ts'
 import { UPDATE_CHECK, updateScenario } from './selftestupdate.ts'
@@ -386,6 +387,24 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [STEAM_LAUNCH_CHECK, steamLaunchScenario()],
           [SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario({ work: resolveRoot() })],
           [FAKE_SERVER_CHECK, fakeServerScenario({ work: resolveRoot() })],
+          [
+            JOURNAL_CHECK,
+            journalScenario({
+              work: resolveRoot(),
+              // This same Galleon, started as this one was: the packaged
+              // image is its own program and an unpackaged one is Electron
+              // given the app's folder, each with the switches this one got
+              // (the launcher script's backend choice among them). Switches
+              // only, since an operand can be a URL carrying a token.
+              command: {
+                file: process.execPath,
+                args: [
+                  ...(app.isPackaged ? [] : [app.getAppPath()]),
+                  ...process.argv.slice(1).filter((arg) => arg.startsWith('--'))
+                ]
+              }
+            })
+          ],
           [
             WATCH_PLAY_CHECK,
             watchPlayScenario({

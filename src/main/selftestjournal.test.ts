@@ -6,13 +6,19 @@ import { after, describe, test } from 'node:test'
 import { startControl } from '../../test/device/fake-romm/control.ts'
 import { startFakeRomm, type FakeRommState } from '../../test/device/fake-romm/server.ts'
 import { CHILD_FILE, ownerInstall, readChildRequest } from './selftestchild.ts'
+import { SKIP, type CheckResult, type SelfTestRequest } from './selftest.ts'
 import {
   CHILD_HOME,
   childRequest,
+  endChildSessions,
   fakeControl,
+  JOURNAL_CHECK,
+  JOURNAL_GAME_ID,
+  journalScenario,
   prepareChildHome,
   type ControlAnswer,
-  type FakeState
+  type FakeState,
+  type JournalSources
 } from './selftestjournal.ts'
 import { Store } from './store.ts'
 
@@ -186,5 +192,297 @@ describe("the fake's control, as the journal check steers it", () => {
     assert.equal(sent[1].url, 'http://127.0.0.1:9/stop')
     assert.equal(sent[1].init.body, undefined)
     assert.equal(sent[1].init.method, 'POST')
+  })
+})
+
+describe('saves.journal', () => {
+  const TOKEN = 'journal-token'
+  const SHA = 'a'.repeat(40)
+
+  /**
+   * Stands in for the child Galleon: each start uploads what its journal says
+   * is owed, and keeps running as an app does. `forgets` loses the journal, so
+   * a restart owes nothing; `quits` leaves at once; `stubborn` ignores SIGTERM.
+   */
+  const STAND_IN = `
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+const home = process.env.GALLEON_HOME
+const mode = process.argv[2]
+import { spawn } from 'node:child_process'
+if (mode === 'quits') process.exit(0)
+if (mode === 'stubborn') process.on('SIGTERM', () => {})
+if (mode === 'plays') {
+  // An emulator, as the launcher starts one: leading its own session, noted
+  // by pid and start time, and never quitting by itself.
+  const game = spawn('sleep', ['600'], { detached: true, stdio: 'ignore' })
+  const stat = readFileSync('/proc/' + game.pid + '/stat', 'utf8')
+  const started = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19])
+  const home = process.env.GALLEON_HOME
+  writeFileSync(join(home, 'game-pid'), String(game.pid))
+  writeFileSync(join(home, 'config', 'played_this_boot.json'), JSON.stringify({
+    bootId: 'b', games: [{ romId: 2, since: 0, settled: false, session: { leader: game.pid, started } }]
+  }))
+  setInterval(() => {}, 1000)
+} else {
+const asked = JSON.parse(readFileSync(join(home, 'self-test-child.json'), 'utf8'))
+const token = readFileSync(asked.fakeRomm.tokenFile, 'utf8').trim()
+const journal = join(home, 'journal')
+writeFileSync(join(home, 'pids'), process.pid + '\\n', { flag: 'a' })
+const owed = !existsSync(journal) || mode !== 'forgets'
+writeFileSync(journal, 'owed')
+setInterval(() => {}, 1000)
+if (owed) {
+  const form = new FormData()
+  form.append('saveFile', new Blob([Buffer.from('the session')]), 'game.srm')
+  await fetch(asked.fakeRomm.baseUrl + '/api/saves?rom_id=' + asked.play.romId, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token },
+    body: form
+  }).catch(() => {})
+}
+}
+`
+
+  async function setup(t: { after: (fn: () => Promise<void>) => void }) {
+    const dir = work()
+    const fake = await startFakeRomm({ token: TOKEN, romIds: [JOURNAL_GAME_ID], scratch: dir })
+    const control = await startControl(fake, TOKEN)
+    t.after(async () => {
+      await control.close()
+      await fake.close()
+    })
+    writeFileSync(join(dir, 'token'), `${TOKEN}\n`)
+    const script = join(dir, 'stand-in.mjs')
+    writeFileSync(script, STAND_IN)
+    const request = {
+      schema: 1,
+      sha: SHA,
+      fakeRomm: { baseUrl: fake.baseUrl, tokenFile: join(dir, 'token'), controlUrl: control.url }
+    } as unknown as SelfTestRequest
+    const scenario = (mode: string, extra: Partial<JournalSources> = {}) =>
+      journalScenario({
+        work: dir,
+        command: { file: process.execPath, args: [script, mode] },
+        owner: () => OWNER,
+        times: { held: 10_000, resume: 10_000, exit: 5_000, drop: 5_000, poll: 50 },
+        ...extra
+      })
+    const pids = (): number[] => {
+      const path = join(dir, CHILD_HOME, 'pids')
+      return existsSync(path) ? readFileSync(path, 'utf8').trim().split('\n').map(Number) : []
+    }
+    const state = async (): Promise<FakeState> => {
+      const answer = await fakeControl(control.url, TOKEN).state()
+      assert.equal(answer.kind, 'state')
+      return (answer as { state: FakeState }).state
+    }
+    return { dir, request, scenario, pids, state }
+  }
+
+  const context = (request: SelfTestRequest, signal = new AbortController().signal) => ({
+    request,
+    signal,
+    safety: {
+      serverWritesAttempted: 0,
+      deviceIdOnSaveRequests: 0,
+      ownerStateChanged: [],
+      romsDownloadedBytes: 0,
+      romsLeft: 0
+    }
+  })
+
+  function zombie(pid: number): boolean {
+    try {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+      return stat.slice(stat.lastIndexOf(')') + 2).startsWith('Z')
+    } catch {
+      return false
+    }
+  }
+
+  function alive(pid: number): boolean {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  test('passes when a restart finishes the upload a kill cut off', async (t) => {
+    const { dir, request, scenario, pids, state } = await setup(t)
+    const answer = (await scenario('good')(context(request))) as CheckResult
+    assert.equal(answer.id, JOURNAL_CHECK)
+    assert.equal(answer.result, 'pass', answer.reason ?? '')
+    assert.equal(answer.metrics.stored, 1)
+    assert.equal(answer.metrics.dropped, 1, 'the killed start never got its upload stored')
+    assert.equal(typeof answer.metrics.resumeMs, 'number')
+    // Started twice in its own home, and nothing of either start is left.
+    assert.equal(pids().length, 2)
+    assert.ok(pids().every((pid) => !alive(pid)))
+    assert.ok(existsSync(join(dir, CHILD_HOME, CHILD_FILE)))
+    const left = await state()
+    assert.equal(left.holding, false, 'the fake is left answering')
+    assert.deepEqual(
+      left.uploads.map((upload) => upload.romId),
+      [JOURNAL_GAME_ID]
+    )
+  })
+
+  test('fails when the restart does not finish the upload', async (t) => {
+    const { request, scenario, pids } = await setup(t)
+    const answer = (await scenario('forgets', {
+      times: { held: 10_000, resume: 1_000, exit: 5_000, drop: 5_000, poll: 50 }
+    })(context(request))) as CheckResult
+    assert.equal(answer.result, 'fail')
+    assert.equal(answer.reason, 'upload-not-resumed-timeout')
+    assert.ok(
+      pids().every((pid) => !alive(pid)),
+      'the restart is stopped all the same'
+    )
+  })
+
+  test('fails when the child goes before any upload is held', async (t) => {
+    const { request, scenario, state } = await setup(t)
+    const answer = (await scenario('quits')(context(request))) as CheckResult
+    assert.deepEqual(
+      { result: answer.result, reason: answer.reason },
+      { result: 'fail', reason: 'upload-not-held-child-exited' }
+    )
+    assert.equal((await state()).holding, false)
+  })
+
+  test('kills a restart that will not stop when asked, and says so', async (t) => {
+    const { request, scenario, pids } = await setup(t)
+    const answer = (await scenario('stubborn', {
+      times: { held: 10_000, resume: 10_000, exit: 300, drop: 5_000, poll: 50 }
+    })(context(request))) as CheckResult
+    assert.equal(answer.reason, 'child-not-stopped')
+    assert.ok(pids().every((pid) => !alive(pid)))
+  })
+
+  test('input stops it as a skip, and the child with it', async (t) => {
+    const { request, scenario, pids } = await setup(t)
+    const stop = new AbortController()
+    const answer = (await scenario('forgets', {
+      wait: async (ms) => {
+        if (pids().length === 2) stop.abort()
+        await new Promise((done) => setTimeout(done, ms))
+      }
+    })(context(request, stop.signal))) as CheckResult
+    assert.deepEqual(
+      { result: answer.result, reason: answer.reason },
+      { result: 'skip', reason: SKIP.aborted }
+    )
+    assert.ok(pids().every((pid) => !alive(pid)))
+  })
+
+  test("ends the child's emulator when the check ends while the game runs", async (t) => {
+    const { dir, request, scenario } = await setup(t)
+    const stop = new AbortController()
+    const gamePid = join(dir, CHILD_HOME, 'game-pid')
+    const answer = (await scenario('plays', {
+      wait: async (ms) => {
+        if (existsSync(gamePid)) stop.abort()
+        await new Promise((done) => setTimeout(done, ms))
+      }
+    })(context(request, stop.signal))) as CheckResult
+    assert.equal(answer.reason, SKIP.aborted)
+    const game = Number(readFileSync(gamePid, 'utf8'))
+    // SIGKILLed; the stand-in's own exit leaves it to init to reap.
+    await new Promise((done) => setTimeout(done, 200))
+    assert.ok(!alive(game) || zombie(game), 'the game is not left running')
+  })
+
+  test("a reaped child's group is swept once, and never signalled after", async (t) => {
+    const { request, scenario } = await setup(t)
+    const asked: number[] = []
+    const answer = (await scenario('good', {
+      members: (group) => {
+        asked.push(group)
+        return []
+      }
+    })(context(request))) as CheckResult
+    assert.equal(answer.result, 'pass', answer.reason ?? '')
+    assert.equal(asked.length, 2, 'one sweep for each start, none again in the cleanup')
+    assert.equal(new Set(asked).size, 2)
+  })
+
+  test('fails without the fake, its control or its token, starting nothing', async () => {
+    const dir = work()
+    const spawned: string[] = []
+    const scenario = journalScenario({
+      work: dir,
+      command: { file: '/nowhere', args: [] },
+      owner: () => OWNER,
+      spawn: ((file: string) => {
+        spawned.push(file)
+        throw new Error('not here')
+      }) as never
+    })
+    const base = { sha: SHA } as unknown as SelfTestRequest
+    const reasons: (string | null)[] = []
+    for (const fakeRomm of [
+      null,
+      { baseUrl: 'http://127.0.0.1:1', tokenFile: join(dir, 'token') },
+      {
+        baseUrl: 'http://127.0.0.1:1',
+        tokenFile: join(dir, 'missing'),
+        controlUrl: 'http://127.0.0.1:2'
+      }
+    ]) {
+      const answer = (await scenario(context({ ...base, fakeRomm }))) as CheckResult
+      reasons.push(answer.reason)
+    }
+    assert.deepEqual(reasons, ['no-fake-romm', 'no-fake-control', 'no-token'])
+    assert.deepEqual(spawned, [])
+  })
+
+  test('ends only the live members of sessions the child noted, by pid and start', () => {
+    const dir = work()
+    mkdirSync(join(dir, 'config'))
+    writeFileSync(
+      join(dir, 'config', 'played_this_boot.json'),
+      JSON.stringify({
+        bootId: 'b',
+        games: [
+          { romId: 2, session: { leader: 40, started: 7 } },
+          { romId: 3 },
+          { romId: 4, session: { leader: 1, started: 1 } },
+          { romId: 5, session: { leader: 'x', started: 1 } },
+          null
+        ]
+      })
+    )
+    const asked: unknown[] = []
+    const killed: [number, string][] = []
+    endChildSessions(
+      dir,
+      (session) => {
+        asked.push(session)
+        return [40, 41]
+      },
+      (pid, signal) => {
+        killed.push([pid, signal])
+        if (pid === 41) throw new Error('ESRCH')
+      }
+    )
+    assert.deepEqual(asked, [{ leader: 40, started: 7 }])
+    assert.deepEqual(killed, [
+      [40, 'SIGKILL'],
+      [41, 'SIGKILL']
+    ])
+    // No record, or one that is not a list of games, ends nothing.
+    endChildSessions(work(), () => assert.fail('nothing to read'))
+    writeFileSync(join(dir, 'config', 'played_this_boot.json'), 'not json')
+    endChildSessions(dir, () => assert.fail('nothing to read'))
+    writeFileSync(join(dir, 'config', 'played_this_boot.json'), '{"games":{}}')
+    endChildSessions(dir, () => assert.fail('nothing to read'))
+  })
+
+  test('plays the game run.sh serves the fake as one', () => {
+    const runSh = readFileSync(join(import.meta.dirname, '../../test/device/run.sh'), 'utf8')
+    assert.match(runSh, new RegExp(`^FAKE_ROMM_GAME_ID=${JOURNAL_GAME_ID}$`, 'm'))
   })
 })
