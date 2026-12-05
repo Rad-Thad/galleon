@@ -659,16 +659,23 @@ export class RomMixApp {
   private announcedUploadState: SavesUploadState | null = null
 
   /**
+   * Told each answer Home is sent, as it is sent. Only the self-test child
+   * listens, to photograph what its Home says. See `selftestchildstate.ts`.
+   */
+  onUploadState: ((state: SavesUploadState) => void) | null = null
+
+  /**
    * Tell Home whether every save is on RomM, when that may have changed.
    *
    * Only a change is sent: the store calls this on every write to the records
    * behind it, most of which leave the answer as it was.
    */
-  private announceSavesUploadState(): void {
+  announceSavesUploadState(): void {
     const state = this.savesUploadState()
     if (state === this.announcedUploadState) return
     this.announcedUploadState = state
     this.send('saves:uploadState', state)
+    this.onUploadState?.(state)
   }
 
   /** Whether every save this boot produced is on RomM. See `savesUploadState`. */

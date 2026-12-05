@@ -16,6 +16,7 @@ import { AUTH_STORAGE_CHECK, authStorageScenario } from './selftestauth.ts'
 import { reportRefusal, runAndReport, takeRequest } from './selftest.ts'
 import { playRequested, readChildRequest } from './selftestchild.ts'
 import { childSandbox, childSaveConfinement } from './selftestchildsave.ts'
+import { uploadStateReporter } from './selftestchildstate.ts'
 import { DOWNLOAD_CHECK, downloadScenario } from './selftestdownload.ts'
 import { SDCARD_CHECK, sdCardScenario } from './selftestsdcard.ts'
 import {
@@ -474,6 +475,11 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       // Only what playing and sending saves need. An update, the launcher
       // beside the image and the core socket all reach past this home, and
       // the core socket would answer the bridge for the owner's Galleon.
+      // Before anything can change the answer, and with the first one too:
+      // the parent reads each answer this start's Home shows.
+      const report = uploadStateReporter({ home: resolveRoot(), contents: window.webContents })
+      rommix.onUploadState = (state) => void report(state)
+      rommix.announceSavesUploadState()
       rommix.connection.start()
       void rommix.catchUp()
       log.info('app', 'ready as a self-test child', { ms: took() })
