@@ -65,12 +65,12 @@ const ALLOWED: Record<string, string> = {
   'main/root.ts': 'moving the app root',
   'main/selftest.ts': 'the taken self-test request and the summary in the results folder',
   'main/selftestchild.ts': "the played mark in the self-test child's own home",
-  'main/selftestjournal.ts':
-    "the saves.journal child's home below the test home, laid out afresh for each run",
   'main/selftestfakeromm.ts':
     "the scratch folder below the test home for saves.fake-server's own client and save",
   'main/selftestemulators.ts':
     "a placed save beside a payload in the test home's ROM folder, and only that save's removal",
+  'main/selftestjournal.ts':
+    "the saves.journal child's home below the test home, laid out afresh for each run",
   'main/selftestreport.ts': "the report bundle's copy in the request's results folder",
   'main/selftestsandbox.ts':
     "a sandbox below the test home: the recipe's config files and copies of the owner's BIOS",

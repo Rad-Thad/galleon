@@ -6077,3 +6077,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2c-4b (#464, steps on the issue): the parent's `saves.journal` scenario, in two parts. First the child's home (with `setupComplete`), its request and a control client. Then the spawn, hold, kill, restart and catalogue entry.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. `test:app` runs on this VM when `ELECTRON_EXEC_PATH` points at a wrapper that adds `--no-sandbox`.
+
+## 2026-12-05 15:50 UTC session cse_0178hDC9ftvQqRji9c1SGk5r (routine run)
+
+- Device results: 83e71ef@deck complete; no safety failures, no regressions, nothing newly passing (the same three fails as 5271f8b: `power.deck-profile` #468, `argosy.shapes`, `startup.cold`). `selftest.complete` took all three shots again.
+  - DEVICE-RESULTS 83e71ef60628a619908deb1ab39c6b84fc0dd6a8@deck complete
+- Worked on: this PR, M2-17 part 4b-2c-4b-1 (tracking #464): the parent's building blocks for `saves.journal`.
+- Result: `src/main/selftestjournal.ts`. `childRequest` writes the fake's address and token file, the game and the owner, never the fake's control. `prepareChildHome` lays out a fresh home under the test home, past setup with updates and sounds off, because a fresh home opens on the wizard and plays nothing. `fakeControl` is the client for the fake's control (`GET /state`, `POST /hold`, `/stop`, `/start`); it returns anything but a state as a reason. `ownerInstall()` (`selftestchild.ts`) is now shared with `devicePlan`, so the child plays against the install the launch checks proved.
+- Evidence: `src/main/selftestjournal.test.ts` (9): the request read back by `readChildRequest`, the settings read back through a real `Store`, a stale home cleared, and the control client against the real fake and its control (hold, stop, start, a refused token, a closed control, answers that are not a state). check.sh green through the device shell scripts (3361 unit tests, coverage 97.59/94.69/96.19); shellcheck of install.sh and the licence guard run by hand; `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: PASS (in the PR).
+- CI wall time: in the next entry.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2c-4b-2 (#464): the scenario. Hold, spawn the child (`GALLEON_HOME` = `prepareChildHome(resolveRoot(), ...)`), wait for one held upload, SIGKILL the recorded pid, release the hold, restart, wait for the stored upload, stop the recorded pid, and add the catalogue entry. Pass only the `controlUrl` that `isFakeRomm` validated.
