@@ -5913,3 +5913,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M9-10 (`watch.play` passed on f5b9485@deck; `watch.live` from the next nightly). `passes` stays false.
 - Next: the Deck's next nightly for `watch.live`; then the next unit from `next.mjs`.
+
+## 2026-12-05 07:02 UTC session cse_0178hDCAQ2xLfdcX5wrMptv4 (routine run)
+
+- Device results: none new since f5b9485@deck (Deck last seen 2026-12-05T06:14Z, "no new nightly").
+- Worked on: #532 (the ingestion of f5b9485@deck, M1-08 passes), merged at 463f3f025f9e42d2ac4f290783c76c0b0651a2ee; #533 (M9-10 part 8b, the `watch.live` device check), merged at a53e93ad8524335ff170342ccc13034853564695. Evaluator: PASS on 3c81f3a.
+- CI wall time this run: #532 x64 7:51, arm64 1:07; #533 x64 8:22, arm64 1:33. All under the 10-minute target.
+- Device / acceptance: READY-FOR-DEVICE M9-10; `watch.live` runs from the Deck's next nightly. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: ingest the Deck's next nightly (`watch.live`, then M9-10's `passes`). After that, M2-17 part 4b-2 (#464, steps there): the child's emulator in the self-test's sandbox. It is more than one sitting, so split it.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. Docker's daemon was not running at the start; `sudo dockerd` in the background brought it up for init.sh.
