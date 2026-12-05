@@ -6129,3 +6129,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck run reports `saves.journal`; M2-17 is not READY-FOR-DEVICE yet, so no result flips it. M2-17 `passes: false`.
 - Next: read the first Deck `saves.journal` result (and whether `sessionMembers` reaches a flatpak RetroArch). Then the 'All saves uploaded' part of the check (#464): stop and start the fake, with screenshots of the child's Home.
+
+## 2026-12-05 17:54 UTC session cse_0178hDCDXMKkFPntMvx7gimf (routine run)
+
+- Device results: none new since 3787ac1@deck. Deck last seen 2026-12-05T17:13Z ("no new nightly").
+- Worked on: #555 (M2-17 part 4b-2c-5, run.sh asks for `saves.journal`), merged at ceec82ab9e0e4a93360ca2e19b9e10bac4b0e921. Evaluator: PASS. Its one note, a long comment line in run.sh, was rewrapped in f650d13. CI: x64 8:17, arm64 1:35 (final head). The first head failed only the pull-request body check, because the body had no `Feature:` line. Put one in every PR body.
+- Device / acceptance: the next Deck nightly runs `saves.journal` for the first time. M2-17 `passes: false`, not READY-FOR-DEVICE. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: read that run's `saves.journal` result, `safety.owner-state` and `harness.run` (and whether `sessionMembers` reached a flatpak RetroArch) before building the 'All saves uploaded' part of the check (#464).
+- Notes: the run stopped at a clean boundary, so the next part is built on the scenario's first device result. Everything is merged and no claim is held.
