@@ -1,11 +1,10 @@
 shortcut: {"appid": 2377115461, "gameid": 10209633163844517888, "source": "record", "reason": null}
 target shortcut: {"appid": 3012914934, "gameid": 12940371107193552896, "source": "record", "reason": null}
 sign-in: bridge-readonly-token
-fake RomM: http://127.0.0.1:41201
+fake RomM: http://127.0.0.1:36571
 argosy.shapes: fail
 muted sink 73
-powerprofile.py: armada-power profile: [Errno 2] No such file or directory: 'armada-power'
-power profile: not recorded, so not switched
+recorded profile custom
 started through steam
 profile request answered unchanged:unknown
 profile request answered unchanged:unknown
@@ -14,12 +13,12 @@ profile request answered unchanged:unknown
 app: exited 0
 {"route": "/library/app/3012914934", "library": false}
 {"route": "/library/home", "library": true}
-screen: dark in 139 of 139 looks while the app ran
+screen: dark in 302 of 302 looks while the app ran
 screen: woken after the run: "yes"
-nothing to restore
+restored profile custom
 restored sink 73
 owner state: pass
-fake-romm: SIGTERM to 2000596
+fake-romm: SIGTERM to 3122125
 audio: muted and put back
 minimal harness: version 0.20.0, harness.run pass
 {"added": false, "needsAttended": false}
