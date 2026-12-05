@@ -65,19 +65,23 @@ function key(name: string): string {
  * nothing outside the emulator knows which it is. A descriptor that says
  * nothing means the BIOS folder itself, which is what a BIOS folder normally
  * is.
+ *
+ * `paths` stands in for the emulator's own folders where the same answer is
+ * wanted for another tree, such as a self-test's sandbox.
  */
-function targetOf(
+export function targetOf(
   emulator: EmulatorState,
   system: string,
   fileName: string,
-  env: SaveEnvironment
+  env: SaveEnvironment,
+  paths: EmulatorState['paths'] = emulator.paths
 ): string | null {
   const place = emulatorById(emulator.id)?.bios
-  if (!place) return emulator.paths.bios
+  if (!place) return paths.bios
   return place({
     system,
     fileName,
-    paths: emulator.paths,
+    paths,
     configDir: emulator.configDir,
     dataDir: emulator.dataDir,
     installDir: emulator.install?.location ?? null,
@@ -95,7 +99,7 @@ function targetOf(
  * report a file the user placed there by hand as missing and then install a
  * second copy at the root.
  */
-async function existingFiles(dir: string): Promise<Set<string>> {
+export async function existingFiles(dir: string): Promise<Set<string>> {
   const found = new Set<string>()
   let entries
   try {

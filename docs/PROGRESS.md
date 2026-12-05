@@ -6212,3 +6212,31 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M1-19 `passes: false`.
 - Next: M1-19 part 3, the device check `bios.targets` (#560).
+
+## 2026-12-05 20:26 UTC session cse_0178hDCDArmzKpjauQPMiKtx (routine run)
+
+- Device results: none new since 50ee9b7@deck.
+- Previous unit: #562 (M1-19 part 2, verified and unverified BIOS files), merged at 17540e0f0bf570a0e8e130bc4756574e504dd404. Evaluator: PASS (full `test:app` 306/306). CI: x64 8:38, arm64 1:42.
+- Worked on: M1-19 part 3a (tracking #560), this PR: the `bios.targets` scenario, not yet asked for by any run.
+- Result: `src/main/selftestbios.ts`. The scenario covers each installed emulator that has a BIOS folder. For each one:
+  - It resolves the folder each of its system's known files goes to, with the BIOS screen's own `targetOf`.
+  - It counts which of those files are already there. It only reads the owner's folders (`existingFiles`).
+  - It installs one fixture BIOS where `targetOf` puts it for the emulator's sandbox (`devicePlan`). The fixture must land inside the folder the recipe points the emulator at (`plan.bios`). It is written beside that folder and hard-linked in, so it never replaces a file. It is then removed, and nothing else is.
+  - Metrics per emulator: `resolved`, `present`, `missing` and `placed`. When the emulator cannot be sandboxed, a `sandbox` metric carries the plan's cause instead.
+  - The verdict: `skip` `no-bios-emulator` when no emulator has a BIOS folder, and `skip` `cannot-sandbox` when none can be sandboxed. `fail` `folder-unresolved:<id>` or `fixture-not-found:<id>`. Otherwise `pass`. No path is reported.
+  - `targetOf` and `existingFiles` in `src/main/bios.ts` are exported for it, and `targetOf` takes the folders to answer for.
+- Evidence: `src/main/selftestbios.test.ts` (8 tests):
+  - The pass: the owner's file is found whatever its case, the owner's folder is unchanged, the sandbox is left empty, and no owner path is reported.
+  - A system with no known files.
+  - A file already in the sandbox, which is left as it was.
+  - No emulator with a BIOS folder, and one with no install.
+  - A sandbox skip alone, and one beside a pass.
+  - A fixture that cannot be placed.
+  - An unresolved folder.
+
+  `savewriter.allowlist.test.ts` names the new module and where it writes. check.sh green through the device shell scripts (3403 unit tests, coverage 97.60/94.58/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
+
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none yet. M1-19 `passes: false`.
+- Next: M1-19 part 3b. Wire `bios.targets` into the self-test (`src/main/index.ts`). Prove it in `test:app`'s self-test against a stub emulator. Have run.sh ask for it. Describe it in docs/TESTING.md. Then READY-FOR-DEVICE M1-19.
