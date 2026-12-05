@@ -6078,7 +6078,7 @@ Lines the tooling reads (exact forms):
 - Next: M2-17 part 4b-2c-4b (#464, steps on the issue): the parent's `saves.journal` scenario, in two parts. First the child's home (with `setupComplete`), its request and a control client. Then the spawn, hold, kill, restart and catalogue entry.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. `test:app` runs on this VM when `ELECTRON_EXEC_PATH` points at a wrapper that adds `--no-sandbox`.
 
-## 2026-12-05 15:50 UTC session cse_0178hDC9ftvQqRji9c1SGk5r (routine run)
+## 2026-12-05 15:43 UTC session cse_0178hDC9ftvQqRji9c1SGk5r (routine run)
 
 - Device results: 83e71ef@deck complete; no safety failures, no regressions, nothing newly passing (the same three fails as 5271f8b: `power.deck-profile` #468, `argosy.shapes`, `startup.cold`). `selftest.complete` took all three shots again.
   - DEVICE-RESULTS 83e71ef60628a619908deb1ab39c6b84fc0dd6a8@deck complete
