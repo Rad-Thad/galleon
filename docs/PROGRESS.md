@@ -6009,3 +6009,11 @@ Lines the tooling reads (exact forms):
 - Analysis (#542): the app in 246d2ac is byte for byte the app in f5dbfa7, whose Deck run took all three shots. 246d2ac changed only the test fake, its tests and docs. The Emulators screen draws a spinner until the server answers `library.platforms()` (`PlatformList`), and the shot waits `SCREEN_TIMEOUT_MS` for the screen to draw without one, so a slow answer from the owner's server leaves the shot missing. The run's app log was bundled before the shots, so it does not say which of the probe's codes (`no-menu-item`, `not-drawn`) it was.
 - Device / acceptance: M0-21 `passes: false` until the regression is fixed and a Deck run passes.
 - Next: #542 first (rule 2). Reproduce in a unit test of `takeScreenshots` with a screen whose spinner outlasts the wait. Carry the probe's code into the missing entry (`emulators:screen-not-reached:not-drawn`), so the next run says which it was. Then make the Emulators screen independent of the server's latency for the shot, without raising the timeout as the whole fix. After that, M2-17 part 4b-2c-3 (#464).
+
+## 2026-12-05 11:31 UTC session cse_0178hDCCDeCCuvD6tQ6diSMU (routine run)
+
+- Device results: none new since 246d2ac@deck (entry above).
+- Worked on: #543 (the ingestion of 246d2ac@deck: M0-21 back to false, regression #542), merged at 490dda13ad078d03c754ce123f0f844551dd6b56. CI: x64 8:43, arm64 1:17.
+- Device / acceptance: M0-21 waits on #542's fix and a passing Deck run. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: #542 first (steps on the issue): reproduce the missing Emulators shot in a `takeScreenshots` unit test, carry the probe's code into the missing entry, and make the shot independent of the server's latency. Then M2-17 part 4b-2c-3 (#464).
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held.
