@@ -6035,6 +6035,6 @@ Lines the tooling reads (exact forms):
 - Result: `NOT_REACHED` in `src/main/selftestshots.ts`. The probe answers `still-loading` when the screen drew but its spinner outlasted the wait (the Emulators screen waits on the server's platforms), `not-drawn` when it never appeared, `no-menu-item`; the main side adds `probe-failed` (the script threw, or answered something it does not send) and `page-stopped` (the renderer stopped answering). docs/TESTING.md names them.
 - Evidence: `src/main/selftestshots.test.ts` "screenProbe in a page" (4, the real probe in happy-dom): "a spinner that outlasts the wait is still loading, not undrawn" fails on the old probe, which answered `not-drawn`; the takeScreenshots tests now expect each reason. check.sh green through the device shell scripts (3349 unit tests, coverage 97.56/94.69/96.22); `test:install` fails here only because of the session's `rm` guard.
 - Evaluator: below, in the PR.
-- CI wall time: #545 in the next entry; this PR's too.
+- CI wall time: this PR (#545) in the next entry. Its first two heads failed only `pr-body.mjs` (no `Feature:` line; the second head was pushed before the body was edited, so its run read the old body): x64 3:09 and 2:38, arm64 1:08 and 1:44. Edit a PR's body before pushing the head that needs it.
 - Device / acceptance: M0-21 `passes: true` (9a87e6b@deck). #542 stays open until a Deck miss names its reason, or ten Deck runs in a row take every shot.
 - Next: M2-17 part 4b-2c-3 (#464).
