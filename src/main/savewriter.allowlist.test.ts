@@ -56,6 +56,7 @@ const ALLOWED: Record<string, string> = {
   'main/library.ts': 'an uninstalled game under the ROMs folder',
   'main/librarymove.ts': 'games of the shared library, carried to the folder the player chose',
   'main/log.ts': 'the log file',
+  'main/mpv/controls.ts': "mpv's pad controls, in Galleon's own folder under the runtime directory",
   'main/offline.ts': 'the offline cache',
   'main/releases.ts': 'emulator releases in the emulators folder',
   'main/report.ts': 'a problem report',
