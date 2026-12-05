@@ -275,7 +275,8 @@ describe('device-bundle', () => {
       token: 'tok',
       romIds: [3],
       scratch: '/s',
-      ready: '/r'
+      ready: '/r',
+      games: []
     })
     assert.throws(() => parseFakeArgs(args, {}), /FAKE_ROMM_TOKEN/)
     assert.throws(() => parseFakeArgs(['--rom-ids', '3,x', ...args.slice(2)], env), /rom-ids/)

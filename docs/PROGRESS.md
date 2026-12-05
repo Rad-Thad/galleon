@@ -5976,3 +5976,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2c (#464): the parent's `saves.journal` scenario, which starts the child with a request naming `owner` (the owner's home and per-user flatpak folder), kills it mid-upload and restarts it. On the Deck it skips on the missing SNES core until #505.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. `test:app` cannot run on this VM (local Electron crashes on start); CI's x64 leg is its gate. Date a PROGRESS entry no later than the PR's opening.
+
+## 2026-12-05 10:35 UTC session cse_0178hDCCDeCCuvD6tQ6diSMU (routine run)
+
+- Device results: f5dbfa7@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-05T10:10Z ("no new nightly").
+  - DEVICE-RESULTS f5dbfa737449af7c24540a6a15cb7d134cfb450c@deck complete
+- Worked on: M2-17 part 4b-2c-1 (tracking #464), this PR: the on-device fake RomM serves a payload as a game, so the self-test's child can download what it plays. The fake served only save calls, so the child's `startDownload` had nothing to fetch.
+- Result: `test/device/fake-romm/games.ts`. The program takes `--game <id>=<absolute path>` (repeatable): `GET /api/roms/{id}` describes the file as RomM does a scanned single-file ROM (platform from its folder, as `payloadFor` reads a payload's system; MD5 and SHA-1 of the bytes served), and `GET /api/roms/{id}/content/{fs_name}` serves it, ranges answered with a 206 and one past the end with a 416. A game is one of the fake's ROMs, so saves for it are taken. Behind the token like every other call.
+- Evidence: `test/saves/fake-games.test.ts` (7), through the app's own `RommClient`: "it downloads whole and resumable, and the digest holds" (`supportsRange` true, `fileTransfers` not file by file, `downloadRom` verified against the MD5), the page's fields, the 401s and 404s, ranges, and the program's `--game` parsing. `scripts/device-bundle.test.ts` takes the new `games` field. check.sh green through the device shell scripts (3345 unit tests, coverage 97.56/94.67/96.21); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2c-2 (#464): fakeromm.py and run.sh pass `--game` for the RetroArch payload; then the parent's `saves.journal` scenario, which writes the child's request (`fakeRomm`, `play`, `owner`), spawns the child, holds and kills it mid-upload, and restarts it.
