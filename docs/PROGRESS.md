@@ -6284,3 +6284,17 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: the next Deck nightly runs #564's fix. M1-19 and M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: read the next Deck run's `saves.journal`. Then M1-19 part 3b (#560 has the steps): wire `bios.targets`, write its app test, have run.sh ask for it, describe it in TESTING.md, and write READY-FOR-DEVICE.
 - Notes: the run stopped at a clean boundary, with a long session's context nearly spent, rather than start part 3b. Everything is merged and no claim is held. On this VM Electron runs only through a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`, because the VM runs as root.
+
+## 2026-12-05 23:36 UTC session cse_0178hDCBQyYYgdG9EB3VHFjM (routine run)
+
+- Device results: cef3152@deck complete, the first Deck run with #564. No safety failures and no regressions. `saves.journal` now passes the waiting stage (its shot shows 'Saves waiting to upload'), then fails `upload-not-resumed-timeout`: within `UPLOADED_MS` of the fake coming back, the restart stored nothing. M2-17 has never passed, so no `passes` flips. The other fails are the known three: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`.
+  - DEVICE-RESULTS cef31524ed99848a15cd83c7c9c9f5cf58dd888a@deck complete
+- Previous unit: #564, CI x64 8:44, arm64 1:27 (in the last entry).
+- Worked on: M2-17 (tracking #464), this PR: the check says what a restart whose upload never came is left with.
+- Why: the child's log never reaches the results, so the timeout said only that nothing arrived. The CI app test, with a stub emulator, uploads after the same kill and restart. The leading suspect is the Deck's flatpak emulator: the drain holds back a game whose noted session or flatpak app still runs (`sessionAlive`, "left a game whose emulator still runs"), and nothing reports that from the device.
+- Result: `restartFacts` (`src/main/selftestjournal.ts`) adds numbers, never text, to `upload-not-resumed-*` and `uploaded-not-shown-*`: `sessionsLeft`, `flatpakLeft`, and counts of the restart's catch-up lines after its last start (`catchUps`, `serverBack`, `orphanWaits`, `orphanSkips`, `drains`, `drainErrors`). `endChildSessions` reads the record through the same `childSessions`. The save engine is untouched.
+- Evidence: `src/main/selftestjournal.test.ts` (24 pass): "fails when the restart does not finish the upload" now asserts the facts are read for the child's home while the restart still runs; "counts the noted sessions' live processes, their running flatpaks and the restart's lines" (only lines after the restart's ready line count); "no record counts no sessions, and no log or no start in it counts nothing"; "each line it counts is one the app logs". check.sh green through the device shell scripts; `test:install` fails here only because of the session's `rm` guard. docs/TESTING.md lists the metrics.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck nightly's `saves.journal` metrics name the cause. M2-17 `passes: false`.
+- Next: fix what those metrics name. Then M1-19 part 3b (#560).

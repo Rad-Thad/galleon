@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionMembers } from './emulatorsession.ts'
+import { flatpakRunning } from './host.ts'
 import { log } from './log.ts'
 import { groupMembers } from './selftestprocs.ts'
 import { CHILD_FILE, ownerInstall, type ChildOwner, type ChildRequest } from './selftestchild.ts'
@@ -199,6 +200,8 @@ export interface JournalSources {
   }>
   /** Reads the child's state record; see `readChildState`. */
   read?: (path: string) => string
+  /** What the restart is left with when its upload does not come; see `restartFacts`. */
+  facts?: (home: string) => Promise<CheckResult['metrics']>
 }
 
 /**
@@ -222,6 +225,7 @@ export function journalScenario(sources: JournalSources): Scenario {
   const members = sources.members ?? ((group: number) => groupMembers(group))
   const endSessions = sources.endSessions ?? endChildSessions
   const read = sources.read ?? ((path: string) => readFileSync(path, 'utf8'))
+  const facts = sources.facts ?? ((home: string) => restartFacts(home))
   const times = {
     held: HELD_MS,
     waiting: WAITING_MS,
@@ -283,6 +287,9 @@ export function journalScenario(sources: JournalSources): Scenario {
       reason === SKIP.aborted
         ? result('skip', metrics, SKIP.aborted, evidence)
         : result('fail', metrics, STAGED.has(reason) ? `${stage}-${reason}` : reason, evidence)
+    /** `restartFacts`, except for a run input has stopped, which ends without waiting on them. */
+    const factsUnlessAborted = async (reason: string): Promise<CheckResult['metrics']> =>
+      reason === SKIP.aborted ? {} : facts(home)
     /** Set while this check has the fake stopped, so it is never left that way. */
     let fakeStopped = false
 
@@ -352,7 +359,8 @@ export function journalScenario(sources: JournalSources): Scenario {
           resumed.reason,
           {
             heldMs,
-            dropped: released.state.dropped
+            dropped: released.state.dropped,
+            ...(await factsUnlessAborted(resumed.reason))
           },
           evidence
         )
@@ -369,7 +377,12 @@ export function journalScenario(sources: JournalSources): Scenario {
         stored: stored(resumed.state)
       }
       if (uploaded.kind === 'missed') {
-        return missed('uploaded-not-shown', uploaded.reason, metrics, evidence)
+        return missed(
+          'uploaded-not-shown',
+          uploaded.reason,
+          { ...metrics, ...(await factsUnlessAborted(uploaded.reason)) },
+          evidence
+        )
       }
       metrics.uploadedMs = now() - backAt
       const last = shown as ChildStateRecord | null
@@ -464,19 +477,20 @@ async function stopChild(
   return true
 }
 
+/** An emulator session the child noted in its played-this-boot record. */
+interface NotedSession {
+  leader: number
+  started: number
+  flatpak?: string
+}
+
 /**
- * SIGKILL what is left of each emulator session the child noted in its
- * played-this-boot record (`Launcher`'s `noteSession`), named by leader pid
- * and start time so a reused pid is never taken for it (`sessionMembers`).
- * Read from the file rather than through the store: the child is gone and
- * its boot is this one, so every row there is this check's.
+ * The sessions in the child's played-this-boot record (`Launcher`'s
+ * `noteSession`). Read from the file rather than through the store: the
+ * child is gone or is not this process, and its boot is this one, so every
+ * row there is this check's.
  */
-export function endChildSessions(
-  home: string,
-  members: (session: { leader: number; started: number }) => number[] = (session) =>
-    sessionMembers(session),
-  kill: (pid: number, signal: NodeJS.Signals) => void = (pid, signal) => process.kill(pid, signal)
-): void {
+function childSessions(home: string): NotedSession[] {
   let games: unknown
   try {
     games = (
@@ -485,17 +499,41 @@ export function endChildSessions(
       }
     ).games
   } catch {
-    return
+    return []
   }
-  if (!Array.isArray(games)) return
+  if (!Array.isArray(games)) return []
+  const sessions: NotedSession[] = []
   for (const game of games) {
-    const session = (game as { session?: { leader?: unknown; started?: unknown } } | null)?.session
+    const session = (
+      game as { session?: { leader?: unknown; started?: unknown; flatpak?: unknown } } | null
+    )?.session
     const leader = session?.leader
     const started = session?.started
     if (!Number.isSafeInteger(leader) || !Number.isFinite(started) || (leader as number) <= 1) {
       continue
     }
-    for (const pid of members({ leader: leader as number, started: started as number })) {
+    sessions.push({
+      leader: leader as number,
+      started: started as number,
+      ...(typeof session?.flatpak === 'string' ? { flatpak: session.flatpak } : {})
+    })
+  }
+  return sessions
+}
+
+/**
+ * SIGKILL what is left of each emulator session the child noted, named by
+ * leader pid and start time so a reused pid is never taken for it
+ * (`sessionMembers`).
+ */
+export function endChildSessions(
+  home: string,
+  members: (session: { leader: number; started: number }) => number[] = (session) =>
+    sessionMembers(session),
+  kill: (pid: number, signal: NodeJS.Signals) => void = (pid, signal) => process.kill(pid, signal)
+): void {
+  for (const { leader, started } of childSessions(home)) {
+    for (const pid of members({ leader, started })) {
       log.info('selftest', "ending the journal check's child's emulator", { pid })
       try {
         kill(pid, 'SIGKILL')
@@ -504,6 +542,64 @@ export function endChildSessions(
       }
     }
   }
+}
+
+/**
+ * Lines of the child's log that say how its catch-up went, by the metric
+ * each is counted under. Messages, never their fields, so nothing the child
+ * logged about a path or the fake leaves the device.
+ */
+export const RESTART_LINES = {
+  catchUps: 'catching up with the server',
+  serverBack: 'the server is answering again',
+  orphanWaits: 'a game waits for its emulator to close',
+  orphanSkips: 'left a game whose emulator still runs',
+  drains: 'handed over what a spell offline left behind',
+  drainErrors: 'could not send what a session left behind'
+} as const
+
+/** The line each start of the child logs once it is up; the counts start after the last. */
+export const CHILD_READY_LINE = 'ready as a self-test child'
+
+/**
+ * What a restart whose upload never came is left with, as numbers: the live
+ * processes of the emulator sessions the killed start noted, how many of
+ * their flatpak apps flatpak says still run (the app's own test before it
+ * sends a game's saves, `sessionAlive`), and the restart's catch-up lines
+ * (`RESTART_LINES`). Without them a timeout says only that nothing arrived;
+ * the child's log never reaches the run's results.
+ */
+export async function restartFacts(
+  home: string,
+  deps: {
+    members?: (session: { leader: number; started: number }) => number[]
+    running?: (appId: string) => Promise<boolean>
+    read?: (path: string) => string
+  } = {}
+): Promise<CheckResult['metrics']> {
+  const members = deps.members ?? ((session) => sessionMembers(session))
+  const running = deps.running ?? flatpakRunning
+  const read = deps.read ?? ((path: string) => readFileSync(path, 'utf8'))
+  const sessions = childSessions(home)
+  let sessionsLeft = 0
+  let flatpakLeft = 0
+  for (const session of sessions) {
+    sessionsLeft += members(session).length
+    if (session.flatpak !== undefined && (await running(session.flatpak))) flatpakLeft++
+  }
+  const metrics: CheckResult['metrics'] = { sessionsLeft, flatpakLeft }
+  let lines: string[] | null
+  try {
+    lines = read(join(home, 'logs', 'app.log')).split('\n')
+  } catch {
+    lines = null
+  }
+  const ready = lines ? lines.findLastIndex((line) => line.includes(CHILD_READY_LINE)) : -1
+  const since = lines && ready >= 0 ? lines.slice(ready + 1) : null
+  for (const [metric, text] of Object.entries(RESTART_LINES)) {
+    metrics[metric] = since ? since.filter((line) => line.includes(text)).length : null
+  }
+  return metrics
 }
 
 function signalGroup(pid: number, signal: NodeJS.Signals): void {
