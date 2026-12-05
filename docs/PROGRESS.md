@@ -5891,3 +5891,14 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M9-10 part 8b (#516, steps there): `watch.live`. The fake Jellyfin's tuner gives a live MPEG-TS or HLS stream, and mpv must play it for 30 s with no stall in its log. Use the same `mpvHome`, remove the socket folder under the runtime folder once a check ends, then write READY-FOR-DEVICE M9-10.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. The PR body needs a `Feature: <id>` line.
+
+## 2026-12-05 06:28 UTC session cse_0178hDCAQ2xLfdcX5wrMptv4 (routine run)
+
+- Device results:
+  - DEVICE-RESULTS f5b9485617a15f4ddb454bc64def612ec863140d@deck complete
+  - PASSES M1-08 device:f5b9485617a15f4ddb454bc64def612ec863140d@deck
+  - No safety failures, no regressions. RetroArch now starts as its flatpak in the sandbox and exits cleanly with its save changed (`launch.retroarch`, `exit.retroarch`); `watch.play` passes on the Deck (mpv full screen and focused, Galleon refocused 425 ms after the stop, no token in an address).
+- Worked on: ingesting the result above (features.json `passes` only).
+- Evaluator: not needed (the flip comes from `device-results.mjs --apply`).
+- Device / acceptance: M9-10 still needs `watch.live`; M1-11 waits on its armadaOS-only checks.
+- Next: M9-10 part 8b (#516): `watch.live`.
