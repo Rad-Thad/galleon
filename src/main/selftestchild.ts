@@ -3,6 +3,7 @@ import { isAbsolute, join } from 'node:path'
 import { log } from './log.ts'
 import { homeFromEnvironment } from './root.ts'
 import { isFakeRomm, type FakeRomm } from './selftest.ts'
+import { realHome, xdgDataHome } from './xdg.ts'
 
 /**
  * A Galleon the device self-test starts beside itself, in a home of its own,
@@ -48,6 +49,20 @@ export interface ChildOwner {
   home: string
   /** Where the owner's per-user flatpaks are; see `SandboxRequest.flatpakUserDir`. */
   flatpakUserDir: string
+}
+
+/**
+ * The owner's install as this process sees it, the same that every launch
+ * check's sandbox reads from (`devicePlan`), so the child plays against what
+ * those checks proved.
+ */
+export function ownerInstall(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): ChildOwner {
+  return {
+    home: realHome(),
+    flatpakUserDir: env.FLATPAK_USER_DIR || join(xdgDataHome(), 'flatpak')
+  }
 }
 
 export type ChildTaken =
