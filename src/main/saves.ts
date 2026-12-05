@@ -132,6 +132,22 @@ export interface SaveTarget {
   romPath: string
   /** The launch variant in force, where the emulator offers several. */
   variant?: string
+  /**
+   * The home the emulator expands `~` against, when it is not the user's:
+   * a sandbox that gives it a home of its own. See `SaveSync.confine`.
+   */
+  home?: string
+}
+
+/**
+ * Where save sync may look, for a process whose emulators run in a sandbox:
+ * the self-test child (`selftestchildsave.ts`).
+ */
+export interface SaveConfinement {
+  /** The target as the sandboxed emulator sees its own state and home. */
+  target: (target: SaveTarget) => SaveTarget
+  /** Whether every folder the descriptor named is one sync may touch. */
+  holds: (paths: SavePaths, target: SaveTarget) => boolean
 }
 
 /**
@@ -244,8 +260,34 @@ export async function findLocalAssets(
   return results
 }
 
+/** What a descriptor's `saves` is asked with for this target. */
+export function descriptorContext(target: SaveTarget, env: SaveEnvironment): SaveContext {
+  const { romPath } = target
+  return {
+    paths: target.emulator.paths,
+    system: target.system,
+    romPath,
+    romDir: join(romPath, '..'),
+    romStem: romStemOf(target.rom, romPath),
+    home: target.home ?? realHome(),
+    configDir: target.emulator.configDir,
+    dataDir: target.emulator.dataDir,
+    installDir: target.emulator.install?.location ?? null,
+    variant: target.variant,
+    env
+  }
+}
+
 export class SaveSync {
   private readonly env = fileSystemEnvironment()
+
+  /**
+   * Set only in the self-test child, whose emulators write in a sandbox:
+   * every question about where a game's saves are is then asked as the
+   * sandbox, and answered with nothing when an answer leaves it, so no pull,
+   * push or drain reaches the owner's folders.
+   */
+  confine: SaveConfinement | null = null
 
   /**
    * One sync at a time per game, whoever asked for it.
@@ -307,24 +349,12 @@ export class SaveSync {
    * installed or its descriptor has gone: a game whose emulator was uninstalled
    * still has assets on the server worth listing.
    */
-  private locate(target: SaveTarget): SavePaths {
+  private locate(asked: SaveTarget): SavePaths {
+    const target = this.confine ? this.confine.target(asked) : asked
     const descriptor = emulatorById(target.emulator.id)
     if (!descriptor) return { saves: null, states: null }
 
-    const romPath = target.romPath
-    const context: SaveContext = {
-      paths: target.emulator.paths,
-      system: target.system,
-      romPath,
-      romDir: join(romPath, '..'),
-      romStem: romStemOf(target.rom, romPath),
-      home: realHome(),
-      configDir: target.emulator.configDir,
-      dataDir: target.emulator.dataDir,
-      installDir: target.emulator.install?.location ?? null,
-      variant: target.variant,
-      env: this.env
-    }
+    const context = descriptorContext(target, this.env)
 
     try {
       const paths = descriptor.saves(context)
@@ -343,6 +373,15 @@ export class SaveSync {
         tag: paths.emulator ?? null,
         unsyncableReason: localize(paths.unsyncableReason, i18n())
       })
+      // Nothing at all rather than the folders that do hold: a sync that
+      // could touch any folder outside the sandbox touches none.
+      if (this.confine && !this.confine.holds(paths, target)) {
+        log.warn('saves', 'a save folder is outside the sandbox, so nothing is synced', {
+          romId: target.rom.id,
+          emulator: target.emulator.id
+        })
+        return { saves: null, states: null }
+      }
       return paths
     } catch (cause) {
       // A descriptor that fails to resolve a path is a bug, but not one worth

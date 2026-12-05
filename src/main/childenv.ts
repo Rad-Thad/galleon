@@ -119,10 +119,11 @@ export function environmentChanges(
 export function spawnEmulator(
   argv: readonly string[],
   descriptorEnv: Readonly<Record<string, string>> = {},
-  parentEnv: Env = process.env
+  parentEnv: Env = process.env,
+  cwd?: string
 ): ChildProcess {
   const env = childEnvironment(parentEnv, descriptorEnv)
   log.debug('emulator', 'child environment', environmentChanges(parentEnv, env))
   const [cmd, ...args] = argv
-  return spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], detached: true, env })
+  return spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], detached: true, env, cwd })
 }

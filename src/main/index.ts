@@ -15,6 +15,7 @@ import { Store } from './store.ts'
 import { AUTH_STORAGE_CHECK, authStorageScenario } from './selftestauth.ts'
 import { reportRefusal, runAndReport, takeRequest } from './selftest.ts'
 import { playRequested, readChildRequest } from './selftestchild.ts'
+import { childSandbox, childSaveConfinement } from './selftestchildsave.ts'
 import { DOWNLOAD_CHECK, downloadScenario } from './selftestdownload.ts'
 import { SDCARD_CHECK, sdCardScenario } from './selftestsdcard.ts'
 import {
@@ -174,6 +175,12 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
     // Before the store is read by anything that could send, so the first
     // request already goes to the fake and nowhere else.
     rommix.serveOnly(child.request.fakeRomm.baseUrl, child.token)
+    // Before anything is played or drained: every emulator it starts runs in
+    // the self-test's sandbox, and save sync looks for its saves there and
+    // nowhere else. See `childSandbox`.
+    const owner = child.request.owner ?? null
+    rommix.launcher.sandbox = childSandbox({ home: resolveRoot(), owner, parentEnv: process.env })
+    rommix.saveSync.confine = childSaveConfinement(resolveRoot(), owner)
     // Its screens are photographed into the run's records, which must not
     // name the owner's server, offered from stock RomMix's sign-in.
     rommix.hideIdentity()

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { log } from './log.ts'
 import { homeFromEnvironment } from './root.ts'
 import { isFakeRomm, type FakeRomm } from './selftest.ts'
@@ -35,6 +35,19 @@ export interface ChildRequest {
    * Galleon cannot press Play in the child's window, so it asks here.
    */
   play?: { romId: number }
+  /**
+   * The owner's install as the parent sees it, which the sandbox reads from
+   * and never writes; the child's own environment is the parent's to point
+   * elsewhere. Without it the child plays nothing (`childSandbox`).
+   */
+  owner?: ChildOwner
+}
+
+export interface ChildOwner {
+  /** The owner's home. */
+  home: string
+  /** Where the owner's per-user flatpaks are; see `SandboxRequest.flatpakUserDir`. */
+  flatpakUserDir: string
 }
 
 export type ChildTaken =
@@ -91,6 +104,15 @@ export function parseChildRequest(
     }
     request.play = { romId }
   }
+  if (r.owner !== undefined) {
+    const owner = (typeof r.owner === 'object' && r.owner !== null ? r.owner : {}) as Record<
+      string,
+      unknown
+    >
+    const { home, flatpakUserDir } = owner
+    if (!absolute(home) || !absolute(flatpakUserDir)) return refused('child-owner')
+    request.owner = { home, flatpakUserDir }
+  }
   return { kind: 'request', request }
 }
 
@@ -143,6 +165,10 @@ export async function playRequested(request: ChildRequest, deps: PlayDeps): Prom
     })
     return 'failed'
   }
+}
+
+function absolute(value: unknown): value is string {
+  return typeof value === 'string' && isAbsolute(value) && !value.includes('\0')
 }
 
 function refused(reason: string): { kind: 'refused'; reason: string } {
