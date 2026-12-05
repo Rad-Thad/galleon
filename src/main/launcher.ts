@@ -323,7 +323,8 @@ export class Launcher {
     if (this.current || this.screenTaken()) return failure(t('launch.alreadyRunning'))
 
     const sandboxed = this.sandbox?.(options) ?? null
-    // The child has no window to show a sentence in; its log is read instead.
+    // Only the self-test child sets a sandbox, and its launch result is read
+    // from its log, never put on screen, so the reason stays a code.
     if (sandboxed?.kind === 'skip') return failure(sandboxed.reason)
     const argv = sandboxed ? sandboxed.argv : this.buildCommand(options)
     if (!argv) {
