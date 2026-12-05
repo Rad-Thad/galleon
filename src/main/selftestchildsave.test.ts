@@ -194,8 +194,8 @@ describe("RetroArch's save in the sandbox, on disk", () => {
     assert.equal(savesInSandbox(paths, plan.folders), true)
 
     // RetroArch's own answer: the sandbox's empty config, then the one the
-    // launch appends, which names the folders and sorts nothing into
-    // subfolders, as save sync assumed.
+    // launch appends, which names the folders. Neither turns any sorting on,
+    // so both sides fall back to libretro's defaults for it.
     const append = plan.argv[plan.argv.indexOf('--appendconfig') + 1]
     const config = plan.argv[plan.argv.indexOf('--config') + 1]
     const env = fileSystemEnvironment()
