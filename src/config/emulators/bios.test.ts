@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { biosInstallStep } from '../bios.ts'
 import { armsx2 } from './armsx2/index.ts'
 import { declaredDirs, dirBases } from './dirs.ts'
 import { duckstation } from './duckstation/index.ts'
@@ -331,4 +332,14 @@ test('a folder a descriptor does not declare stays unknown, and home falls back 
   assert.equal(paths.states, null)
   assert.equal(paths.home, ARMADA_ROOTS.xdgConfig)
   assert.equal(paths.roms, ARMADA_ROOTS.library)
+})
+
+test('a verified file installs without asking, confirmed or not', () => {
+  assert.equal(biosInstallStep({ verified: true }, false), 'install')
+  assert.equal(biosInstallStep({ verified: true }, true), 'install')
+})
+
+test('an unverified file asks the player first, and installs once they confirm', () => {
+  assert.equal(biosInstallStep({ verified: false }, false), 'confirm')
+  assert.equal(biosInstallStep({ verified: false }, true), 'install')
 })

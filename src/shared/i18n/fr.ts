@@ -395,6 +395,8 @@ export const fr: Catalog = {
   'bios.syncFailed_other': '{count} en échec',
   'bios.syncUnavailable_one': '{count} absent du serveur',
   'bios.syncUnavailable_other': '{count} absents du serveur',
+  'bios.syncUnverified_one': '{count} non vérifié, à installer vous-même',
+  'bios.syncUnverified_other': '{count} non vérifiés, à installer vous-même',
   'bios.groupMeta_one': '{installed} sur {count} fichier en place',
   'bios.groupMeta_other': '{installed} sur {count} fichiers en place',
   'bios.statusUnknown': 'Inconnu',
@@ -405,6 +407,10 @@ export const fr: Catalog = {
   'bios.itemRequired': 'Requis',
   'bios.itemOptional': 'Facultatif',
   'bios.itemVerified': 'Vérifié',
+  'bios.unverifiedTitle': 'Installer un BIOS non vérifié ?',
+  'bios.unverifiedBody':
+    'RomM n’a pas reconnu {file} comme un dump connu et sain. Un dump erroné ou abîmé peut empêcher les jeux de démarrer. Ne l’installez que si vous avez confiance en sa provenance.',
+  'bios.unverifiedInstall': 'Installer quand même',
   'bios.uploadedForPlatform': 'Déposé sur RomM pour cette plateforme',
   'bios.notOnServer': 'Absent de votre serveur',
 
@@ -1265,6 +1271,7 @@ export const fr: Catalog = {
 
   'error.biosListFailed': 'Impossible de lire les fichiers BIOS sur le serveur : {reason}',
   'error.biosGone': 'Ce fichier BIOS n’est plus sur le serveur',
+  'error.biosUnverified': '{name} n’est pas vérifié par RomM, il n’a donc pas été installé',
   'error.biosNowhere': 'Galleon n’a nulle part où mettre ce fichier BIOS',
 
   'error.assetGone': '{file} n’est plus là pour être supprimé',

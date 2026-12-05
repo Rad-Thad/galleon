@@ -399,6 +399,8 @@ export const en = {
   'bios.syncFailed_other': '{count} failed',
   'bios.syncUnavailable_one': '{count} not on the server',
   'bios.syncUnavailable_other': '{count} not on the server',
+  'bios.syncUnverified_one': '{count} unverified, left for you to install',
+  'bios.syncUnverified_other': '{count} unverified, left for you to install',
   'bios.groupMeta_one': '{installed} of {count} file in place',
   'bios.groupMeta_other': '{installed} of {count} files in place',
   'bios.statusUnknown': 'Unknown',
@@ -409,6 +411,10 @@ export const en = {
   'bios.itemRequired': 'Required',
   'bios.itemOptional': 'Optional',
   'bios.itemVerified': 'Verified',
+  'bios.unverifiedTitle': 'Install an unverified BIOS?',
+  'bios.unverifiedBody':
+    'RomM could not match {file} to a known good dump. A wrong or damaged dump can stop games from starting. Install it only if you trust where it came from.',
+  'bios.unverifiedInstall': 'Install anyway',
   'bios.uploadedForPlatform': 'Uploaded to RomM for this platform',
   'bios.notOnServer': 'Not on your server',
 
@@ -1238,6 +1244,7 @@ export const en = {
 
   'error.biosListFailed': 'Cannot read the BIOS files on the server: {reason}',
   'error.biosGone': 'That BIOS file is no longer on the server',
+  'error.biosUnverified': '{name} is not verified by RomM, so it was not installed',
   'error.biosNowhere': 'Galleon has nowhere to put that BIOS file',
 
   'error.assetGone': '{file} is no longer there to delete',

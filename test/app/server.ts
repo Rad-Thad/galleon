@@ -648,7 +648,11 @@ function discSet(id: number, name: string, host: RommPlatform, folder: string): 
 }
 
 /** A BIOS file the server holds, with the digest of what it will serve. */
-function firmware(id: number, fileName: string): { item: RommFirmware; content: Buffer } {
+function firmware(
+  id: number,
+  fileName: string,
+  verified = true
+): { item: RommFirmware; content: Buffer } {
   const content = Buffer.from(`RomMix integration test firmware — ${fileName}\n`)
   return {
     content,
@@ -658,7 +662,7 @@ function firmware(id: number, fileName: string): { item: RommFirmware; content: 
       file_name_no_ext: fileName.replace(/\.[^.]+$/, ''),
       file_extension: fileName.split('.').pop() ?? '',
       file_size_bytes: content.length,
-      is_verified: true,
+      is_verified: verified,
       // Checked before the file is allowed to stand: a BIOS that is the wrong
       // bytes is a console that hangs on a black screen, and nothing on the way
       // to that names the file.
@@ -867,10 +871,18 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
   ]
   // Held for the Sega CD alone, so a test can tell a platform that needs
   // something from one that does not. The required file and one of the
-  // optional ones — the third stays missing, which is what makes the screen's
-  // count worth reading.
+  // optional ones, verified, and the third as RomM holds a dump it could not
+  // match: installing everything leaves it out, and it goes in only once the
+  // player has confirmed it.
   const held_firmware = new Map<number, { item: RommFirmware; content: Buffer }[]>([
-    [4, [firmware(70, 'bios_CD_U.bin'), firmware(71, 'bios_CD_E.bin')]]
+    [
+      4,
+      [
+        firmware(70, 'bios_CD_U.bin'),
+        firmware(71, 'bios_CD_E.bin'),
+        firmware(72, 'bios_CD_J.bin', false)
+      ]
+    ]
   ])
   const roms = [
     rom(1, 'Cave Story MD', megadrive, 'cavestory.md'),
