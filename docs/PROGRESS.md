@@ -5869,3 +5869,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M9-10 part 8 (#516, steps there): the `watch.play` and `watch.live` self-test checks, with a fake Jellyfin on loopback on the device, proved in CI against the mpv stand-in; then READY-FOR-DEVICE M9-10.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. `claude/progress-run-end` still holds #478's merged tip and cannot be replaced from here (a force push is refused), so a closing entry goes on a fresh `claude/progress-<stamp>` branch; #528, opened on that stale tip, is closed. A real mpv (apt) on the VM is a quick way to check mpv's option and input handling; it is not a dependency.
+
+## 2026-12-05 04:38 UTC session cse_0178hDCBYNYNU7jB5LAZUYQV (routine run)
+
+- Device results: 26cddf8@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-05T04:13Z ("no new nightly").
+  - DEVICE-RESULTS 26cddf8@deck complete
+- Worked on: M9-10 part 8a (tracking #516), this PR: the `watch.play` device check.
+- Result: `src/main/selftestfakejellyfin.ts`: a fake Jellyfin in Galleon's process, on 127.0.0.1, serving one clip made frame by frame (raw YUV4MPEG2, no sound, nothing shipped) only to a request with its token in the `Authorization` header, taking the start, progress and stop reports, and counting a token sent in an address. `src/main/selftestwatch.ts`: `watch.play` plays that clip through Watch's own path (`requestWatch`, a `WatchPlayer` made as the app's, mpv over its socket), looks for mpv's focused, full-screen window in the group of the pid it started, plays `PLAY_MS`, stops it, and needs Galleon's window focused within `REFOCUS_MS` of the stop; no mpv is `skip` `mpv-missing`. run.sh asks for it. `deviceCycle`'s window lookups are now `cycleWindows`, shared. The mpv stand-in can fetch the stream with its headers (`FAKE_MPV_FETCH`).
+- Evidence: `src/main/selftestwatch.test.ts` (18), among them "the mpv stand-in, started through Watch's own path, plays the fake's clip and gives the screen back", "with no mpv the check is a skip, never a pass", "a token sent in the address fails the check whatever else went well"; `selftestfakejellyfin.test.ts` (6). A real mpv 0.37 (apt, not a dependency) under Xvfb passed the scenario: position 4.3 s, one stream, start and stop reported, nothing refused, refocus 289 ms (window list faked). check.sh green through the unit tests (3303, coverage 97.26/94.67/96.21); `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M9-10 `passes: false`.
+- Next: M9-10 part 8b: `watch.live`, a live MPEG-TS or HLS stream from the fake's tuner played 30 s with no stall in mpv's log; then READY-FOR-DEVICE M9-10.
