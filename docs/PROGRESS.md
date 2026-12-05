@@ -6038,3 +6038,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: this PR (#545) in the next entry. Its first two heads failed only `pr-body.mjs` (no `Feature:` line; the second head was pushed before the body was edited, so its run read the old body): x64 3:09 and 2:38, arm64 1:08 and 1:44. Edit a PR's body before pushing the head that needs it.
 - Device / acceptance: M0-21 `passes: true` (9a87e6b@deck). #542 stays open until a Deck miss names its reason, or ten Deck runs in a row take every shot.
 - Next: M2-17 part 4b-2c-3 (#464).
+
+## 2026-12-05 13:07 UTC session cse_0178hDCCSy7wm3RqffLNZkYY (routine run)
+
+- Device results: none new since 9a87e6b@deck.
+- Worked on: #545 (9a87e6b@deck ingested, M0-21 passes again; a screen not reached says why, #542), merged at 5ef94005c6ef190288e17f337206ed38dca3fb27. Evaluator: PASS on 7662a07. CI: x64 9:16, arm64 1:42 (final head). #542 stays open until a miss names its reason. This PR, M2-17 part 4b-2c-3 (tracking #464): the fake RomM's `controlUrl` reaches the self-test request.
+- Result: `fakeromm.py start` prints `{"baseUrl", "controlUrl"}` and refuses a ready file whose control is missing or off loopback (now held to the app's `LOOPBACK_URL`, not a prefix). run.sh passes it as `--fake-romm-control-url`; `selftestrequest.py` writes it as `fakeRomm.controlUrl` and refuses one off loopback or without the rest; `parseRequest` (`isFakeRomm`) takes it when present, held to loopback, and the child's request still carries only the address and the token file.
+- Evidence: `test/device/test_fakeromm.py` (two new refusals, `widecontrol` and `nocontrol`; the start test reads the control); `test/device/test_selftestrequest.py` ("the fake RomM's control is written when given", three new refusals); `src/main/selftest.test.ts` (accepted with a control, refused with a null, remote or pathed one); `scripts/device-bundle-requests.test.ts` "run.sh starts the fake RomM ..." reads `GET /state` from the control the request names. docs/TESTING.md updated.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2c-4 (#464): the parent's `saves.journal` scenario: write the child's request (`fakeRomm`, `play: { romId: 2 }`, `owner`), spawn and record the child's pid, `/hold`, wait for the upload, SIGKILL the recorded pid, release, restart, check `/state`.

@@ -5,7 +5,8 @@ The device has no Node, so the fake (`fake-romm/fake-romm.cjs` in the bundle)
 runs on the Electron inside the AppImage, in Node mode. `start` extracts the
 AppImage into the state folder (`--appimage-extract` writes `squashfs-root`
 into the folder it runs in), makes a fresh token, starts the fake on
-127.0.0.1 and waits for its ready file, then prints `{"baseUrl": ...}`. The
+127.0.0.1 and waits for its ready file, then prints `{"baseUrl": ...,
+"controlUrl": ...}`, the second where a check steers it. The
 token goes to `token` in the state folder, readable by the owner alone, and
 reaches the fake through its environment, never its command line.
 
@@ -25,6 +26,7 @@ fake and plays it, as it would from RomM.
 import argparse
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -37,6 +39,8 @@ import launched
 # The Electron binary at the root of the extracted AppImage, named by
 # electron-builder.yml's executableName.
 ELECTRON = "galleon"
+# As the app takes the fake's addresses (selftest.ts, LOOPBACK_URL).
+LOOPBACK_URL = re.compile(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}")
 EXTRACT_SECONDS = 300
 READY_SECONDS = 30
 STOP_WAIT_SECONDS = 10
@@ -114,7 +118,7 @@ def game_args(games):
 
 def start(state, appimage, program, rom_ids, extract_wait=EXTRACT_SECONDS,
           ready_wait=READY_SECONDS, games=()):
-    """The fake's base URL, or None with the reason on stderr and nothing left running."""
+    """The fake's `{"baseUrl", "controlUrl"}`, or None with the reason on stderr and nothing left running."""
     served = game_args(games)
     if served is None:
         print("fake-romm: a game is not a ROM id and a file", file=sys.stderr)
@@ -161,9 +165,10 @@ def start(state, appimage, program, rom_ids, extract_wait=EXTRACT_SECONDS,
             said = json.load(handle)
     except (OSError, ValueError):
         said = None
-    base_url = said.get("baseUrl") if isinstance(said, dict) else None
-    if (found is None or not isinstance(base_url, str)
-            or not base_url.startswith("http://127.0.0.1:") or said.get("pid") != child.pid):
+    said = said if isinstance(said, dict) else {}
+    urls = {name: said.get(name) for name in ("baseUrl", "controlUrl")}
+    if (found is None or not all(_loopback(url) for url in urls.values())
+            or said.get("pid") != child.pid):
         print("fake-romm: it did not say it was listening on 127.0.0.1", file=sys.stderr)
         if child.poll() is None:
             child.kill()
@@ -178,7 +183,11 @@ def start(state, appimage, program, rom_ids, extract_wait=EXTRACT_SECONDS,
                 print(f"fake-romm: its process is still named {ELECTRON}", file=sys.stderr)
     except OSError:
         pass
-    return base_url
+    return urls
+
+
+def _loopback(url):
+    return isinstance(url, str) and LOOPBACK_URL.fullmatch(url) is not None
 
 
 def main(argv=None):
@@ -195,11 +204,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "stop":
         return stop(args.dir)
-    base_url = start(args.dir, os.path.abspath(args.appimage), os.path.abspath(args.program),
-                     args.rom_ids, games=args.game)
-    if base_url is None:
+    urls = start(args.dir, os.path.abspath(args.appimage), os.path.abspath(args.program),
+                 args.rom_ids, games=args.game)
+    if urls is None:
         return 1
-    print(json.dumps({"baseUrl": base_url}))
+    print(json.dumps(urls))
     return 0
 
 

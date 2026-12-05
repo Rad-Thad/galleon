@@ -74,6 +74,12 @@ export interface SelfTestRequest {
 export interface FakeRomm {
   baseUrl: string
   tokenFile: string
+  /**
+   * Where a check steers the fake (`fake-romm/control.ts`), also on loopback.
+   * Only `saves.journal` needs it, so a request without it still runs the
+   * other save checks.
+   */
+  controlUrl?: string
 }
 
 export interface CheckResult {
@@ -228,8 +234,12 @@ export function parseRequest(raw: unknown): Taken {
   // The save checks write to this address, so it is held to loopback here,
   // whatever the harness wrote.
   if (rawFake !== null && !isFakeRomm(rawFake)) return refuse('request-fake-romm')
-  // Only the two fields, so nothing else the harness put beside them travels on.
-  const fakeRomm = rawFake && { baseUrl: rawFake.baseUrl, tokenFile: rawFake.tokenFile }
+  // Only these fields, so nothing else the harness put beside them travels on.
+  const fakeRomm = rawFake && {
+    baseUrl: rawFake.baseUrl,
+    tokenFile: rawFake.tokenFile,
+    ...(rawFake.controlUrl === undefined ? {} : { controlUrl: rawFake.controlUrl })
+  }
   return {
     kind: 'request',
     request: {
@@ -256,13 +266,20 @@ export function parseRequest(raw: unknown): Taken {
 
 const LOOPBACK_URL = /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/
 
+function isLoopbackUrl(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    LOOPBACK_URL.test(value) &&
+    Number(value.slice(value.lastIndexOf(':') + 1)) <= 65535
+  )
+}
+
 export function isFakeRomm(value: unknown): value is FakeRomm {
   if (typeof value !== 'object' || value === null) return false
-  const { baseUrl, tokenFile } = value as Record<string, unknown>
+  const { baseUrl, tokenFile, controlUrl } = value as Record<string, unknown>
   return (
-    typeof baseUrl === 'string' &&
-    LOOPBACK_URL.test(baseUrl) &&
-    Number(baseUrl.slice(baseUrl.lastIndexOf(':') + 1)) <= 65535 &&
+    isLoopbackUrl(baseUrl) &&
+    (controlUrl === undefined || isLoopbackUrl(controlUrl)) &&
     typeof tokenFile === 'string' &&
     isAbsolute(tokenFile) &&
     !tokenFile.includes('\0')

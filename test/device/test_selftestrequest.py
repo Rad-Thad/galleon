@@ -58,13 +58,27 @@ class SelfTestRequestTest(unittest.TestCase):
         self.assertEqual(self.read()["fakeRomm"],
                          {"baseUrl": "http://127.0.0.1:40123", "tokenFile": "/tmp/fake-romm/token"})
 
+    def test_the_fake_romms_control_is_written_when_given(self):
+        code, err = self.write("--fake-romm-url", "http://127.0.0.1:40123",
+                               "--fake-romm-token-file", "/tmp/fake-romm/token",
+                               "--fake-romm-control-url", "http://127.0.0.1:40124")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.read()["fakeRomm"],
+                         {"baseUrl": "http://127.0.0.1:40123", "tokenFile": "/tmp/fake-romm/token",
+                          "controlUrl": "http://127.0.0.1:40124"})
+
     def test_a_fake_romm_off_loopback_or_half_given_is_refused(self):
         for extra in (("--fake-romm-url", "http://192.168.1.2:80", "--fake-romm-token-file", "/t"),
                       ("--fake-romm-url", "http://127.0.0.1:80/x", "--fake-romm-token-file", "/t"),
                       ("--fake-romm-url", "http://127.0.0.1:70000", "--fake-romm-token-file", "/t"),
                       ("--fake-romm-url", "http://127.0.0.1:80", "--fake-romm-token-file", "t"),
                       ("--fake-romm-url", "http://127.0.0.1:80"),
-                      ("--fake-romm-token-file", "/t")):
+                      ("--fake-romm-token-file", "/t"),
+                      ("--fake-romm-url", "http://127.0.0.1:80", "--fake-romm-token-file", "/t",
+                       "--fake-romm-control-url", "http://192.168.1.2:81"),
+                      ("--fake-romm-url", "http://127.0.0.1:80", "--fake-romm-token-file", "/t",
+                       "--fake-romm-control-url", "http://127.0.0.1:81/stop"),
+                      ("--fake-romm-control-url", "http://127.0.0.1:81")):
             with self.subTest(extra=extra):
                 code, _ = self.write(*extra)
                 self.assertEqual(code, selftestrequest.ERROR_EXIT)

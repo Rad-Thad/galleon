@@ -41,13 +41,26 @@ class RequestError(ValueError):
     pass
 
 
+def _loopback(url):
+    port = LOOPBACK_URL.fullmatch(url or "")
+    return port is not None and int(port.group(1)) <= 65535
+
+
+def _fake_romm(url, token_file, control_url):
+    record = {"baseUrl": url, "tokenFile": token_file}
+    if control_url is not None:
+        record["controlUrl"] = control_url
+    return record
+
+
 def request(sha, version, budget, results, handshake, checks, profiles, payloads, saving, screenshots,
             deadline=None, steam_target=None, fake_romm=None):
     """The request as the app expects it, or RequestError naming what is wrong.
 
     `deadline` is when the app's run must end, in seconds since the epoch; the
     app writes its summary by whichever comes first of it and the budget.
-    `fake_romm` is the fake RomM's (base URL, token file), or None.
+    `fake_romm` is the fake RomM's (base URL, token file, control URL), or
+    None; the control URL may be None, since only saves.journal steers it.
     """
     if not SHA.fullmatch(sha):
         raise RequestError("the sha is not a full commit")
@@ -69,10 +82,11 @@ def request(sha, version, budget, results, handshake, checks, profiles, payloads
     if unknown:
         raise RequestError(f"saving payloads without a payload: {', '.join(unknown)}")
     if fake_romm is not None:
-        url, token_file = fake_romm
-        port = LOOPBACK_URL.fullmatch(url or "")
-        if port is None or int(port.group(1)) > 65535:
+        url, token_file, control_url = fake_romm
+        if not _loopback(url):
             raise RequestError("the fake RomM is not on loopback")
+        if control_url is not None and not _loopback(control_url):
+            raise RequestError("the fake RomM's control is not on loopback")
         if not token_file or not os.path.isabs(token_file) or "\0" in token_file:
             raise RequestError("the fake RomM's token file is not absolute")
     record = {
@@ -85,8 +99,7 @@ def request(sha, version, budget, results, handshake, checks, profiles, payloads
         "profiles": list(profiles),
         "payloads": dict(payloads),
         "savingPayloads": list(saving),
-        "fakeRomm": None if fake_romm is None else {"baseUrl": fake_romm[0],
-                                                     "tokenFile": fake_romm[1]},
+        "fakeRomm": None if fake_romm is None else _fake_romm(*fake_romm),
         "readOnlyServer": True,
         "privacy": True,
         "abortOnInput": True,
@@ -157,6 +170,7 @@ def main(argv=None):
     put.add_argument("--steam-target")
     put.add_argument("--fake-romm-url")
     put.add_argument("--fake-romm-token-file")
+    put.add_argument("--fake-romm-control-url")
     for command in (put, commands.add_parser("remove")):
         command.add_argument("--home", required=True)
     args = parser.parse_args(argv)
@@ -166,8 +180,9 @@ def main(argv=None):
             remove(args.home)
             return 0
         fake_romm = None
-        if args.fake_romm_url is not None or args.fake_romm_token_file is not None:
-            fake_romm = (args.fake_romm_url, args.fake_romm_token_file)
+        if (args.fake_romm_url is not None or args.fake_romm_token_file is not None
+                or args.fake_romm_control_url is not None):
+            fake_romm = (args.fake_romm_url, args.fake_romm_token_file, args.fake_romm_control_url)
         record = request(args.sha, args.version, args.budget, args.results, args.handshake,
                          args.check, args.profile, dict(args.payload), args.saving, args.screenshot,
                          args.deadline, args.steam_target, fake_romm)

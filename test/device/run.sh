@@ -252,6 +252,7 @@ FAKE_ROMM_GAME_ID=2
 snes_payload='roms/snes/galleon-snes-save.sfc'
 fake_state="$GALLEON_TEST_DIR/fake-romm"
 fake_url=
+fake_control=
 if grep -q '"saves\.fake-server"' "$here/harness-request.json" 2>/dev/null; then
   if [ -x "${GALLEON_APPIMAGE:-}" ]; then
     set --
@@ -262,6 +263,9 @@ if grep -q '"saves\.fake-server"' "$here/harness-request.json" 2>/dev/null; then
       --program "$here/fake-romm/fake-romm.cjs" --rom-ids "$FAKE_ROMM_ROM_IDS" "$@" 2>>"$log")
     fake_url=$(printf '%s' "$fake" |
       sed -n 's|.*"baseUrl": *"\(http://127\.0\.0\.1:[1-9][0-9]*\)".*|\1|p')
+    # Where saves.journal steers the fake: hold an upload, read what it stored.
+    fake_control=$(printf '%s' "$fake" |
+      sed -n 's|.*"controlUrl": *"\(http://127\.0\.0\.1:[1-9][0-9]*\)".*|\1|p')
   fi
   echo "fake RomM: ${fake_url:-not started}" >>"$log"
 fi
@@ -376,6 +380,7 @@ if [ -n "$home_ok" ] && rm -rf -- "$app_results" "$handshake" &&
     --check idle.cpu --check steam.shortcut-roundtrip --check pairing.screen \
     --check import.rommix --check watch.play --check watch.live "$@" \
     ${fake_url:+--fake-romm-url "$fake_url" --fake-romm-token-file "$fake_state/token"} \
+    ${fake_url:+${fake_control:+--fake-romm-control-url "$fake_control"}} \
     --screenshot settings --screenshot bios --screenshot emulators 2>>"$log"; then
   selftest_ok=1
 fi
