@@ -230,8 +230,9 @@ describe("a self-test child's session cut off mid-upload", () => {
       token: server.token,
       settings: {
         systemEmulators: { genesis: 'retroarch' },
-        emulatorPaths: { retroarch: retroarch.path },
-        confirmSavePush: false
+        // Asking first is left at its default: the child sends unasked by
+        // itself, since nobody is at its window to approve.
+        emulatorPaths: { retroarch: retroarch.path }
       },
       env: {
         XDG_CONFIG_HOME: configHome,

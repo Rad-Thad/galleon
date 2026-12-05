@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { EmulatorState, RommRom } from '@shared/types'
@@ -66,7 +66,8 @@ test('a sandboxed launch starts in the sandbox’s folder with its environment, 
       ],
       env: { PATH: process.env.PATH ?? '/usr/bin:/bin', SANDBOX_MARK: 'inside' },
       cwd: root,
-      exited: () => void exited++
+      exited: () => void exited++,
+      signal: () => assert.fail('nothing asked it to stop')
     })
 
     // A stand-in this quick reads as a crash (see `readExit`); what is asked
@@ -98,4 +99,42 @@ test('a launch the sandbox skips plays nothing, moves no save and says why', asy
   assert.equal(result.error, 'cannot-sandbox: no-owner')
   assert.deepEqual(asked, { pulled: [], pushed: [] })
   assert.equal(made.playing, null)
+})
+
+test('Stop reaches a sandboxed game through the sandbox, aimed at the group its spawn leads', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'galleon-launcher-sandbox-')))
+  try {
+    const made = launcher({ pulled: [], pushed: [] })
+    const signalled: { group: number; signal: NodeJS.Signals }[] = []
+    made.sandbox = (): SandboxedStart => ({
+      kind: 'run',
+      argv: ['/bin/sh', '-c', 'echo $$ > pid; exec sleep 30'],
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin' },
+      cwd: root,
+      exited: () => {},
+      signal: (group, signal) => {
+        signalled.push({ group, signal })
+        process.kill(-group, signal)
+      }
+    })
+    assert.equal(made.running, null)
+    const session = made.launch(OPTIONS)
+    const deadline = Date.now() + 5000
+    while (made.running === null && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    assert.equal(made.running, 7)
+    while (!existsSync(join(root, 'pid')) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    const spawned = Number(readFileSync(join(root, 'pid'), 'utf8').trim())
+
+    assert.equal(made.stop(), true)
+    await session
+
+    assert.deepEqual(signalled, [{ group: spawned, signal: 'SIGTERM' }])
+    assert.equal(made.running, null)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

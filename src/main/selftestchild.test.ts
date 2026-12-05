@@ -5,7 +5,9 @@ import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
 import {
   CHILD_FILE,
+  PLAY_MS,
   PLAYED_FILE,
+  RUNNING_POLL_MS,
   parseChildRequest,
   playRequested,
   readChildRequest,
@@ -183,7 +185,10 @@ describe('the child request to play', () => {
         installed: () => downloaded,
         launch: async (romId) => {
           calls.push(`launch ${romId}`)
-        }
+        },
+        running: () => false,
+        stop: () => calls.push('stop'),
+        wait: async () => {}
       }
     }
   }
@@ -204,6 +209,49 @@ describe('the child request to play', () => {
     assert.equal(await playRequested({ schema: 1, fakeRomm }, deps), 'none')
     assert.deepEqual(calls, [])
     assert.ok(!existsSync(join(home, PLAYED_FILE)))
+  })
+
+  test('stops the game once it has played for a while, as a player would', async () => {
+    const { calls, deps } = playing()
+    let running = false
+    let quit = (): void => {}
+    const waited: number[] = []
+    deps.launch = (romId) => {
+      calls.push(`launch ${romId}`)
+      return new Promise<void>((resolve) => {
+        quit = resolve
+      })
+    }
+    deps.running = (romId) => romId === 3 && running
+    deps.wait = async (ms) => {
+      waited.push(ms)
+      // Its emulator comes up while the child is looking for it.
+      running = true
+    }
+    deps.stop = () => {
+      calls.push('stop')
+      running = false
+      quit()
+    }
+    assert.equal(await playRequested(asked, deps), 'played')
+    assert.deepEqual(calls, ['download 3', 'idle', 'launch 3', 'stop'])
+    // Counted from the emulator's start, not from the launch before it.
+    assert.deepEqual(waited, [RUNNING_POLL_MS, PLAY_MS])
+  })
+
+  test('stops nothing when the session ends on its own', async () => {
+    const { calls, deps } = playing()
+    deps.running = () => true
+    let finish = (): void => {}
+    deps.launch = (romId) => {
+      calls.push(`launch ${romId}`)
+      return new Promise<void>((resolve) => {
+        finish = resolve
+      })
+    }
+    deps.wait = async () => finish()
+    assert.equal(await playRequested(asked, deps), 'played')
+    assert.deepEqual(calls, ['download 3', 'idle', 'launch 3'])
   })
 
   test('plays nothing when the game does not arrive', async () => {

@@ -6057,3 +6057,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M0-21 `passes: true`; #542 stays open until a miss names its reason. M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2c-4 (#464, steps on the issue): the parent's `saves.journal` scenario.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. Edit a PR's body before pushing the head that needs it: a run reads the body as it stood when the push's event fired.
+
+## 2026-12-05 14:38 UTC session cse_0178hDC9eJB7HRxKMk3Q4uua (routine run)
+
+- Device results: 5271f8b@deck complete; no safety failures, no regressions, nothing newly passing (the same three fails and skips as 9a87e6b: `power.deck-profile` #468, `argosy.shapes`, `startup.cold`).
+  - DEVICE-RESULTS 5271f8b57dce168a018f668d462605f5503ed925@deck complete
+- Worked on: this PR, M2-17 part 4b-2c-4a (tracking #464): two things the self-test child needs on the device that CI hid. Its RetroArch never quits by itself (CI's stand-in does), so the session's upload never starts; and a fresh home asks before pushing (`confirmSavePush` defaults true; the app test seeded it false), so the upload would wait on a dialog nobody answers.
+- Result: `playRequested` stops the requested game `PLAY_MS` after its emulator is running (`Launcher.running`, true from the spawn), as a player's Stop, unless the session ended first. A sandboxed session's Stop and Force go through the sandbox's own signal (`SandboxedStart.signal`; the child's is `signalEmulator` on the group its spawn leads, so a flatpak's emulator gets the SIGTERM, not its bwrap), never through flatpak's list of instances, which would also hold the owner's. The child sets `confirmSavePush` false in its own home.
+- Evidence: `src/main/launchersandbox.test.ts` "Stop reaches a sandboxed game through the sandbox, aimed at the group its spawn leads" (a real `sleep` under `/bin/sh`; `running` 7 after the spawn, null after); `src/main/selftestchild.test.ts` "stops the game once it has played for a while, as a player would" (waits `RUNNING_POLL_MS` then `PLAY_MS`) and "stops nothing when the session ends on its own". `test/app/savejournal.test.ts`: the child's scenario no longer seeds `confirmSavePush`, and still passes locally (14/14, Electron through a `--no-sandbox` wrapper). check.sh green through the device shell scripts (3352 unit tests, coverage 97.58/94.68/96.18) and the licence guard; `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M2-17 `passes: false`.
+- Next: M2-17 part 4b-2c-4b (#464), the parent's `saves.journal` scenario. The child's home needs `setupComplete` (and `updates: 'off'`) in its settings before the first start, as the app test's `seed` writes, or it opens on setup.
