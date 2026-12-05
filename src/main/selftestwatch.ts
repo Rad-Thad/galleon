@@ -1,12 +1,19 @@
-import { mkdtemp, rm } from 'node:fs/promises'
-import { join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { spawnEmulator } from './childenv.ts'
 import type { JellyfinFetch, JellyfinSession } from './jellyfin/auth.ts'
 import { JellyfinPlayback } from './jellyfin/playback.ts'
-import { MPV_MISSING } from './mpv/find.ts'
+import { MPV_FLATPAK, MPV_MISSING } from './mpv/find.ts'
+import { mpvSocketPath } from './mpv/ipc.ts'
 import { defaultPlaybackDeps, MpvPlayback, type PlaybackEnd } from './mpv/playback.ts'
 import { defaultPlayerDeps, WatchPlayer } from './mpv/player.ts'
-import { FAKE_ITEM_ID, startFakeJellyfin, type FakeJellyfin } from './selftestfakejellyfin.ts'
+import {
+  FAKE_CHANNEL_ID,
+  FAKE_ITEM_ID,
+  startFakeJellyfin,
+  type FakeJellyfin
+} from './selftestfakejellyfin.ts'
 import type { CheckResult, Scenario } from './selftest.ts'
 import { SKIP } from './selftest.ts'
 import type { CycleWindows } from './selftestemulators.ts'
@@ -28,16 +35,34 @@ import { xdgDataHome } from './xdg.ts'
  * mpv writes its own folders on every start and reads the owner's config and
  * scripts, which could save a position or change how it shows, so the
  * check's mpv gets a home of its own under the test home, as an emulator's
- * sandbox does, removed when the check ends.
+ * sandbox does, removed when the check ends. The folder the player makes for
+ * mpv's socket is removed too, when the check made it.
+ *
+ * `watch.live` is the same path with the fake's tuner: a live transport
+ * stream played for longer, with mpv's own log, kept in its home, read
+ * afterwards for any wait on the stream.
  */
 
 export const WATCH_PLAY_CHECK = 'watch.play'
+export const WATCH_LIVE_CHECK = 'watch.live'
 
 /**
  * How long the clip plays before it is stopped: long enough that a position
  * past the start shows it played, short beside the run's budget.
  */
 export const PLAY_MS = 5000
+
+/** How long the live stream plays: long enough for a slow stream to have fallen behind. */
+export const LIVE_PLAY_MS = 30_000
+
+/**
+ * The log mpv is told to keep, by its config in its own home; `~~/` is mpv's
+ * config folder, which a Flatpak mpv may write to as well.
+ */
+export const MPV_LOG = 'galleon-selftest.log'
+
+/** mpv's line for a pause while it waits for more of the stream. */
+const STALL_LINE = /\]\[cplayer\] Enter buffering/
 
 /**
  * How long a stop has to end the playback, the reports after it included.
@@ -66,6 +91,8 @@ export interface WatchPlayDeps {
   work: string
   /** Where the owner's Flatpaks are installed, so a Flatpak mpv is still found from mpv's home. */
   flatpakUserDir?: string
+  /** The folder the player makes for mpv's socket; see `mpvSocketPath`. */
+  socketFolder?: string | null
   windows: () => Pick<CycleWindows, 'findWindow' | 'ownFocused' | 'markPresent' | 'close'>
   version: string
   fakeJellyfin?: () => Promise<FakeJellyfin>
@@ -75,11 +102,41 @@ export interface WatchPlayDeps {
   playMs?: number
 }
 
+/** What tells the two checks apart. */
+interface WatchCheck {
+  id: string
+  itemId: string
+  playMs: number
+  /** Whether mpv keeps a log, read for stalls. */
+  live: boolean
+}
+
 export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
+  return watchScenario(
+    { id: WATCH_PLAY_CHECK, itemId: FAKE_ITEM_ID, playMs: PLAY_MS, live: false },
+    deps
+  )
+}
+
+export function watchLiveScenario(deps: WatchPlayDeps): Scenario {
+  return watchScenario(
+    { id: WATCH_LIVE_CHECK, itemId: FAKE_CHANNEL_ID, playMs: LIVE_PLAY_MS, live: true },
+    deps
+  )
+}
+
+function watchScenario(check: WatchCheck, deps: WatchPlayDeps): Scenario {
   const now = deps.now ?? Date.now
   const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)))
-  const playMs = deps.playMs ?? PLAY_MS
+  const playMs = deps.playMs ?? check.playMs
+  const socketFolder = deps.socketFolder === undefined ? defaultSocketFolder() : deps.socketFolder
+  const result = (
+    outcome: 'pass' | 'skip' | 'fail',
+    metrics: CheckResult['metrics'],
+    reason: string | null
+  ): CheckResult => checkResult(check, outcome, metrics, reason)
   return async ({ signal }) => {
+    const madeSocketFolder = socketFolder !== null && !existsSync(socketFolder)
     const home = await mkdtemp(join(deps.work, HOME_PREFIX))
     // Everything made from here on is undone in `finally`, whichever step throws.
     const open: {
@@ -90,6 +147,7 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
     // Set from the player's callbacks, so read through these rather than narrowed.
     const seen: { end: PlaybackEnd | null; pid: number | null } = { end: null, pid: null }
     try {
+      if (check.live) await keepLog(home)
       const fake = (open.fake = await (deps.fakeJellyfin ?? startFakeJellyfin)())
       const player = (open.player = deps.player(
         (e) => void (seen.end ??= e),
@@ -118,7 +176,7 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
           player,
           gameRunning: () => false
         },
-        FAKE_ITEM_ID,
+        check.itemId,
         0
       )
       if (answer.kind === MPV_MISSING) return result('skip', {}, MPV_MISSING)
@@ -156,6 +214,7 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
 
       const ended = seen.end
       const reports = fake.seen.reports
+      const stalls = check.live ? await countStalls(home) : null
       const metrics: CheckResult['metrics'] = {
         windowMs,
         focused: sighting === null ? null : Number(sighting.focused),
@@ -168,16 +227,62 @@ export function watchPlayScenario(deps: WatchPlayDeps): Scenario {
         tokenInUrl: fake.seen.tokenInUrl,
         startReports: reports.filter((r) => r.route === 'start').length,
         stopReports: reports.filter((r) => r.route === 'stop').length,
-        refocusMs
+        refocusMs,
+        ...(check.live ? { stalls } : {})
       }
-      return result('pass', metrics, failure(early, sighting, ended, fake, refocusMs))
+      const played = check.live ? playMs / 1000 / 2 : 0
+      return result(
+        'pass',
+        metrics,
+        failure(early, sighting, ended, fake, refocusMs, played) ??
+          (check.live ? stallFailure(stalls) : null)
+      )
     } finally {
       await open.player?.close()
       await open.windows?.close()
       await open.fake?.close()
       await rm(home, { recursive: true, force: true })
+      if (madeSocketFolder) await rm(socketFolder, { recursive: true, force: true })
     }
   }
+}
+
+/** The folder of Galleon's own player's sockets, or null when it has none. */
+function defaultSocketFolder(): string | null {
+  const socket = mpvSocketPath(process.env, 0)
+  return socket === null ? null : dirname(socket)
+}
+
+/** mpv's config folders in `home`: its own, and the one its Flatpak is given. */
+function mpvConfigFolders(home: string): string[] {
+  return [join(home, 'config', 'mpv'), join(home, '.var', 'app', MPV_FLATPAK, 'config', 'mpv')]
+}
+
+/** Has mpv keep its log, by a config only the check's mpv reads. */
+async function keepLog(home: string): Promise<void> {
+  for (const folder of mpvConfigFolders(home)) {
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'mpv.conf'), `log-file=~~/${MPV_LOG}\n`)
+  }
+}
+
+/** How often mpv waited for the stream, or null when it kept no log. */
+async function countStalls(home: string): Promise<number | null> {
+  for (const folder of mpvConfigFolders(home)) {
+    let text: string
+    try {
+      text = await readFile(join(folder, MPV_LOG), 'utf8')
+    } catch {
+      continue
+    }
+    return text.split('\n').filter((line) => STALL_LINE.test(line)).length
+  }
+  return null
+}
+
+function stallFailure(stalls: number | null): string | null {
+  if (stalls === null) return 'no-log'
+  return stalls > 0 ? 'stalled' : null
 }
 
 /**
@@ -206,7 +311,8 @@ function failure(
   sighting: WindowSighting | null,
   end: PlaybackEnd | null,
   fake: FakeJellyfin,
-  refocusMs: number | null
+  refocusMs: number | null,
+  playedSeconds: number
 ): string | null {
   if (early) return 'exited-early'
   if (!sighting) return 'no-window'
@@ -216,7 +322,7 @@ function failure(
   if (end.failed) return 'playback-failed'
   if (fake.seen.tokenInUrl > 0) return 'token-in-url'
   if (fake.seen.streams === 0) return 'not-streamed'
-  if (!(end.positionSeconds > 0)) return 'not-played'
+  if (!(end.positionSeconds > playedSeconds)) return 'not-played'
   const routes = new Set(fake.seen.reports.map((r) => r.route))
   if (!routes.has('start') || !routes.has('stop')) return 'not-reported'
   if (refocusMs === null) return 'not-refocused'
@@ -232,19 +338,25 @@ async function look<T>(read: () => Promise<T>): Promise<T | null> {
   }
 }
 
-function result(
+function checkResult(
+  check: WatchCheck,
   outcome: 'pass' | 'skip' | 'fail',
   metrics: CheckResult['metrics'],
   reason: string | null
 ): CheckResult {
   return {
-    id: WATCH_PLAY_CHECK,
+    id: check.id,
     result: outcome === 'pass' && reason !== null ? 'fail' : outcome,
     metrics,
     thresholds:
       outcome === 'skip'
         ? {}
-        : { windowMs: WINDOW_TIMEOUT_MS, refocusMs: REFOCUS_MS, tokenInUrl: 0 },
+        : {
+            windowMs: WINDOW_TIMEOUT_MS,
+            refocusMs: REFOCUS_MS,
+            tokenInUrl: 0,
+            ...(check.live ? { stalls: 0 } : {})
+          },
     reason,
     evidence: []
   }

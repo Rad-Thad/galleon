@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
 import { TICKS_PER_SECOND } from './jellyfin/library.ts'
+import { LIVE_FPS, LiveMuxer } from './selftestlive.ts'
 
 /**
  * The Watch checks' Jellyfin: a server in Galleon's own process, on loopback
@@ -13,10 +14,24 @@ import { TICKS_PER_SECOND } from './jellyfin/library.ts'
  * and no licence beyond the repository's own. Each stream request is held to
  * the token in its `Authorization` header, as Jellyfin holds it, so a check
  * that passes has shown the token reaching mpv the way Galleon sends it.
+ *
+ * It is also a tuner: one channel whose stream never ends and is sent as it
+ * is made, in real time (see `selftestlive.ts`).
  */
 
 /** The item the fake knows; any id Galleon accepts from the renderer would do. */
 export const FAKE_ITEM_ID = 'galleonselftestclip'
+
+/** The live channel the fake's tuner carries. */
+export const FAKE_CHANNEL_ID = 'galleonselftestlive'
+
+/**
+ * How much of the live stream goes out at once when it is asked for, as a
+ * tuner's buffer gives a player; after it, frames go out as they fall due.
+ */
+export const LIVE_HEAD_START_FRAMES = 2 * LIVE_FPS
+/** How often the live stream sends the frames that have fallen due. */
+const LIVE_TICK_MS = 20
 
 /** Small, since mpv scales it to the screen and every byte crosses loopback. */
 export const CLIP_WIDTH = 160
@@ -67,6 +82,8 @@ export interface TakenReport {
 export interface FakeJellyfinLog {
   /** Stream requests that carried the token in their `Authorization` header. */
   streams: number
+  /** Live stream requests that carried the token; also counted in `streams`. */
+  liveStreams: number
   /** Requests refused for a missing or wrong token. */
   refused: number
   /** Requests whose address carried the token, which Galleon must never send. */
@@ -94,7 +111,13 @@ const REPORT_LIMIT = 64 * 1024
 
 export async function startFakeJellyfin(): Promise<FakeJellyfin> {
   const token = randomBytes(16).toString('hex')
-  const seen: FakeJellyfinLog = { streams: 0, refused: 0, tokenInUrl: 0, reports: [] }
+  const seen: FakeJellyfinLog = {
+    streams: 0,
+    liveStreams: 0,
+    refused: 0,
+    tokenInUrl: 0,
+    reports: []
+  }
   const http = createServer((request, response) => {
     void answer(request, response, token, seen).catch(() => {
       if (!response.headersSent) response.writeHead(500)
@@ -153,7 +176,34 @@ async function answer(
     source.pipe(response)
     return
   }
+  if (url.pathname === `/Videos/${FAKE_CHANNEL_ID}/stream` && request.method === 'GET') {
+    seen.streams++
+    seen.liveStreams++
+    response.writeHead(200, { 'Content-Type': 'video/mp2t' })
+    sendLive(response)
+    return
+  }
   response.writeHead(404).end()
+}
+
+/**
+ * The live stream, with no length and no end: the head start at once, then
+ * each frame once it is due by the clock, so a player that keeps up with it
+ * never waits and one that falls behind is seen to.
+ */
+export function sendLive(response: Pick<ServerResponse, 'write' | 'on'>, now = Date.now): void {
+  const muxer = new LiveMuxer()
+  const began = now()
+  let sent = 0
+  const send = (): void => {
+    const due = LIVE_HEAD_START_FRAMES + Math.floor(((now() - began) * LIVE_FPS) / 1000)
+    const frames: Buffer[] = []
+    for (; sent < due; sent++) frames.push(muxer.frame(sent))
+    if (frames.length > 0) response.write(Buffer.concat(frames))
+  }
+  send()
+  const timer = setInterval(send, LIVE_TICK_MS)
+  response.on('close', () => clearInterval(timer))
 }
 
 async function body(request: IncomingMessage): Promise<unknown> {
