@@ -5860,3 +5860,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 8: the `watch.play` and `watch.live` device checks, with a fake Jellyfin on loopback on the device serving a public-domain clip and a live stream.
+
+## 2026-12-05 04:03 UTC session cse_0178hDCB7W4USkuZ3eBftwP8 (routine run)
+
+- Device results: none new since c11c485@deck (Deck last seen 2026-12-05T03:08Z, "no new nightly").
+- Worked on: #527 (M9-10 part 7, the pad's controls in mpv), merged at c81d449193a1ce9db39e037c825eb8251ee064cb. Evaluator: PASS on the final diff.
+- CI wall time this run: #527 x64 8:11, arm64 1:35. Both under the 10-minute target. (The first push failed the feature-list check only because the PROGRESS heading's time was later than the run's clock; fixed with the real time.)
+- Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M9-10 part 8 (#516, steps there): the `watch.play` and `watch.live` self-test checks, with a fake Jellyfin on loopback on the device, proved in CI against the mpv stand-in; then READY-FOR-DEVICE M9-10.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. A real mpv (apt) on the VM is a quick way to check mpv's option and input handling; it is not a dependency.
