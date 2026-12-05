@@ -260,8 +260,10 @@ export class Launcher {
   }
 
   /**
-   * The game whose emulator is running right now, or null: `playing` from
-   * the spawn on, when Stop reaches a process rather than the work before it.
+   * The game whose emulator has been spawned, or null: `playing` from the
+   * spawn until the session is accounted for, when Stop reaches a process
+   * rather than the work before it. An emulator that has exited by then
+   * leaves Stop nothing to signal.
    */
   get running(): number | null {
     return this.current?.running ? this.current.romId : null
