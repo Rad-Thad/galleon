@@ -5956,7 +5956,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M9-10 passes. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: M2-17 part 4b-2b-2 (#464, steps there).
 
-## 2026-12-05 09:05 UTC session cse_0178hDCDbh1nY3bm4o45mZ6c (routine run)
+## 2026-12-05 08:50 UTC session cse_0178hDCDbh1nY3bm4o45mZ6c (routine run)
 
 - Device results: none new since ad8c8e6@deck (entry above). Deck last seen 2026-12-05T08:10Z ("no new nightly").
 - Worked on: #537 (the ingestion of ad8c8e6@deck, M9-10 passes), merged at 53e38fcc7a24e25873d0ceed4a4d91f2df3c3a8f; M2-17 part 4b-2b-2 (tracking #464), this PR: the self-test child plays and syncs only inside the emulator sandbox.
