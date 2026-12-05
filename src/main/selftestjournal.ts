@@ -287,6 +287,9 @@ export function journalScenario(sources: JournalSources): Scenario {
       reason === SKIP.aborted
         ? result('skip', metrics, SKIP.aborted, evidence)
         : result('fail', metrics, STAGED.has(reason) ? `${stage}-${reason}` : reason, evidence)
+    /** `restartFacts`, except for a run input has stopped, which ends without waiting on them. */
+    const factsUnlessAborted = async (reason: string): Promise<CheckResult['metrics']> =>
+      reason === SKIP.aborted ? {} : facts(home)
     /** Set while this check has the fake stopped, so it is never left that way. */
     let fakeStopped = false
 
@@ -357,7 +360,7 @@ export function journalScenario(sources: JournalSources): Scenario {
           {
             heldMs,
             dropped: released.state.dropped,
-            ...(await facts(home))
+            ...(await factsUnlessAborted(resumed.reason))
           },
           evidence
         )
@@ -377,7 +380,7 @@ export function journalScenario(sources: JournalSources): Scenario {
         return missed(
           'uploaded-not-shown',
           uploaded.reason,
-          { ...metrics, ...(await facts(home)) },
+          { ...metrics, ...(await factsUnlessAborted(uploaded.reason)) },
           evidence
         )
       }
