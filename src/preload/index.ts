@@ -115,7 +115,8 @@ const bridge: RomMixBridge = {
   bios: {
     list: () => ipcRenderer.invoke('bios:list'),
     platform: (platformId: number) => ipcRenderer.invoke('bios:platform', platformId),
-    install: (firmwareId: number) => ipcRenderer.invoke('bios:install', firmwareId),
+    install: (firmwareId: number, confirmedUnverified?: boolean) =>
+      ipcRenderer.invoke('bios:install', firmwareId, confirmedUnverified === true),
     syncAll: (platformId?: number | null) => ipcRenderer.invoke('bios:syncAll', platformId ?? null),
     onProgress: (listener: (progress: BiosProgress) => void) =>
       subscribe<BiosProgress>('bios:progress', listener)

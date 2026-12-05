@@ -1706,13 +1706,47 @@ describe('installing the BIOS a platform needs', () => {
       assert.equal(readFileSync(path, 'utf8'), `RomMix integration test firmware — ${fileName}\n`)
     }
 
-    // The third file the Sega CD can take is one the server does not hold, so
-    // nothing was invented for it.
+    // The third file the Sega CD can take is one the server holds but has not
+    // verified, so installing everything left it for the player.
     assert.equal(existsSync(join(systemDir, 'bios_CD_J.bin')), false)
+    assert.ok(
+      !server.asked.some((one) => one.path.startsWith('/api/firmware/72/content/')),
+      'an unverified file should not have been fetched without the player saying so'
+    )
 
     assert.ok(
       server.asked.some((one) => one.path.startsWith('/api/firmware/70/content/')),
       'it should have fetched the firmware itself'
+    )
+  })
+
+  test('an unverified file goes in only once the player confirms it', async () => {
+    const button = '[data-bios="bios_CD_J.bin"] [data-action="install-bios"]'
+    await bios.waitFor(`document.querySelector('${button}')`, 'the row for the unverified file')
+
+    // Asked first, and Cancel is what a quick press of A lands on.
+    await bios.choose(button)
+    await bios.waitFor(
+      `document.querySelector('[data-action="bios-unverified-cancel"]')`,
+      'the question about the unverified file'
+    )
+    await bios.choose('[data-action="bios-unverified-cancel"]')
+    await bios.waitFor(`!document.querySelector('.overlay')`, 'the question to go away')
+    assert.equal(existsSync(join(systemDir, 'bios_CD_J.bin')), false)
+
+    await bios.choose(button)
+    await bios.waitFor(
+      `document.querySelector('[data-action="bios-unverified-install"]')`,
+      'the question asked again'
+    )
+    await bios.choose('[data-action="bios-unverified-install"]')
+    await bios.waitFor(
+      `document.querySelector('[data-bios="bios_CD_J.bin"] .status')?.dataset.state === 'ok'`,
+      'the row to say it is in place'
+    )
+    assert.equal(
+      readFileSync(join(systemDir, 'bios_CD_J.bin'), 'utf8'),
+      'RomMix integration test firmware — bios_CD_J.bin\n'
     )
   })
 

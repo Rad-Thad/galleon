@@ -343,7 +343,11 @@ export interface RomMixBridge {
     list(): Promise<BiosReport>
     /** One platform's row, cheap enough for a game page. Null when unknowable. */
     platform(platformId: number): Promise<BiosPlatform | null>
-    install(firmwareId: number): Promise<string>
+    /**
+     * `confirmedUnverified` is the player's answer for a file RomM has not
+     * verified; without it such a file is refused. See `biosInstallStep`.
+     */
+    install(firmwareId: number, confirmedUnverified?: boolean): Promise<string>
     /**
      * Install every BIOS file the server holds that is not already in place —
      * for one platform, or for the whole library when no platform is named.

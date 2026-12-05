@@ -1,7 +1,7 @@
 import { mkdir, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { localize } from '@shared/i18n'
-import { biosFor } from '@config/bios'
+import { biosFor, biosInstallStep } from '@config/bios'
 import { emulatorById } from '@config/emulators'
 import { resolveSystem, systemLabel } from '@config/systems'
 import { i18n, t } from './i18n.ts'
@@ -476,12 +476,30 @@ export class BiosManager {
    * Reported as a run of one, so the screen has the same thing to draw whether
    * a file was asked for on its own or as part of everything outstanding.
    */
-  async install(firmwareId: number, onProgress?: BiosListener): Promise<string> {
+  async install(
+    firmwareId: number,
+    onProgress?: BiosListener,
+    confirmedUnverified = false
+  ): Promise<string> {
     const { report, firmwareById, dirFor } = await this.scan()
-    const fileName = firmwareById.get(firmwareId)?.file_name ?? null
+    const firmware = firmwareById.get(firmwareId)
+    const fileName = firmware?.file_name ?? null
     const platform = report.platforms.find((row) =>
       row.items.some((item) => item.firmwareId === firmwareId)
     )
+    // Checked here as well as on the screen, which asks before it calls: the
+    // file goes into the emulator's own folder, and nothing but the player's
+    // answer puts an unvouched-for dump there. See `biosInstallStep`.
+    if (
+      firmware &&
+      biosInstallStep({ verified: firmware.is_verified }, confirmedUnverified) === 'confirm'
+    ) {
+      log.warn('bios', 'refused an unverified BIOS file the player has not confirmed', {
+        firmwareId,
+        fileName
+      })
+      throw new RommError(t('error.biosUnverified', { name: firmware.file_name }))
+    }
     return this.place(firmwareId, firmwareById, dirFor, report, (received, total) =>
       onProgress?.({
         done: 0,
@@ -519,7 +537,12 @@ export class BiosManager {
     const pending = rows.flatMap((row) =>
       row.items.filter((item) => !item.installed).map((item) => ({ row, item }))
     )
-    const fetchable = pending.filter((entry) => entry.item.firmwareId != null)
+    const onServer = pending.filter((entry) => entry.item.firmwareId != null)
+    // Installing everything is one answer for many files, never a confirmation
+    // of each, so a file RomM has not verified is left for the player to
+    // install on its own. See `biosInstallStep`.
+    const fetchable = onServer.filter((entry) => biosInstallStep(entry.item, false) === 'install')
+    const unverified = onServer.length - fetchable.length
 
     let installed = 0
     let failed = 0
@@ -528,7 +551,8 @@ export class BiosManager {
     log.info('bios', 'installing everything the server holds', {
       platformId: platformId ?? 'all',
       pending: pending.length,
-      fetchable: fetchable.length
+      fetchable: fetchable.length,
+      unverified
     })
 
     for (const { row, item } of fetchable) {
@@ -576,7 +600,8 @@ export class BiosManager {
     log.info('bios', 'finished installing', {
       installed,
       failed,
-      unavailable: pending.length - fetchable.length
+      unavailable: pending.length - onServer.length,
+      unverified
     })
 
     return {
@@ -584,7 +609,8 @@ export class BiosManager {
       failed,
       // Files a system is known to need that the server does not hold. A gap
       // for the user to fill by uploading them, not a failure of the sync.
-      unavailable: pending.length - fetchable.length
+      unavailable: pending.length - onServer.length,
+      unverified
     }
   }
 

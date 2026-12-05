@@ -1,6 +1,7 @@
 import { type JSX, type Ref, useCallback, useEffect, useState } from 'react'
 import type { BiosProgress } from '@shared/api'
-import type { BiosPlatform, BiosReport } from '@shared/types'
+import { biosInstallStep } from '@config/bios'
+import type { BiosItem, BiosPlatform, BiosReport } from '@shared/types'
 import {
   FocusButton,
   Hints,
@@ -115,16 +116,29 @@ export function BiosScreen(): JSX.Element {
     platform: { slug: platform.platformSlug, system: platform.system }
   })
 
+  /** A file RomM has not verified, waiting on the player's answer. */
+  const [confirming, setConfirming] = useState<{
+    firmwareId: number
+    item: BiosItem
+    platform: BiosPlatform
+  } | null>(null)
+
   const install = async (
     firmwareId: number,
-    fileName: string,
-    platform: BiosPlatform
+    item: BiosItem,
+    platform: BiosPlatform,
+    confirmed = false
   ): Promise<void> => {
+    if (biosInstallStep(item, confirmed) === 'confirm') {
+      setConfirming({ firmwareId, item, platform })
+      return
+    }
+    const fileName = item.fileName
     setBusy(fileName)
     setPanelPutAway(false)
     setProgress(null)
     try {
-      await window.rommix.bios.install(firmwareId)
+      await window.rommix.bios.install(firmwareId, confirmed)
       notify(t('bios.fileInstalled', { file: fileName }), 'ok', subject(platform))
       await load()
     } catch {
@@ -148,9 +162,12 @@ export function BiosScreen(): JSX.Element {
       if (result.unavailable > 0) {
         parts.push(t('bios.syncUnavailable', { count: result.unavailable }))
       }
+      if (result.unverified > 0) {
+        parts.push(t('bios.syncUnverified', { count: result.unverified }))
+      }
       notify(
         parts.join(' · '),
-        result.failed > 0 ? 'warn' : 'ok',
+        result.failed > 0 || result.unverified > 0 ? 'warn' : 'ok',
         platform ? subject(platform) : undefined
       )
       await load()
@@ -198,8 +215,7 @@ export function BiosScreen(): JSX.Element {
     0
   )
   const fetchable = report.platforms.reduce(
-    (count, platform) =>
-      count + platform.items.filter((item) => !item.installed && item.firmwareId != null).length,
+    (count, platform) => count + platform.items.filter(installsWithAll).length,
     0
   )
 
@@ -285,6 +301,18 @@ export function BiosScreen(): JSX.Element {
         >
           <InstallProgress progress={progress} />
         </Overlay>
+      ) : null}
+
+      {confirming ? (
+        <UnverifiedBiosDialog
+          fileName={confirming.item.fileName}
+          onCancel={() => setConfirming(null)}
+          onInstall={() => {
+            const { firmwareId, item, platform } = confirming
+            setConfirming(null)
+            void install(firmwareId, item, platform, true)
+          }}
+        />
       ) : null}
 
       <Hints
@@ -387,7 +415,7 @@ function PlatformBios({
   /** No button that fetches anything, because there is nothing to fetch from. */
   offline: boolean | null
   onToggle: () => void
-  onInstall: (firmwareId: number, fileName: string, platform: BiosPlatform) => void
+  onInstall: (firmwareId: number, item: BiosItem, platform: BiosPlatform) => void
   onInstallAll: (platform: BiosPlatform) => void
 }): JSX.Element | null {
   const { t, formatBytes } = useI18n()
@@ -427,10 +455,8 @@ function PlatformBios({
           ? { label: t('bios.statusUnknown'), state: 'off' }
           : { label: t('bios.statusReady'), state: 'ok' }
   // What this console alone can be given now: the button is about this section,
-  // so a file the server does not hold must not be counted into it.
-  const fetchable = platform.items.filter(
-    (item) => !item.installed && item.firmwareId != null
-  ).length
+  // so a file the server does not hold or has not verified is not counted.
+  const fetchable = platform.items.filter(installsWithAll).length
   const where =
     platform.emulatorName && platform.biosDir
       ? `${platform.emulatorName} · ${platform.biosDir}`
@@ -554,7 +580,7 @@ function PlatformBios({
                     action="install-bios"
                     variant="ghost"
                     disabled={busy !== null || platform.biosDir === null || offline === true}
-                    onSelect={() => onInstall(item.firmwareId as number, item.fileName, platform)}
+                    onSelect={() => onInstall(item.firmwareId as number, item, platform)}
                   >
                     {busy === item.fileName
                       ? t('action.installing')
@@ -570,4 +596,49 @@ function PlatformBios({
       ) : null}
     </section>
   )
+}
+
+/**
+ * Asked before a file RomM has not verified goes into an emulator's folder.
+ * See `biosInstallStep`.
+ */
+function UnverifiedBiosDialog({
+  fileName,
+  onCancel,
+  onInstall
+}: {
+  fileName: string
+  onCancel: () => void
+  onInstall: () => void
+}): JSX.Element {
+  const { t } = useI18n()
+  return (
+    <Overlay title={t('bios.unverifiedTitle')} icon="bios" onDismiss={onCancel}>
+      <p className="muted">{t('bios.unverifiedBody', { file: fileName })}</p>
+      {/* Cancel first and focused: a quick press of A on a dialog nobody read
+          should leave the folder as it was. */}
+      <div className="btn-row">
+        <FocusButton icon="cancel" action="bios-unverified-cancel" onSelect={onCancel} autoFocus>
+          {t('action.cancel')}
+        </FocusButton>
+        <FocusButton
+          icon="install"
+          action="bios-unverified-install"
+          variant="ghost"
+          onSelect={onInstall}
+        >
+          {t('bios.unverifiedInstall')}
+        </FocusButton>
+      </div>
+    </Overlay>
+  )
+}
+
+/**
+ * Whether "install all" fetches this file: not in place, held by the server,
+ * and verified, since installing everything is no answer for an unverified
+ * one. The main process draws the same line (`BiosManager.syncAll`).
+ */
+function installsWithAll(item: BiosItem): boolean {
+  return !item.installed && item.firmwareId != null && biosInstallStep(item, false) === 'install'
 }

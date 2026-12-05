@@ -62,4 +62,9 @@ export interface BiosSyncResult {
   failed: number
   /** Files RomM does not hold, so nothing could be fetched for them. */
   unavailable: number
+  /**
+   * Files the server holds but has not verified, left out because only the
+   * player can say to install one. See `biosInstallStep`.
+   */
+  unverified: number
 }

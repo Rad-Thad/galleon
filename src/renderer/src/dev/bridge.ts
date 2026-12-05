@@ -1,6 +1,13 @@
 import { EMULATORS } from '@config/emulators'
 import { artFor, PLATFORMS, ROMS as LIBRARY } from './library'
-import { DEFAULT_DATE_FORMAT, createI18n, localeFor, type MessageKey } from '@shared/i18n'
+import {
+  DEFAULT_DATE_FORMAT,
+  createI18n,
+  localeFor,
+  type MessageKey,
+  type MessageParams
+} from '@shared/i18n'
+import { biosInstallStep } from '@config/bios'
 import { fileNameOf } from '@shared/gamefiles'
 import { DEFAULT_THEME, THEMES_NOTICE } from '@shared/types'
 import type { RomMixBridge } from '@shared/api'
@@ -675,8 +682,8 @@ const errorListeners = new Set<(message: string) => void>()
  * centrally". A stub that only rejects inherits all that silence, which is a
  * button that does nothing at all.
  */
-function refuse<T>(key: MessageKey = 'demo.notAvailable'): Promise<T> {
-  const message = say(key)
+function refuse<T>(key: MessageKey = 'demo.notAvailable', params?: MessageParams): Promise<T> {
+  const message = say(key, params)
   for (const listener of errorListeners) listener(message)
   return Promise.reject(new Error(message))
 }
@@ -1036,11 +1043,14 @@ const bridge: RomMixBridge = {
     // Marked in place rather than refused: the screen reloads the report after
     // an install, so a row that never changes state makes the button look
     // broken. Nothing is written anywhere, and a reload puts it all back.
-    install: (firmwareId: number) => {
+    install: (firmwareId: number, confirmedUnverified?: boolean) => {
       const item = biosPlatforms()
         .flatMap((platform) => platform.items)
         .find((candidate) => candidate.firmwareId === firmwareId)
       if (!item) return refuse('demo.noFirmware')
+      if (biosInstallStep(item, confirmedUnverified === true) === 'confirm') {
+        return refuse('error.biosUnverified', { name: item.fileName })
+      }
       installedFirmware.add(firmwareId)
       return later(`${item.dir}/${item.fileName}`, 500)
     },
@@ -1049,7 +1059,8 @@ const bridge: RomMixBridge = {
       const platforms = platformId ? all.filter((p) => p.platformId === platformId) : all
       const items = platforms.flatMap((platform) => platform.items)
       const outstanding = items.filter((item) => !item.installed)
-      const fetchable = outstanding.filter((item) => item.firmwareId !== null)
+      const onServer = outstanding.filter((item) => item.firmwareId !== null)
+      const fetchable = onServer.filter((item) => biosInstallStep(item, false) === 'install')
       for (const item of fetchable) {
         if (item.firmwareId !== null) installedFirmware.add(item.firmwareId)
       }
@@ -1057,7 +1068,8 @@ const bridge: RomMixBridge = {
         {
           installed: fetchable.length,
           failed: 0,
-          unavailable: outstanding.length - fetchable.length
+          unavailable: outstanding.length - onServer.length,
+          unverified: onServer.length - fetchable.length
         },
         900
       )
@@ -1243,12 +1255,12 @@ const bridge: RomMixBridge = {
  * does: a sentence, already translated, never a key. Resolved per call rather
  * than once, because the demo's Settings can change the language under it.
  */
-function say(key: MessageKey): string {
+function say(key: MessageKey, params?: MessageParams): string {
   // Never during module initialisation: `SETTINGS` is a `const` below this
   // point in the file, and reading it before the module has finished loading
   // throws. Anything a top-level value needs from here has to be built lazily
   // — see `downloadQueue` and `biosPlatforms`.
-  return createI18n(localeFor(SETTINGS.language, navigator.language)).t(key)
+  return createI18n(localeFor(SETTINGS.language, navigator.language)).t(key, params)
 }
 
 /**

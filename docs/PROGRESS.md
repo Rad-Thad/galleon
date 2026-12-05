@@ -6195,3 +6195,20 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M1-19 `passes: false`.
 - Next: M1-19 part 2 (#560): the verified/unverified policy. An unverified file is installed only after the player confirms it, and "install all" leaves unverified files out and counts them. Then part 3, the device check `bios.targets`.
+
+## 2026-12-05 19:57 UTC session cse_0178hDCDArmzKpjauQPMiKtx (routine run)
+
+- Device results: none new since 50ee9b7@deck.
+- Previous unit: #561 (M1-19 part 1, each Armada emulator's BIOS folder), merged at 52a455fe3871424d90b27b985e49a0871328ce24. Evaluator: PASS. CI: x64 8:43, arm64 1:32.
+- Worked on: M1-19 part 2 (tracking #560), this PR: hash-verified BIOS files, and unverified ones only with the player's say-so.
+- Result: `biosInstallStep` (`src/config/bios.ts`) says whether one file installs at once or asks first: a file RomM verified installs, an unverified one asks. `BiosManager.install` refuses an unverified file unless the call carries the player's confirmation (`bios:install`'s second argument, only a literal `true`). `syncAll` leaves unverified files out and counts them (`BiosSyncResult.unverified`). On the BIOS screen, installing an unverified file opens a question ("Install an unverified BIOS?", Cancel focused first, then "Install anyway"). "Install all" counts only what it will install, and its notice names the files it left. New strings are in all four catalogues.
+- Evidence:
+  - `src/config/emulators/bios.test.ts`: the verified and unverified paths of `biosInstallStep`.
+  - `src/main/bios.test.ts`: "an unverified file is refused until the player confirms it" (nothing fetched before that), and "installing everything leaves unverified files for the player, and counts them".
+  - `test/app/games.test.ts` "an unverified file goes in only once the player confirms it": the fake server holds `bios_CD_J.bin` unverified. Install all leaves it unfetched. Cancel leaves it out. Install anyway puts its bytes in RetroArch's `system/`. That file: 52 pass.
+  - I looked at the dialog at 1280x960 in `preview:app` (the stub's unverified Atari 7800 file). The title and the file's name are drawn whole, Cancel is focused, and nothing is clipped. `shots:nova` cannot reach the dialog, because its Sega CD has no emulator, so it has no shot of its own.
+  - check.sh green through the device shell scripts (3395 unit tests, coverage 97.59/94.59/96.17). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard. Electron runs here only through a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`, because the VM runs as root.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M1-19 `passes: false`.
+- Next: M1-19 part 3, the device check `bios.targets` (#560).

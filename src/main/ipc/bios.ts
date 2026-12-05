@@ -23,10 +23,14 @@ export function registerBiosIpc(rommix: RomMixApp, handle: Handle): void {
     return bios.platformReport(platformId)
   })
 
-  handle('bios:install', async (firmwareId: number): Promise<string> => {
-    await rommix.ensureEmulators()
-    return bios.install(firmwareId, biosProgress(rommix))
-  })
+  handle(
+    'bios:install',
+    async (firmwareId: number, confirmedUnverified?: boolean): Promise<string> => {
+      await rommix.ensureEmulators()
+      // Only a literal `true` is the player's answer; anything else asks again.
+      return bios.install(firmwareId, biosProgress(rommix), confirmedUnverified === true)
+    }
+  )
 
   handle('bios:syncAll', async (platformId?: number | null): Promise<BiosSyncResult> => {
     await rommix.ensureEmulators()

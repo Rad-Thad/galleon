@@ -391,6 +391,8 @@ export const es: Catalog = {
   'bios.syncFailed_other': '{count} fallidos',
   'bios.syncUnavailable_one': '{count} que no está en el servidor',
   'bios.syncUnavailable_other': '{count} que no están en el servidor',
+  'bios.syncUnverified_one': '{count} sin verificar, para que lo instales tú',
+  'bios.syncUnverified_other': '{count} sin verificar, para que los instales tú',
   'bios.groupMeta_one': '{installed} de {count} archivo en su sitio',
   'bios.groupMeta_other': '{installed} de {count} archivos en su sitio',
   'bios.statusUnknown': 'Desconocido',
@@ -401,6 +403,10 @@ export const es: Catalog = {
   'bios.itemRequired': 'Obligatorio',
   'bios.itemOptional': 'Opcional',
   'bios.itemVerified': 'Verificado',
+  'bios.unverifiedTitle': '¿Instalar una BIOS sin verificar?',
+  'bios.unverifiedBody':
+    'RomM no pudo relacionar {file} con un volcado correcto conocido. Un volcado erróneo o dañado puede impedir que los juegos arranquen. Instálalo solo si confías en su origen.',
+  'bios.unverifiedInstall': 'Instalar de todos modos',
   'bios.uploadedForPlatform': 'Subido a RomM para esta plataforma',
   'bios.notOnServer': 'No está en tu servidor',
 
@@ -1249,6 +1255,7 @@ export const es: Catalog = {
 
   'error.biosListFailed': 'No se pueden leer los archivos BIOS del servidor: {reason}',
   'error.biosGone': 'Ese archivo BIOS ya no está en el servidor',
+  'error.biosUnverified': 'RomM no ha verificado {name}, así que no se ha instalado',
   'error.biosNowhere': 'Galleon no tiene dónde poner ese archivo BIOS',
 
   'error.assetGone': '{file} ya no está ahí para borrarlo',

@@ -225,3 +225,21 @@ export const BIOS_REQUIREMENTS: Readonly<Record<string, BiosRequirement>> = {
 export function biosFor(system: string): BiosRequirement | null {
   return BIOS_REQUIREMENTS[system] ?? null
 }
+
+/**
+ * What installing one BIOS file takes: `install` straight away, or `confirm`
+ * from the player first.
+ *
+ * RomM marks a file verified when it matches a known-good dump. One it cannot
+ * vouch for may be a bad or wrongly-regioned dump, which fails inside the
+ * emulator in ways that look like a broken emulator rather than a bad file, so
+ * it goes in only when the player has said so. Unverified is not refused
+ * outright: RomM's list of known dumps is not complete, and a file it has
+ * never seen can be exactly right.
+ */
+export function biosInstallStep(
+  file: { verified: boolean },
+  confirmed: boolean
+): 'install' | 'confirm' {
+  return file.verified || confirmed ? 'install' : 'confirm'
+}

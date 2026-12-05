@@ -279,6 +279,40 @@ describe('installing a file', () => {
     assert.equal(result.failed, 1)
   })
 
+  test('an unverified file is refused until the player confirms it', async () => {
+    const emulator = withBiosFolder()
+    const { bios, downloaded } = manager({
+      emulator,
+      firmware: [firmware({ is_verified: false })]
+    })
+
+    await assert.rejects(() => bios.install(1), /scph5501\.bin/)
+    assert.deepEqual(downloaded, [], 'nothing is fetched for a refused file')
+
+    const placed = await bios.install(1, undefined, true)
+    assert.equal(placed, join(emulator.paths.bios ?? '', 'scph5501.bin'))
+    assert.equal(existsSync(placed), true)
+  })
+
+  test('installing everything leaves unverified files for the player, and counts them', async () => {
+    const emulator = withBiosFolder()
+    const { bios } = manager({
+      emulator,
+      firmware: [
+        firmware({ id: 1 }),
+        firmware({ id: 2, file_name: 'scph1001.bin', is_verified: false })
+      ]
+    })
+
+    const result = await bios.syncAll(3)
+
+    assert.equal(result.installed, 1)
+    assert.equal(result.unverified, 1)
+    assert.equal(result.failed, 0)
+    assert.equal(existsSync(join(emulator.paths.bios ?? '', 'scph5501.bin')), true)
+    assert.equal(existsSync(join(emulator.paths.bios ?? '', 'scph1001.bin')), false)
+  })
+
   test('a firmware id the server never listed cannot be installed', async () => {
     const { bios } = manager({ emulator: withBiosFolder(), firmware: [firmware()] })
 
