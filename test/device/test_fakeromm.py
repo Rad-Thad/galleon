@@ -26,8 +26,10 @@ if mode == "exit":
     sys.exit(1)
 if mode != "silent":
     url = "http://0.0.0.0:1" if mode == "wide" else "http://127.0.0.1:4567"
+    control = {"widecontrol": "http://0.0.0.0:2", "nocontrol": None}.get(mode, "http://127.0.0.1:4568")
     pid = 1 if mode == "otherpid" else os.getpid()
-    open(args["--ready"] + ".partial", "w").write(json.dumps({"baseUrl": url, "pid": pid}))
+    said = {"baseUrl": url, "controlUrl": control, "pid": pid}
+    open(args["--ready"] + ".partial", "w").write(json.dumps(said))
     os.rename(args["--ready"] + ".partial", args["--ready"])
 while True:
     time.sleep(0.05)
@@ -69,13 +71,14 @@ class FakeRommTest(unittest.TestCase):
         os.environ["FAKE_HOLD"] = "1" if hold else "0"
         self.addCleanup(os.environ.pop, "FAKE_MODE", None)
         self.addCleanup(os.environ.pop, "FAKE_HOLD", None)
-        url = fakeromm.start(self.state, kwargs.pop("appimage", None) or self.appimage(),
+        urls = fakeromm.start(self.state, kwargs.pop("appimage", None) or self.appimage(),
                              self.program, "3,7", ready_wait=kwargs.pop("ready_wait", 5),
                              games=kwargs.pop("games", ()))
         pid = fakeromm.recorded(self.state)
         if pid is not None:
             self.started.append(pid)
-        return url, pid
+        self.urls = urls
+        return (None if urls is None else urls["baseUrl"]), pid
 
     def seen(self):
         with open(os.path.join(self.state, "scratch", "seen.json"), encoding="utf-8") as handle:
@@ -84,6 +87,7 @@ class FakeRommTest(unittest.TestCase):
     def test_starts_on_loopback_with_a_token_kept_from_the_command_line(self):
         url, pid = self.start()
         self.assertEqual(url, "http://127.0.0.1:4567")
+        self.assertEqual(self.urls["controlUrl"], "http://127.0.0.1:4568")
         self.assertIsNotNone(pid)
         seen = self.seen()
         with open(os.path.join(self.state, "token"), encoding="utf-8") as handle:
@@ -162,7 +166,7 @@ class FakeRommTest(unittest.TestCase):
         self.assertFalse(os.path.lexists(self.state))
 
     def test_refuses_what_does_not_listen_on_loopback_and_leaves_nothing_running(self):
-        for mode in ("wide", "otherpid", "exit", "silent"):
+        for mode in ("wide", "widecontrol", "nocontrol", "otherpid", "exit", "silent"):
             with self.subTest(mode=mode):
                 url, pid = self.start(mode=mode, ready_wait=1)
                 self.assertIsNone(url)

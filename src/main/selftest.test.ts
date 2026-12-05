@@ -173,6 +173,8 @@ describe('taking the request', () => {
     const fake = { baseUrl: 'http://127.0.0.1:40123', tokenFile: '/tmp/fake-romm/token' }
     assert.deepEqual(request({ fakeRomm: fake }).fakeRomm, fake)
     assert.deepEqual(request({ fakeRomm: { ...fake, token: 'secret' } }).fakeRomm, fake)
+    const steered = { ...fake, controlUrl: 'http://127.0.0.1:40124' }
+    assert.deepEqual(request({ fakeRomm: steered }).fakeRomm, steered)
   })
 
   test('a malformed request is refused with a reason', () => {
@@ -204,6 +206,30 @@ describe('taking the request', () => {
       [{ fakeRomm: { baseUrl: 'http://127.0.0.1:80/', tokenFile: '/t' } }, 'request-fake-romm'],
       [{ fakeRomm: { baseUrl: 'http://127.0.0.1:80', tokenFile: 'token' } }, 'request-fake-romm'],
       [{ fakeRomm: { baseUrl: 'http://127.0.0.1:80' } }, 'request-fake-romm'],
+      [
+        { fakeRomm: { baseUrl: 'http://127.0.0.1:80', tokenFile: '/t', controlUrl: null } },
+        'request-fake-romm'
+      ],
+      [
+        {
+          fakeRomm: {
+            baseUrl: 'http://127.0.0.1:80',
+            tokenFile: '/t',
+            controlUrl: 'http://192.168.1.2:81'
+          }
+        },
+        'request-fake-romm'
+      ],
+      [
+        {
+          fakeRomm: {
+            baseUrl: 'http://127.0.0.1:80',
+            tokenFile: '/t',
+            controlUrl: 'http://127.0.0.1:81/stop'
+          }
+        },
+        'request-fake-romm'
+      ],
       [{ version: 21 }, 'request-version'],
       [{ version: '0.21.0 at owners-server.example' }, 'request-version']
     ] as const) {

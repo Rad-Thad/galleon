@@ -151,7 +151,11 @@ describe('device-bundle: requests and payloads', () => {
       'req = urllib.request.Request(fake["baseUrl"] + "/api/roms/2",\n' +
       '    headers={"Authorization": "Bearer " + token})\n' +
       'game = json.load(urllib.request.urlopen(req))\n' +
+      'req = urllib.request.Request(fake["controlUrl"] + "/state",\n' +
+      '    headers={"Authorization": "Bearer " + token})\n' +
+      'steered = urllib.request.urlopen(req).status\n' +
       'json.dump({"status": status, "requested": fake["baseUrl"], "checks": asked["checks"],\n' +
+      '    "control": fake["controlUrl"], "steered": steered,\n' +
       '    "game": [game["fs_name"], game["platform_slug"]], **ready}, open(sys.argv[1], "w"))' +
       `' '${seen}'\n` +
       selfTestApp().slice('#!/bin/sh\n'.length)
@@ -163,6 +167,10 @@ describe('device-bundle: requests and payloads', () => {
     assert.equal(fake.status, 200)
     assert.match(fake.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
     assert.equal(fake.requested, fake.baseUrl, 'the request names the fake it started')
+    // saves.journal steers the fake through its control, also on loopback.
+    assert.match(fake.controlUrl, /^http:\/\/127\.0\.0\.1:\d+$/)
+    assert.equal(fake.control, fake.controlUrl, 'the request names its control')
+    assert.equal(fake.steered, 200)
     assert.ok(fake.checks.includes('saves.fake-server'), 'the app is asked for the check')
     // RetroArch's SNES payload, which the self-test's child downloads to play.
     assert.deepEqual(fake.game, ['galleon-snes-save.sfc', 'snes'])
