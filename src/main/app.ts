@@ -658,11 +658,23 @@ export class RomMixApp {
   /** What `announceSavesUploadState` last sent, so an unchanged answer is not sent again. */
   private announcedUploadState: SavesUploadState | null = null
 
+  /** See `watchUploadState`. */
+  private onUploadState: ((state: SavesUploadState) => void) | null = null
+
   /**
-   * Told each answer Home is sent, as it is sent. Only the self-test child
-   * listens, to photograph what its Home says. See `selftestchildstate.ts`.
+   * Tell `listener` each answer Home is sent, starting with the answer as it
+   * stands. Only the self-test child listens, to photograph what its Home
+   * says (see `selftestchildstate.ts`).
+   *
+   * The answer as it stands is sent again rather than taken as known: the
+   * store may already have announced it while the app was starting, before
+   * anyone listened, and an unchanged answer is otherwise never sent twice.
    */
-  onUploadState: ((state: SavesUploadState) => void) | null = null
+  watchUploadState(listener: (state: SavesUploadState) => void): void {
+    this.onUploadState = listener
+    this.announcedUploadState = null
+    this.announceSavesUploadState()
+  }
 
   /**
    * Tell Home whether every save is on RomM, when that may have changed.

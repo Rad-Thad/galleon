@@ -478,8 +478,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       // Before anything can change the answer, and with the first one too:
       // the parent reads each answer this start's Home shows.
       const report = uploadStateReporter({ home: resolveRoot(), contents: window.webContents })
-      rommix.onUploadState = (state) => void report(state)
-      rommix.announceSavesUploadState()
+      rommix.watchUploadState((state) => void report(state))
       rommix.connection.start()
       void rommix.catchUp()
       log.info('app', 'ready as a self-test child', { ms: took() })

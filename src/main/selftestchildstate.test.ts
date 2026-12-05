@@ -119,6 +119,66 @@ describe("the self-test child's saves state", () => {
     }
   })
 
+  test('records the state unphotographed, saying why, when the page or the capture never answers', async () => {
+    const never = (): Promise<never> => new Promise(() => undefined)
+    const silent = page(never)
+    const stuck = {
+      ...page(() => Promise.resolve(null)),
+      capturePage: never
+    } as unknown as ReporterDeps['contents']
+    const cases: [ReporterDeps['contents'], string][] = [
+      [silent, NO_SHOT.probeTimeout],
+      [stuck, NO_SHOT.captureTimeout],
+      [page(() => Promise.resolve(NO_SHOT.notPainted)), NO_SHOT.notPainted]
+    ]
+    for (const [contents, reason] of cases) {
+      const dir = freshHome()
+      await uploadStateReporter({
+        home: dir,
+        contents,
+        pid: 9,
+        timeoutMs: 5,
+        frameMs: 5,
+        captureMs: 5,
+        probeGraceMs: 5
+      })('waiting')
+      assert.deepEqual(readChildState(dir, 9, read), {
+        schema: 1,
+        pid: 9,
+        state: 'waiting',
+        shot: null,
+        reason
+      })
+    }
+  })
+
+  test('the probe answers not-painted from a page that shows the state but paints no frame', async () => {
+    const shown = { querySelector: (selector: string) => (selector.includes('nav') ? null : {}) }
+    const globals = globalThis as unknown as Record<string, unknown>
+    const saved = {
+      document: globals.document,
+      requestAnimationFrame: globals.requestAnimationFrame
+    }
+    globals.document = shown
+    try {
+      // A hidden page: frame callbacks are taken and never run.
+      globals.requestAnimationFrame = () => 0
+      const hidden = (await new Function(
+        `return ${homeStateProbe('waiting', 1000, 10)}`
+      )()) as unknown
+      assert.equal(hidden, NO_SHOT.notPainted)
+      // A painting page: the same probe answers that Home is drawn.
+      globals.requestAnimationFrame = (callback: () => void) => setTimeout(callback, 1)
+      const painted = (await new Function(
+        `return ${homeStateProbe('waiting', 1000, 10)}`
+      )()) as unknown
+      assert.equal(painted, null)
+    } finally {
+      globals.document = saved.document
+      globals.requestAnimationFrame = saved.requestAnimationFrame
+    }
+  })
+
   test('records off without asking the page, since Home draws nothing then', async () => {
     const dir = freshHome()
     const contents = page(() => Promise.resolve(null))

@@ -15,6 +15,7 @@ import { after, before, describe, test } from 'node:test'
 import { en } from '@shared/i18n/en.ts'
 import { atHome, standInEmulator, startApp, type App, type StartOptions } from './driver.ts'
 import { startFakeRomm, type FakeRomm } from './server.ts'
+import { CHILD_STATE_FILE } from '../../src/main/selftestchildstate.ts'
 
 /**
  * A session's upload, cut off by the process dying, finished by the next start.
@@ -48,6 +49,34 @@ function unsent(home: string): number[] {
   if (!existsSync(path)) return []
   const { games } = JSON.parse(readFileSync(path, 'utf8')) as { games: { romId: number }[] }
   return games.map((one) => one.romId)
+}
+
+/**
+ * The state in the self-test child's record, if a process other than
+ * `stale` wrote it. A killed start's record stays in the home its restart
+ * shares, so the restart's is told apart by its pid, as the device check
+ * does. The killed start's pid is read from its own record rather than from
+ * the driver, which may start Electron through a wrapper with a pid of its own.
+ */
+function restartState(home: string, stale: number): string | null {
+  try {
+    const record = JSON.parse(readFileSync(join(home, CHILD_STATE_FILE), 'utf8')) as {
+      pid: number
+      state: string
+    }
+    return record.pid === stale ? null : record.state
+  } catch {
+    return null
+  }
+}
+
+/** The pid in the self-test child's record, or null when there is none. */
+function recordedPid(home: string): number | null {
+  try {
+    return (JSON.parse(readFileSync(join(home, CHILD_STATE_FILE), 'utf8')) as { pid: number }).pid
+  } catch {
+    return null
+  }
 }
 
 /** Waits until Home's line on the saves says `state`, in words as well as by name. */
@@ -206,6 +235,7 @@ describe("a self-test child's session cut off mid-upload", () => {
   let ownerSaves: string
   let ownerDir: string | undefined
   let release: (() => void) | undefined
+  let killedPid: number | null = null
 
   before(async () => {
     server = await startFakeRomm()
@@ -283,8 +313,25 @@ describe("a self-test child's session cut off mid-upload", () => {
     assert.deepEqual(server.uploaded, [], 'nothing should have arrived before the kill')
   })
 
-  test('and its restart finishes the upload from the journal, and Home says so', async () => {
+  test('its restart with the server gone records that the save is waiting', async () => {
+    // As saves.journal does on the device: the fake is stopped before the
+    // restart, as after a reboot out of range.
+    await server.goAway()
+    // The killed start may have died before it recorded anything, and once
+    // dead it records nothing more; any record then is the restart's.
+    killedPid = recordedPid(first.home) ?? -1
     second = await startApp({ ...options, resume: first.home })
+    await until(
+      'the restart to record its saves as waiting',
+      () => restartState(second!.home, killedPid!) === 'waiting',
+      RESUME_MS
+    )
+    assert.deepEqual(server.uploaded, [], 'nothing can arrive while the server is gone')
+  })
+
+  test('and once the server is back it finishes the upload from the journal, and Home says so', async () => {
+    await server.comeBack()
+    assert.ok(second, 'the restart is running')
     await until(
       'the save to arrive',
       () => server.uploaded.some((one) => one.romId === 1),
@@ -297,6 +344,11 @@ describe("a self-test child's session cut off mid-upload", () => {
     await until('the note to clear', () => unsent(second!.home).length === 0, RESUME_MS)
     await atHome(second)
     await homeSays(second, 'all-uploaded')
+    await until(
+      'the restart to record its saves as all uploaded',
+      () => restartState(second!.home, killedPid!) === 'all-uploaded',
+      RESUME_MS
+    )
     // The request still names the game, and the restart plays nothing.
     assert.ok(logged(second.home, 'the requested game was played by an earlier start'))
     assert.equal(
