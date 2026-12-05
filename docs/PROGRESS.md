@@ -5922,3 +5922,4 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: READY-FOR-DEVICE M9-10; `watch.live` runs from the Deck's next nightly. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: ingest the Deck's next nightly (`watch.live`, then M9-10's `passes`). After that, M2-17 part 4b-2 (#464, steps there): the child's emulator in the self-test's sandbox. It is more than one sitting, so split it.
 - Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. Docker's daemon was not running at the start; `sudo dockerd` in the background brought it up for init.sh.
+- PR bodies need a `Feature:` line, `Feature: none (<why>)` for a PROGRESS-only PR. This entry's first push failed the PR-body gate for lack of one.
