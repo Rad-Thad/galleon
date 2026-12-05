@@ -5818,3 +5818,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 6: the `watch:play` and `watch:stop` channels and the `watch:ended` event, building the stream URL and the `Authorization` header from the stored Jellyfin session; then the pad's controls, and the `watch.play` and `watch.live` checks.
+
+## 2026-12-05 01:26 UTC session cse_0178hDCAA9Ha8GSQ6UdBVW4Q (routine run)
+
+- Device results: c11c485@deck complete; no safety failures, no regressions, no flips. Deck last seen 2026-12-05T01:10Z ("no new nightly").
+  - DEVICE-RESULTS c11c485c9697094a18283ffc6615da6740b17b51@deck complete
+- Worked on: #522 (M9-10 part 4, `WatchPlayer`), merged at c11c485c9697094a18283ffc6615da6740b17b51; #523 (M9-10 part 5, the stream and its token sent to mpv over its socket), merged at 1430ca71365e2fe4a66fd968ed1cbaf9ef2c4497. Evaluator: PASS on both.
+- CI wall time this run: #522 x64 7:48, arm64 1:49; #523 x64 9:45, arm64 1:41. All under the 10-minute target.
+- Device / acceptance: none new. M9-10 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: M9-10 part 6 (#516, steps there): the `watch:play`, `watch:stop` channels and the `watch:ended` event, with the stream URL and the `Authorization` header built from the stored Jellyfin session; ignore an `end-file` with reason `redirect`, add `--ytdl=no`, and log a refused load as such (#523's evaluator notes). Then the pad's controls, and the `watch.play` and `watch.live` checks.
+- Notes: the run stopped at a clean boundary to stay clear of the usage limit. Everything is merged and no claim is held. A squash-merged branch's remote tip has to be replaced (lease on the old tip) before the next push.
