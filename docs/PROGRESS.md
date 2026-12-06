@@ -6488,3 +6488,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-03 `passes: false`.
 - Next: M3-03 part 3, the `focus.suspend` self-test scenario (TESTING.md's catalogue row), proved in test:app with the same gamescope stand-in. Settle on the device whether `SteamAppId` equals gamescope's app id for the shortcut: a mismatch would put Galleon to sleep while it is in front in Game Mode, and `focus.suspend`'s redraw half is what catches it. The held-Start timer is decision #579 (default 2026-12-09).
+
+## 2026-12-06 06:09 UTC session cse_0178hDCA7bFFDoBBgoA4xTh7 (routine run)
+
+- Device results: no new run since f06ed7c (in the last entry).
+- Previous unit: #582 (M3-03 part 2b, the renderer sleeps while another app has the screen), merged at d057fc27e4e5306dc8d4ec48a4a32abc53a01685. Evaluator: PASS. CI: x64 10:23, arm64 1:25. The x64 leg's median over the last 10 PRs is 8:46, inside the budget.
+- Device / acceptance: none for M3-03 yet. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
+- Next: M3-03 part 3, the `focus.suspend` scenario (#574 has the steps), including whether `SteamAppId` equals gamescope's app id on the Deck.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held. On this VM Electron runs only through a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`, because the VM runs as root.
