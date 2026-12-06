@@ -254,8 +254,17 @@ function backVerdict(back: Back): Pick<Half, 'result' | 'reason'> | null {
   return blank === null ? null : { result: 'fail', reason: blank }
 }
 
-/** The verdict on one count and the return after it. */
-function judge(away: Away, back: Back, extra: CheckResult['metrics'], goneEarly: string): Half {
+/**
+ * The verdict on one count and the return after it. `returned` is false when
+ * Galleon never got the screen back, so its return says nothing.
+ */
+function judge(
+  away: Away,
+  back: Back,
+  extra: CheckResult['metrics'],
+  goneEarly: string,
+  returned = true
+): Half {
   const counts = away.counts
   const metrics = {
     ...extra,
@@ -278,6 +287,7 @@ function judge(away: Away, back: Back, extra: CheckResult['metrics'], goneEarly:
   if (counts === null) return half('skip', 'page-unreadable')
   if (counts.frames > 0) return half('fail', 'frames-while-away')
   if (counts.intervals > 0 || counts.timeouts > 0) return half('fail', 'timers-while-away')
+  if (!returned) return half('skip', 'not-returned')
   const verdict = backVerdict(back)
   return verdict === null ? half('pass', null) : half(verdict.result, verdict.reason)
 }
@@ -334,20 +344,43 @@ export interface TargetDeps {
  * target never had the screen, and that is `not-in-front`, never a pass
  * or a fail, unless Galleon has not drawn after it. What gamescope named,
  * then and after the target ended, is published as `focused` and
- * `focusedAfter`, so a mismatch between Galleon's
- * own `SteamAppId` and gamescope's (Galleon asleep while in front) shows as
- * `not-redrawn` with `focusedAfter` `other`.
+ * `focusedAfter`.
+ *
+ * `beforeLaunch` goes to `steam.launch` too: what gamescope names while
+ * Galleon is in front, before the target starts, is `focusedBefore`. Anything
+ * but `galleon` there, when gamescope answers and Galleon has an app id,
+ * means that `SteamAppId` is not the app gamescope names for Galleon, so the
+ * watch would put Galleon to sleep in front of the player: `asleep-in-front`.
+ *
+ * After the target a pass needs gamescope to name Galleon again within
+ * `RETURN_MS` (`returnMs`). Steam's own interface may come back instead, and
+ * a frame Galleon draws behind it proves nothing: that is `not-returned`.
  */
 export function targetHalf(deps: TargetDeps): {
+  beforeLaunch: () => Promise<void>
   whileStarted: (ended: AbortSignal) => Promise<void>
   half: TargetHalf
 } {
   const now = deps.now ?? Date.now
   const sleep = deps.sleep ?? defaultSleep
   let measured: Half | null = null
+  let focusedBefore: FocusedName = 'unreadable'
   const name = async (): Promise<FocusedName> =>
     nameFocused(await deps.focused().catch(() => null), deps.ownApp, deps.targetApp)
+  /** How long gamescope took to name Galleon again, with the last name read; null past `RETURN_MS`. */
+  const returned = async (): Promise<{ returnMs: number | null; focusedAfter: FocusedName }> => {
+    const from = now()
+    for (;;) {
+      const focusedAfter = await name()
+      if (focusedAfter === 'galleon') return { returnMs: now() - from, focusedAfter }
+      if (now() - from >= RETURN_MS) return { returnMs: null, focusedAfter }
+      await sleep(POLL_MS)
+    }
+  }
   return {
+    beforeLaunch: async () => {
+      focusedBefore = await name()
+    },
     whileStarted: async (ended) => {
       if (!(await deps.page.install())) {
         measured = { result: 'skip', reason: 'page-unreadable', metrics: {} }
@@ -363,20 +396,32 @@ export function targetHalf(deps: TargetDeps): {
         // The count is over; the target may still be up. The redraw is timed
         // from its end, as a player's return is.
         while (!ended.aborted) await sleep(POLL_MS)
+        const { returnMs, focusedAfter } = await returned()
         const redrawMs = await timeToDraw(deps.page, now, sleep)
         const back: Back = { redrawMs, frame: redrawMs === null ? null : await deps.page.shot() }
-        const focusedAfter = await name()
-        const judged = judge(away, back, { focused, focusedAfter }, 'gone-early')
+        const judged = judge(
+          away,
+          back,
+          { focusedBefore, focused, focusedAfter, returnMs },
+          'gone-early',
+          returnMs !== null
+        )
         const inFront = focused === 'target' || focused === 'other'
         // Nothing counted says anything unless the target had the screen;
         // a return that is not drawn fails either way.
         const failedBack = backVerdict(back)
-        measured =
-          inFront || judged.result === 'skip'
+        // Without an app id of its own the watch never asks gamescope.
+        const asleepInFront =
+          deps.ownApp !== null && focusedBefore !== 'galleon' && focusedBefore !== 'unreadable'
+        measured = asleepInFront
+          ? { ...judged, result: 'fail', reason: 'asleep-in-front' }
+          : judged.result === 'skip' && judged.reason !== 'not-returned'
             ? judged
-            : failedBack?.result === 'fail'
-              ? { ...judged, ...failedBack }
-              : { ...judged, result: 'skip', reason: 'not-in-front' }
+            : inFront
+              ? judged
+              : failedBack?.result === 'fail'
+                ? { ...judged, ...failedBack }
+                : { ...judged, result: 'skip', reason: 'not-in-front' }
       } finally {
         stopWatch()
       }
@@ -386,6 +431,9 @@ export function targetHalf(deps: TargetDeps): {
 }
 
 const POLL_MS = 250
+
+/** How long gamescope is given to name Galleon in front again after the target. */
+export const RETURN_MS = REDRAW_MS
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 

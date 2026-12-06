@@ -110,6 +110,8 @@ export interface SteamLaunchScenarioDeps {
    * the target this way, so Steam is asked to start it once a run.
    */
   whileStarted?: (ended: AbortSignal) => Promise<void>
+  /** Run just before Steam is asked to start the target, while Galleon still has the screen. */
+  beforeLaunch?: () => Promise<void>
 }
 
 /**
@@ -162,6 +164,11 @@ export function steamLaunchScenario(deps: SteamLaunchScenarioDeps = {}): Scenari
     // A mark left by an earlier run would read as this one's.
     await clear()
     try {
+      await deps
+        .beforeLaunch?.()
+        .catch((cause: unknown) =>
+          log.warn('selftest', 'what ran before the Steam target threw', { cause })
+        )
       const started = performance.now()
       if (!launch(request.steamTarget)) return answer('fail', 'launch-refused')
       await writeFile(`${file(STEAM_LAUNCHED)}.tmp`, `${request.steamTarget}\n`)

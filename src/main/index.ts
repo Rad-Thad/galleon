@@ -419,7 +419,13 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             })
           ],
           [STEAM_LIST_CHECK, steamListScenario()],
-          [STEAM_LAUNCH_CHECK, steamLaunchScenario({ whileStarted: behindTarget.whileStarted })],
+          [
+            STEAM_LAUNCH_CHECK,
+            steamLaunchScenario({
+              beforeLaunch: behindTarget.beforeLaunch,
+              whileStarted: behindTarget.whileStarted
+            })
+          ],
           [SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario({ work: resolveRoot() })],
           [FAKE_SERVER_CHECK, fakeServerScenario({ work: resolveRoot() })],
           [

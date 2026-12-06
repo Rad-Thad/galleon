@@ -6639,3 +6639,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-18 (`download.progress` on the next Deck nightly).
 - Next: M3-03's target half (#574's steps), then M3-04 part 2 (#592).
+
+## 2026-12-06 15:02 UTC session cse_0178hDCCGVq6YLf4ETTWstGW (routine run)
+
+- Device results: no new run since 0ccb375 (in the last entry).
+- Previous unit: #597 (M1-18, `download.progress` judges a reading only over a steady window), merged at 60be54b37461903e7697b3251302e7fd9f4754e3. Evaluator: PASS on the second pass. CI: x64 9:38, arm64 1:16.
+- Worked on: M3-03's target half (tracking #574, steps 2 and 3), taken over from cse_0178hDC9CcLntU9QRxtUzV9o (claim from 12:10 UTC, no push since; not the lock holder). This PR: the target half passes only when gamescope gives the screen back to Galleon.
+- Result:
+  - `steam.launch` runs a `beforeLaunch` hook just before Steam is asked to start the target. The target half reads there what gamescope names while Galleon still has the screen (`focusedBefore`). If Galleon has an app id and gamescope names anything but Galleon, the watch would put Galleon to sleep in front of the player: `asleep-in-front`, a fail.
+  - After the target ends, gamescope is asked until it names Galleon again, for up to `RETURN_MS` (`returnMs`). If it never does (Steam's own interface came back, as on b897660, 3b4c679 and 0ccb375), the half is `skip` / `not-returned` and never passes. A count with frames or timers behind the target still fails.
+- Evidence: `selftestsuspend.test.ts` 36 pass, 3 new: a return gamescope never names skips `not-returned`; a late return is timed, and one past `RETURN_MS` skips; anything but Galleon named before the launch fails `asleep-in-front`, never without an app id, and an unreadable name changes nothing. `selfteststeam.test.ts` 22 pass, 1 new: `beforeLaunch` runs before the launch, and its throwing stops nothing. test:app `selftestsuspend` 1 pass, reading `focusedBefore` `galleon` and a `returnMs` from the stand-in for gamescope on Xvfb.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M3-03. The next Deck nightly reads `target.focusedBefore`. `galleon` there proves `SteamAppId` matches what gamescope names. `other` fails `asleep-in-front`, and Galleon's own app id then needs fixing. Given 0ccb375's reads, the target half is expected to skip `not-returned` until Galleon is brought back after a Steam game.
+- Next: #574 step 1 (time the redraw from the watch's wake, not a raw frame), then whatever the next Deck run's `focusedBefore` says; then M3-04 part 2 (#592).
