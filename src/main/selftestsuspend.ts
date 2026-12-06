@@ -245,9 +245,10 @@ export interface TargetDeps {
  * sleep behind the target. The target maps no window of its own, and whether
  * gamescope then names it in front is the device's to say: unless gamescope
  * names something other than Galleon while the callbacks are counted, the
- * target never had the screen, and that is `not-in-front`, never a
- * pass or a fail, unless Galleon has not drawn after it. What gamescope named, then and after the target ended, is
- * published as `focused` and `focusedAfter`, so a mismatch between Galleon's
+ * target never had the screen, and that is `not-in-front`, never a pass
+ * or a fail, unless Galleon has not drawn after it. What gamescope named,
+ * then and after the target ended, is published as `focused` and
+ * `focusedAfter`, so a mismatch between Galleon's
  * own `SteamAppId` and gamescope's (Galleon asleep while in front) shows as
  * `not-redrawn` with `focusedAfter` `other`.
  */
