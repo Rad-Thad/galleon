@@ -120,15 +120,26 @@ export interface TransferOptions {
 }
 
 /**
- * The validator `If-Range` can carry: a strong entity tag, else the date the
- * file last changed. A weak tag is never allowed there, and a server that gave
- * neither gets no `If-Range`, which is how a range was asked for before.
+ * The validator `If-Range` may carry (RFC 9110, If-Range): a strong entity
+ * tag; with no tag at all, the date the file last changed, if that date is
+ * strong, which the reply says by being sent at least `STRONG_DATE_MS` after
+ * it. A weak tag rules out both. Without one a range goes plain, and only the
+ * 206 against a 200 tells a resumed file from a replaced one.
  */
 export function validatorOf(headers: Headers): string | null {
   const tag = headers.get('etag')?.trim()
-  if (tag && !tag.startsWith('W/')) return tag
-  return headers.get('last-modified')?.trim() || null
+  if (tag) return tag.startsWith('W/') ? null : tag
+  const modified = headers.get('last-modified')?.trim()
+  if (!modified) return null
+  const changed = Date.parse(modified)
+  const sent = Date.parse(headers.get('date') ?? '')
+  return Number.isFinite(changed) && Number.isFinite(sent) && sent - changed >= STRONG_DATE_MS
+    ? modified
+    : null
 }
+
+/** How long after a change a reply's date must be for that change's date to be strong. */
+const STRONG_DATE_MS = 1000
 
 /** The headers that ask for the rest of a file from `received` on. */
 export function rangeHeaders(received: number, validator: string | null): Record<string, string> {
@@ -269,7 +280,8 @@ export async function fetchToFile(
         received = 0
       }
 
-      if (!resumed) validator = validatorOf(res.headers)
+      // A 206 names the file too, which a resume from an earlier start needs.
+      if (!resumed || validator === null) validator = validatorOf(res.headers)
 
       // On a 206 the length is what is left to come, not the whole size.
       const declared = Number(res.headers.get('content-length') ?? 0)

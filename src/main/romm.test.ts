@@ -773,11 +773,17 @@ describe('downloading a ROM', () => {
     assert.equal(sent[2].headers.get('if-range'), '"two"')
   })
 
-  test('If-Range falls back to the date, and is left out with neither', async () => {
+  test('If-Range carries a strong date only without a tag, and nothing weak', async () => {
     const { store } = fakeStore()
     const modified = 'Wed, 02 Dec 2026 10:00:00 GMT'
+    const later = 'Wed, 02 Dec 2026 10:00:05 GMT'
     for (const [headers, expected] of [
-      [{ etag: 'W/"weak"', 'last-modified': modified }, modified],
+      [{ 'last-modified': modified, date: later }, modified],
+      // Sent in the same second as the change: the date is weak.
+      [{ 'last-modified': modified, date: modified }, null],
+      [{ 'last-modified': modified }, null],
+      // A weak tag rules the date out as well.
+      [{ etag: 'W/"weak"', 'last-modified': modified, date: later }, null],
       [{}, null]
     ] as const) {
       const destination = join(scratch(), 'sonic.md')
@@ -796,6 +802,28 @@ describe('downloading a ROM', () => {
       assert.equal(sent[1].headers.get('range'), 'bytes=5-')
       assert.equal(sent[1].headers.get('if-range'), expected, JSON.stringify(headers))
     }
+  })
+
+  test('a resume from an earlier start takes the validator from the 206', async () => {
+    const { store } = fakeStore()
+    const destination = join(scratch(), 'sonic.md')
+    writeFileSync(`${destination}.part`, '012')
+    const sent = serve((_request, index) =>
+      index === 0
+        ? new Response(broken('34'), { status: 206, headers: { etag: '"one"' } })
+        : new Response('56789', { status: 206 })
+    )
+    await new RommClient(store).downloadRom(
+      rom,
+      destination,
+      () => undefined,
+      new AbortController().signal,
+      { resume: true }
+    )
+    assert.equal(readFileSync(destination, 'utf8'), '0123456789')
+    assert.equal(sent[0].headers.get('if-range'), null)
+    assert.equal(sent[1].headers.get('range'), 'bytes=5-')
+    assert.equal(sent[1].headers.get('if-range'), '"one"')
   })
 
   test('a part-file with nothing left to fetch is finished rather than asked for again', async () => {
