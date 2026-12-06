@@ -22,8 +22,10 @@ import {
   compare,
   flipErrors,
   forbiddenNames,
+  isReadyMarker,
   PROGRESS_GRACE_HOURS,
   progressEntryErrors,
+  readyIsAncestor,
   REQUIRED_SOURCES,
   validate
 } from './features-check.mjs'
@@ -420,5 +422,52 @@ describe('every pull request writes its own PROGRESS entry', () => {
 
   test("Dependabot's pull requests carry none", () => {
     assert.deepEqual(progressEntryErrors('', { opened, now, author: 'dependabot[bot]' }), [])
+  })
+})
+
+describe('which PROGRESS line marks a feature ready for the device', () => {
+  test('the Device / acceptance field or a bullet of its own', () => {
+    assert.ok(
+      isReadyMarker('- Device / acceptance: READY-FOR-DEVICE M3-03 (`focus.suspend`).', 'M3-03')
+    )
+    assert.ok(isReadyMarker('- READY-FOR-DEVICE M1-10', 'M1-10'))
+    assert.ok(isReadyMarker('  - Device / acceptance: `READY-FOR-DEVICE M1-10`', 'M1-10'))
+  })
+
+  test('prose that names the marker as a plan is not one', () => {
+    for (const line of [
+      '- Next: M3-03 part 3c, the screenshot, then READY-FOR-DEVICE M3-03.',
+      '- Device / acceptance: none yet; M1-27 is not READY-FOR-DEVICE until `idle` runs.',
+      '- Device / acceptance: none yet. Still to do for READY-FOR-DEVICE M1-03: a payload.',
+      '  - then READY-FOR-DEVICE M1-13.',
+      'READY-FOR-DEVICE M1-10'
+    ])
+      assert.equal(isReadyMarker(line, line.match(/M\d-\d\d/)?.[0] ?? 'M1-10'), false, line)
+  })
+
+  test('another id is not this one', () => {
+    assert.equal(isReadyMarker('- READY-FOR-DEVICE M1-100', 'M1-10'), false)
+    assert.equal(isReadyMarker('- READY-FOR-DEVICE M1-1', 'M1-10'), false)
+  })
+
+  test('readyIsAncestor dates the feature from its marker, not from an earlier mention', () => {
+    const { dir, git } = repository()
+    write(dir, [feature('M1-01')], '# Progress\n')
+    git('add', '.')
+    git('commit', '-qm', 'base')
+    write(dir, [feature('M1-01')], '# Progress\n\n- Next: part 2, then READY-FOR-DEVICE M1-01.\n')
+    git('commit', '-qam', 'planned')
+    const planned = git('rev-parse', 'HEAD')
+    assert.equal(readyIsAncestor('M1-01', planned, dir), false)
+    write(
+      dir,
+      [feature('M1-01')],
+      '# Progress\n\n- Next: part 2, then READY-FOR-DEVICE M1-01.\n\n- Device / acceptance: READY-FOR-DEVICE M1-01.\n'
+    )
+    git('commit', '-qam', 'ready')
+    const ready = git('rev-parse', 'HEAD')
+    assert.equal(readyIsAncestor('M1-01', planned, dir), false)
+    assert.equal(readyIsAncestor('M1-01', ready, dir), true)
+    assert.equal(readyIsAncestor('M1-02', ready, dir), false)
   })
 })

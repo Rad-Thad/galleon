@@ -487,25 +487,52 @@ function tryGit(...args) {
 }
 
 /**
- * Whether the commit that added `READY-FOR-DEVICE <id>` to docs/PROGRESS.md
- * is an ancestor of `sha`, in the repository at `cwd`. The adding commit is
- * the oldest whose diff changes how often the marker occurs.
+ * Whether `line` of docs/PROGRESS.md is the `READY-FOR-DEVICE <id>` marker:
+ * the entry's `Device / acceptance:` field opening with it, or a bullet of
+ * its own. Prose that only names the marker ("then READY-FOR-DEVICE <id>",
+ * "not READY-FOR-DEVICE until ...") is a plan, and the build it lands in
+ * does not carry the feature.
+ */
+export function isReadyMarker(line, id) {
+  const quoted = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(
+    `^\\s*[-*]\\s+(?:Device / acceptance:\\s+)?\`?READY-FOR-DEVICE ${quoted}(?![\\w-])`
+  ).test(line)
+}
+
+/**
+ * Whether the commit that added the `READY-FOR-DEVICE <id>` marker (see
+ * `isReadyMarker`) to docs/PROGRESS.md is an ancestor of `sha`, in the
+ * repository at `cwd`. The adding commit is the oldest whose diff adds a
+ * marker line.
  */
 export function readyIsAncestor(id, sha, cwd) {
   const run = (...args) => {
     try {
-      return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+      return execFileSync('git', args, {
+        cwd,
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
     } catch {
       return null
     }
   }
-  const ready = (
-    run('log', '--format=%H', `-SREADY-FOR-DEVICE ${id}`, '--', 'docs/PROGRESS.md') ?? ''
-  )
+  const literal = `READY-FOR-DEVICE ${id}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const candidates = (run('log', '--format=%H', `-G${literal}`, '--', 'docs/PROGRESS.md') ?? '')
     .trim()
     .split('\n')
     .filter(Boolean)
-    .at(-1)
+    .toReversed()
+  const ready = candidates.find((commit) =>
+    (run('show', '--format=', '--unified=0', commit, '--', 'docs/PROGRESS.md') ?? '')
+      .split('\n')
+      .some(
+        (line) =>
+          line.startsWith('+') && !line.startsWith('+++') && isReadyMarker(line.slice(1), id)
+      )
+  )
   return Boolean(ready) && run('merge-base', '--is-ancestor', ready, sha) !== null
 }
 
