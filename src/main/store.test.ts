@@ -851,6 +851,19 @@ describe('how an interrupted transfer stopped', () => {
     assert.equal(store.pending[0].stoppedAs, 'paused')
   })
 
+  test("a file's validator is patched onto the record, and null forgets it", () => {
+    const store = new Store(scratch())
+    store.setPending(pending)
+    store.setPendingValidator(7, '', '"one"')
+    store.markPendingStopped(7, 'stalled')
+    assert.deepEqual(store.pending[0].validators, { '': '"one"' })
+    store.setPendingValidator(7, '', null)
+    assert.deepEqual(store.pending[0].validators, {})
+    // Nothing to patch without a record.
+    store.setPendingValidator(8, '', '"one"')
+    assert.equal(store.pending.length, 1)
+  })
+
   test('a transfer with no record is nothing to mark', () => {
     const store = new Store(scratch())
     store.markPendingStopped(7, 'stalled')

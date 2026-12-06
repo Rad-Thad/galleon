@@ -117,6 +117,13 @@ export interface TransferOptions {
    * driving that bar still says the transfer is running. See `verify`.
    */
   onChecking?: () => void
+  /**
+   * The validator recorded for the `.part` being resumed, from an earlier run.
+   * Sent as `If-Range` with the first range; ignored unless `resume`.
+   */
+  validator?: string | null
+  /** Told each time the validator held for this file changes, so it can be recorded. */
+  onValidator?: (validator: string | null) => void
 }
 
 /**
@@ -195,7 +202,7 @@ export async function fetchToFile(
    * between two legs then comes back whole (200) and is started again,
    * instead of its tail being appended to the old file's head.
    */
-  let validator: string | null = null
+  let validator: string | null = received > 0 ? (options.validator ?? null) : null
 
   const took = log.since()
   let total = sizeHint
@@ -281,7 +288,11 @@ export async function fetchToFile(
       }
 
       // A 206 names the file too, which a resume from an earlier start needs.
-      if (!resumed || validator === null) validator = validatorOf(res.headers)
+      if (!resumed || validator === null) {
+        const named = validatorOf(res.headers)
+        if (named !== validator) options.onValidator?.(named)
+        validator = named
+      }
 
       // On a 206 the length is what is left to come, not the whole size.
       const declared = Number(res.headers.get('content-length') ?? 0)

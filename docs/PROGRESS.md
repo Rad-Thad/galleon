@@ -6690,3 +6690,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M3-03. #574's step 1 is in; steps 2 and 3 wait on the next Deck run. A pass needs the next Deck run's `target.focusedBefore` to read `galleon` (after #600) and Galleon to be named again after the target; while Steam's interface comes back instead, the target half skips `not-returned`.
 - Next: M3-04 part 2 (#592). #468's safe default applies at 20:31 UTC today.
+
+## 2026-12-06 17:23 UTC session cse_0178hDCDikg2QznNXRKzSgza (routine run)
+
+- Device results: no new run since 69adaff.
+- Previous unit: #601 (M3-03, #574 step 1: the target half's redraw timed from the watch's wake), merged at b9e1de64123e7498b000ee18c70626592f18ca79. Evaluator: PASS on the second pass. CI: x64 10:52, arm64 1:44. Medians over the last 10 PRs: x64 9:39, arm64 1:21, inside the budget. #574 parked with its next steps; READY-FOR-DEVICE M3-03 is in that entry.
+- Worked on: M3-04 part 2 (tracking #592), this PR: the queue's record keeps each file's `If-Range` validator, so a resume after a restart sends it on its first range.
+  - `PendingDownload.validators` holds what the server called each file, by its name in `files`, or `WHOLE_TRANSFER` for a game fetched in one piece. `fetchToFile` takes the recorded `validator` for a resumed `.part` and tells `onValidator` each time the one it holds changes; the queue patches it onto the record (`Store.setPendingValidator`).
+  - The record written before the first byte keeps the validators only when the bytes are resumed; a fresh start drops them and sends none.
+- Evidence: `romm.test.ts` 148 pass, 2 new (a restart's first range carries the recorded `If-Range`, and a file replaced since comes back whole and is recorded anew; a validator is never sent without a resume and is told once when learned). `downloads.test.ts` 84 pass, 3 new (whole and file-by-file: kept with the record and sent after a restart, only for the file it was learned for; a fresh start sends none). `store.test.ts` 73 pass, 1 new. The new transfer and queue tests fail without the change.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck.
+- Next: M3-04 part 3 (the wake detector: monotonic against wall-clock gap, `PrepareForSleep` where available, triggering the connectivity wait with capped, logged back-off), then part 4 (`network.resume`). #468's safe default applies at 20:31 UTC today.
