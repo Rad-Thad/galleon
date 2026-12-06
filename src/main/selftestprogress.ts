@@ -48,6 +48,21 @@ export const SETTLE_MS = 3_000
 export const READINGS = 2
 export const READING_MS = 500
 
+/**
+ * The most readings taken while waiting for `READINGS` the network was steady
+ * for. A reading whose window was not steady says nothing about the
+ * smoothing: there is no one rate to hold it to.
+ */
+export const MAX_READINGS = 12
+
+/**
+ * How many times faster than the slowest `TRACE_MS` step of a reading's window
+ * its fastest may be for the window to count as steady. Past it the network
+ * swung within the window, and a smoothing that is right by design still
+ * reads off the window's average.
+ */
+export const STEADY_RATIO = 2
+
 /** The span the measured rate is taken over, ending at each reading. */
 export const WINDOW_MS = 2_000
 
@@ -76,6 +91,7 @@ export const PROGRESS_FAILED = {
   aborted: 'aborted-by-user',
   noFirstByte: 'no-first-byte',
   cap: 'cap-reached',
+  unsteady: 'network-unsteady',
   noSpeed: 'no-speed',
   noTimeLeft: 'no-time-left',
   speed: 'speed-off',
@@ -155,16 +171,34 @@ export const TRACE_MS = 500
  * against a smoothing that lags.
  */
 export function rateTrace(looks: readonly { at: number; bytes: number }[]): string {
-  if (looks.length === 0) return ''
-  const steps: string[] = []
+  return stepRates(looks)
+    .map((bps) => (bps / (1024 * 1024)).toFixed(1))
+    .join(' ')
+}
+
+/** The bytes per second in each `TRACE_MS` step from the first look; a last, shorter step is left out. */
+export function stepRates(looks: readonly { at: number; bytes: number }[]): number[] {
+  if (looks.length === 0) return []
+  const steps: number[] = []
   let from = looks[0]
   for (const one of looks) {
     if (one.at - from.at < TRACE_MS) continue
-    const mbps = ((one.bytes - from.bytes) * 1000) / (one.at - from.at) / (1024 * 1024)
-    steps.push(mbps.toFixed(1))
+    steps.push(((one.bytes - from.bytes) * 1000) / (one.at - from.at))
     from = one
   }
-  return steps.join(' ')
+  return steps
+}
+
+/**
+ * Whether the network held steady over `looks`: its fastest step at most
+ * `STEADY_RATIO` times its slowest. A step with no bytes is never steady;
+ * fewer than two steps cannot show a swing.
+ */
+export function steadyOver(looks: readonly { at: number; bytes: number }[]): boolean {
+  const steps = stepRates(looks)
+  if (steps.length < 2) return true
+  const slowest = Math.min(...steps)
+  return slowest > 0 && Math.max(...steps) <= STEADY_RATIO * slowest
 }
 
 /**
@@ -211,7 +245,8 @@ export function progressScenario(deps: ProgressDeps): Scenario {
         minBytes: MIN_GAME_BYTES,
         maxBytes: CAP_BYTES,
         settleMs: SETTLE_MS,
-        tolerancePct: TOLERANCE_PCT
+        tolerancePct: TOLERANCE_PCT,
+        steadyRatio: STEADY_RATIO
       },
       reason,
       evidence: []
@@ -319,17 +354,26 @@ export function progressScenario(deps: ProgressDeps): Scenario {
 
       let speedOff = 0
       let timeOff = 0
+      let judged = 0
       const shown: string[] = []
-      for (let reading = 0; reading < READINGS; reading += 1) {
+      metrics.unsteadyReadings = 0
+      for (let reading = 0; judged < READINGS; reading += 1) {
+        // Past `READINGS` the run is only waiting for the network to settle:
+        // running out of readings, or into the cap, says nothing of the row.
+        if (reading >= MAX_READINGS) return ['skip', PROGRESS_FAILED.unsteady]
         await watch(looks[0].at + SETTLE_MS + reading * READING_MS - clock.now())
         metrics.rateTrace = rateTrace(looks)
         if (signal.aborted) return ['skip', PROGRESS_FAILED.aborted]
-        if (capped) return ['fail', PROGRESS_FAILED.cap]
+        if (capped)
+          return reading < READINGS
+            ? ['fail', PROGRESS_FAILED.cap]
+            : ['skip', PROGRESS_FAILED.unsteady]
         const now = look()
         if (!now || now.state !== 'downloading')
           return ['fail', `download-${now?.state ?? 'missing'}`]
         const last = looks[looks.length - 1]
-        const first = looks.find((one) => one.at >= last.at - WINDOW_MS) ?? last
+        const from = looks.findIndex((one) => one.at >= last.at - WINDOW_MS)
+        const first = looks[from]
         const measured =
           last.at > first.at ? ((last.bytes - first.bytes) * 1000) / (last.at - first.at) : 0
         metrics.measuredBps = Math.round(measured)
@@ -340,16 +384,21 @@ export function progressScenario(deps: ProgressDeps): Scenario {
         if (!now.rate?.speed || now.rate.stalled || measured <= 0)
           return ['fail', PROGRESS_FAILED.noSpeed]
         if (now.rate.secondsLeft === null) return ['fail', PROGRESS_FAILED.noTimeLeft]
-        const measuredLeft = (now.totalBytes - now.receivedBytes) / measured
-        speedOff = Math.max(speedOff, offByPct(now.rate.speed, measured))
-        timeOff = Math.max(timeOff, secondsLeftOffPct(now.rate.secondsLeft, measuredLeft))
-        metrics.speedOffPct = speedOff
-        metrics.timeLeftOffPct = timeOff
         if (reading === 0) {
           const line = await meanwhile(deps.page.line(id))
           if ('stop' in line) return line.stop
           if (!lineHasSpeed(line.value)) return ['fail', PROGRESS_FAILED.line]
         }
+        if (!steadyOver(looks.slice(from))) {
+          metrics.unsteadyReadings += 1
+          continue
+        }
+        judged += 1
+        const measuredLeft = (now.totalBytes - now.receivedBytes) / measured
+        speedOff = Math.max(speedOff, offByPct(now.rate.speed, measured))
+        timeOff = Math.max(timeOff, secondsLeftOffPct(now.rate.secondsLeft, measuredLeft))
+        metrics.speedOffPct = speedOff
+        metrics.timeLeftOffPct = timeOff
       }
       if (speedOff > TOLERANCE_PCT) return ['fail', PROGRESS_FAILED.speed]
       if (timeOff > TOLERANCE_PCT) return ['fail', PROGRESS_FAILED.timeLeft]

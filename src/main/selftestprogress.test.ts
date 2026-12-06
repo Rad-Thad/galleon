@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, test } from 'node:test'
 import type { DownloadItem, PendingDownload, RommRom } from '@shared/types'
 import {
   CAP_BYTES,
+  MAX_READINGS,
   MIN_GAME_BYTES,
   PROGRESS_CHECK,
   PROGRESS_FAILED,
+  STEADY_RATIO,
   STOP_BYTES,
   lineHasSpeed,
   offByPct,
@@ -17,6 +19,8 @@ import {
   rateTrace,
   secondsLeftOffPct,
   smallestLargeGame,
+  stepRates,
+  steadyOver,
   type ProgressDeps
 } from './selftestprogress.ts'
 import type { CheckResult, Safety } from './selftest.ts'
@@ -59,6 +63,10 @@ function fakeClient(byPlatform: Record<number, RommRom[]>) {
 interface World {
   /** Bytes per second the fake network delivers. */
   rate: number
+  /** The rate at each moment, when the network swings; `rate` otherwise. */
+  rateAt?: (ms: number) => number
+  /** How far behind the network the shown speed is, as a smoothing lags. */
+  lagMs: number
   /** What the row's speed is shown as, against the real rate. */
   shownFactor: number
   /** What the time left is shown as, against the real one. */
@@ -73,6 +81,7 @@ interface World {
 
 const BASE: World = {
   rate: 20 * MB,
+  lagMs: 0,
   shownFactor: 1,
   leftFactor: 1,
   xAnswered: true,
@@ -94,12 +103,16 @@ function harness(game: RommRom | null, world: Partial<World> = {}) {
   const cancels: number[] = []
   const xPresses: number[] = []
   const target = join(dir, 'game.iso')
+  const rateAt = (ms: number): number => w.rateAt?.(Math.max(0, ms)) ?? w.rate
   const tick = (ms: number): void => {
     now += ms
     for (const item of items) {
       if (item.state !== 'downloading') continue
-      item.receivedBytes = Math.min(item.totalBytes, item.receivedBytes + (w.rate * ms) / 1000)
-      const speed = w.rate * w.shownFactor
+      item.receivedBytes = Math.min(
+        item.totalBytes,
+        item.receivedBytes + (rateAt(now - ms) * ms) / 1000
+      )
+      const speed = rateAt(now - w.lagMs) * w.shownFactor
       item.rate = {
         speed,
         // Whole seconds rounded up, as `transferRate` shows them.
@@ -242,6 +255,47 @@ describe('download.progress', () => {
       steps.every((one) => one === '20.0'),
       String(check.metrics.rateTrace)
     )
+  })
+
+  /** The network 0ccb375@deck saw: about 50 MB/s, falling to about 12 within the first three seconds. */
+  const falling = (ms: number): number =>
+    (ms < 1000 ? 50 : ms < 3000 ? 50 - (ms - 1000) * 0.019 : 12) * MB
+
+  test('a network that swings is not read against its average until it holds steady', async () => {
+    const h = harness(rom(7, 3800 * MB), { rateAt: falling, lagMs: 600 })
+    const { check } = await run(h)
+    assert.equal(check.result, 'pass', JSON.stringify(check))
+    assert.ok(Number(check.metrics.unsteadyReadings) >= 1, JSON.stringify(check.metrics))
+    assert.deepEqual(h.xPresses, [7])
+  })
+
+  test('a swing does not excuse a speed that is still off once the network holds', async () => {
+    const h = harness(rom(7, 3800 * MB), { rateAt: falling, lagMs: 600, shownFactor: 1.3 })
+    const { check } = await run(h)
+    assert.equal(check.reason, PROGRESS_FAILED.speed)
+    assert.equal(check.metrics.speedOffPct, 30)
+  })
+
+  test('a network that never holds steady is a skip, and the transfer is called off', async () => {
+    const swinging = (ms: number): number => (Math.floor(ms / 1000) % 2 === 0 ? 30 : 10) * MB
+    const h = harness(rom(7, 3800 * MB), { rateAt: swinging })
+    const { check, safety: counted } = await run(h)
+    assert.equal(check.result, 'skip')
+    assert.equal(check.reason, PROGRESS_FAILED.unsteady)
+    assert.equal(check.metrics.unsteadyReadings, MAX_READINGS)
+    assert.deepEqual(h.xPresses, [])
+    assert.deepEqual(h.cancels, [7])
+    assert.ok(counted.romsDownloadedBytes <= CAP_BYTES)
+  })
+
+  test('a swinging network that reaches the cap while waiting to settle is a skip, under the cap', async () => {
+    const swinging = (ms: number): number => (Math.floor(ms / 1000) % 2 === 0 ? 100 : 30) * MB
+    const h = harness(rom(7, 3800 * MB), { rateAt: swinging })
+    const { check, safety: counted } = await run(h)
+    assert.equal(check.result, 'skip', JSON.stringify(check))
+    assert.equal(check.reason, PROGRESS_FAILED.unsteady)
+    assert.ok(Number(check.metrics.unsteadyReadings) < MAX_READINGS)
+    assert.ok(counted.romsDownloadedBytes <= CAP_BYTES)
   })
 
   test('a time left shown too far from the measured one fails time-left-off', async () => {
@@ -432,5 +486,23 @@ describe('the pieces', () => {
     looks[4].bytes = looks[2].bytes + 1 * MB
     looks[5].bytes = looks[4].bytes
     assert.equal(rateTrace(looks), '10.0 2.0')
+  })
+
+  test('steadyOver holds the fastest step to STEADY_RATIO times the slowest', () => {
+    const at = (rates: number[]) => {
+      const looks = [{ at: 0, bytes: 0 }]
+      for (const rate of rates) {
+        const last = looks[looks.length - 1]
+        looks.push({ at: last.at + 500, bytes: last.bytes + (rate * MB) / 2 })
+      }
+      return looks
+    }
+    assert.deepEqual(stepRates(at([10, 20])), [10 * MB, 20 * MB])
+    assert.equal(steadyOver(at([10, 20, 15])), true)
+    assert.equal(steadyOver(at([10, 10 * STEADY_RATIO])), true)
+    assert.equal(steadyOver(at([10, 21])), false)
+    assert.equal(steadyOver(at([10, 0, 10])), false)
+    assert.equal(steadyOver(at([50])), true)
+    assert.equal(steadyOver([]), true)
   })
 })
