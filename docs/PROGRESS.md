@@ -6465,7 +6465,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none yet. M3-03 `passes: false`.
 - Next: M3-03 part 2b. In `src/main/index.ts` (not in a self-test run), feed `FocusWatch` the window's focus, blur, show and hide, and a running game of Galleon's (its emulator inherits Galleon's `SteamAppId`, so gamescope cannot tell them apart). Send `focus:state`; the preload exposes it; `App.tsx` calls `setAsleep`. Add `setBackgroundThrottling(true)` while asleep. Then a test:app that counts frames and timers through `sleep.ts` and shows them stop and restart. The held-Start timer conflicts with `focus.suspend`'s "no timers": decision #579, safe default (keep it, counted apart) on 2026-12-09.
 
-## 2026-12-06 05:35 UTC session cse_0178hDCD23DNCAs5qZBCgqRG (routine run)
+## 2026-12-06 05:12 UTC session cse_0178hDCD23DNCAs5qZBCgqRG (routine run)
 
 - Device results: no new run since a91fe0d (in the last entry).
 - Previous unit: #580 (M3-03 part 2a, `src/renderer/src/sleep.ts` and every renderer loop through it), merged at f44d3bd50fe81388ad0689eb5a6463f4e3f6cfa1. Evaluator: PASS on the second pass. The first pass found a removed listener still called during a wake and a parked pad poll that missed a later game start; both were fixed with tests. CI: x64 9:05, arm64 1:32.
