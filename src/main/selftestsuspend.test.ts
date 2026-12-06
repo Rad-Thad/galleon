@@ -484,7 +484,7 @@ describe('focus.suspend behind the Steam target', () => {
   })
 
   test('skips, never passes, when gamescope does not name Galleon again after the target', async () => {
-    // What b897660, 3b4c679 and 0ccb375 on the Deck read: Steam's interface back after the target.
+    // Steam's own interface back after the target, or nothing named.
     for (const after of [444, 0, null]) {
       const f = targetFake()
       f.focusedAfter = after
@@ -509,15 +509,19 @@ describe('focus.suspend behind the Steam target', () => {
     }
   })
 
-  test('fails asleep-in-front when gamescope names anything but Galleon before the launch', async () => {
-    for (const before of [444, 0]) {
-      const f = targetFake()
-      f.focusedBefore = before
-      const result = await measure(f)
-      assert.equal(result.result, 'fail', JSON.stringify(result))
-      assert.equal(result.reason, 'target.asleep-in-front')
-      assert.equal(result.metrics['target.focusedBefore'], before === 0 ? 'none' : 'other')
-    }
+  test('fails asleep-in-front when gamescope names another app before the launch', async () => {
+    const f = targetFake()
+    f.focusedBefore = 444
+    const result = await measure(f)
+    assert.equal(result.result, 'fail', JSON.stringify(result))
+    assert.equal(result.reason, 'target.asleep-in-front')
+    assert.equal(result.metrics['target.focusedBefore'], 'other')
+    // Nothing in front leaves the watch to the window's own focus.
+    const none = targetFake()
+    none.focusedBefore = 0
+    const nothing = await measure(none)
+    assert.equal(nothing.result, 'pass', JSON.stringify(nothing))
+    assert.equal(nothing.metrics['target.focusedBefore'], 'none')
     // Without an app id of its own the watch never asks gamescope, so it cannot sleep in front.
     const noId = targetFake()
     noId.ownApp = null
@@ -527,13 +531,12 @@ describe('focus.suspend behind the Steam target', () => {
     assert.notEqual(unowned.reason, 'target.asleep-in-front', JSON.stringify(unowned))
     const unread = targetFake()
     unread.focusedBefore = null
-    const result = await measure(unread)
-    assert.equal(result.result, 'pass', JSON.stringify(result))
-    assert.equal(result.metrics['target.focusedBefore'], 'unreadable')
+    const unknown = await measure(unread)
+    assert.equal(unknown.result, 'pass', JSON.stringify(unknown))
+    assert.equal(unknown.metrics['target.focusedBefore'], 'unreadable')
   })
 
   test('fails when Galleon has not drawn after the target, in front or not', async () => {
-    // A SteamAppId gamescope does not know leaves Galleon asleep in front.
     const f = targetFake()
     f.focused = OWN
     f.focusedAfter = 444

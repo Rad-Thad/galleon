@@ -347,9 +347,8 @@ export interface TargetDeps {
  * `focusedAfter`.
  *
  * `beforeLaunch` goes to `steam.launch` too: what gamescope names while
- * Galleon is in front, before the target starts, is `focusedBefore`. Anything
- * but `galleon` there, when gamescope answers and Galleon has an app id,
- * means that `SteamAppId` is not the app gamescope names for Galleon, so the
+ * Galleon is in front, before the target starts, is `focusedBefore`. Another
+ * app named there, when Galleon has an app id, means that `SteamAppId` is not the app gamescope names for Galleon, so the
  * watch would put Galleon to sleep in front of the player: `asleep-in-front`.
  *
  * After the target a pass needs gamescope to name Galleon again within
@@ -410,9 +409,10 @@ export function targetHalf(deps: TargetDeps): {
         // Nothing counted says anything unless the target had the screen;
         // a return that is not drawn fails either way.
         const failedBack = backVerdict(back)
-        // Without an app id of its own the watch never asks gamescope.
+        // Without an app id of its own the watch never asks gamescope, and
+        // nothing in front leaves it to the window's own focus.
         const asleepInFront =
-          deps.ownApp !== null && focusedBefore !== 'galleon' && focusedBefore !== 'unreadable'
+          deps.ownApp !== null && (focusedBefore === 'other' || focusedBefore === 'target')
         measured = asleepInFront
           ? { ...judged, result: 'fail', reason: 'asleep-in-front' }
           : judged.result === 'skip' && judged.reason !== 'not-returned'
