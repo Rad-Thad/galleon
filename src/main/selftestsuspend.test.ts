@@ -307,6 +307,14 @@ describe('the page probe', () => {
     assert.deepEqual(await probe.shot(), { pixels: true, sameShare: 1, sameDark: true })
   })
 
+  test('a capture that never comes back is no frame, in time', async () => {
+    const probe = suspendPage(
+      { executeJavaScript: async () => null, capturePage: () => new Promise(() => {}) },
+      1
+    )
+    assert.equal(await probe.shot(), null)
+  })
+
   test('reads only well-formed counts', async () => {
     const answers: unknown[] = [
       { frames: 1, intervals: 2, timeouts: 3, heldStart: 4 },

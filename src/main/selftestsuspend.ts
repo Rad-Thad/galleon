@@ -1,6 +1,7 @@
 import type { WebContents } from 'electron'
 import { SUSPENDED_POLL_MS } from '@shared/pad'
 import { FOCUS_POLL_MS } from './focusstate.ts'
+import { CAPTURE_MS, within } from './selftestchildstate.ts'
 import { log } from './log.ts'
 import { SKIP, type CheckResult, type Scenario } from './selftest.ts'
 import type { ShownCycle } from './selftestnowindow.ts'
@@ -482,7 +483,9 @@ export const COUNT_SCRIPT = `(() => {
 
 /** `SuspendDeps.page` over the window's page. */
 export function suspendPage(
-  contents: Pick<WebContents, 'executeJavaScript' | 'capturePage'>
+  contents: Pick<WebContents, 'executeJavaScript' | 'capturePage'>,
+  /** See `CAPTURE_MS`: a capture that never comes back must not hold the check, or `steam.launch`. */
+  captureMs = CAPTURE_MS
 ): SuspendPage {
   const ask = <T>(script: string, fallback: T): Promise<T> =>
     contents.executeJavaScript(script, true).then(
@@ -508,7 +511,11 @@ export function suspendPage(
         .then(() => undefined),
     shot: async () => {
       try {
-        const image = await contents.capturePage()
+        const image = await within(contents.capturePage(), captureMs, null)
+        if (image === null) {
+          log.warn('selftest', 'the frame after a return was not captured in time')
+          return null
+        }
         const { width, height } = image.getSize()
         return frameOf(image.toBitmap(), width, height)
       } catch (cause) {

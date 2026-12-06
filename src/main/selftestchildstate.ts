@@ -220,7 +220,7 @@ export function readChildState(
 const TIMED_OUT = Symbol('timed out')
 
 /** `work`'s answer, or `late` once `ms` pass without one. */
-async function within<T, L>(work: Promise<T>, ms: number, late: L): Promise<T | L> {
+export async function within<T, L>(work: Promise<T>, ms: number, late: L): Promise<T | L> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     return await Promise.race([
