@@ -90,7 +90,7 @@ export function focusDisplays(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv[] {
  * it is asked repeatedly. The display is the first of `focusDisplays` whose
  * root holds the property. When none holds it yet, the last that has the
  * atom: gamescope's own display where it is asked at all, since that is where
- * gamescope sets the property later, though every Xwayland it runs has the
+ * gamescope sets the property later, though another Xwayland it runs may have the
  * atom. Null for good when no
  * display has the atom (`onlyIfExists`), so a desktop session stops asking.
  */
