@@ -13,7 +13,8 @@ the recorded profile back once the app has gone.
   powerprofile.py answer --state FILE --handshake DIR --allow NAME ...
       answers one `want-profile`: switches with `armada-power profile NAME`,
       waits until it is in force, and writes `profile-set` with the name, or
-      `unchanged:<current>` when it did not switch
+      `unchanged:<current>` when it did not switch (on the Deck, `<current>`
+      is the limit in force, `<watts>W`)
   powerprofile.py restore --state FILE
       puts the recorded profile back and removes FILE; nothing to do without FILE
   powerprofile.py check --journal FILE
@@ -153,6 +154,10 @@ class Power:
         wanted = self.definitions().get(name, {}).get("governor")
         return not wanted or self.governor() in (None, wanted)
 
+    def describe(self):
+        """What an answer that switched nothing names: the profile in force."""
+        return self.current()
+
     def switch(self, name):
         """Switch to `name`; whether it is in force within SETTLE_SECONDS."""
         self._run("profile", name)
@@ -203,6 +208,12 @@ class DeckPower:
 
     def in_force(self, name):
         return name in self.LEVELS and self.limit() == self.LEVELS[name]
+
+    def describe(self):
+        """The limit in force as `<watts>W`: what an answer that switched nothing
+        names, so the self-test can record the limit it measures at when no level
+        takes (ADR 0017)."""
+        return f"{self.limit()}W"
 
     def _set(self, watts):
         _run(self.steamosctl, ["set-tdp-limit", str(watts)])
@@ -326,7 +337,7 @@ def answer(power, state_file, handshake, allowed):
         said = name
     else:
         try:
-            said = f"unchanged:{power.current() or 'unknown'}"
+            said = f"unchanged:{power.describe() or 'unknown'}"
         except ProfileError:
             said = "unchanged:unknown"
     _write(os.path.join(handshake, PROFILE_SET), said + "\n")
