@@ -6555,3 +6555,18 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M3-03 stays `passes: false`.
 - Next: M3-03 part 3c (#574 has the steps): the no-black-frame screenshot after each return, then the marker for M3-03.
+
+## 2026-12-06 09:25 UTC session cse_0178hDCC5aWjSVDoJat7oXYp (routine run)
+
+- Device results: no new run since 9fc74e8 (in the last entry).
+- Previous unit: #589 (#588, only a marker line dates a feature), merged at ee2f2b8350987b31d10ea553551487b75167cf65. Evaluator: PASS on the second pass. CI: x64 10:08, arm64 1:36. The first x64 run failed only on the PROGRESS entry's time, which was later than the PR's opening.
+- Worked on: M3-03 part 3c (tracking #574), this PR: no black frame after a return.
+- Result:
+  - Once the page has drawn after the emulator, and after the Steam target, `focus.suspend` captures the window (`capturePage`) and judges it on the device with `frameOf`: no pixels, or one colour over `BLANK_SHARE` of the sampled pixels, is `black-frame` (dark) or `blank-frame`. It is judged by one colour's share, not by darkness, because the contrast theme's background is black. A capture that cannot be taken is `shot-failed`, a skip.
+  - The PNG is not kept: after a return Galleon shows the game's page or the library, which on the device are the owner's (`LIBRARY_SCREENS`). `shotPixels`, `shotSameShare` and `shotSameDark` are published instead.
+  - Behind the target, a black or blank frame fails whether or not gamescope named the target in front, as `not-redrawn` does.
+- Evidence: `selftestsuspend.test.ts` 32 pass (7 new: black, blank and uncaptured frames after the emulator and after the target; nothing captured before a redraw; `frameOf` on one-colour frames, the contrast theme with text, and captures with no pixels; `suspendPage.shot` over a capture and a failed one). test:app `selftestsuspend`, `selftest`, `sleep` 27 pass: the real capture on Xvfb after the target reads as a screen (`target.shotPixels` 1, `target.shotSameShare` under `BLANK_SHARE`).
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M3-03 (`focus.suspend`, both halves and the frame after each return). The next Deck nightly runs it; `target.focused` says whether gamescope names the target in front. If it is `galleon`, the target half is always `not-in-front`, and `target.sh` needs a window of its own.
+- Next: the next eligible unit from `next.mjs`. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.

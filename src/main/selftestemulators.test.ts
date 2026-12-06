@@ -412,7 +412,8 @@ describe('focus.suspend among the emulator scenarios', () => {
       page: {
         install: async () => true,
         read: async () => ({ frames: 0, intervals: 0, timeouts: 0, heldStart: 0 }),
-        drawn: async () => {}
+        drawn: async () => {},
+        shot: async () => ({ pixels: true, sameShare: 0.5, sameDark: false })
       },
       // A clock that moves only when slept on, so the count's waits take no time.
       now: () => clock,
