@@ -1628,6 +1628,57 @@ describe('stopping for a sleep', () => {
     assert.equal(downloads.items[0].state, 'paused')
   })
 
+  test("a cancel while the sleep's abort unwinds is a cancel", async () => {
+    const server = sleepyServer({ 1: rom() })
+    const { store, downloads } = made(server.client)
+    const wire = server.onWire(1)
+    await downloads.enqueue(rom())
+    await wire
+    downloads.checkpoint()
+    await downloads.cancel(1)
+    assert.equal((await settled(downloads, 1)).state, 'cancelled')
+    assert.deepEqual(store.pending, [])
+    assert.equal(await downloads.awake(), 0)
+    assert.equal(server.calls.length, 1)
+  })
+
+  test('waking before the server is back leaves every row for the reconnection', async () => {
+    const second = rom({ id: 2, fs_name: 'Streets of Rage (USA).md' })
+    const server = sleepyServer({ 1: rom(), 2: second })
+    const { downloads } = made(server.client)
+    const wire = server.onWire(1)
+    await downloads.enqueue(rom())
+    await downloads.enqueue(second)
+    await wire
+    downloads.checkpoint()
+    await settled(downloads, 1)
+
+    // The Wi-Fi is not back yet: no ROM can be fetched.
+    const answering = server.client.rom.bind(server.client)
+    server.client.rom = async () => {
+      throw new UnreachableError('no route to the server')
+    }
+    assert.equal(await downloads.awake(), 0)
+    await downloads.whenIdle()
+    assert.deepEqual(
+      downloads.items.map((item) => [item.state, item.error]),
+      [
+        ['stalled', null],
+        ['stalled', null]
+      ]
+    )
+
+    // The reconnection's catch-up takes both up; the second's first transfer
+    // is held on the wire, and let go.
+    server.client.rom = answering
+    const secondWire = server.onWire(2)
+    const resuming = downloads.resumeAfterOutage()
+    await secondWire
+    await downloads.cancel(2)
+    assert.equal(await resuming, 2)
+    assert.equal((await settled(downloads, 1)).state, 'done')
+  })
+
   test('waking without a checkpoint changes nothing', async () => {
     const server = sleepyServer({ 1: rom() })
     const { downloads } = made(server.client)

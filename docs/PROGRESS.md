@@ -6807,3 +6807,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M9-04; `passes` stays false. The next Deck nightly should show `grid.scroll@held` measured with `heldWatts` 6.
 - Next: M3-04 part 4b (#592), the checkpoint before sleep; then `network.resume`. #505's safe default applies on 2026-12-07, #579's on 2026-12-09.
+
+## 2026-12-06 22:40 UTC session cse_0178hDCALKTnUZ7qAm4MQsNN (routine run)
+
+- Device results: DEVICE-RESULTS be79d9762808c081b7993a22a36779b6e83b8676@deck complete (main after #611; no app change since c647376). No safety failure, no regression, nothing newly passing; `--apply` not run.
+- Previous unit: #613 (M9-04, `grid.scroll@held`), merged at ca5c5d5668622f08b2db4558f68b208297b4606b. Evaluator: PASS on the second pass. CI: x64 10:39, arm64 1:37 (x64 over the 10-minute target, under the 20-minute limit, as #461's 10:53 was). The first x64 leg failed only on the PR body's missing `Feature:` line; a rerun reuses the old body, so the fix needed a new push. #436 commented, its claim removed.
+- Worked on: M3-04 part 4b (tracking #592), this PR: the checkpoint before sleep.
+  - logind's `PrepareForSleep` (`suspend`) now reaches `DownloadManager.checkpoint`, which aborts the transfer on the wire with a third stop intent beside `pausing` and `requeueing`: it ends `stalled`, keeping its `.part` files and validators, and nothing queued starts until the wake. Synchronous, so the aborts go out while logind's delay lock holds the sleep.
+  - On waking, `awake` takes the stalled rows up through `resumeAfterOutage` (Range and If-Range) and moves the queue again; a server not back yet leaves them for the reconnection's catch-up. A pause the user asked for stays a pause, and a cancel while the sleep's abort unwinds stays a cancel.
+  - A queued game whose ROM fetch finds no server (`UnreachableError`) is now `stalled`, not `error`, so a wake before the Wi-Fi is back leaves it for the reconnection's `resumeAfterOutage`.
+- Evidence: `downloads.test.ts` and `wake.test.ts` 100 pass, 9 new ("stopping for a sleep": stalled with bytes and validator; resumed with Range and If-Range; nothing queued starts while asleep; a game queued while asleep waits; a user's pause survives; a cancel after the checkpoint is a cancel; a wake before the server is back leaves both rows `stalled` for the reconnection, both failing without the fixes; a wake without a checkpoint changes nothing; logind's suspend passed on before its listener returns). test:app `sleep` and `offline` 12 pass. check.sh green (3582 unit tests in the pre-commit run; coverage 97.70/94.75/95.95 before the fixes) except `test:install`, which fails here only on the session's `rm` guard; CI runs it.
+- Evaluator: FAIL first: a cancel during the checkpoint was read as the sleep (`cancel` did not clear the new intent), and a wake before the server was back turned the waiting games into `error`. Both fixed and tested; the second pass is in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck.
+- Next: M3-04 part 5, the `network.resume` device check (#592). #505's safe default applies on 2026-12-07, #579's on 2026-12-09.
