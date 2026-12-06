@@ -372,25 +372,31 @@ class DeckProfileTest(unittest.TestCase):
         self.assertEqual(self.tdp(), 12)
         self.assertFalse(os.path.exists(self.state))
 
-    def test_a_limit_that_does_not_take_is_unchanged_and_names_what_is_in_force(self):
+    def test_a_limit_that_does_not_take_is_unchanged_and_names_the_limit_in_force(self):
         self.set_world(tdp=self.levels["balanced"])
         power_profile.record(self.power, self.state)
         self.set_world(tdp=self.levels["balanced"], stuck=True)
         self.ask("performance\n")
-        self.assertEqual(self.answer(), "unchanged:balanced")
+        self.assertEqual(self.answer(), f"unchanged:{self.levels['balanced']}W")
 
-    def test_a_limit_no_level_sets_is_answered_unchanged_unknown(self):
+    def test_a_limit_no_level_sets_is_answered_with_its_watts(self):
         power_profile.record(self.power, self.state)
-        self.set_world(tdp=12, stuck=True)
+        self.set_world(tdp=6, stuck=True)
+        self.ask("performance\n")
+        self.assertEqual(self.answer(), "unchanged:6W")
+
+    def test_a_limit_that_cannot_be_read_is_answered_unchanged_unknown(self):
+        power_profile.record(self.power, self.state)
+        self.set_world(tdp=6, stuck=True, broken=True)
         self.ask("performance\n")
         self.assertEqual(self.answer(), "unchanged:unknown")
 
     def test_nothing_is_set_without_a_record_or_for_a_name_not_allowed(self):
         self.ask("performance\n")
-        self.assertEqual(self.answer(), "unchanged:unknown")
+        self.assertEqual(self.answer(), "unchanged:12W")
         power_profile.record(self.power, self.state)
         self.ask("eco\n")
-        self.assertEqual(self.answer(), "unchanged:unknown")
+        self.assertEqual(self.answer(), "unchanged:12W")
         self.assertFalse(any(call.startswith("set-tdp-limit") for call in self.calls()))
 
     def test_restore_sets_nothing_when_the_limit_never_changed(self):

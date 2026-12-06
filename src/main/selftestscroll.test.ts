@@ -10,6 +10,7 @@ import { PageTimes } from './pagetimes.ts'
 import {
   GRID_CHECK,
   GRID_END,
+  HELD_THRESHOLDS,
   MIN_GAMES,
   PROFILE_SET,
   SCROLL_MS,
@@ -17,7 +18,9 @@ import {
   THRESHOLDS,
   WANT_PROFILE,
   askForProfile,
+  askForProfileReply,
   frameStats,
+  heldWatts,
   largestPlatform,
   powerMetrics,
   runScroll,
@@ -25,6 +28,7 @@ import {
   scrollProbe,
   scrollScenario,
   type ProfileAnswer,
+  type ProfileReply,
   type ScrollRun,
   type ScrollScenarioDeps
 } from './selftestscroll.ts'
@@ -488,6 +492,26 @@ describe('askForProfile', () => {
     assert.equal(await askForProfile(dir, 'performance', live, 2_000, 5), 'unchanged')
   })
 
+  test('the reply keeps the limit an unchanged answer names', async () => {
+    for (const [said, watts] of [
+      ['unchanged:6W\n', 6],
+      ['unchanged:balanced\n', null],
+      ['unchanged:unknown\n', null]
+    ] as const) {
+      const dir = folder()
+      const answering = setInterval(() => {
+        if (existsSync(join(dir, WANT_PROFILE))) {
+          writeFileSync(join(dir, PROFILE_SET), said)
+          clearInterval(answering)
+        }
+      }, 5)
+      assert.deepEqual(await askForProfileReply(dir, 'performance', live, 2_000, 5), {
+        answer: 'unchanged',
+        heldWatts: watts
+      })
+    }
+  })
+
   test("no answer in time is 'no-answer', and the wish is taken back", async () => {
     const dir = folder()
     assert.equal(await askForProfile(dir, 'performance', live, 30, 5), 'no-answer')
@@ -498,6 +522,23 @@ describe('askForProfile', () => {
     const stop = new AbortController()
     stop.abort()
     assert.equal(await askForProfile(folder(), 'performance', stop.signal), 'no-answer')
+  })
+})
+
+describe('heldWatts', () => {
+  test("the watts in the Deck's `unchanged:<watts>W`, and nothing else", () => {
+    assert.equal(heldWatts('unchanged:6W\n'), 6)
+    assert.equal(heldWatts('unchanged:15W'), 15)
+    for (const said of [
+      'unchanged:0W',
+      'unchanged:6',
+      'unchanged:6w',
+      '6W',
+      'performance',
+      'unchanged:1234W'
+    ]) {
+      assert.equal(heldWatts(said), null, said)
+    }
   })
 })
 
@@ -752,6 +793,115 @@ describe('scrollScenario', () => {
     assert.deepEqual([result.result, result.reason], ['skip', 'profile-not-set'])
     assert.equal(result.metrics.profileAnswer, 'unchanged')
     assert.deepEqual(f.scrolls, [])
+  })
+
+  describe('on the Deck, with no level taking (ADR 0017)', () => {
+    /** The Deck: nothing read names a profile, and the harness names the limit it left. */
+    function deck(
+      said: (wanted: string) => ProfileAnswer | ProfileReply,
+      scroll?: ScrollRun
+    ): Fake {
+      const f = fake(scroll ? { run: scroll } : {})
+      f.deps.power = async () => power('unknown', { defaultProfile: 'unknown' })
+      f.deps.askForProfile = async (wanted) => {
+        f.asked.push(wanted)
+        return said(wanted)
+      }
+      return f
+    }
+    const held6 = (): ProfileReply => ({ answer: 'unchanged', heldWatts: 6 })
+
+    test('the grid is scrolled once at the held limit, as `@held`, after both levels skip', async () => {
+      const f = deck(held6)
+      const results = await run(f, ['performance', 'balanced'])
+      assert.deepEqual(
+        results.map((r) => [r.id, r.result, r.reason]),
+        [
+          [`${GRID_CHECK}@performance`, 'skip', 'profile-not-set'],
+          [`${GRID_CHECK}@balanced`, 'skip', 'profile-not-set'],
+          [`${GRID_CHECK}@held`, 'pass', null]
+        ]
+      )
+      assert.deepEqual(f.scrolls, [5])
+      const held = results[2]
+      assert.equal(held.metrics.heldWatts, 6)
+      assert.equal(held.metrics.profileSource, 'held')
+      assert.equal(held.metrics.frames, 1000)
+      assert.deepEqual(held.thresholds, HELD_THRESHOLDS)
+    })
+
+    test("judged against Gate 1's Performance row: 4% dropped passes, 6% fails", async () => {
+      const [, within] = await run(deck(held6, scrolled(1000, 40)), ['performance'])
+      assert.deepEqual([within.id, within.result], [`${GRID_CHECK}@held`, 'pass'])
+      const [, over] = await run(deck(held6, scrolled(1000, 60)), ['performance'])
+      assert.deepEqual([over.result, over.reason], ['fail', 'over-threshold'])
+    })
+
+    test('a level that took means no `@held`', async () => {
+      const f = deck((wanted) =>
+        wanted === 'performance' ? 'set' : { answer: 'unchanged', heldWatts: 15 }
+      )
+      const results = await run(f, ['performance', 'balanced'])
+      assert.deepEqual(
+        results.map((r) => [r.id, r.result]),
+        [
+          [`${GRID_CHECK}@performance`, 'pass'],
+          [`${GRID_CHECK}@balanced`, 'skip']
+        ]
+      )
+    })
+
+    test('no limit named, a limit that moved, or no level asked for: no `@held`', async () => {
+      for (const said of [
+        (): ProfileAnswer => 'unchanged',
+        (): ProfileReply => ({ answer: 'unchanged', heldWatts: null }),
+        (): ProfileReply => ({ answer: 'no-answer', heldWatts: null })
+      ]) {
+        const results = await run(deck(said), ['performance', 'balanced'])
+        assert.deepEqual(
+          results.map((r) => r.id),
+          [`${GRID_CHECK}@performance`, `${GRID_CHECK}@balanced`]
+        )
+      }
+      let watts = 5
+      const moved = await run(
+        deck(() => ({ answer: 'unchanged', heldWatts: (watts += 1) })),
+        ['performance', 'balanced']
+      )
+      assert.equal(moved.length, 2)
+      const plain = await run(deck(held6), [])
+      assert.deepEqual(
+        plain.map((r) => r.id),
+        [GRID_CHECK]
+      )
+    })
+
+    test('on Armada, a limit named is never measured as held', async () => {
+      const f = deck(held6)
+      f.deps.power = async () => power('Balanced')
+      const results = await run(f, ['performance'])
+      assert.deepEqual(
+        results.map((r) => r.id),
+        [`${GRID_CHECK}@performance`]
+      )
+    })
+
+    test('stopped by the player before the held scroll: skipped as aborted', async () => {
+      const stop = new AbortController()
+      const f = deck(() => {
+        stop.abort()
+        return held6()
+      })
+      const results = await run(f, ['performance'], stop.signal)
+      assert.deepEqual(
+        results.map((r) => [r.id, r.result, r.reason]),
+        [
+          [`${GRID_CHECK}@performance`, 'skip', 'profile-not-set'],
+          [`${GRID_CHECK}@held`, 'skip', 'aborted-by-user']
+        ]
+      )
+      assert.deepEqual(f.scrolls, [])
+    })
   })
 
   test("on Armada, the harness's `set` never overrules a profile Armada does not name", async () => {

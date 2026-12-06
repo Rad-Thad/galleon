@@ -63,6 +63,18 @@ export const THRESHOLDS: Readonly<Record<string, { p95Ms: number; droppedPct: nu
 const STRICTEST = THRESHOLDS.performance
 
 /**
+ * The scroll taken at the limit Steam holds on the Deck when neither level
+ * could be put in force (ADR 0017): measured once, as `grid.scroll@held`, and
+ * judged against Gate 1's Performance row (docs/PLAN.md section 9), since the
+ * held limit is no higher than either level.
+ */
+export const HELD = 'held'
+export const HELD_THRESHOLDS: Readonly<{ p95Ms: number; droppedPct: number }> = {
+  p95Ms: 16.7,
+  droppedPct: 5
+}
+
+/**
  * How often a held direction repeats: the pad's own rate, so the grid moves
  * as fast as a person holding Down would move it. See `useGamepad`.
  */
@@ -392,6 +404,20 @@ function isScrollRun(value: unknown): value is ScrollRun {
 /** How the profile switch went. */
 export type ProfileAnswer = 'set' | 'unchanged' | 'no-handshake' | 'no-answer'
 
+/** How the switch went, with the power limit the harness named when it switched nothing. */
+export interface ProfileReply {
+  answer: ProfileAnswer
+  /** Watts, from the Deck's `unchanged:<watts>W`; null for any other answer. */
+  heldWatts: number | null
+}
+
+/** The limit an `unchanged:<watts>W` answer names, or null. */
+export function heldWatts(said: string): number | null {
+  const found = /^unchanged:(\d{1,3})W$/.exec(said.trim())
+  const watts = found ? Number(found[1]) : 0
+  return watts > 0 ? watts : null
+}
+
 /**
  * Ask run.sh to switch Armada's power profile, through the request's
  * handshake folder: the app may not switch it itself, since restoring the
@@ -407,7 +433,18 @@ export async function askForProfile(
   waitMs = PROFILE_WAIT_MS,
   pollMs = PROFILE_POLL_MS
 ): Promise<ProfileAnswer> {
-  if (!handshakeDir) return 'no-handshake'
+  return (await askForProfileReply(handshakeDir, profile, signal, waitMs, pollMs)).answer
+}
+
+/** `askForProfile`, keeping the limit an answer that switched nothing names. */
+export async function askForProfileReply(
+  handshakeDir: string | null,
+  profile: string,
+  signal: AbortSignal,
+  waitMs = PROFILE_WAIT_MS,
+  pollMs = PROFILE_POLL_MS
+): Promise<ProfileReply> {
+  if (!handshakeDir) return { answer: 'no-handshake', heldWatts: null }
   const want = join(handshakeDir, WANT_PROFILE)
   const answer = join(handshakeDir, PROFILE_SET)
   await rm(answer, { force: true })
@@ -417,10 +454,14 @@ export async function askForProfile(
   try {
     while (Date.now() < until && !signal.aborted) {
       const said = await readFile(answer, 'utf8').catch(() => null)
-      if (said !== null) return said.trim() === profile ? 'set' : 'unchanged'
+      if (said !== null) {
+        return said.trim() === profile
+          ? { answer: 'set', heldWatts: null }
+          : { answer: 'unchanged', heldWatts: heldWatts(said) }
+      }
       await new Promise((resolve) => setTimeout(resolve, pollMs))
     }
-    return 'no-answer'
+    return { answer: 'no-answer', heldWatts: null }
   } finally {
     await rm(want, { force: true })
     await rm(answer, { force: true })
@@ -445,7 +486,8 @@ export interface ScrollScenarioDeps {
    * very measurement it labels.
    */
   sample?: () => Promise<PowerState>
-  askForProfile: (profile: string, signal: AbortSignal) => Promise<ProfileAnswer>
+  /** A bare answer, or a reply that also names the limit the harness left in force. */
+  askForProfile: (profile: string, signal: AbortSignal) => Promise<ProfileAnswer | ProfileReply>
   displayHz: () => number
   sampleMs?: number
   /**
@@ -491,6 +533,9 @@ export function scrollScenario(deps: ScrollScenarioDeps): Scenario {
     if (!platform) return ids.map((id) => outcome(id, 'skip', 'no-large-platform', {}))
 
     const results: CheckResult[] = []
+    // The Deck's limits each run.sh could not put in force; the scroll is
+    // taken once at the limit held instead only when no level took.
+    const held: number[] = []
     for (const [i, id] of ids.entries()) {
       const profile = wanted[i] ?? null
       if (signal.aborted) {
@@ -500,7 +545,9 @@ export function scrollScenario(deps: ScrollScenarioDeps): Scenario {
       const metrics: CheckResult['metrics'] = { platform: platform.slug, games: platform.rom_count }
       if (profile !== null) {
         const now = (await deps.power().catch(() => null))?.profileId.toLowerCase()
-        const answer = now === profile ? 'set' : await deps.askForProfile(profile, signal)
+        const reply = now === profile ? 'set' : await deps.askForProfile(profile, signal)
+        const { answer, heldWatts: leftAt } =
+          typeof reply === 'string' ? { answer: reply, heldWatts: null } : reply
         const read = await deps.power().catch(() => null)
         let after = read?.profileId.toLowerCase() ?? UNKNOWN
         // Off Armada (the Deck), nothing the app reads names a profile. The
@@ -508,10 +555,12 @@ export function scrollScenario(deps: ScrollScenarioDeps): Scenario {
         // it answers (powerprofile.py's DeckPower), so its `set` is the word
         // for what is in force. A read that failed, or Armada's that names
         // another profile, is never overruled.
-        if (read && after === UNKNOWN && read.defaultProfile === UNKNOWN && answer === 'set') {
+        const offArmada = read !== null && after === UNKNOWN && read.defaultProfile === UNKNOWN
+        if (offArmada && answer === 'set') {
           after = profile
           metrics.profileSource = 'harness'
         }
+        if (offArmada && answer === 'unchanged' && leftAt !== null) held.push(leftAt)
         // Measured only on the profile it is named for: numbers taken on
         // another would be filed under the wrong threshold.
         if (after !== profile) {
@@ -522,6 +571,24 @@ export function scrollScenario(deps: ScrollScenarioDeps): Scenario {
         }
       }
       results.push(await measure(id, profile, platform.id, metrics, deps, signal))
+    }
+    // Every level was asked for, none took, and each time the Deck's harness
+    // named the limit left in force: G1-4 is measured at that limit instead
+    // of having no data (ADR 0017). Two different limits mean something moved
+    // it during the run, so the scroll would not be taken at a known one.
+    if (wanted.length && held.length === wanted.length && new Set(held).size === 1) {
+      const id = `${GRID_CHECK}@${HELD}`
+      const metrics: CheckResult['metrics'] = {
+        platform: platform.slug,
+        games: platform.rom_count,
+        profileSource: HELD,
+        heldWatts: held[0]
+      }
+      results.push(
+        signal.aborted
+          ? outcome(id, 'skip', 'aborted-by-user', metrics, HELD)
+          : await measure(id, HELD, platform.id, metrics, deps, signal)
+      )
     }
     return results
   }
@@ -638,6 +705,7 @@ function median(times: readonly number[]): number | null {
 }
 
 function thresholdsFor(profile: string | null): { p95Ms: number; droppedPct: number } {
+  if (profile === HELD) return HELD_THRESHOLDS
   return (profile !== null ? THRESHOLDS[profile] : undefined) ?? STRICTEST
 }
 

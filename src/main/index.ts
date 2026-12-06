@@ -66,6 +66,7 @@ import { suspendPage, targetHalf } from './selftestsuspend.ts'
 import {
   GRID_CHECK,
   askForProfile,
+  askForProfileReply,
   runScroll,
   scrollLength,
   scrollScenario
@@ -323,7 +324,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
               power: () => readPowerState(host, { status: readArmadaStatus }),
               sample: () => readPowerState(host),
               askForProfile: (profile, signal) =>
-                askForProfile(selfTest.request.handshakeDir, profile, signal),
+                askForProfileReply(selfTest.request.handshakeDir, profile, signal),
               displayHz: () => screen.getPrimaryDisplay().displayFrequency || 60,
               pageTimes: rommix.pageTimes
             })
