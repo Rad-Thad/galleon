@@ -63,5 +63,6 @@ test('the server wants its token, knows only its own games and answers nothing e
   assert.equal((await ask('/api/saves/1/content')).status, 404)
   const downloaded = { method: 'POST', body: JSON.stringify({ device_id: 'nobody' }) }
   assert.equal((await ask('/api/saves/1/downloaded', downloaded)).status, 404)
-  assert.equal((await ask('/api/users/me')).status, 404)
+  assert.equal((await ask('/api/users/me', {}, 'wrong')).status, 401)
+  assert.equal((await ask('/api/platforms')).status, 404)
 })

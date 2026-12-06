@@ -568,8 +568,9 @@ export const CHILD_READY_LINE = 'ready as a self-test child'
  * sends a game's saves, `sessionAlive`), and the restart's catch-up lines
  * (`RESTART_LINES`). Without them a timeout says only that nothing arrived;
  * the child's log never reaches the run's results. Whether there was a log at
- * all, and how many starts it saw, tell a log that is missing from one whose
- * starts never got as far as saying so; `restartTrace` says where it stopped.
+ * all, and how many starts and info lines it saw, tell a log that is missing
+ * from one whose starts never got as far as saying so, or never wrote at that
+ * level; `restartTrace` says where it stopped.
  */
 export async function restartFacts(
   home: string,
@@ -603,6 +604,12 @@ export async function restartFacts(
   }
   metrics.logFound = lines ? 1 : 0
   metrics.readyLines = lines ? lines.filter((line) => line.includes(CHILD_READY_LINE)).length : null
+  // A log with warnings and no info line at all is one written at a level
+  // that leaves the ready and catch-up lines out, not one whose starts never
+  // came up.
+  metrics.infoLines = lines
+    ? lines.filter((line) => LOG_LINE.exec(line)?.[1] === 'INFO').length
+    : null
   metrics.restartLog = lines ? restartTrace(lines) : null
   return metrics
 }
