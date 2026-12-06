@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, test } from 'node:test'
@@ -114,6 +123,15 @@ describe('turning it on and off', () => {
     assert.equal(readFileSync(file, 'utf8'), `${FOREIGN}${startOnBootLine(ID)}\n`)
     setStartOnBoot(false, { file })
     assert.equal(readFileSync(file, 'utf8'), FOREIGN)
+  })
+
+  test("keeps the file's permissions, and leaves nothing beside it", () => {
+    const file = sessionFile(home())
+    mkdirSync(join(file, '..'), { recursive: true })
+    writeFileSync(file, FOREIGN, { mode: 0o600 })
+    setStartOnBoot(true, { env: STEAM, file })
+    assert.equal(statSync(file).mode & 0o777, 0o600)
+    assert.deepEqual(readdirSync(join(file, '..')), ['steam'])
   })
 
   test('refuses to turn it on when SteamGameId is unknown, and writes nothing', () => {

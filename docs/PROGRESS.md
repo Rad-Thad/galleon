@@ -6330,7 +6330,7 @@ Lines the tooling reads (exact forms):
   - Turning it on keeps every foreign line and replaces an older marked line. Turning it off removes only the marked line, and leaves no file where there was none.
   - It refuses without a digits-only `SteamGameId`.
   - The file is written beside and renamed over it, so the session never reads half a file.
-- Evidence: `src/main/startonboot.test.ts`, 16 pass. It covers acceptance line 1 (create, preserve foreign lines, remove only the marked line, refuse when SteamGameId is unknown) and line 2's file rule: a path under `/etc` or `/usr`, even through `..`, is refused with `system-path`. check.sh: below, in the PR.
+- Evidence: `src/main/startonboot.test.ts`, 17 pass; a file keeps its permissions across the rename. It covers acceptance line 1 (create, preserve foreign lines, remove only the marked line, refuse when SteamGameId is unknown) and line 2's file rule: a path under `/etc` or `/usr`, even through `..`, is refused with `system-path`. check.sh: below, in the PR.
 - Evaluator: below, in the PR.
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-02 `passes: false`.

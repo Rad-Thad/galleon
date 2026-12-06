@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { realHome } from './xdg.ts'
 
@@ -123,7 +123,9 @@ export function setStartOnBoot(
       : withoutStartOnBoot(text as string)
     if (next === text) return { kind: 'done', on }
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(part, next, { flag: 'w' })
+    // The user's own permissions on the file outlive the rename.
+    const mode = text === null ? undefined : statSync(file).mode & 0o7777
+    writeFileSync(part, next, { flag: 'w', ...(mode === undefined ? {} : { mode }) })
     renameSync(part, file)
     return { kind: 'done', on }
   } catch (cause) {
