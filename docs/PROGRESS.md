@@ -6653,3 +6653,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M3-03 stays `passes: false`, and a Deck pass of `focus.suspend` must not be applied until #574 step 1 lands: the target half's redraw and shot still come from the page's raw frame, which runs asleep or awake. The next Deck nightly reads `target.focusedBefore`. `galleon` there proves `SteamAppId` matches what gamescope names. `other` fails `asleep-in-front`, and Galleon's own app id then needs fixing. Given 0ccb375's reads, the target half is expected to skip `not-returned` until Galleon is brought back after a Steam game.
 - Next: #574 step 1 (time the redraw from the watch's wake, not a raw frame), then whatever the next Deck run's `focusedBefore` says; then M3-04 part 2 (#592).
+
+## 2026-12-06 15:24 UTC session cse_0178hDCCGVq6YLf4ETTWstGW (routine run)
+
+- Device results: DEVICE-RESULTS 60be54b37461903e7697b3251302e7fd9f4754e3@deck complete. No safety failure, no regression.
+  - PASSES M1-18 device:60be54b37461903e7697b3251302e7fd9f4754e3@deck: the first Deck run with #597's steady-window readings. `download.progress` passes with `unsteadyReadings` 0, speed 3.2% off, time left 0% (`rateTrace` `68.8 73.5 75.7 72.9 74.6 74.1`). #596 is closed.
+  - `--apply` flipped M3-03 again; undone. This build predates #598, and `target.focused` and `target.focusedAfter` are still `other`. `selftest.complete` passes with three shots. The known three fail as before.
+- Previous unit: #598 (M3-03, steps 2 and 3 of #574: the target half needs Galleon given the screen back), merged at 1f58990d55339036f114c6b8e4f7ebf4e569b22b. Evaluator: PASS on the second pass. CI: x64 9:40, arm64 1:12.
+- This run merged #597 (M1-18's `download.progress` over a steady window; READY-FOR-DEVICE in its entry) and #598.
+- Device / acceptance: M1-18 `passes: true`. M3-03 stays `passes: false`. Until #574 step 1 lands, a Deck pass of `focus.suspend` must not be applied: undo `--apply`'s flip by hand.
+- Next: #574 step 1 (the target half's redraw timed from the watch's wake), then M3-04 part 2 (#592). #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held. In this VM, test:app runs as root only through an Electron wrapper that adds `--no-sandbox` (`ELECTRON_EXEC_PATH`), and `test:install` fails only on the session's `rm` guard.
