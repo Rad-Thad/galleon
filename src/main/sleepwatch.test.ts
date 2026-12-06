@@ -72,7 +72,7 @@ describe('the sleep watch', () => {
   test('starts awake, and a window never told it has the focus stays awake', () => {
     const window = fakeWindow()
     const feed = runningFeed()
-    const stop = watchSleep(window, { ownApp: null, reader: null, onRunning: feed.onRunning })
+    const stop = watchSleep(window, { ownApps: [], reader: null, onRunning: feed.onRunning })
     window.emit('show')
     assert.deepEqual(window.sent, [])
     stop()
@@ -81,7 +81,7 @@ describe('the sleep watch', () => {
   test('sleeps on blur, hide or minimise, and wakes when shown and focused again', () => {
     const window = fakeWindow()
     const feed = runningFeed()
-    const stop = watchSleep(window, { ownApp: null, reader: null, onRunning: feed.onRunning })
+    const stop = watchSleep(window, { ownApps: [], reader: null, onRunning: feed.onRunning })
     window.emit('blur')
     window.emit('focus')
     window.visible = false
@@ -106,7 +106,7 @@ describe('the sleep watch', () => {
   test("sleeps while a game of Galleon's own is up, and not while it starts", () => {
     const window = fakeWindow()
     const feed = runningFeed()
-    const stop = watchSleep(window, { ownApp: null, reader: null, onRunning: feed.onRunning })
+    const stop = watchSleep(window, { ownApps: [], reader: null, onRunning: feed.onRunning })
     feed.tell({ running: true, romId: 3, stage: 'Installing core' })
     assert.deepEqual(window.sent, [])
     feed.tell({ running: true, romId: 3, stage: null })
@@ -118,7 +118,7 @@ describe('the sleep watch', () => {
   test('a page loaded again while asleep is told so, and one awake is told nothing', () => {
     const window = fakeWindow()
     const feed = runningFeed()
-    const stop = watchSleep(window, { ownApp: null, reader: null, onRunning: feed.onRunning })
+    const stop = watchSleep(window, { ownApps: [], reader: null, onRunning: feed.onRunning })
     window.load()
     assert.deepEqual(window.sent, [])
     window.emit('blur')
@@ -134,7 +134,7 @@ describe('the sleep watch', () => {
     let reads = 0
     let closed = false
     watchSleep(window, {
-      ownApp: OWN,
+      ownApps: [OWN],
       pollMs: 1,
       onRunning: feed.onRunning,
       reader: {

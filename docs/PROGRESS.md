@@ -6664,3 +6664,16 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M1-18 `passes: true`. M3-03 stays `passes: false`. Until #574 step 1 lands, a Deck pass of `focus.suspend` must not be applied: undo `--apply`'s flip by hand.
 - Next: #574 step 1 (the target half's redraw timed from the watch's wake), then M3-04 part 2 (#592). #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held. In this VM, test:app runs as root only through an Electron wrapper that adds `--no-sandbox` (`ELECTRON_EXEC_PATH`), and `test:install` fails only on the session's `rm` guard.
+
+## 2026-12-06 16:35 UTC session cse_0178hDCDikg2QznNXRKzSgza (routine run)
+
+- Device results: DEVICE-RESULTS 69adaffe392a1b996cf2086d999acac9d1fdcac1@deck complete. No safety failure. `focus.suspend` fails `target.asleep-in-front`: the first Deck run with #598 read `target.focusedBefore` `other`, so gamescope does not name Galleon by its `SteamAppId` while Galleon is in front. M3-03 was already `passes: false`; `--apply` not run, since it flips nothing here. The emulator half passes (0 frames, redraw 37 ms). `download.progress` passes again (4.3% off). The known three fail as before.
+- Previous unit: #599 (the last run's entry), merged at 69adaff.
+- Worked on: M3-03 (tracking #574), this PR: Galleon counts the shortcut's app id as its own as well.
+  - `ownSteamApps` (src/main/focusstate.ts) gives `SteamAppId` and the shortcut's app id that `SteamGameId` carries in its high 32 bits (`shortcutApp`, moved there). The watch takes Galleon as in front when gamescope names either. Without the change, a Galleon named by its shortcut's id sleeps in front of the player.
+  - The target half names Steam's own interface (769, `STEAM_UI_APP`) `steam` instead of `other`, so the next Deck run says whether gamescope named Steam or a third app. `steam` before the launch still fails `asleep-in-front`.
+- Evidence: `focusstate.test.ts` 22 pass, 4 new (the shortcut's id from `SteamGameId`, either id makes the window foreground; the file fails to load without the change). `selftestsuspend.test.ts` and `sleepwatch.test.ts` pass (`steam` before the launch fails, Galleon named by its shortcut's id passes). test:app `sleep` and `selftestsuspend` 5 pass, 1 new: named by its shortcut's id, the app keeps drawing and its timers run. check.sh green (3535 unit tests, coverage 97.67/94.68/95.97) except `test:install`, which fails here only on the session's `rm` guard; CI runs it.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: M3-03 stays `passes: false`. The next Deck nightly's `target.focusedBefore` says which id gamescope names: `galleon` settles it; `steam` or `other` needs a closer look at what Galleon's windows carry.
+- Next: #574 step 1 (the target half's redraw timed from the watch's wake), then M3-04 part 2 (#592). #468's safe default applies at 20:31 UTC today.

@@ -9,8 +9,8 @@ import { openDisplay, type X11 } from '../../src/main/x11.ts'
  * M3-03: Galleon sleeps while another app has the screen, and wakes when it
  * is back, through the same path as under gamescope. The test stands in for
  * gamescope on the run's own display: it writes `GAMESCOPE_FOCUSED_APP` on the
- * root window, and the app, started with a `SteamAppId` of its own, reads it
- * as it would in Game Mode.
+ * root window, and the app, started with a `SteamAppId` and a shortcut's
+ * `SteamGameId` of its own, reads it as it would in Game Mode.
  *
  * What sleeps is counted at the page's globals rather than inside Galleon:
  * every frame loop asks for its next frame through `requestAnimationFrame`,
@@ -20,6 +20,9 @@ import { openDisplay, type X11 } from '../../src/main/x11.ts'
 
 const OWN_APP = 3141592653
 const OTHER_APP = 1145360
+/** The shortcut's app id that Steam's `SteamGameId` carries in its high bits. */
+const SHORTCUT_APP = 2847193715
+const SHORTCUT_GAME_ID = String((BigInt(SHORTCUT_APP) << 32n) | 0x02000000n)
 /** CARDINAL, the type gamescope writes the property in. */
 const CARDINAL = 6
 /** How long callbacks are counted for, each time. */
@@ -79,7 +82,7 @@ before(async () => {
   await inFront(OWN_APP)
   server = await startFakeRomm()
   app = await startApp({
-    env: { SteamAppId: String(OWN_APP) },
+    env: { SteamAppId: String(OWN_APP), SteamGameId: SHORTCUT_GAME_ID },
     baseUrl: server.baseUrl,
     token: server.token,
     // On, so the overlay's frame loop and its power read are among those
@@ -141,5 +144,15 @@ describe('sleeping while another app has the screen', () => {
       now = await app.focused()
     }
     assert.notEqual(now, highlighted, 'the highlight should move on a press once it is back')
+  })
+
+  test("named by its shortcut's app id rather than SteamAppId, it stays awake", async () => {
+    await inFront(OTHER_APP)
+    await settle()
+    await inFront(SHORTCUT_APP)
+    await settle()
+    const awake = await countOver(app)
+    assert.ok(awake.frames > 0, 'frames while gamescope names its shortcut')
+    assert.ok(awake.ticks > 0, 'interval callbacks while gamescope names its shortcut')
   })
 })

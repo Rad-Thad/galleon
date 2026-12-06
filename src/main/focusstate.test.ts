@@ -7,7 +7,8 @@ import {
   focusDisplays,
   GAMESCOPE_DISPLAY,
   gamescopeReader,
-  ownSteamApp,
+  ownSteamApps,
+  shortcutApp,
   type FocusState
 } from './focusstate.ts'
 import type { X11 } from './x11.ts'
@@ -25,35 +26,67 @@ describe('the focus decision', () => {
 
   test("gamescope's word wins over the window's either way", () => {
     // Behind a game, a window under gamescope may never hear it lost the screen.
-    assert.equal(focusState(shown, { focusedApp: GAME, ownApp: OWN }), 'background')
+    assert.equal(focusState(shown, { focusedApp: GAME, ownApps: [OWN] }), 'background')
     assert.equal(
-      focusState({ focused: false, visible: true }, { focusedApp: OWN, ownApp: OWN }),
+      focusState({ focused: false, visible: true }, { focusedApp: OWN, ownApps: [OWN] }),
       'foreground'
     )
   })
 
   test("a game of Galleon's own is in front whatever the window and gamescope say", () => {
     // Its emulator inherits Galleon's app id, so gamescope names Galleon.
-    assert.equal(focusState(shown, { focusedApp: OWN, ownApp: OWN }, true), 'background')
+    assert.equal(focusState(shown, { focusedApp: OWN, ownApps: [OWN] }, true), 'background')
     assert.equal(focusState(shown, null, true), 'background')
     assert.equal(focusState(shown, null, false), 'foreground')
   })
 
   test('gamescope with nothing in front says nothing, and the window decides', () => {
-    assert.equal(focusState(shown, { focusedApp: 0, ownApp: OWN }), 'foreground')
+    assert.equal(focusState(shown, { focusedApp: 0, ownApps: [OWN] }), 'foreground')
     assert.equal(
-      focusState({ focused: false, visible: false }, { focusedApp: 0, ownApp: OWN }),
+      focusState({ focused: false, visible: false }, { focusedApp: 0, ownApps: [OWN] }),
       'background'
     )
   })
 })
 
-describe("Galleon's own Steam app id", () => {
-  test('is read from SteamAppId, and anything else is none', () => {
-    assert.equal(ownSteamApp({ SteamAppId: ` ${OWN} ` }), OWN)
+describe("Galleon's own Steam app ids", () => {
+  // A non-Steam shortcut's game id: its app id in the high 32 bits.
+  const SHORTCUT = 2847193715
+  const GAME_ID = String((BigInt(SHORTCUT) << 32n) | 0x02000000n)
+
+  test('are read from SteamAppId, and anything else is none', () => {
+    assert.deepEqual(ownSteamApps({ SteamAppId: ` ${OWN} ` }), [OWN])
     for (const value of [undefined, '', '0', '-4', '12a', '1e3', '99999999999999999999']) {
-      assert.equal(ownSteamApp({ SteamAppId: value }), null, String(value))
+      assert.deepEqual(ownSteamApps({ SteamAppId: value }), [], String(value))
     }
+  })
+
+  test("include the shortcut's app id that SteamGameId carries", () => {
+    assert.deepEqual(ownSteamApps({ SteamAppId: String(OWN), SteamGameId: GAME_ID }), [
+      OWN,
+      SHORTCUT
+    ])
+    assert.deepEqual(ownSteamApps({ SteamGameId: GAME_ID }), [SHORTCUT])
+    // Once, when both name the same app.
+    assert.deepEqual(ownSteamApps({ SteamAppId: String(SHORTCUT), SteamGameId: GAME_ID }), [
+      SHORTCUT
+    ])
+    // A Steam game's id has nothing in its high bits.
+    assert.deepEqual(ownSteamApps({ SteamAppId: String(GAME), SteamGameId: String(GAME) }), [GAME])
+  })
+
+  test('make the window foreground when gamescope names either one', () => {
+    const ownApps = ownSteamApps({ SteamAppId: String(OWN), SteamGameId: GAME_ID })
+    assert.equal(focusState(shown, { focusedApp: SHORTCUT, ownApps }), 'foreground')
+    assert.equal(focusState(shown, { focusedApp: OWN, ownApps }), 'foreground')
+    assert.equal(focusState(shown, { focusedApp: GAME, ownApps }), 'background')
+  })
+
+  test("a shortcut's app id comes from a game id's high bits, or is none", () => {
+    assert.equal(shortcutApp(GAME_ID), SHORTCUT)
+    assert.equal(shortcutApp('12'), null)
+    assert.equal(shortcutApp(''), null)
+    assert.equal(shortcutApp('x1'), null)
   })
 })
 
@@ -212,7 +245,7 @@ describe('the watch', () => {
 
   test('follows the window when there is no gamescope (a missing xprop, or a desktop)', async () => {
     const seen: FocusState[] = []
-    const watch = new FocusWatch((state) => seen.push(state), { ownApp: OWN, reader: null })
+    const watch = new FocusWatch((state) => seen.push(state), { ownApps: [OWN], reader: null })
     watch.start()
     watch.setWindow({ focused: false })
     watch.setWindow({ visible: false })
@@ -228,7 +261,7 @@ describe('the watch', () => {
     let unavailable = false
     const seen: FocusState[] = []
     const watch = new FocusWatch((state) => seen.push(state), {
-      ownApp: OWN,
+      ownApps: [OWN],
       pollMs: 1,
       reader: {
         read: async () => {
@@ -251,7 +284,7 @@ describe('the watch', () => {
 
   test("a game of Galleon's own sends it to the background and back, once each", () => {
     const seen: FocusState[] = []
-    const watch = new FocusWatch((state) => seen.push(state), { ownApp: OWN, reader: null })
+    const watch = new FocusWatch((state) => seen.push(state), { ownApps: [OWN], reader: null })
     watch.setPlaying(true)
     watch.setPlaying(true)
     assert.equal(watch.state, 'background')
@@ -267,7 +300,7 @@ describe('the watch', () => {
 
   test('never asks gamescope without an app id of its own to compare', async () => {
     const watch = new FocusWatch(() => undefined, {
-      ownApp: null,
+      ownApps: [],
       reader: { read: async () => assert.fail('asked'), unavailable: () => false }
     })
     watch.start()
@@ -278,7 +311,7 @@ describe('the watch', () => {
   test('stops asking once stopped', async () => {
     let reads = 0
     const watch = new FocusWatch(() => undefined, {
-      ownApp: OWN,
+      ownApps: [OWN],
       pollMs: 1,
       reader: {
         read: async () => {

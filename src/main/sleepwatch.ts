@@ -31,7 +31,7 @@ export function playingOwnGame(state: RunningState): boolean {
 }
 
 export interface SleepWatchDeps {
-  ownApp: number | null
+  ownApps: readonly number[]
   reader: { read: FocusedAppReader; unavailable: () => boolean; close: () => void } | null
   /** Subscribes to what has the screen; returns the unsubscribe. */
   onRunning: (listener: (state: RunningState) => void) => () => void
@@ -47,7 +47,7 @@ export function watchSleep(window: SleepWindow, deps: SleepWatchDeps): () => voi
     window.webContents.send('focus:state', state)
   }
   const watch = new FocusWatch(send, {
-    ownApp: deps.ownApp,
+    ownApps: deps.ownApps,
     reader: deps.reader,
     pollMs: deps.pollMs
   })

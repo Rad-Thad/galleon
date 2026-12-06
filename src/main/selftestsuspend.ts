@@ -294,31 +294,25 @@ function judge(
 
 /**
  * What gamescope named in front, as published: Galleon's own app, the
- * target's, another, nothing, or no answer. The ids themselves stay on the
- * device: the target's is derived from its path.
+ * target's, Steam's own interface, another, nothing, or no answer. The ids
+ * themselves stay on the device: the target's is derived from its path.
  */
-export type FocusedName = 'galleon' | 'target' | 'other' | 'none' | 'unreadable'
+export type FocusedName = 'galleon' | 'target' | 'steam' | 'other' | 'none' | 'unreadable'
+
+/** The app gamescope names while Steam's own interface has the screen (docs/DEVICE-FACTS.md). */
+export const STEAM_UI_APP = 769
 
 export function nameFocused(
   focused: number | null,
-  ownApp: number | null,
+  ownApps: readonly number[],
   targetApp: number | null
 ): FocusedName {
   if (focused === null) return 'unreadable'
   if (focused === 0) return 'none'
-  if (focused === ownApp) return 'galleon'
+  if (ownApps.includes(focused)) return 'galleon'
   if (focused === targetApp) return 'target'
+  if (focused === STEAM_UI_APP) return 'steam'
   return 'other'
-}
-
-/**
- * A non-Steam shortcut's app id from the game id `steam://rungameid/` takes,
- * which carries it in its high 32 bits. Null when the game id is not one.
- */
-export function shortcutApp(gameid: string): number | null {
-  if (!/^\d+$/.test(gameid)) return null
-  const app = Number(BigInt(gameid) >> 32n)
-  return app > 0 && app <= 0xffffffff ? app : null
 }
 
 export interface TargetDeps {
@@ -326,7 +320,8 @@ export interface TargetDeps {
   page: SuspendPage
   /** What gamescope names in front; null when it cannot be asked. */
   focused: () => Promise<number | null>
-  ownApp: number | null
+  /** Galleon's own app ids (`ownSteamApps`). */
+  ownApps: readonly number[]
   /** The target's app id, when its game id gives one. */
   targetApp: number | null
   now?: () => number
@@ -348,8 +343,9 @@ export interface TargetDeps {
  *
  * `beforeLaunch` goes to `steam.launch` too: what gamescope names while
  * Galleon is in front, before the target starts, is `focusedBefore`. Another
- * app named there, when Galleon has an app id, means that `SteamAppId` is not the app gamescope names for Galleon, so the
- * watch would put Galleon to sleep in front of the player: `asleep-in-front`.
+ * app named there, Steam's interface included, when Galleon has app ids,
+ * means gamescope names Galleon by none of them, so the watch would put
+ * Galleon to sleep in front of the player: `asleep-in-front`.
  *
  * After the target a pass needs gamescope to name Galleon again within
  * `RETURN_MS` (`returnMs`). Steam's own interface may come back instead, and
@@ -365,7 +361,7 @@ export function targetHalf(deps: TargetDeps): {
   let measured: Half | null = null
   let focusedBefore: FocusedName = 'unreadable'
   const name = async (): Promise<FocusedName> =>
-    nameFocused(await deps.focused().catch(() => null), deps.ownApp, deps.targetApp)
+    nameFocused(await deps.focused().catch(() => null), deps.ownApps, deps.targetApp)
   /** How long gamescope took to name Galleon again, with the last name read; null past `RETURN_MS`. */
   const returned = async (): Promise<{ returnMs: number | null; focusedAfter: FocusedName }> => {
     const from = now()
@@ -405,14 +401,15 @@ export function targetHalf(deps: TargetDeps): {
           'gone-early',
           returnMs !== null
         )
-        const inFront = focused === 'target' || focused === 'other'
+        const inFront = focused === 'target' || focused === 'steam' || focused === 'other'
         // Nothing counted says anything unless the target had the screen;
         // a return that is not drawn fails either way.
         const failedBack = backVerdict(back)
         // Without an app id of its own the watch never asks gamescope, and
         // nothing in front leaves it to the window's own focus.
         const asleepInFront =
-          deps.ownApp !== null && (focusedBefore === 'other' || focusedBefore === 'target')
+          deps.ownApps.length > 0 &&
+          (focusedBefore === 'other' || focusedBefore === 'target' || focusedBefore === 'steam')
         measured = asleepInFront
           ? { ...judged, result: 'fail', reason: 'asleep-in-front' }
           : judged.result === 'skip' && judged.reason !== 'not-returned'
