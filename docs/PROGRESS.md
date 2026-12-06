@@ -6510,3 +6510,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly runs `focus.suspend`'s emulator half. M3-03 `passes: false`, not READY-FOR-DEVICE.
 - Next: M3-03 part 3b, the test target shortcut's half: count while `steam.launch`'s target runs (between `target-started` and `target-ended`), the screenshot after the return (no black frame), and the test:app proof. Then READY-FOR-DEVICE M3-03.
+
+## 2026-12-06 07:15 UTC session cse_0178hDCBsiNQztwCRQ4vaWoc (routine run)
+
+- Device results: no new run since 37e7042 (in the last entry).
+- Previous unit: #584 (M3-03 part 3a, `focus.suspend`'s emulator half; notices no longer expire behind a game), merged at 57089c9ee171695b1e4b06a96a723c92b288983f. Evaluator: PASS on the third pass. The first pass found a false pass when the emulator exits early, now a `game-gone-early` skip; the second found old PROGRESS lines changed by a global replace, now restored. CI: x64 8:42, arm64 1:40.
+- Device / acceptance: the next Deck nightly runs `focus.suspend` against RetroArch. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
+- Next: M3-03 part 3b (#574 has the steps): the test target shortcut's half, the no-black-frame screenshot and a test:app of the shown path, then READY-FOR-DEVICE M3-03.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held.
