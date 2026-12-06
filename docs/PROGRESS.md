@@ -6738,3 +6738,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck. Acceptance lines 2 (the wake detector triggers the connectivity wait, unit tests with fakes) and 3 (capped, logged back-off) are met here, except that `PrepareForSleep` is taken but not yet listened for.
 - Next: M3-04 part 4: the logind listener (`PrepareForSleep` through `busctl` or `gdbus`, where available) with a delay inhibitor to checkpoint, then the `network.resume` device check (#592). #468's safe default applies at 20:31 UTC today.
+
+## 2026-12-06 19:45 UTC session cse_0178hDCA731qrFxwL5Covc5m (routine run)
+
+- Device results: DEVICE-RESULTS 0cde21af13548d6dcfa6686034daf50e63ea566f@deck complete, the first Deck run with #605's facts. No safety failure, no regression, nothing newly passing; `--apply` not run. `focus.suspend` fails `target.asleep-in-front`, and the facts say why: `before.gfx` `steam` (gamescope showed Steam's interface), `before.baselayer` `other steam galleon`, `before.focusable` `galleon steam`, `before.window` `none`. Steam had put its interface above a running Galleon before the launch, and gamescope does tie Galleon's window to one of its ids. The reading is on #574. The known three fail as before.
+- Previous unit: #606 (M3-04 part 3: the wake detector and the capped wait after a wake), merged at 0c72eecbb0688e474a97d39ba5cfdd0bd535332f. Evaluator: PASS on the second pass. CI: x64 9:39, arm64 1:27. Its entry's coverage should read 97.70/94.72/95.93 (from the second run). #592 parked with part 4's steps.
+- Worked on: M3-03 (tracking #574), this PR: `asleep-in-front` fails only when Galleon was the app shown.
+  - When gamescope was showing another app before the launch (`before.gfx` read, naming an app and none of Galleon's), Galleon was not in front and the watch was right to sleep: the target half is `skip` / `not-in-front-before`, unless callbacks counted behind the target fail it. Unread facts, or nothing shown, leave the old verdict.
+- Evidence: `selftestsuspend.test.ts` 40 pass, 1 new (the 0cde21a reading skips `not-in-front-before`; frames counted still fail; Galleon shown, `0`, empty, unread or no facts still fail `asleep-in-front`); it fails without the change. test:app `selftestsuspend` 1 pass. check.sh green (3561 unit tests, coverage 97.69/94.70/95.93) except `test:install`, which fails here only on the session's `rm` guard; CI runs it.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M3-03; `passes` stays false. On the Deck, the target half now skips while Steam shows its interface above Galleon before the launch. It can pass only once Galleon is the app shown there, and why Steam ranks itself above a running Galleon is still open (#574).
+- Next: M3-04 part 4 (#592). #468's safe default applies at 20:31 UTC today.

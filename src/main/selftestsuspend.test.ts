@@ -615,6 +615,42 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(unknown.metrics['target.focusedBefore'], 'unreadable')
   })
 
+  test('skips not-in-front-before when gamescope showed another app before the launch', async () => {
+    // As the Deck's run of 0cde21a: Steam's interface shown and named, Galleon behind it.
+    const behind = targetFake()
+    behind.focusedBefore = STEAM_UI_APP
+    behind.facts = {
+      gfx: [STEAM_UI_APP],
+      baselayer: [444, STEAM_UI_APP, OWN],
+      focusable: [OWN, STEAM_UI_APP],
+      window: []
+    }
+    const shownSteam = await measure(behind)
+    assert.equal(shownSteam.result, 'skip', JSON.stringify(shownSteam))
+    assert.equal(shownSteam.reason, 'target.not-in-front-before')
+    assert.equal(shownSteam.metrics['target.before.gfx'], 'steam')
+    // Callbacks counted behind the target still fail.
+    const counted = targetFake()
+    counted.focusedBefore = STEAM_UI_APP
+    counted.facts = { gfx: [STEAM_UI_APP], baselayer: [], focusable: [], window: [] }
+    counted.away = { frames: 1 }
+    assert.equal((await measure(counted)).reason, 'target.frames-while-away')
+    // Galleon shown, or nothing shown, or not read: the name for the input decides.
+    for (const facts of [
+      { gfx: [OWN], baselayer: [], focusable: [], window: [] },
+      { gfx: [0], baselayer: [], focusable: [], window: [] },
+      { gfx: [], baselayer: [], focusable: [], window: [] },
+      { gfx: null, baselayer: null, focusable: null, window: null },
+      null
+    ]) {
+      const f = targetFake()
+      f.focusedBefore = STEAM_UI_APP
+      f.facts = facts
+      const result = await measure(f)
+      assert.equal(result.reason, 'target.asleep-in-front', JSON.stringify(facts))
+    }
+  })
+
   test('publishes the rest of what gamescope said before the launch, by name', async () => {
     const f = targetFake()
     f.focusedBefore = STEAM_UI_APP

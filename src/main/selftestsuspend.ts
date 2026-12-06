@@ -378,7 +378,10 @@ export interface TargetDeps {
  * Galleon is in front, before the target starts, is `focusedBefore`. Another
  * app named there, Steam's interface included, when Galleon has app ids,
  * means gamescope names Galleon by none of them, so the watch would put
- * Galleon to sleep in front of the player: `asleep-in-front`. The rest of
+ * Galleon to sleep in front of the player: `asleep-in-front`. Unless
+ * gamescope was showing another app then (`facts`' `gfx`): Galleon was not
+ * in front at all, the watch was right, and the half is `not-in-front-before`,
+ * a skip. The rest of
  * what gamescope publishes then (`facts`) goes with it as `before.<fact>`,
  * so a run that names another app also says why.
  *
@@ -399,6 +402,8 @@ export function targetHalf(deps: TargetDeps): {
   let measured: Half | null = null
   let focusedBefore: FocusedName = 'unreadable'
   let before: CheckResult['metrics'] = {}
+  /** The app gamescope showed before the launch; null when not read. */
+  let shownBefore: number[] | null = null
   const name = async (): Promise<FocusedName> =>
     nameFocused(await deps.focused().catch(() => null), deps.ownApps, deps.targetApp)
   /** How long gamescope took to name Galleon again, with the last name read; null past `RETURN_MS`. */
@@ -415,7 +420,10 @@ export function targetHalf(deps: TargetDeps): {
     beforeLaunch: async () => {
       focusedBefore = await name()
       const facts = await deps.facts?.().catch(() => null)
-      if (facts) before = namedFacts(facts, deps.ownApps, deps.targetApp)
+      if (facts) {
+        before = namedFacts(facts, deps.ownApps, deps.targetApp)
+        shownBefore = facts.gfx
+      }
     },
     whileStarted: async (ended) => {
       if (!(await deps.page.install())) {
@@ -461,18 +469,30 @@ export function targetHalf(deps: TargetDeps): {
         const failedBack = backVerdict(back)
         // Without an app id of its own the watch never asks gamescope, and
         // nothing in front leaves it to the window's own focus.
-        const asleepInFront =
+        const namedOther =
           deps.ownApps.length > 0 &&
           (focusedBefore === 'other' || focusedBefore === 'target' || focusedBefore === 'steam')
+        // Gamescope showing another app means Galleon was not in front to
+        // begin with, and the watch is right to sleep: that is no fail, and
+        // a clean count after it proves nothing, though callbacks counted
+        // behind the target still fail. Unread, or showing nothing, the name
+        // for the input decides.
+        const shownElsewhere =
+          shownBefore !== null &&
+          shownBefore.some((id) => id !== 0) &&
+          !shownBefore.some((id) => deps.ownApps.includes(id))
+        const asleepInFront = namedOther && !shownElsewhere
         measured = asleepInFront
           ? { ...judged, result: 'fail', reason: 'asleep-in-front' }
-          : judged.result === 'skip' && judged.reason !== 'not-returned'
-            ? judged
-            : inFront
+          : namedOther && judged.result !== 'fail'
+            ? { ...judged, result: 'skip', reason: 'not-in-front-before' }
+            : judged.result === 'skip' && judged.reason !== 'not-returned'
               ? judged
-              : failedBack?.result === 'fail'
-                ? { ...judged, ...failedBack }
-                : { ...judged, result: 'skip', reason: 'not-in-front' }
+              : inFront
+                ? judged
+                : failedBack?.result === 'fail'
+                  ? { ...judged, ...failedBack }
+                  : { ...judged, result: 'skip', reason: 'not-in-front' }
       } finally {
         stopWatch()
       }
