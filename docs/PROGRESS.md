@@ -3683,7 +3683,7 @@ Lines the tooling reads (exact forms):
   - `python3 -B -m unittest discover -s test/device`: 211 OK. New: `test_steamlaunch.py` 11 (settle, the record, target.sh with and without a request, a linked handshake). `PromptWatchTest` 9 (none / shown / left, no start, a debugger that never answers or answers late, outlines only, the answer written by rename, the CLI). Target masking in `test_ownerstate`/`test_shortcuts`. `--steam-target` in `test_selftestrequest`.
   - `scripts/device-bundle-steam.test.ts` 3/3, running the real run.sh against fakes. (1) The target is ensured and started. The app sees `none` only after `target-started`. `steam.launch` passes and `safety.owner-state` passes. (2) An app that quits with no summary gives `galleon-closed`, run `partial`. (3) `needs-attended` writes the record, and the next run asks for no `steam.launch` and starts no target.
   - `device-bundle.test.ts` and `-stops` 63/63, with the fixture's `shortcuts.vdf` now holding both shortcuts. shellcheck clean. `scripts/agent/check.sh` green. No app code changed: no `test:app`, no shots.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: READY-FOR-DEVICE M1-14 (`steam.list`, `steam.launch`). M1-14 stays false until both pass on the device. Whether Steam names the prompt's window 'Launch Multiple Games' is unknown until a device run. If it does not, the log's window outlines will show what to match.
 - Next: M1-14 waits on the device. The next eligible feature from `next.mjs`.
@@ -3698,7 +3698,7 @@ Lines the tooling reads (exact forms):
   - `powerLines` (`src/renderer/src/perf/power.ts`) words the state for both the row and the performance overlay, so the two cannot drift. The preview bridge shares one all-unknown state between `diagnostics` and `perfState`.
   - Line 1's parsers are M0-22's `src/main/powerstate.ts`, already tested against Balanced, Performance, missing files and unreadable formats. M1-16 stays false.
 - Evidence: `src/renderer/src/perf/power.test.ts` 2/2 (Balanced's clocks in MHz; unknown values in en and fr). `test/app/interface.test.ts` "and the pre-flight check shows the power profile, governor and clocks": three lines, profile first, governors equal to `system.diagnostics()`'s. `interface.test.ts` + `perf.test.ts` 106/106. Electron ran through a `--no-sandbox` wrapper as root. `scripts/agent/check.sh` green. `npm run shots:nova` 27 screens. I opened `report.png`: the Power row sits between Found by and Controller with its three lines, aligned and inside 1280x960. `settings-system.png` is unchanged above the fold.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: none yet.
 - Next: M1-16 part 2, the hint (line 2): at most once per profile change, dismissable for good, only on Armada, never changing the profile. Then `power.read` and `power.hint`.
@@ -3724,7 +3724,7 @@ Lines the tooling reads (exact forms):
   - `shots:nova` gains `power-hint.png`: Home on a Balanced stand-in root.
   - The rest is as the parked entry above describes: `decidePowerHint`, `system:powerHint`, the `PowerHint` overlay, `powerProfileSeen`, `POWER_HINT_NOTICE` in `NOTICES`.
 - Evidence: `src/main/powerhint.test.ts` 7/7. `test/app/powerhint.test.ts` 3/3: shown on Balanced, closed by OK, not again on the same profile, not on Performance, due again on the way back to Balanced; shown on focus after a switch to Balanced, "Don't show again" kept in `settings.json` and never shown after; off Armada `{ show: false, profile: 'unknown' }` and no overlay. Electron ran through a `--no-sandbox` wrapper as root. `scripts/agent/check.sh` green. `npm run shots:nova` 28 screens. I opened `power-hint.png`: the dialog is centred over a blurred Home, titled "Armada is on Balanced", the body names Quick Access → Armada Control, OK is focused beside "Don't show again", all inside 1280x960.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: none yet. M1-16 stays false.
 - Next: M1-16 part 3, the device checks `power.read` and `power.hint` (lines 4 and 5).
@@ -3740,7 +3740,7 @@ Lines the tooling reads (exact forms):
   - `powerRoot()` (`GALLEON_POWER_ROOT`) moved from `ipc/system.ts` to `powerstate.ts`, so the self-test reads the same stand-in root in the app test.
   - TESTING.md describes the check. The app test that used `power.read` as its not-implemented example now uses `graphics.modes`.
 - Evidence: `src/main/selftestpower.test.ts` 12/12 (both profiles pass with one switch asked; inferred profile disagreeing; governor, clock and GPU max mismatches; status cap; status lost; profile not set; none named; off Armada; stopped). `test/app/selftest.test.ts` 17/17, new: "power.read agrees with armada-power and sysfs on both profiles run.sh sets" (a fake `armada-power` on PATH, Nova files under `GALLEON_POWER_ROOT`, the test answering the handshake: pass, only `balanced` asked) and "off Armada, power.read is a skip". Electron ran through a `--no-sandbox` wrapper as root. `scripts/agent/check.sh` green (device-bundle suites included). No renderer change: no shots.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: READY-FOR-DEVICE M1-16 (`power.read`); `power.hint` still to come. M1-16 stays false. Whether `armada-power status` names the profile by name or by label, and how `cpu_caps` keys its dict, a first device run will show in the metrics.
 - Next: M1-16 part 3b, device check `power.hint` (line 5).
@@ -3756,7 +3756,7 @@ Lines the tooling reads (exact forms):
   - run.sh requests `power.hint` after `power.read`. TESTING.md describes it.
 - Evidence: `src/main/selftesthint.test.ts` 8/8 (shown on Balanced and captured, not on Performance; settings put back; a hint on Performance fails; no hint on Balanced fails; capture failure; profile not set; no profiles and off Armada; stopped). `test/app/selftest.test.ts` 18/18, new: "power.hint shows over Home on Balanced, not on Performance, and its panel is captured" (fake `armada-power`, the handshake answered, the PNG narrower than the window, the dismissal back in `settings.json`). `test/app/powerhint.test.ts` 3/3 with the gate change. I opened the captured `power-hint-balanced.png`: the panel only, title, the Quick Access → Armada Control line, OK focused beside "Don't show again", and no library behind it.
 - Found: with `armada-power status` answering, the title reads "Armada is on balanced": status names the profile by name, not label. It is cosmetic. Next to fix: name the profile by its conf label in `powerState`.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: READY-FOR-DEVICE M1-16 (`power.read`, `power.hint`). Lines 1 to 3 are met in CI. M1-16 stays false until both checks pass on the device.
 - Next: the hint title's profile label; then the next eligible feature from `next.mjs`.
@@ -3814,7 +3814,7 @@ Lines the tooling reads (exact forms):
   - The Downloads row now shows the line for a transfer on the wire before its first byte too, where it used to show nothing.
   - The demo stub's downloading row carries a rate paced to its small file.
 - Evidence: `test/app/games.test.ts` "waiting for the server, then a speed and time left, then stalled" (the slow fake game held at nothing, then let through 16 KB every 50 ms, then held: the line matches `^\d+% - .+ / 2.0 MB - .+B/s - .+ left$`, then reads 'stalled' with no time left; cancelled afterwards). The old code fails it at the first wait: it never said 'waiting for server'. `npm run test:app` 278/278 (Electron through a `--no-sandbox` wrapper as root). `scripts/agent/check.sh` green. `npm run shots:nova` 28 screens; none of them has a transfer in flight, so I also shot the demo build at 1280x960. I opened both: the Activity row reads "Downloading · 25% - 32.0 KB / 128.0 KB - …/s - 1m 20s left" on one line between the file name and Pause/Cancel, and the game screen's panel the same under the buttons; nothing wraps or overlaps.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: none yet. M1-18 stays false.
 - Next: M1-18 part 3, X cancels the focused transfer from the pad (line 3); then part 4, `download.progress` (line 4).
@@ -4115,7 +4115,7 @@ Lines the tooling reads (exact forms):
   - Confirmed on 5.2.0: an uploaded save's `origin_device_id` is the id registration returns. The script now also matches an Argosy device's `client_device_identifier` (a save made before pairing names it), never an empty one.
   - CI's `changes` step runs the save suite when `test/device/argosy-shapes.py` changes.
 - Evidence: `ROMM_PROFILE=v520 npm run test:saves-real` 43/43 locally (32 s). Fault injections against the real server: a `device_id` on content reads fails "the script changed a device or a save"; a raw file name in the report fails. `test_argosy_shapes.py` 19/19; dropping the identifier match, or the empty-identifier guard, or allowing `device_id` in the query fails a test. `scripts/agent/check.sh` green.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: none yet; M2-02 stays false.
 - Next: M2-02 part 2b: the run.sh step (stderr kept out of results), the sanitiser test with nothing withheld, `argosy.shapes` in the summary, and the 6-character id rule narrowed to where SPEC.md expects an id.
@@ -4310,7 +4310,7 @@ Lines the tooling reads (exact forms):
   - TESTING.md (owner text for the Deck, the new catalogue rows, the armadaOS-only checks list, the device in `summary.json`, Gate 1 and the acceptance session), PLAN.md (intro, section 1 brought up to 2026-12-01, sections 2 to 6, a new M9 in section 7, the section 8 table recomputed from features.json, Gate 1 on the Deck, new risks, out of scope), CLAUDE.md, KICKOFF-PROMPT.md (all three prompts; the routine prompt is now the live one, with the Deck added), HANDOFF.md (the Deck's habit, what you will see, pausing, Appendix A for the Deck through the home server and A3b for the Nova's run), README.md, DEVICE-FACTS.md (a Steam Deck section), MAINTENANCE.md (Electron updates judged on the Deck) and the new docs/design/tv-16x9.md.
 - Evidence, on the Mac with Node 24 (Homebrew's Node 26 there cannot start: a missing simdjson library): format:check, lint, typecheck, `features-check --base origin/main` (180 features, all rules hold), the scripts/agent tests (142/142, with the new `during` and harness-order tests), `acceptance.mjs --check`, the bridge unit tests (21 OK), shellcheck of `test/device/*.sh` and `install.sh`, and the licence guard all pass. `scripts/agent/check.sh` cannot end green on macOS, and CI runs these steps on Linux: in `test:coverage`, 2816 of 2926 tests pass and the rest fail or hang only in files this PR does not touch, for macOS reasons (BSD tar has no `--sort=name`, so `scripts/device-bundle*.test.ts` cannot pack; the core-socket tests wait on Linux's peer-credential socket option; `/var` resolving to `/private/var` in the library-move and stock-library tests). The device bundle helper tests (`test/device`) stop on the same tar and peer-credential limits, and `test:install` on BSD `chmod`, which refuses `--`.
 - CI wall time: recorded in the next entry (this entry rides the PR).
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - Device / acceptance: none.
 - Next: M9-01 and M9-03 (the Deck's bridge and per-device comparison, branch `claude/M9-01-deck-bridge`), then the bridge's install on the Deck (HANDOFF.md, A3), then the hourly routine switched back on once the Deck has published. After that, the picking order: M9-01 to M9-04 before other eligible features once eligible; `next.mjs` lists M9-01, M9-02, M9-03 and M9-09 as eligible now.
 - Notes:
@@ -4333,7 +4333,7 @@ Lines the tooling reads (exact forms):
   - Review: evaluator round 1 FAIL (the Kickoff still said "if time remains"); adversarial rounds 1 and 2 found that per-feature claims could not hold a lock through a continuous run (gaps when handing over between claims, two runs sharing one tracking issue, a run that had lost its claim still pushing on its way out, no device-results re-read between units). Round 3 replaced them with a single run lock in prose. Round 4 replaced the prose lock with `lock.mjs` and its tests: under the prose rules the winner of a simultaneous start read the loser's later `held by` as the newest and stopped as if it had lost the lock. Round 5 found a refresh could land after a takeover unnoticed, a lagging issue list crashed `acquire` with a TypeError, two local runs started in the same second shared a name, `--run --repo` was accepted, the lock issue grew without bound, exit 2 had no rule, and a dead run's label could block a feature forever; this round fixed each (refresh read-back, one retry then exit 2, a random name suffix, `--` rejected, rotation past 500 comments, exit 2 rules in step 3, `claimed by <run>` comments).
 - Evidence: `lock.test.ts` (29 tests): fresh acquire; busy; stale takeover, after which the old holder's check, refresh and release exit 4 and write nothing; simultaneous acquires (both comment, the earlier wins, the loser's release does not free it, the winner's next check and refresh succeed); refresh keeps it; a refresh that lands after a takeover exits 4; a stranger's comments and issues ignored; 251 comments read across pages, holder from the last page; duplicate lock issues (oldest wins, newer closed, and the same when two runs create one together); a lagging issue list (one retry succeeds; still missing exits 2 with a message); rotation (a release past 500 comments closes the issue and the next acquire creates a fresh one; at 500 it stays open); an acquire whose issue was rotated or turned out a duplicate while it commented exits 3 and writes nothing more; release then reacquire by another run; status; usage and API errors (including `--run --repo`); run names (random suffix, two in the same second differ). `lock.mjs` coverage 100% lines, 97.17% branches, 96.55% functions. `features-check --base origin/main`, Prettier, oxlint and typecheck pass.
 - CI wall time: recorded in the next entry (this entry rides the PR).
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - Device / acceptance: none.
 - Next: M9-01 and M9-03 (PR #403), then the bridge's install on the Deck, then the heartbeat switched back on with this routine prompt.
 - Notes: the live routine's saved prompt must match section 3 of KICKOFF-PROMPT.md; the local session updates it when it switches the routine back on.
@@ -4354,7 +4354,7 @@ Lines the tooling reads (exact forms):
   - Bundle: the fake RomM names its process `galleon-fakeromm` (`comm` `galleon-fakerom`), so the busy check before the start no longer takes it for Galleon (every run asking for `saves.fake-server` was skipped). run.sh reports `deck.screen-dark` from the external connector's DPMS state while the app runs and, when the screen was awake before, after it asks the bridge for it back; on the Deck a skip when the bridge did not darken it, and absent on the Nova and for a bridge 1. `audio.py restore` finds a recorded sink that has gone again by its node name on the default sink, and never puts its settings on another device.
   - `scripts/agent/device-results.mjs`: a run is compared only with earlier counting runs of the same device (`bridge.json`, else the index entry, else the summary; none means the Nova); `--summary` names the device of each run, each regression and the bridge's status. Runs are known by commit and device (see the next entry).
 - Evidence: `python3 -m unittest discover -s tools/device-bridge`: 71 tests OK (profiles, assets, the session glob, the foreground rule, the dark screen, input decoding and the watcher over FIFOs, Deck hidraw reports, quiet, `run_bundle` stopping on input, on time and handing the screen back, `test_build` not publishing an aborted run). Bundle helpers: `test_audio`, `test_session` new cases. `device-bundle.test.ts`: three `deck.screen-dark` tests and the fake's process name. `device-results.test.ts`: four per-device tests.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: READY-FOR-DEVICE M9-01. M9-01 stays false until a Deck run shows `harness.run` and `deck.screen-dark` passing. M9-03 (ci) is not done: feature reverts still look at any device's run (Notes).
 - Next: install the bridge on the Deck from this branch (`--no-enable`), `watch-input`, one attended `PUBLISH=0` run, then the timer.
@@ -4370,7 +4370,7 @@ Lines the tooling reads (exact forms):
   - Bridge: the Nova profile is bridge 1 again (`FOREGROUND_CHECK` is the Deck's only; `session.py check` follows it). The dark screen counts any write of the screen-idle daemon's state file that leaves it awake as a wake, so a flap shorter than the loop's step is undone at once. A `screen-dark` marker in the state folder lasts as long as the dark screen; a bridge killed mid-run leaves it, and the next `run` wakes the screen first. SIGTERM and SIGHUP raise, so the screen is handed back and run.sh's group is stopped and cleaned up; the unit's `TimeoutStopSec` leaves room for that. A run whose input watcher can read nothing (or not the Deck controller) is skipped as `input not watchable`. The busy check is made again after the quiet wait, before the screen goes dark. The time limit hands the screen back before the cleanup. An abort is counted in `status.json` only where the bridge watches input.
   - Bundle: `deck.screen-dark` only on the Deck (or when the bridge darkened the screen); `audio.py` restores a gone sink only onto the same device by node name, and otherwise keeps the record and fails, as before.
 - Evidence: `python3 -m unittest discover -s tools/device-bridge`: 82 tests OK (per-device results folders, the Nova profile's busy names, the flap between two ticks, the marker and its recovery, a SIGTERM during a run, the stop timeout, the unwatchable and late-busy skips). `test_audio`, `test_session`: OK. `device-results.test.ts` and `features-check.test.ts`: the Deck then the Nova on one commit, armadaOS-only checks from the Deck neither flipping nor reverting, the run key in features-check.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: as in the previous entry; M9-01 waits for a Deck run.
 
@@ -4392,7 +4392,7 @@ Lines the tooling reads (exact forms):
   - The armadaOS-only list: `ARMADA_ONLY_CHECKS` equals the 19 ids of TESTING.md's `### armadaOS-only checks` on `main`. Now that the section is here, the features-check test comparing them requires it rather than skipping without it.
   - Also run: `features-check --base origin/main`, format, lint, typecheck and shellcheck green; `test_audio` and `test_session` OK.
   - On this Mac, `check.sh` cannot reach "all green", and CI on Linux is the gate. In the unit-test step, `scripts/device-bundle.test.ts` needs GNU tar and `timeout` (above), 39 of 270 tests in eleven files this branch does not change fail on the base commit bda021d exactly as on this branch (`packaging/rommix-launcher.test.ts` and ten under `src/main/`, such as `librarymove`, `emulators`, `stocklibrary` and `core-socket/server`), and `src/main/core-socket/{peercred,service}.test.ts` and `scripts/device-bundle-stops.test.ts` hang. `test_launch` and `test_fakeromm` need Linux, and `test_launched` fails 7 of 15 on the base commit as on this branch (it reads the boot id and a process's start through `/proc`). `test:install` fails on BSD `chmod --`. Of these files this branch changes only `scripts/device-bundle.test.ts`.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: READY-FOR-DEVICE M9-01 (as above). M9-03 (ci): its four acceptance lines are met by the tests above.
 - Next: CI on Linux for the whole gate, then install the bridge on the Deck.
@@ -4423,7 +4423,7 @@ Lines the tooling reads (exact forms):
   - `test_audio` and `test_session`: 34 OK, new: "an id another node now holds is the sink gone" and "a kept record never mutes the node that took its id" (the fake wpctl hands the TV's id to the speakers: restore exits 3 and keeps the record, the next mute exits 3 with no `set-` call, and the TV back under a new id is muted, then restored, with nothing left muted).
   - Also run: `npm run -s format:check`, `lint`, `typecheck`, `features-check --base origin/main --opened 2026-12-02T15:59:05Z --author Rad-Thad` (rc 0). The full gate is CI on Linux, as in the entry above.
   - M9-03's four lines: line 1 by `deviceOf` (summary, bridge, else the Nova) and its test; line 2 by the three fixture tests named in the 06:01 entry; line 3 by the run lines (`on <device>`), the regression, safety, revert and new-pass lines, and one `Bridge: last seen` line per device; line 4 by `features-check.test.ts`, whose existing tests are unchanged.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry (this entry rides the PR).
 - Device / acceptance: PASSES M9-03 (ci). M9-01 as above: it stays false until a Deck run passes `harness.run` and `deck.screen-dark`.
 - Next: CI on Linux, then install the bridge on the Deck.
@@ -4447,7 +4447,7 @@ Lines the tooling reads (exact forms):
   - `test_audio` and `test_session`: 34 OK.
   - `node --test scripts/agent/device-results.test.ts scripts/agent/features-check.test.ts`: 94 pass.
   - Also run: `npm run -s format:check`, `lint`, `typecheck`, `bash -n test/device/run.sh`, `features-check --base origin/main`. run.sh changed only in a comment, so the Linux-only device-bundle tests are not needed for it; CI runs them.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: recorded in the next entry.
 - Device / acceptance: the Deck's second run of 324a52c (19:59-20:02 UTC, published as `324a52c@deck`, the Deck's baseline) passed `deck.screen-dark` with 136 of 136 looks dark, so `--summary` lists M9-01 as passing on it. The 64% run above was not published (`PUBLISH=0`). Whether a run passes on bridge 2 depends on when Steam's lights fall against the 60 s timer; this change takes that chance away. The M9-01 marker is not repeated here (it is in the 2026-12-02 02:04 entry).
 - Next: the Deck takes bridge 3 only after a run on bridge 2 whose `harness.run` and `safety.owner-state` passed (`maybe_self_update`), so the first Deck run after this merges still runs bridge 2 and may fail `deck.screen-dark` again; the run after it is the test of this change. The Deck's timer stays off until bridge 3 is installed there.
@@ -4487,7 +4487,7 @@ Lines the tooling reads (exact forms):
 - Result: PR (this one): `git revert` of f2ec370 (#397), Electron back to 45.0.0 in package.json and package-lock.json.
 - Evidence: 324a52c@deck (Electron 45.0.0) passed `download.progress` with `timeLeftOffPct` 15.4; 79ef69b@deck (45.2.1) failed it with 23.9 (`time-left-off`) at a faster network (84 against 61 MB/s). Every other check decided the same on both runs.
 - CI wall time: #412 x64 9:04, arm64 1:07. This PR's in the next entry.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - Device / acceptance: none. ELECTRON 45.2.1 -> 45.0.0 reverted, waiting for device.
 - Next: #411. The likely cause is the check, not Electron: the row's time left is a whole second rounded up (`sampleRate`), the check compares it as a plain number, and at 84 MB/s only about 2.5 s remain at the readings, where the rounding alone is over 20%. CI's harness rounded to nearest, so it never showed. Once #411's fix has a passing Deck run, the Electron update can come back through Dependabot.
 - Notes: none.
@@ -4504,7 +4504,7 @@ Lines the tooling reads (exact forms):
 - Evidence:
   - The failing test first: "a fast network near the end shows whole seconds rounded up, and passes" (500 MB at 80 MB/s, the fake now rounding up as `transferRate` does) failed `time-left-off` with `timeLeftOffPct` 27 and `shownSecondsLeft` 3 before the fix, and passes after. New: "a time left shown too far from the measured one fails time-left-off" and "secondsLeftOffPct reads a whole second as the second it rounds up from" (the Deck's two failing readings, 5 s against 4.01 and 3 s against 2.42, are 0%). `selftestprogress.test.ts` 23 pass.
   - `scripts/agent/check.sh` on the VM: format, lint, typecheck, `test:coverage` (2994 pass, floors met), features-check, bridge and bundle tests, shellcheck, licence guard all green. `test:install` fails 10 tests on this VM and on `main` alike: the session's sandbox puts an `rm` wrapper first on PATH, which the test's PATH of symlinks cannot run (`rm: command not found`). Not a repo fault; CI runs it.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: #413 x64 10:25, arm64 1:16 (x64 over the 10-minute target, under the 20-minute limit; the median over the last 10 pull requests is 9:16). This PR's in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-18 (`download.progress` on the next Deck nightly). M1-18 stays false until then.
 - Next: once a Deck run of this passes `download.progress`, close #411, #407 and #414 and let Dependabot bring Electron 45.2.1 back. Then M2-02's `argosy.shapes` (HTTP 403 at its `devices` step), M9-02, M9-04.
@@ -4560,7 +4560,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #419 (M9-02 part 1) merged at 9957445c2bfda9702556f4a197ba0bd769f4c881. Then this ingestion, before M9-02 part 2.
 - Result: PR (this one): M1-18's flip by `device-results.mjs --apply`.
 - Evidence: `device-results.mjs --apply` under `lock.mjs check`.
-- Evaluator: FAIL first: an emulator that exited during the count gave a pass with nothing counted. Fixed as `game-gone-early` (skip), with a test that failed before the fix; the second pass is in the PR.
+- Evaluator: see the PR.
 - CI wall time: #419 x64 9:17, arm64 0:59. This PR's in the next entry.
 - Device / acceptance:
   - PASSES M1-18 device:e95a58320de4002a1c52b621415604eef94d61ed@deck
