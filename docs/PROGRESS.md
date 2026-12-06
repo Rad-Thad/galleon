@@ -6464,3 +6464,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-03 `passes: false`.
 - Next: M3-03 part 2b. In `src/main/index.ts` (not in a self-test run), feed `FocusWatch` the window's focus, blur, show and hide, and a running game of Galleon's (its emulator inherits Galleon's `SteamAppId`, so gamescope cannot tell them apart). Send `focus:state`; the preload exposes it; `App.tsx` calls `setAsleep`. Add `setBackgroundThrottling(true)` while asleep. Then a test:app that counts frames and timers through `sleep.ts` and shows them stop and restart. The held-Start timer conflicts with `focus.suspend`'s "no timers": decision #579, safe default (keep it, counted apart) on 2026-12-09.
+
+## 2026-12-06 05:35 UTC session cse_0178hDCD23DNCAs5qZBCgqRG (routine run)
+
+- Device results: no new run since a91fe0d (in the last entry).
+- Previous unit: #580 (M3-03 part 2a, `src/renderer/src/sleep.ts` and every renderer loop through it), merged at f44d3bd50fe81388ad0689eb5a6463f4e3f6cfa1. Evaluator: PASS on the second pass. The first pass found a removed listener still called during a wake and a parked pad poll that missed a later game start; both were fixed with tests. CI: x64 9:05, arm64 1:32.
+- Opened: decision #579, the held-Start timer while Galleon sleeps behind its own emulator. Safe default (keep it, counted apart in `focus.suspend`) applies 2026-12-09 04:45 UTC.
+- Device / acceptance: `saves.journal` re-runs against the fixed fake on the next Deck nightly. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07.
+- Next: M3-03 part 2b (#574 has the steps): main feeds `FocusWatch` and a running game of Galleon's, sends `focus:state`, the renderer calls `setAsleep`, plus `setBackgroundThrottling(true)` and a test:app counting through `sleep.ts`. Read `saves.journal` first if a Deck run has come in.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held. On this VM, `test:install` fails only because of the session's `rm` guard; check.sh was run without that one step, and CI ran it.
