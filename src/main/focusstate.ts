@@ -8,7 +8,7 @@ import { openDisplay, type X11 } from './x11.ts'
  * exist everywhere, but under gamescope a window behind a game is not always
  * told it lost the screen. Gamescope says outright which Steam app is in front,
  * as `GAMESCOPE_FOCUSED_APP` on its root window, and Galleon knows its own app
- * id from Steam (`SteamAppId`). Where both are known gamescope's word decides;
+ * ids from Steam (`ownSteamApps`). Where both are known gamescope's word decides;
  * where either is missing (no gamescope, no display to ask, not started from
  * Steam) the window's signal does.
  *
@@ -36,7 +36,7 @@ export interface WindowSignal {
  */
 export interface GamescopeSignal {
   focusedApp: number
-  ownApp: number
+  ownApps: readonly number[]
 }
 
 /** The decision, from whatever signals there are. See the module comment. */
@@ -47,17 +47,40 @@ export function focusState(
 ): FocusState {
   if (playing) return 'background'
   if (gamescope && gamescope.focusedApp !== 0) {
-    return gamescope.focusedApp === gamescope.ownApp ? 'foreground' : 'background'
+    return gamescope.ownApps.includes(gamescope.focusedApp) ? 'foreground' : 'background'
   }
   return window.focused && window.visible ? 'foreground' : 'background'
 }
 
-/** Galleon's own Steam app id, or null when Steam did not start it. */
-export function ownSteamApp(env: NodeJS.ProcessEnv = process.env): number | null {
+/**
+ * The app ids gamescope may name Galleon by; none when Steam did not start it.
+ *
+ * Steam gives a launch both `SteamAppId` and `SteamGameId`. For a non-Steam
+ * shortcut the game id carries the shortcut's app id in its high 32 bits
+ * (`shortcutApp`). Gamescope does not always name Galleon by `SteamAppId`
+ * (docs/DEVICE-FACTS.md, "Sessions and display (Deck)"), so either counts as
+ * Galleon's own.
+ */
+export function ownSteamApps(env: NodeJS.ProcessEnv = process.env): number[] {
+  const ids: number[] = []
   const raw = env.SteamAppId?.trim()
-  if (!raw || !/^\d+$/.test(raw)) return null
-  const id = Number(raw)
-  return Number.isSafeInteger(id) && id > 0 ? id : null
+  if (raw && /^\d+$/.test(raw)) {
+    const id = Number(raw)
+    if (Number.isSafeInteger(id) && id > 0) ids.push(id)
+  }
+  const shortcut = shortcutApp(env.SteamGameId?.trim() ?? '')
+  if (shortcut !== null && !ids.includes(shortcut)) ids.push(shortcut)
+  return ids
+}
+
+/**
+ * A non-Steam shortcut's app id from the game id `steam://rungameid/` takes,
+ * which carries it in its high 32 bits. Null when the game id is not one.
+ */
+export function shortcutApp(gameid: string): number | null {
+  if (!/^\d+$/.test(gameid)) return null
+  const app = Number(BigInt(gameid) >> 32n)
+  return app > 0 && app <= 0xffffffff ? app : null
 }
 
 export const FOCUSED_APP_ATOM = 'GAMESCOPE_FOCUSED_APP'
@@ -166,7 +189,7 @@ export class FocusWatch {
   constructor(
     private readonly onChange: (state: FocusState) => void,
     private readonly deps: {
-      ownApp: number | null
+      ownApps: readonly number[]
       reader: { read: FocusedAppReader; unavailable: () => boolean } | null
       pollMs?: number
     }
@@ -178,7 +201,7 @@ export class FocusWatch {
 
   /** Begin asking gamescope, when there is an app id to compare against. */
   start(): void {
-    if (this.started || this.deps.ownApp === null || !this.deps.reader) return
+    if (this.started || this.deps.ownApps.length === 0 || !this.deps.reader) return
     this.started = true
     void this.poll()
   }
@@ -203,11 +226,11 @@ export class FocusWatch {
 
   private async poll(): Promise<void> {
     const reader = this.deps.reader
-    const ownApp = this.deps.ownApp
-    if (this.stopped || !reader || ownApp === null) return
+    const ownApps = this.deps.ownApps
+    if (this.stopped || !reader || ownApps.length === 0) return
     const focusedApp = await reader.read()
     if (this.stopped) return
-    this.gamescope = focusedApp === null ? null : { focusedApp, ownApp }
+    this.gamescope = focusedApp === null ? null : { focusedApp, ownApps }
     this.settle()
     if (reader.unavailable()) return
     this.timer = setTimeout(() => void this.poll(), this.deps.pollMs ?? FOCUS_POLL_MS)

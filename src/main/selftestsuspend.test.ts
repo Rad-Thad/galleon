@@ -12,7 +12,7 @@ import {
   focusSuspendScenario,
   frameOf,
   nameFocused,
-  shortcutApp,
+  STEAM_UI_APP,
   suspendPage,
   targetHalf,
   RETURN_MS,
@@ -350,7 +350,7 @@ describe('focus.suspend behind the Steam target', () => {
     /** How long after the target ends gamescope still names something else. */
     returnsAfterMs: number
     endedAt: number | null
-    ownApp: number | null
+    ownApps: number[]
     focused: number | null
     focusedAfter: number | null
     ended: AbortController
@@ -371,7 +371,7 @@ describe('focus.suspend behind the Steam target', () => {
       launched: false,
       returnsAfterMs: 0,
       endedAt: null,
-      ownApp: OWN,
+      ownApps: [OWN],
       focused: TARGET,
       focusedAfter: OWN,
       ended: new AbortController(),
@@ -397,8 +397,8 @@ describe('focus.suspend behind the Steam target', () => {
             : f.clock.at - (f.endedAt ?? 0) < f.returnsAfterMs
               ? 444
               : f.focusedAfter,
-      get ownApp() {
-        return f.ownApp
+      get ownApps() {
+        return f.ownApps
       },
       targetApp: TARGET,
       now: () => f.clock.at,
@@ -516,6 +516,20 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(result.result, 'fail', JSON.stringify(result))
     assert.equal(result.reason, 'target.asleep-in-front')
     assert.equal(result.metrics['target.focusedBefore'], 'other')
+    // Steam's own interface named while Galleon should be in front is no better.
+    const steam = targetFake()
+    steam.focusedBefore = STEAM_UI_APP
+    const behindSteam = await measure(steam)
+    assert.equal(behindSteam.reason, 'target.asleep-in-front', JSON.stringify(behindSteam))
+    assert.equal(behindSteam.metrics['target.focusedBefore'], 'steam')
+    // Named by its shortcut's id rather than SteamAppId, Galleon is still in front.
+    const byShortcut = targetFake()
+    byShortcut.ownApps = [OWN, 555]
+    byShortcut.focusedBefore = 555
+    byShortcut.focusedAfter = 555
+    const shortcut = await measure(byShortcut)
+    assert.equal(shortcut.result, 'pass', JSON.stringify(shortcut))
+    assert.equal(shortcut.metrics['target.focusedBefore'], 'galleon')
     // Nothing in front leaves the watch to the window's own focus.
     const none = targetFake()
     none.focusedBefore = 0
@@ -524,7 +538,7 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(nothing.metrics['target.focusedBefore'], 'none')
     // Without an app id of its own the watch never asks gamescope, so it cannot sleep in front.
     const noId = targetFake()
-    noId.ownApp = null
+    noId.ownApps = []
     noId.focusedBefore = 444
     noId.focusedAfter = 444
     const unowned = await measure(noId)
@@ -621,21 +635,15 @@ describe('focus.suspend behind the Steam target', () => {
 
 describe('what gamescope names in front', () => {
   test('is published by whose it is, never by its id', () => {
-    assert.equal(nameFocused(null, 1, 2), 'unreadable')
-    assert.equal(nameFocused(0, 1, 2), 'none')
-    assert.equal(nameFocused(1, 1, 2), 'galleon')
-    assert.equal(nameFocused(2, 1, 2), 'target')
-    assert.equal(nameFocused(3, 1, 2), 'other')
-    assert.equal(nameFocused(3, null, null), 'other')
-  })
-
-  test("a shortcut's app id is the high half of its game id", () => {
-    const app = 0xa1b2c3d4
-    const gameid = ((BigInt(app) << 32n) | 0x02000000n).toString()
-    assert.equal(shortcutApp(gameid), app)
-    assert.equal(shortcutApp('12'), null)
-    assert.equal(shortcutApp(''), null)
-    assert.equal(shortcutApp('x1'), null)
+    assert.equal(nameFocused(null, [1], 2), 'unreadable')
+    assert.equal(nameFocused(0, [1], 2), 'none')
+    assert.equal(nameFocused(1, [1], 2), 'galleon')
+    // Either of Galleon's ids is Galleon.
+    assert.equal(nameFocused(5, [1, 5], 2), 'galleon')
+    assert.equal(nameFocused(2, [1], 2), 'target')
+    assert.equal(nameFocused(STEAM_UI_APP, [1], 2), 'steam')
+    assert.equal(nameFocused(3, [1], 2), 'other')
+    assert.equal(nameFocused(3, [], null), 'other')
   })
 })
 
