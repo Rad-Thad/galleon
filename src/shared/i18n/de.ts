@@ -791,6 +791,11 @@ export const de: Catalog = {
   'settings.sounds': 'Navigationsklänge',
   'settings.soundsHint':
     'Ein leises Klicken, wenn die Auswahl wandert, bestätigt oder zurückgegangen wird.',
+  'system.startup': 'Systemstart',
+  'system.startOnBoot': 'Beim Systemstart öffnen',
+  'system.startOnBootHint': 'Der Spielmodus öffnet Galleon von selbst, sobald Steam gestartet ist.',
+  'system.startOnBootRecovery':
+    'Startet der Spielmodus einmal nicht mehr, halte während des Startbildschirms Select gedrückt, um in den Desktop-Modus zu starten, und schalte dies dort aus.',
   'system.performance': 'Leistung',
   'system.reportTitle': 'Problem melden',
   'system.reportExplainer':
@@ -1283,6 +1288,9 @@ export const de: Catalog = {
   'error.romMixHomeSet':
     'GALLEON_HOME ist gesetzt und hat Vorrang vor dem hier gewählten Ordner. Entfernen Sie es und ' +
     'starten Sie Galleon neu, um den Ordner aus den Einstellungen heraus zu verschieben.',
+  'error.startOnBootNotFromSteam':
+    '„Beim Systemstart öffnen“ gibt es nur, wenn Galleon aus Steam gestartet wurde',
+  'error.startOnBootFailed': '„Beim Systemstart öffnen“ lässt sich nicht ändern: {reason}',
   'error.onlyWebAddresses': 'Galleon öffnet nur Webadressen',
 
   'error.biosListFailed': 'Die BIOS-Dateien auf dem Server sind nicht lesbar: {reason}',

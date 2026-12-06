@@ -121,7 +121,15 @@
       "feature": "M3-02",
       "place": "nova",
       "minutes": 8,
-      "passWhen": "With Start on boot on, Galleon opens by itself after Steam starts; with it off, Steam opens as before."
+      "passWhen": "With Start on boot on, Galleon opens by itself after Steam starts; with it off, Steam opens as before.",
+      "steps": [
+        "In Game Mode, open Galleon from its entry in the Steam library.",
+        "Choose the gear (Settings) in the top bar, then press RB until the System tab is open.",
+        "Scroll down to Start-up. Read the line about holding Select during the boot splash, then set Start on boot to On.",
+        "Press the power button and choose Restart. Touch nothing: Steam starts, then Galleon opens by itself.",
+        "In Galleon, go back to Settings, System tab, Start-up, and set Start on boot to Off.",
+        "Restart again. Steam opens to its own home screen as before, and Galleon does not open."
+      ]
     },
     {
       "feature": "M2-19",

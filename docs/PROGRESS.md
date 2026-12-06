@@ -6370,3 +6370,26 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly's `restartLog` names where the restart stops. M2-17 `passes: false`.
 - Next: fix what `restartLog` names. The full `saves.journal` flow (self-test parent, real child, the device's fake RomM) has never run end to end in CI; `test/app/savejournal.test.ts` drives the child directly against `test/app/server.ts`. If the trace doesn't explain the failure, the next step is an app test that runs it that way.
+
+## 2026-12-06 02:06 UTC session cse_0178hDCAyBWfC7a9rNgWG9mw (routine run)
+
+- Device results: no new run since 06ca472 (in the last entry).
+- Previous unit: #572 (M2-17, `saves.journal` reports `logFound`, `readyLines` and `restartLog`), merged at fdfd050bae77e28656c041ec9b5808c03fcbb7b2. Evaluator: PASS. CI: x64 8:48, arm64 1:35. The first head's x64 failed only the PR-body check, which wanted a `Feature:` line.
+- Worked on: M3-02 part 2 (tracking #568), this PR: Settings → System → Start on boot.
+- Result:
+  - IPC: `system:startOnBoot` answers `{ available, on }`, where `available` means Steam started this Galleon (`steamGameId`). `system:setStartOnBoot` writes or removes the line through `setStartOnBoot`. A refusal or failure is logged and comes back as a catalogued error (`error.startOnBootNotFromSteam`, `error.startOnBootFailed`).
+  - Settings → System has a Start-up section, shown only when `available`. The recovery line (hold Select during the boot splash for Desktop Mode, and turn it off there) comes before the toggle. It is read before the choice, and the highlighted toggle never hides it.
+  - Every string is in all four catalogues, translated.
+  - The browser preview offers the toggle and remembers it without writing anything.
+  - `shots:nova` has a new screen, `settings-startup`: a Galleon with `SteamGameId`, toggle turned on.
+  - `docs/acceptance-plan.json` gives M3-02 its steps. They are the first steps in the plan.
+- Evidence:
+  - `test/app/startonboot.test.ts` (2 pass). Without `SteamGameId`, neither the toggle nor the recovery line is drawn, the IPC refuses, and no session file appears. With it, a session file holding a foreign line gets the marked `CLIENTCMD` line beside it on On. On Off it is back to exactly the foreign line.
+  - Shots looked at: `settings-startup.png` shows Start-up with the recovery line readable and On highlighted. `settings-system.png` (no `SteamGameId`) has no Start-up section. Both fit 1280x960.
+  - check.sh: below, in the PR.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- READY-FOR-ACCEPTANCE M3-02
+- Acceptance session: on the Nova, in Game Mode, open Galleon from its Steam library entry. Choose the gear (Settings) in the top bar and press RB until the System tab is open. Scroll to Start-up, read the line about holding Select during the boot splash, and set Start on boot to On. Press the power button and choose Restart, touching nothing: Steam starts, then Galleon opens by itself. Back in Settings → System → Start-up, set it to Off and restart again: Steam opens to its own home screen and Galleon does not open.
+- Device / acceptance: M3-02 waits for the acceptance session. `passes: false`.
+- Next: `saves.journal`'s new metrics on the next Deck nightly (#464).

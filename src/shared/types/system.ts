@@ -24,6 +24,17 @@ export interface RootLocation {
 }
 
 /**
+ * Whether Game Mode opens Galleon by itself after Steam starts.
+ *
+ * Offered only to a Galleon Steam started, since the line it writes names the
+ * Steam shortcut it was started from. See `src/main/startonboot.ts`.
+ */
+export interface StartOnBoot {
+  available: boolean
+  on: boolean
+}
+
+/**
  * The room left on one drive games are written to.
  *
  * `path` is a folder on it rather than the mount point: it is what RomMix was

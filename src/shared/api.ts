@@ -32,6 +32,7 @@ import type {
   EmulatorRelease,
   EmulatorState,
   RootLocation,
+  StartOnBoot,
   UpdateStatus,
   SaveAsset,
   SaveDeleteScope,
@@ -468,6 +469,9 @@ export interface RomMixBridge {
     /** Repoint RomMix's folder, copying the configuration across. Needs a restart. */
     setRoot(path: string): Promise<RootLocation>
     restart(): Promise<void>
+    startOnBoot(): Promise<StartOnBoot>
+    /** Turn Start on boot on or off; a refusal rejects, with the reason in words. */
+    setStartOnBoot(on: boolean): Promise<StartOnBoot>
     /**
      * Turn a RomM asset path into a URL the renderer can point at.
      *

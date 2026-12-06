@@ -775,6 +775,11 @@ export const es: Catalog = {
   'settings.sounds': 'Sonidos de navegación',
   'settings.soundsHint':
     'Un clic discreto cuando se mueve la selección, al elegir y al volver atrás.',
+  'system.startup': 'Inicio',
+  'system.startOnBoot': 'Abrir al arrancar',
+  'system.startOnBootHint': 'El modo Juego abre Galleon por sí solo en cuanto Steam ha arrancado.',
+  'system.startOnBootRecovery':
+    'Si el modo Juego deja de arrancar, mantén Select durante la pantalla de arranque para iniciar en modo Escritorio y desactívalo desde allí.',
   'system.performance': 'Rendimiento',
   'system.reportTitle': 'Informar de un problema',
   'system.reportExplainer':
@@ -1251,6 +1256,9 @@ export const es: Catalog = {
   'error.romMixHomeSet':
     'GALLEON_HOME está definida, y manda sobre la carpeta elegida aquí. Quítala y reinicia Galleon ' +
     'para mover la carpeta desde Ajustes.',
+  'error.startOnBootNotFromSteam':
+    'Abrir al arrancar solo está disponible si Galleon se inició desde Steam',
+  'error.startOnBootFailed': 'No se puede cambiar Abrir al arrancar: {reason}',
   'error.onlyWebAddresses': 'Galleon solo abre direcciones web',
 
   'error.biosListFailed': 'No se pueden leer los archivos BIOS del servidor: {reason}',

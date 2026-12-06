@@ -8,7 +8,8 @@ import type {
   PowerAction,
   PowerHint,
   RootLocation,
-  Settings
+  Settings,
+  StartOnBoot
 } from '@shared/types'
 import type { RomMixApp } from '../app.ts'
 import { drivesOf } from '../disk.ts'
@@ -28,6 +29,7 @@ import {
 } from '../root.ts'
 import { RommError } from '../romm/index.ts'
 import { writeReport } from '../report.ts'
+import { readStartOnBoot, setStartOnBoot, steamGameId } from '../startonboot.ts'
 import { isWebAddress } from '../weblink.ts'
 import type { Handle } from './handler.ts'
 
@@ -283,6 +285,29 @@ export function registerSystemIpc(rommix: RomMixApp, handle: Handle, host = '/')
     // folder, so this line is the only record of where the old one went.
     log.info('root', 'moved; the log continues in the new folder after a restart')
     return { current: target, fallback: defaultRoot(), fromEnvironment: false }
+  })
+
+  handle('system:startOnBoot', (): StartOnBoot => ({
+    available: steamGameId() !== null,
+    on: readStartOnBoot().on
+  }))
+
+  handle('system:setStartOnBoot', (on: boolean): StartOnBoot => {
+    const answer = setStartOnBoot(on === true)
+    if (answer.kind === 'refused') {
+      log.warn('system', 'start on boot was refused', { on, reason: answer.reason })
+      throw new RommError(
+        answer.reason === 'no-steam-game-id'
+          ? t('error.startOnBootNotFromSteam')
+          : t('error.startOnBootFailed', { reason: answer.reason })
+      )
+    }
+    if (answer.kind === 'failed') {
+      log.warn('system', 'start on boot could not be changed', { on, reason: answer.reason })
+      throw new RommError(t('error.startOnBootFailed', { reason: answer.reason }))
+    }
+    log.info('system', on ? 'start on boot turned on' : 'start on boot turned off')
+    return { available: steamGameId() !== null, on: answer.on }
   })
 
   handle('system:restart', async () => {
