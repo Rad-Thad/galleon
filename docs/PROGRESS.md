@@ -6623,3 +6623,19 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry. The first x64 run failed on the PR body's missing `Feature:` line.
 - Device / acceptance: M0-21 `passes: true`. #542 stays open until ten Deck runs in a row take every shot.
 - Next: M3-03's target half (#574's steps 1 to 3), then M3-04 part 2 (#592).
+
+## 2026-12-06 14:31 UTC session cse_0178hDCCGVq6YLf4ETTWstGW (routine run)
+
+- Device results: DEVICE-RESULTS 0ccb3757dfc401625aed87bfb5db2e6a62242d87@deck complete. No safety failure.
+  - `download.progress` fails `speed-off` (22%), its first failure in 59 Deck runs with traces, so M1-18 goes back to false and #596 is opened. `rateTrace` is `49.7 47.1 23.4 27.4 14.0 11.6 13.4`: the network fell to a quarter within the readings. In every earlier Deck run the fastest 500 ms step of a reading's 2 s window was at most 1.82 times its slowest; here it was 2.36.
+  - `--apply` also flipped M3-03 again; undone, as on b897660 and 3b4c679: `target.focused` and `target.focusedAfter` are still `other`. The known three fail as before.
+- Previous unit: #595 (M0-21, the Emulators shot), merged at 0ccb375.
+- Worked on: #596 (M1-18 regression), this PR: `download.progress` judges a reading only over a steady window.
+- Result:
+  - Over a window that swung, there is no one measured rate to hold the smoothing to. `steadyOver` calls a window steady when its fastest `TRACE_MS` step is at most `STEADY_RATIO` times its slowest. An unsteady reading is counted in `unsteadyReadings` and another is taken, up to `MAX_READINGS`, until `READINGS` are judged. The tolerance, the window and the acceptance line are unchanged.
+  - Without enough judged readings, or at the cap while only waiting for a steady window, the check skips `network-unsteady` without pressing X. A skip never counts as a pass. Reaching the cap before `READINGS` readings still fails `cap-reached`.
+- Evidence: `selftestprogress.test.ts` 30 pass, 5 new: 0ccb375's swing replayed with a lagging speed passes after the network holds (it fails `speed-off` without the change); a speed 30% off still fails once the network holds; a network that never holds skips and the transfer is called off; the cap while waiting skips under `CAP_BYTES`; `steadyOver` and `stepRates`.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M1-18 (`download.progress` on the next Deck nightly).
+- Next: M3-03's target half (#574's steps), then M3-04 part 2 (#592).
