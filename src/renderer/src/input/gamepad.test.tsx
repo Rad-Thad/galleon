@@ -501,6 +501,16 @@ describe('the poll', () => {
     assert.equal(timers.size, 1, 'the held-Start read stays on its timer')
   })
 
+  test("starts the held-Start read when a game of Galleon's starts after it fell asleep", () => {
+    step()
+    setAsleep(true)
+    step()
+    assert.equal(timers.size, 0)
+    setSuspended(true)
+    assert.equal(timers.size, 1, 'the held-Start read is back on its timer')
+    assert.equal(frames.length, 0)
+  })
+
   test('leaves nothing waiting once unmounted asleep', () => {
     step()
     setAsleep(true)

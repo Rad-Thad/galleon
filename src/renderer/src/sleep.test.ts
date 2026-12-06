@@ -169,3 +169,41 @@ describe('a loop started by a wake', () => {
     stop()
   })
 })
+
+describe('a loop stopped during a wake', () => {
+  test('by an earlier listener stays stopped', () => {
+    const frames = installFrames()
+    setAsleep(true)
+    let runs = 0
+    let stopInterval = (): void => {}
+    let stopFrames = (): void => {}
+    const off = onSleepChange((asleep) => {
+      if (asleep) return
+      stopInterval()
+      stopFrames()
+    })
+    stopInterval = every(100, () => runs++)
+    stopFrames = eachFrame(() => runs++)
+    setAsleep(false)
+    mock.timers.tick(1000)
+    frames.step(16)
+    assert.equal(runs, 0)
+    assert.equal(frames.pending(), 0)
+    off()
+  })
+})
+
+describe('an interval whose callback throws on waking', () => {
+  test('is still running afterwards', () => {
+    setAsleep(true)
+    let runs = 0
+    const stop = every(100, () => {
+      runs++
+      if (runs === 1) throw new Error('first run')
+    })
+    assert.throws(() => setAsleep(false), /first run/)
+    mock.timers.tick(100)
+    assert.equal(runs, 2)
+    stop()
+  })
+})

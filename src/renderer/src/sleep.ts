@@ -29,9 +29,12 @@ export function isAsleep(): boolean {
 export function setAsleep(next: boolean): void {
   if (next === asleep) return
   asleep = next
-  // A copy: a listener that starts a loop must not have that loop told about
-  // the change that started it.
-  for (const listener of Array.from(listeners)) listener(next)
+  // A copy, so a listener that starts a loop does not have that loop told about
+  // the change that started it; and each still registered when its turn comes,
+  // so a loop stopped by an earlier listener is not started again by its own.
+  for (const listener of Array.from(listeners)) {
+    if (listeners.has(listener)) listener(next)
+  }
 }
 
 /** Told on every change from then on; the returned function stops it. */
@@ -55,8 +58,9 @@ export function every(ms: number, fn: () => void): () => void {
   if (!asleep) arm()
   const off = onSleepChange((now) => {
     if (now) return disarm()
-    fn()
+    // Armed first, so a callback that throws still leaves its interval running.
     arm()
+    fn()
   })
   return () => {
     off()

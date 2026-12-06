@@ -158,6 +158,8 @@ export function useGamepad(
   activateRef.current = activate
   noteRef.current = noteInput
   suspendedRef.current = suspended
+  /** Set while the poll waits for a wake; see the effect on `suspended` below. */
+  const parkedRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     let frame = 0
@@ -325,8 +327,18 @@ export function useGamepad(
       if (suspendedRef.current) timer = window.setTimeout(poll, SUSPENDED_POLL_MS)
       // Another app has the screen and nothing of Galleon's is running under
       // it: there is no press to read until Galleon is back.
-      else if (isAsleep()) cancelWake = whenAwake(poll)
-      else if (performance.now() - lastPress >= IDLE_AFTER_MS)
+      else if (isAsleep()) {
+        const cancel = whenAwake(() => {
+          parkedRef.current = null
+          poll()
+        })
+        cancelWake = cancel
+        parkedRef.current = () => {
+          parkedRef.current = null
+          cancel()
+          next()
+        }
+      } else if (performance.now() - lastPress >= IDLE_AFTER_MS)
         timer = window.setTimeout(poll, IDLE_POLL_MS)
       else frame = requestAnimationFrame(poll)
     }
@@ -336,6 +348,14 @@ export function useGamepad(
       cancelAnimationFrame(frame)
       window.clearTimeout(timer)
       cancelWake()
+      parkedRef.current = null
     }
   }, [])
+
+  // A game of Galleon's can start after the poll has gone to sleep. The poll
+  // then has to leave its wait for the timer that reads held Start, or the way
+  // back from that game would not be read until Galleon woke.
+  useEffect(() => {
+    if (suspended) parkedRef.current?.()
+  }, [suspended])
 }
