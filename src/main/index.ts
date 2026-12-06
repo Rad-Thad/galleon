@@ -1,6 +1,13 @@
 import { homedir } from 'node:os'
 import { BrowserWindow, app, protocol, safeStorage, screen } from 'electron'
-import { gamescopeReader, ownSteamApps, shortcutApp, type FocusState } from './focusstate.ts'
+import {
+  gamescopeReader,
+  ownSteamApps,
+  readFocusFacts,
+  shortcutApp,
+  x11Window,
+  type FocusState
+} from './focusstate.ts'
 import { watchSleep } from './sleepwatch.ts'
 import { IMAGE_SCHEME, RomMixApp } from './app.ts'
 import { startCoreService, type CoreService } from './core-socket/service.ts'
@@ -259,6 +266,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           }
         },
         ownApps: ownSteamApps(),
+        facts: () => readFocusFacts(x11Window(window.getNativeWindowHandle())),
         targetApp: shortcutApp(selfTest.request.steamTarget ?? '')
       })
       const code = await runAndReport({

@@ -245,3 +245,98 @@ export class FocusWatch {
     this.onChange(next)
   }
 }
+
+/**
+ * What else gamescope and Steam publish about the screen, read when the
+ * focused app alone does not explain who has it. Each is a list of app ids,
+ * empty when the property is unset or could not be read, or null when its
+ * display could not be opened:
+ *
+ * - `gfx`: the app whose frames gamescope shows, which can differ from the
+ *   one holding the input (`GAMESCOPE_FOCUSED_APP`) while an overlay is up.
+ * - `baselayer`: the apps Steam asks gamescope to put in front, in order.
+ * - `focusable`: the apps gamescope has a window for and could put there.
+ * - `window`: the app gamescope reads off Galleon's own window. Without it
+ *   gamescope cannot tie that window to Galleon's app.
+ */
+export interface FocusFacts {
+  gfx: number[] | null
+  baselayer: number[] | null
+  focusable: number[] | null
+  window: number[] | null
+}
+
+export const FOCUS_FACT_ATOMS = {
+  gfx: 'GAMESCOPE_FOCUSED_APP_GFX',
+  baselayer: 'GAMESCOPECTRL_BASELAYER_APPID',
+  focusable: 'GAMESCOPE_FOCUSABLE_APPS'
+} as const
+
+/** The property Steam's overlay, and gamescope after it, tie a window to its app with. */
+export const WINDOW_APP_ATOM = 'STEAM_GAME'
+
+/**
+ * Reads `FocusFacts` once, over connections closed before it returns. The
+ * root's facts come from the display `gamescopeReader` would read: the first
+ * of `focusDisplays` whose root holds the focused app, else the last that
+ * opens. The window's come from Galleon's own display, where its window
+ * lives. `window` is that window's X id; null leaves `window` unread.
+ */
+export async function readFocusFacts(
+  window: number | null,
+  env: NodeJS.ProcessEnv = process.env,
+  open: (env: NodeJS.ProcessEnv) => Promise<X11 | null> = openDisplay
+): Promise<FocusFacts> {
+  const facts: FocusFacts = { gfx: null, baselayer: null, focusable: null, window: null }
+  const read = async (x11: X11, on: number, name: string): Promise<number[]> => {
+    const atom = await x11.internAtom(name, true)
+    // An atom nobody made is a property nobody set.
+    if (atom === null) return []
+    const property = await x11.getProperty(on, atom)
+    return property === null ? [] : cardinals(property)
+  }
+  const opened: (X11 | null)[] = []
+  try {
+    let root: X11 | null = null
+    for (const candidate of focusDisplays(env)) {
+      const x11 = await open(candidate).catch(() => null)
+      opened.push(x11)
+      if (!x11) continue
+      root = x11
+      const held = await read(x11, x11.root, FOCUSED_APP_ATOM).catch(() => [])
+      if (held.length > 0) break
+    }
+    if (root) {
+      for (const key of Object.keys(FOCUS_FACT_ATOMS) as (keyof typeof FOCUS_FACT_ATOMS)[]) {
+        facts[key] = await read(root, root.root, FOCUS_FACT_ATOMS[key]).catch(() => null)
+      }
+    }
+    const own = opened[0]
+    if (own && window !== null) {
+      facts.window = await read(own, window, WINDOW_APP_ATOM).catch(() => null)
+    }
+  } finally {
+    for (const x11 of opened) x11?.close()
+  }
+  return facts
+}
+
+/** A 32-bit property's values; none for any other format. */
+function cardinals(property: { format: number; value: Buffer }): number[] {
+  if (property.format !== 32) return []
+  const values: number[] = []
+  for (let at = 0; at + 4 <= property.value.length; at += 4) {
+    values.push(property.value.readUInt32LE(at))
+  }
+  return values
+}
+
+/**
+ * A window's X id from Electron's native handle, which on X11 holds it as an
+ * unsigned long; null for a handle that holds none.
+ */
+export function x11Window(handle: Buffer): number | null {
+  if (handle.length < 4) return null
+  const id = handle.readUInt32LE(0)
+  return id > 0 ? id : null
+}

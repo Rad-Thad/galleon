@@ -4,6 +4,8 @@ import { SUSPENDED_POLL_MS } from '@shared/pad'
 import { SKIP, type CheckResult, type ScenarioContext } from './selftest.ts'
 import type { ShownCycle } from './selftestnowindow.ts'
 import {
+  FACT_LIST_MAX,
+  namedFacts,
   AWAY_MS,
   BLANK_SHARE,
   COUNT_SCRIPT,
@@ -20,6 +22,7 @@ import {
   type Frame,
   type SuspendDeps
 } from './selftestsuspend.ts'
+import type { FocusFacts } from './focusstate.ts'
 
 function pass(id: string): CheckResult {
   return { id, result: 'pass', metrics: {}, thresholds: {}, reason: null, evidence: [] }
@@ -348,6 +351,8 @@ describe('focus.suspend behind the Steam target', () => {
     installs: boolean
     /** What gamescope names in front before the launch, while the target is up, and after. */
     focusedBefore: number | null
+    /** The rest gamescope publishes before the launch; null when reading it throws. */
+    facts: FocusFacts | null
     launched: boolean
     /** How long after gamescope names Galleon again the watch wakes the page. */
     wakesAfterMs: number
@@ -374,6 +379,7 @@ describe('focus.suspend behind the Steam target', () => {
       frame: DRAWN,
       installs: true,
       focusedBefore: OWN,
+      facts: { gfx: [OWN], baselayer: [OWN, STEAM_UI_APP], focusable: [], window: null },
       launched: false,
       returnsAfterMs: 0,
       endedAt: null,
@@ -414,6 +420,12 @@ describe('focus.suspend behind the Steam target', () => {
               : f.focusedAfter,
       get ownApps() {
         return f.ownApps
+      },
+      facts: async () => {
+        if (f.facts === null) throw new Error('no display')
+        // Read while Galleon is in front, before Steam is asked for the target.
+        assert.equal(f.launched, false)
+        return f.facts
       },
       targetApp: TARGET,
       now: () => f.clock.at,
@@ -603,6 +615,24 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(unknown.metrics['target.focusedBefore'], 'unreadable')
   })
 
+  test('publishes the rest of what gamescope said before the launch, by name', async () => {
+    const f = targetFake()
+    f.focusedBefore = STEAM_UI_APP
+    f.facts = { gfx: [OWN], baselayer: [TARGET, OWN, 444], focusable: [], window: null }
+    const result = await measure(f)
+    // The facts explain the verdict; they never change it.
+    assert.equal(result.reason, 'target.asleep-in-front')
+    assert.equal(result.metrics['target.before.gfx'], 'galleon')
+    assert.equal(result.metrics['target.before.baselayer'], 'target galleon other')
+    assert.equal(result.metrics['target.before.focusable'], 'none')
+    assert.equal(result.metrics['target.before.window'], 'unreadable')
+    const failing = targetFake()
+    failing.facts = null
+    const without = await measure(failing)
+    assert.equal(without.result, 'pass', JSON.stringify(without))
+    assert.equal(without.metrics['target.before.gfx'], undefined)
+  })
+
   test('fails when Galleon has not drawn after the target, in front or not', async () => {
     const f = targetFake()
     f.focused = OWN
@@ -697,6 +727,25 @@ describe('what gamescope names in front', () => {
     assert.equal(nameFocused(STEAM_UI_APP, [1], 2), 'steam')
     assert.equal(nameFocused(3, [1], 2), 'other')
     assert.equal(nameFocused(3, [], null), 'other')
+  })
+})
+
+describe("the rest of gamescope's facts", () => {
+  test('are named in order, never published by id, and capped', () => {
+    const many = Array.from({ length: FACT_LIST_MAX + 3 }, () => 3)
+    assert.deepEqual(
+      namedFacts(
+        { gfx: [0], baselayer: [STEAM_UI_APP, 1], focusable: many, window: [5] },
+        [1, 5],
+        2
+      ),
+      {
+        'before.gfx': 'none',
+        'before.baselayer': 'steam galleon',
+        'before.focusable': Array.from({ length: FACT_LIST_MAX }, () => 'other').join(' '),
+        'before.window': 'galleon'
+      }
+    )
   })
 })
 
