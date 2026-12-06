@@ -6424,3 +6424,18 @@ Lines the tooling reads (exact forms):
   - Rule 6: read `restartLog` on the next Deck run and fix what it names (#464).
   - Then M3-03 part 2 (#574 has the steps).
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held.
+
+## 2026-12-06 03:45 UTC session cse_0178hDCAhbPjKfSwX8weUZVG (routine run)
+
+- Device results: DEVICE-RESULTS 79c90198382fdeec81dad8acc31fa0ff87a8529f@deck complete. No safety failure, no regression, nothing newly passing. `selftest.complete` passed with all three shots (#542). `saves.journal` failed `upload-not-resumed-timeout`, with `logFound` 1, `readyLines` 0 and a `restartLog` of only `WARN romm (withheld) | WARN server not connected`.
+- Worked on: M2-17 (tracking #464), this PR: rule 6, the restart never catching up on the Deck.
+- Result:
+  - Cause: the app's connection check (`connectionStatus`) asks `GET /api/users/me` beside the heartbeat. The on-device fake answered it with a 404, so the restart never took the fake for there, and the catch-up that sends what its journal owes (`RomMixApp.catchUp`, run when the watch says connected) never ran. A WARN from `romm` is a request that got an answer, which is how the trace pointed to it. CI's app fake serves `users/me`, so `test/app/savejournal.test.ts` passed.
+  - The device fake answers `/api/users/me` behind its token, with one account and no scopes.
+  - `restartFacts` also counts `infoLines`. The restart's log had no ready line at all, and 0 info lines beside warnings would say it was written at a level that leaves those lines out.
+  - TESTING.md describes both.
+- Evidence: `test/saves/fake-connection.test.ts` (new, 2 pass) runs the app's own `connectionStatus` against the device fake: connected, offline once stopped, connected after its start. Before the fix it failed with "RomM returned 404: Not Found". `fake-saves.test.ts` keeps its "answers nothing else" probe on another unserved path, and checks `users/me` wants the token. `selftestjournal.test.ts` 25 pass. check.sh green through the device shell scripts; `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck nightly runs `saves.journal` against the fixed fake. M2-17 `passes: false`.
+- Next: if `saves.journal` still fails, read `infoLines` and `readyLines` first. Then M3-03 part 2 (#574 has the steps).
