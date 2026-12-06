@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { FOCUS_FACT_ATOMS, FOCUSED_APP_ATOM, WINDOW_APP_ATOM } from '../../src/main/focusstate.ts'
+import { FOCUS_FACT_ATOMS, FOCUSED_APP_ATOM } from '../../src/main/focusstate.ts'
 import { SUMMARY_FILE, type Summary } from '../../src/main/selftest.ts'
 import {
   STEAM_LAUNCHED,
@@ -53,15 +53,6 @@ before(async () => {
   assert.equal(await display.setProperty32(display.root, gfx, CARDINAL, [OWN_APP]), true)
 })
 
-/** Ties every top-level window to Galleon's app, as gamescope reads it off a window. */
-const tieWindows = async (): Promise<void> => {
-  const steamGame = await display.internAtom(WINDOW_APP_ATOM)
-  assert.ok(steamGame)
-  for (const window of (await display.queryTree(display.root)) ?? []) {
-    await display.setProperty32(window, steamGame, CARDINAL, [OWN_APP])
-  }
-}
-
 after(async () => {
   if (display) {
     await display.setProperty32(display.root, atom, CARDINAL, [0])
@@ -86,8 +77,6 @@ test('nothing runs behind a Steam target gamescope names in front, and Galleon d
   let ended = false
   const server = await startFakeRomm()
   const harness = setInterval(() => {
-    // Until the launch: the app reads its window's app just before it.
-    if (!answered) void tieWindows()
     if (!answered && there(STEAM_LAUNCHED)) {
       answered = true
       writeFileSync(join(handshake, TARGET_STARTED), '')
@@ -133,7 +122,11 @@ test('nothing runs behind a Steam target gamescope names in front, and Galleon d
     assert.equal(m['target.focusedBefore'], 'galleon')
     // The rest, read off the real display and the app's own window.
     assert.equal(m['target.before.gfx'], 'galleon', JSON.stringify(m))
-    assert.equal(m['target.before.window'], 'galleon', JSON.stringify(m))
+    // Nothing here ties the app's window to an app: the app is at the launch
+    // too soon after its window appears for a harness to do it first. Read
+    // off a real window id from Electron's handle, unset; without one it
+    // would be `unreadable`.
+    assert.equal(m['target.before.window'], 'none', JSON.stringify(m))
     assert.equal(m['target.before.baselayer'], 'none')
     assert.equal(m['target.focusedAfter'], 'galleon')
     assert.equal(typeof m['target.returnMs'], 'number')
