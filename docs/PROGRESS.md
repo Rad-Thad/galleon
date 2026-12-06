@@ -6496,3 +6496,17 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none for M3-03 yet. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
 - Next: M3-03 part 3, the `focus.suspend` scenario (#574 has the steps), including whether `SteamAppId` equals gamescope's app id on the Deck.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held. On this VM Electron runs only through a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`, because the VM runs as root.
+
+## 2026-12-06 07:00 UTC session cse_0178hDCBsiNQztwCRQ4vaWoc (routine run)
+
+- Device results: DEVICE-RESULTS 37e7042b8eadd71ee7511e594db8dc976b753931@deck complete. No safety failure, no regression, nothing newly passing. The fails are the known three: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`. `launch.retroarch` and `focus.no-new-window` pass, so the Deck shows RetroArch for the new check.
+- Worked on: M3-03 part 3a (tracking #574), this PR: `focus.suspend`'s emulator half.
+- Result:
+  - `src/main/selftestsuspend.ts`: the count goes into the page's `requestAnimationFrame`, `setInterval` and `setTimeout` before anything starts; `watchSleep` runs for the check alone and is stopped awake. A launch cycle of its own (as `focus.no-new-window`) tells the page a game has the screen, waits `SETTLE_MS`, counts over `AWAY_MS`, then times the first frame after the game is gone against `REDRAW_MS`. The held-Start read is counted apart by its period (`heldStartReads`), as decision #579's safe default has it; `SUSPENDED_POLL_MS` moves to `src/shared/pad.ts` for that.
+  - A notice's expiry goes through `sleep.ts`'s new `after`, which does not count time asleep: the toast `focus.no-new-window` leaves would otherwise have been a timer behind the game, and its time on screen ran out unseen.
+  - run.sh asks for `focus.suspend`; TESTING.md describes it.
+- Evidence: `selftestsuspend.test.ts` 14 pass (pass, frames, intervals and timeouts each fail, held-Start counted apart, not redrawn, emulators in order, no game shown, page unreadable, aborted, cycle throws); `sleep.test.ts` 13 (3 new for `after`); `selftestemulators.test.ts` 56 (1 new). test:app `selftest.test.ts` and `sleep.test.ts` 26 pass (`focus.suspend` installs its count in the real page and skips `no-game-shown`); `running`, `interface`, `launch` 121 pass. check.sh green through the licence guard (3484 unit tests, coverage 97.64/94.63/95.99); `test:install` fails here only because of the session's `rm` guard, as on main.
+- Evaluator: see the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck nightly runs `focus.suspend`'s emulator half. M3-03 `passes: false`, not READY-FOR-DEVICE.
+- Next: M3-03 part 3b, the test target shortcut's half: count while `steam.launch`'s target runs (between `target-started` and `target-ended`), the screenshot after the return (no black frame), and the test:app proof. Then READY-FOR-DEVICE M3-03.
