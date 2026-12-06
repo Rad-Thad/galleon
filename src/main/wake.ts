@@ -1,0 +1,104 @@
+import { log } from './log.ts'
+
+/**
+ * Notices that the machine slept, so what the network dropped meanwhile is
+ * asked after at once rather than at the next poll (M3-04).
+ *
+ * Two signals. The monotonic clock stops while the machine sleeps and the
+ * wall clock does not, so a tick that finds the wall clock run ahead of the
+ * monotonic one by more than `WAKE_GAP_MS` comes after a sleep. That works
+ * everywhere and needs nothing but a timer. Where logind can be heard, its
+ * `PrepareForSleep` says so outright, and sooner: whoever listens to it calls
+ * `signalled`. A wake heard from logind starts the clocks afresh, so the next
+ * tick does not report the same sleep again.
+ *
+ * A wall clock set forward by hand or by NTP reads as a sleep too. That costs
+ * one early check of the server, which is harmless.
+ */
+
+/** How often the clocks are compared. */
+export const WAKE_TICK_MS = 5_000
+
+/**
+ * The least gap between the clocks taken for a sleep: well above a tick that
+ * is merely late on a busy machine.
+ */
+export const WAKE_GAP_MS = 15_000
+
+export interface WakeClocks {
+  /** The wall clock, which runs on through a sleep. */
+  wall: () => number
+  /** The monotonic clock, which stops for one. */
+  mono: () => number
+}
+
+const SYSTEM_CLOCKS: WakeClocks = { wall: Date.now, mono: () => performance.now() }
+
+export class WakeDetector {
+  private timer: NodeJS.Timeout | null = null
+  private running = false
+  private last: { wall: number; mono: number }
+  private readonly clocks: WakeClocks
+  private readonly tickMs: number
+
+  constructor(
+    private readonly onWake: (asleepMs: number | null) => void,
+    deps: { clocks?: WakeClocks; tickMs?: number } = {}
+  ) {
+    this.clocks = deps.clocks ?? SYSTEM_CLOCKS
+    this.tickMs = deps.tickMs ?? WAKE_TICK_MS
+    this.last = this.now()
+  }
+
+  start(): void {
+    if (this.running) return
+    this.running = true
+    this.last = this.now()
+    this.arm()
+  }
+
+  stop(): void {
+    this.running = false
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+  }
+
+  /**
+   * Compares the clocks since the last look, and reports a sleep when the
+   * wall clock ran ahead. The timer calls it; so can a test.
+   */
+  check(): void {
+    const now = this.now()
+    const gap = now.wall - this.last.wall - (now.mono - this.last.mono)
+    this.last = now
+    if (gap < WAKE_GAP_MS) return
+    log.info('power', 'woke from a sleep', { asleepMs: Math.round(gap), by: 'clocks' })
+    this.onWake(Math.round(gap))
+  }
+
+  /** logind's `PrepareForSleep`: true going to sleep, false on waking. */
+  signalled(sleeping: boolean): void {
+    if (sleeping) {
+      log.info('power', 'going to sleep', { by: 'logind' })
+      return
+    }
+    this.last = this.now()
+    log.info('power', 'woke from a sleep', { asleepMs: null, by: 'logind' })
+    this.onWake(null)
+  }
+
+  private now(): { wall: number; mono: number } {
+    return { wall: this.clocks.wall(), mono: this.clocks.mono() }
+  }
+
+  private arm(): void {
+    this.timer = setTimeout(() => {
+      this.timer = null
+      this.check()
+      // `onWake` may have stopped it.
+      if (this.running) this.arm()
+    }, this.tickMs)
+    // Housekeeping: it must never be the reason a quit waits.
+    this.timer.unref()
+  }
+}
