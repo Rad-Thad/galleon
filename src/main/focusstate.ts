@@ -66,9 +66,31 @@ export const FOCUSED_APP_ATOM = 'GAMESCOPE_FOCUSED_APP'
 export type FocusedAppReader = () => Promise<number | null>
 
 /**
+ * The display gamescope publishes `GAMESCOPE_FOCUSED_APP` on: its first
+ * Xwayland. With several (Steam's `STEAM_MULTIPLE_XWAYLANDS`), Steam's own
+ * client is there and the apps it starts, Galleon among them, are on another
+ * display, whose root has the atom but never the property
+ * (docs/DEVICE-FACTS.md, "Sessions and display (Deck)").
+ */
+export const GAMESCOPE_DISPLAY = ':0'
+
+/**
+ * The displays to ask, in order: Galleon's own, then gamescope's first when
+ * that is another. None without a `DISPLAY`: there is no X session to be in.
+ */
+export function focusDisplays(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv[] {
+  const own = env.DISPLAY?.trim()
+  if (!own) return []
+  const same = own === GAMESCOPE_DISPLAY || own === `${GAMESCOPE_DISPLAY}.0`
+  return same ? [env] : [env, { ...env, DISPLAY: GAMESCOPE_DISPLAY }]
+}
+
+/**
  * A reader over one display connection, opened on first use and kept, since
- * it is asked repeatedly. Null for good when there is no display or gamescope
- * never set the property (`onlyIfExists`), so a desktop session stops asking.
+ * it is asked repeatedly. The display is the first of `focusDisplays` whose
+ * root holds the property; when none holds it yet, the first where gamescope
+ * made the atom, so a property set later is still read. Null for good when no
+ * display has the atom (`onlyIfExists`), so a desktop session stops asking.
  */
 export function gamescopeReader(
   env: NodeJS.ProcessEnv = process.env,
@@ -77,14 +99,23 @@ export function gamescopeReader(
   let display: Promise<{ x11: X11; atom: number } | null> | null = null
   let gone = false
   const connect = async (): Promise<{ x11: X11; atom: number } | null> => {
-    const x11 = await open(env)
-    if (!x11) return null
-    const atom = await x11.internAtom(FOCUSED_APP_ATOM, true)
-    if (atom === null) {
-      x11.close()
-      return null
+    let fallback: { x11: X11; atom: number } | null = null
+    for (const candidate of focusDisplays(env)) {
+      const x11 = await open(candidate)
+      if (!x11) continue
+      const atom = await x11.internAtom(FOCUSED_APP_ATOM, true)
+      if (atom === null) {
+        x11.close()
+        continue
+      }
+      if (focusedOf(await x11.getProperty(x11.root, atom)) !== null) {
+        fallback?.x11.close()
+        return { x11, atom }
+      }
+      if (fallback) x11.close()
+      else fallback = { x11, atom }
     }
-    return { x11, atom }
+    return fallback
   }
   return {
     read: async () => {
@@ -95,9 +126,7 @@ export function gamescopeReader(
         gone = true
         return null
       }
-      const property = await opened.x11.getProperty(opened.x11.root, opened.atom)
-      if (!property || property.format !== 32 || property.value.length < 4) return null
-      return property.value.readUInt32LE(0)
+      return focusedOf(await opened.x11.getProperty(opened.x11.root, opened.atom))
     },
     close: () => {
       gone = true
@@ -105,6 +134,12 @@ export function gamescopeReader(
     },
     unavailable: () => gone
   }
+}
+
+/** The app id a read of the property holds, or null when it holds none. */
+function focusedOf(property: { format: number; value: Buffer } | null): number | null {
+  if (!property || property.format !== 32 || property.value.length < 4) return null
+  return property.value.readUInt32LE(0)
 }
 
 /** How often gamescope is asked: well inside the time a return has to redraw in. */
