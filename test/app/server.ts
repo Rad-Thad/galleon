@@ -89,6 +89,8 @@ export interface FakeRomm {
   slowSaveListings: (ms: number) => void
   /** The same for every listing of games, which is what home's shelves wait on. */
   slowRomListings: (ms: number) => void
+  /** The same for the list of platforms, which the Emulators screen waits on. */
+  slowPlatformListings: (ms: number) => void
   /** The same for a save state, which RomM keeps at its own endpoint. */
   holdState: (state: { romId: number; fileName: string; emulator: string; content: string }) => void
   /** Saves and states this server was sent, in order. */
@@ -1003,6 +1005,7 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
 
   let saveListingDelay = 0
   let romListingDelay = 0
+  let platformListingDelay = 0
   /** Uploads waiting while `holdUploads` holds them; null when they flow. */
   let uploadsHeld: ServerResponse[] | null = null
   /** "Now playing" marks waiting while `holdNowPlaying` holds them; null when they flow. */
@@ -1197,7 +1200,11 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
       }
 
       if (url.pathname === '/api/users/me') return json(user)
-      if (url.pathname === '/api/platforms') return json(platforms)
+      if (url.pathname === '/api/platforms') {
+        if (platformListingDelay > 0) setTimeout(() => json(platforms), platformListingDelay)
+        else json(platforms)
+        return
+      }
       /**
        * The shelves, and the one RomM makes on its own.
        *
@@ -1611,6 +1618,9 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
     },
     slowRomListings: (ms) => {
       romListingDelay = ms
+    },
+    slowPlatformListings: (ms) => {
+      platformListingDelay = ms
     },
     holdPlaySession: ({ romId, seconds }) => {
       PLAY_SESSIONS.set(romId, [...(PLAY_SESSIONS.get(romId) ?? []), seconds * 1000])

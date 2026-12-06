@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX, type ReactNode } from 'react'
 import { FocusLayer, useAction, useFocusedAction, useKeyLabel } from '../input/focus'
 import type { MessageKey } from '@shared/i18n'
 import type { PowerAction } from '@shared/types'
+import { WAITS_ON_SERVER } from '@shared/spinner'
 import { useApp, useI18n } from '../state'
 import { Icon, type IconName } from '../icons'
 import { FocusButton } from './controls'
@@ -32,9 +33,14 @@ export function PageTitle({
   )
 }
 
-export function Spinner(): JSX.Element {
+/**
+ * `onServer` marks a spinner that waits on the server's answer, which the
+ * self-test's screenshots treat differently. See `WAITS_ON_SERVER`.
+ */
+export function Spinner({ onServer = false }: { onServer?: boolean } = {}): JSX.Element {
   const { t } = useI18n()
-  return <div className="spinner" aria-label={t('app.loading')} />
+  const marks = onServer ? { [WAITS_ON_SERVER]: '' } : {}
+  return <div className="spinner" aria-label={t('app.loading')} {...marks} />
 }
 
 /**

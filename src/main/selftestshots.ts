@@ -1,6 +1,7 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { WebContents } from 'electron'
+import { WAITS_ON_SERVER } from '@shared/spinner'
 import { log } from './log.ts'
 
 /**
@@ -60,7 +61,18 @@ export const NOT_REACHED = {
 
 export type NotReached = (typeof NOT_REACHED)[keyof typeof NOT_REACHED]
 
+/**
+ * A screen reached and captured with only the server's answer still out: its
+ * spinners all carry `WAITS_ON_SERVER`. The shot is for the screen's layout,
+ * so the server's latency on the device does not cost it; the summary's notes
+ * say the list in it was still loading.
+ */
+export const WAITING_ON_SERVER = 'waiting-on-server'
+
+type Reached = null | typeof WAITING_ON_SERVER
+
 const PROBE_ANSWERS: ReadonlySet<string> = new Set([
+  WAITING_ON_SERVER,
   NOT_REACHED.noMenuItem,
   NOT_REACHED.notDrawn,
   NOT_REACHED.stillLoading
@@ -78,12 +90,15 @@ export interface ShotsOutcome {
   missing: string[]
   /** Requested screens deliberately not captured. See `LIBRARY_SCREENS`. */
   withheld: string[]
+  /** Screens captured while the server's answer was still out. See `WAITING_ON_SERVER`. */
+  waiting: string[]
 }
 
 /**
  * Run in the page: open one screen from the menu bar and resolve with null
- * once it has drawn without a spinner, or with a `NOT_REACHED` code saying why
- * it did not.
+ * once it has drawn without a spinner, with `WAITING_ON_SERVER` when the wait
+ * ends with only the server's spinners left, or with a `NOT_REACHED` code
+ * saying why it was not reached.
  * The click reaches the item the way its own `onSelect` does, as the grid
  * scroll's does (see `scrollProbe`). The shot waits for the screen to settle,
  * then two frames, so the compositor holds what the screen drew rather than
@@ -92,6 +107,7 @@ export interface ShotsOutcome {
 export function screenProbe(screen: string, timeoutMs = SCREEN_TIMEOUT_MS): string {
   const item = JSON.stringify(`.topbar__nav [data-route="${screen}"]`)
   const drawn = JSON.stringify(`[data-screen="${screen}"]`)
+  const ownSpinner = JSON.stringify(`.spinner:not([${WAITS_ON_SERVER}])`)
   return `(async () => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
     const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
@@ -111,10 +127,12 @@ export function screenProbe(screen: string, timeoutMs = SCREEN_TIMEOUT_MS): stri
       const here = document.querySelector(${drawn})
       return here && !here.querySelector('.spinner') ? here : null
     })
+    let waiting = false
     if (!screen) {
-      return document.querySelector(${drawn})
-        ? ${JSON.stringify(NOT_REACHED.stillLoading)}
-        : ${JSON.stringify(NOT_REACHED.notDrawn)}
+      const here = document.querySelector(${drawn})
+      if (!here) return ${JSON.stringify(NOT_REACHED.notDrawn)}
+      if (here.querySelector(${ownSpinner})) return ${JSON.stringify(NOT_REACHED.stillLoading)}
+      waiting = true
     }
     // Transitions too, such as the menu's mark sliding to the new item, or the
     // shot catches it halfway. Endless ones, a spinner's, never finish.
@@ -124,7 +142,7 @@ export function screenProbe(screen: string, timeoutMs = SCREEN_TIMEOUT_MS): stri
     await Promise.race([Promise.all(settling), sleep(Math.max(0, until - Date.now()))])
     await frame()
     await frame()
-    return null
+    return waiting ? ${JSON.stringify(WAITING_ON_SERVER)} : null
   })()`
 }
 
@@ -144,7 +162,7 @@ export interface ShotsOptions {
 export async function takeScreenshots(options: ShotsOptions): Promise<ShotsOutcome> {
   const { contents, resultsDir, signal } = options
   const timeoutMs = options.timeoutMs ?? SCREEN_TIMEOUT_MS
-  const outcome: ShotsOutcome = { evidence: [], missing: [], withheld: [] }
+  const outcome: ShotsOutcome = { evidence: [], missing: [], withheld: [], waiting: [] }
   for (const screen of new Set(options.screens)) {
     if (LIBRARY_SCREENS.has(screen)) {
       outcome.withheld.push(screen)
@@ -165,19 +183,24 @@ export async function takeScreenshots(options: ShotsOptions): Promise<ShotsOutco
       outcome.missing.push(`${screen}:${SHOT_MISSING.aborted}`)
       continue
     }
-    if (reached !== null) {
+    if (reached !== null && reached !== WAITING_ON_SERVER) {
       outcome.missing.push(`${screen}:${SHOT_MISSING.notReached}:${reached}`)
       continue
     }
     const path = `${SHOTS_DIR}/${screen}.png`
-    if (await capture(contents, join(resultsDir, path), screen)) outcome.evidence.push(path)
-    else outcome.missing.push(`${screen}:${SHOT_MISSING.captureFailed}`)
+    if (!(await capture(contents, join(resultsDir, path), screen))) {
+      outcome.missing.push(`${screen}:${SHOT_MISSING.captureFailed}`)
+      continue
+    }
+    outcome.evidence.push(path)
+    if (reached === WAITING_ON_SERVER) outcome.waiting.push(screen)
   }
   return outcome
 }
 
 /**
- * Null once the screen has drawn, or why it was not reached. The probe's own
+ * Null once the screen has drawn, `WAITING_ON_SERVER` when it has drawn but
+ * for the server's answer, or why it was not reached. The probe's own
  * timeout runs only while the page draws frames, so a stopped renderer is
  * given up on from here as well, as is an abort.
  */
@@ -186,14 +209,14 @@ async function openScreen(
   screen: string,
   timeoutMs: number,
   signal: AbortSignal
-): Promise<NotReached | null> {
+): Promise<NotReached | Reached> {
   const probed = contents.executeJavaScript(screenProbe(screen, timeoutMs), true).then(
-    (failed: unknown): NotReached | null => {
+    (failed: unknown): NotReached | Reached => {
       if (failed === null) return null
-      log.warn('selftest', 'a screen was not reached', { screen, failed })
+      log.warn('selftest', 'a screen did not settle', { screen, failed })
       // Anything else came from a page this build did not script.
       return typeof failed === 'string' && PROBE_ANSWERS.has(failed)
-        ? (failed as NotReached)
+        ? (failed as NotReached | Reached)
         : NOT_REACHED.probeFailed
     },
     (cause: unknown) => {
