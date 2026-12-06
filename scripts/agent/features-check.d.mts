@@ -54,4 +54,5 @@ export function runKey(sha: string, device: string): string
 export function parseRunKey(key: string): { sha: string; device: string }
 export function profileOf(record: unknown): string | null
 export const COUNTING_STATUSES: string[]
+export function isReadyMarker(line: string, id: string): boolean
 export function readyIsAncestor(id: string, sha: string, cwd?: string): boolean

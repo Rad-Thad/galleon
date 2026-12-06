@@ -20,7 +20,7 @@ Append-only. Newest entry at the bottom. Never edit or delete an earlier entry: 
 
 Lines the tooling reads (exact forms):
 
-- `READY-FOR-DEVICE <id>`: the feature's code and its device checks are merged; the next nightly carries them. Written in the PR that merges the feature, so its commit marks the first build that contains it.
+- `READY-FOR-DEVICE <id>`: the feature's code and its device checks are merged; the next nightly carries them. Written in the PR that merges the feature, so its commit marks the first build that contains it. It counts only where it opens the `Device / acceptance:` field or a bullet of its own, alone or in a comma-separated list of markers; elsewhere, such as in `Next:`, it is a plan and marks nothing.
 - `READY-FOR-ACCEPTANCE <id>`: the feature is implemented and its `Acceptance session:` steps are written; `scripts/agent/acceptance.mjs` includes it.
 - `PASSES <id> device:<sha>`: `passes` was flipped on the evidence of `results/<sha>/summary.json` on `device-results`.
 - `PASSES <id> acceptance:<date>`: `passes` was flipped on the evidence of `acceptance/<date>/results.json`.
@@ -6541,3 +6541,17 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: the next Deck nightly runs both halves of `focus.suspend`; read `target.focused` to learn whether gamescope names the target in front. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
 - Next: M3-03 part 3c (#574 has the steps): the no-black-frame screenshot after each return, then READY-FOR-DEVICE M3-03.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held. On this VM Electron needs a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`.
+
+## 2026-12-06 08:40 UTC session cse_0178hDCC5aWjSVDoJat7oXYp (routine run)
+
+- Device results: DEVICE-RESULTS 9fc74e8c774e7fae406cb1fe7e92fcc66bf530e5@deck complete. No safety failure, no regression. `focus.suspend` passes on the Deck with its emulator half alone (the build predates #586). The summary offered "M3-03 passes"; it is not applied, because M3-03 is not READY-FOR-DEVICE.
+- Worked on: #588, this PR: a `READY-FOR-DEVICE <id>` named as a plan counted as the marker.
+- Result:
+  - `readyIsAncestor` dated a feature from the oldest commit changing how often `READY-FOR-DEVICE <id>` occurs, so "- Next: ..., then READY-FOR-DEVICE M3-03." (added in 9fc74e8) made M3-03 look ready, and that run a pass.
+  - `isReadyMarker` in `scripts/agent/features-check.mjs`: only a line opening the `Device / acceptance:` field with the marker, or a bullet of its own, alone or in a comma-separated list of markers, is the marker. `readyIsAncestor` picks the oldest commit adding such a line. PROGRESS.md's line forms and TESTING.md ("How a device feature passes") say so.
+  - Every device feature with `passes: true` still has a marker that is an ancestor of main.
+- Evidence: `features-check.test.ts` 52 pass (5 new: the predicate's forms, a list of markers on one line, other ids, and a throwaway repository where a planned mention does not date the feature); 3 of them fail against the old implementation. On a full clone, every device feature with `passes: true` has its marker commit as an ancestor of its `PASSES` run, and M3-03 has none. check.sh green (3503 unit tests, coverage 97.65/94.62/95.98) except `test:install`, which fails here only because of the session's `rm` guard; CI runs it.
+- Evaluator: FAIL first: a second or third marker in a list on one line (two such lines exist) was missed; fixed with tests. PASS on the second pass (quoted in the PR).
+- CI wall time: in the next entry.
+- Device / acceptance: none. M3-03 stays `passes: false`.
+- Next: M3-03 part 3c (#574 has the steps): the no-black-frame screenshot after each return, then the marker for M3-03.
