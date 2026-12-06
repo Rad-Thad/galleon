@@ -119,6 +119,24 @@ export interface TransferOptions {
   onChecking?: () => void
 }
 
+/**
+ * The validator `If-Range` can carry: a strong entity tag, else the date the
+ * file last changed. A weak tag is never allowed there, and a server that gave
+ * neither gets no `If-Range`, which is how a range was asked for before.
+ */
+export function validatorOf(headers: Headers): string | null {
+  const tag = headers.get('etag')?.trim()
+  if (tag && !tag.startsWith('W/')) return tag
+  return headers.get('last-modified')?.trim() || null
+}
+
+/** The headers that ask for the rest of a file from `received` on. */
+export function rangeHeaders(received: number, validator: string | null): Record<string, string> {
+  if (received <= 0) return {}
+  const range = { Range: `bytes=${received}-` }
+  return validator ? { ...range, 'If-Range': validator } : range
+}
+
 /** Where a transfer in progress is written. The file itself appears only once
  * it is whole. */
 export function partialPathOf(destination: string): string {
@@ -159,6 +177,14 @@ export async function fetchToFile(
   let received = 0
   if (options.resume) received = (await stat(partial).catch(() => null))?.size ?? 0
   else await rm(partial, { force: true }).catch(() => undefined)
+
+  /**
+   * What the server called the file it started sending, sent back as
+   * `If-Range` with every range after it. A file replaced on the server
+   * between two legs then comes back whole (200) and is started again,
+   * instead of its tail being appended to the old file's head.
+   */
+  let validator: string | null = null
 
   const took = log.since()
   let total = sizeHint
@@ -209,7 +235,7 @@ export async function fetchToFile(
       waitForBytes()
       const res = await transport.request(path, {
         signal: attemptStopped.signal,
-        headers: received > 0 ? { Range: `bytes=${received}-` } : {}
+        headers: rangeHeaders(received, validator)
       })
       // The server saying there is nothing past what is already on disk, which
       // makes the `.part` complete rather than the attempt a failure. Reached
@@ -242,6 +268,8 @@ export async function fetchToFile(
         await rm(partial, { force: true }).catch(() => undefined)
         received = 0
       }
+
+      if (!resumed) validator = validatorOf(res.headers)
 
       // On a 206 the length is what is left to come, not the whole size.
       const declared = Number(res.headers.get('content-length') ?? 0)

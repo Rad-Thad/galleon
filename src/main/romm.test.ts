@@ -746,6 +746,58 @@ describe('downloading a ROM', () => {
     assert.equal(seen.at(-1), 10)
   })
 
+  test('a resumed range carries If-Range, so a file replaced meanwhile is not spliced', async () => {
+    const { store } = fakeStore()
+    const destination = join(scratch(), 'sonic.md')
+    const sent = serve((_request, index) =>
+      index === 0
+        ? new Response(broken('01234'), { headers: { etag: '"one"' } })
+        : index === 1
+          ? // The file changed on the server: the whole new one, not the range.
+            new Response(broken('abcde'), { headers: { etag: '"two"' } })
+          : new Response('fghij', { status: 206 })
+    )
+
+    await new RommClient(store).downloadRom(
+      rom,
+      destination,
+      () => undefined,
+      new AbortController().signal
+    )
+
+    assert.equal(readFileSync(destination, 'utf8'), 'abcdefghij')
+    assert.equal(sent[0].headers.get('if-range'), null)
+    assert.equal(sent[1].headers.get('range'), 'bytes=5-')
+    assert.equal(sent[1].headers.get('if-range'), '"one"')
+    // The restart names the file that came instead.
+    assert.equal(sent[2].headers.get('if-range'), '"two"')
+  })
+
+  test('If-Range falls back to the date, and is left out with neither', async () => {
+    const { store } = fakeStore()
+    const modified = 'Wed, 02 Dec 2026 10:00:00 GMT'
+    for (const [headers, expected] of [
+      [{ etag: 'W/"weak"', 'last-modified': modified }, modified],
+      [{}, null]
+    ] as const) {
+      const destination = join(scratch(), 'sonic.md')
+      const sent = serve((_request, index) =>
+        index === 0
+          ? new Response(broken('01234'), { headers })
+          : new Response('56789', { status: 206 })
+      )
+      await new RommClient(store).downloadRom(
+        rom,
+        destination,
+        () => undefined,
+        new AbortController().signal
+      )
+      assert.equal(readFileSync(destination, 'utf8'), '0123456789')
+      assert.equal(sent[1].headers.get('range'), 'bytes=5-')
+      assert.equal(sent[1].headers.get('if-range'), expected, JSON.stringify(headers))
+    }
+  })
+
   test('a part-file with nothing left to fetch is finished rather than asked for again', async () => {
     /**
      * RomMix can be stopped between the last byte and the rename — `verify` is

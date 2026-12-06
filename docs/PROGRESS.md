@@ -6584,3 +6584,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M3-03 stays READY-FOR-DEVICE. The next Deck nightly should read `target.focused` `target` or `other`; still `unreadable` would mean `:0` refused Galleon's connection, was not there, or never held the property.
 - Next: the next eligible unit from `next.mjs`.
+
+## 2026-12-06 09:58 UTC session cse_0178hDCC5aWjSVDoJat7oXYp (routine run)
+
+- Device results: no new run since 2990bde (in the last entry).
+- Previous unit: #591 (M3-03, gamescope's focused app read on its first Xwayland), merged at b897660a7012cd7b204edd224202fdcac0711709. Evaluator: PASS on the second pass. CI: x64 9:22, arm64 1:41.
+- Worked on: M3-04 part 1 (tracking #592), this PR: `If-Range` on a resumed range.
+- Result:
+  - `fetchToFile` keeps what the server called the file it started sending (`validatorOf`: a strong ETag, else Last-Modified) and sends it as `If-Range` with every range after it (`rangeHeaders`). A file replaced on the server between two legs comes back whole (200) and is started again, as a server that ignores ranges already was; the validator is then the new file's.
+  - A weak ETag is never sent (HTTP forbids it in `If-Range`); a server that gives neither gets a plain range, as before.
+- Evidence: `romm.test.ts` 145 pass (2 new: a file replaced between legs is restarted and the restart's range names the new tag; the date fallback for a weak tag, and no `If-Range` with neither).
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M3-04 `passes: false`.
+- Next: M3-04 part 2 (#592): the validator kept with the queue's record, so a resume after a restart carries it too; then the wake detector.
