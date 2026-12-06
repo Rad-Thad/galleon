@@ -8,7 +8,7 @@
 powersave
 
 == /sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq
-1399949
+1399792
 
 == /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq
 3501250
@@ -234,3 +234,23 @@ Error: org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steam
 Caused by:
     org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
 (exit 1)
+== /sys/class/hwmon/hwmon4/power1_cap
+6000000
+
+== /sys/class/hwmon/hwmon4/power1_cap_min
+0
+
+== /sys/class/hwmon/hwmon4/power1_cap_max
+29000000
+
+== /sys/class/hwmon/hwmon4/power2_cap
+6000000
+
+== /sys/class/hwmon/hwmon4/power2_cap_max
+30000000
+
+== power managers running
+      1 gamescope-wl
+      1 mangoapp
+      2 steam
+      2 steamos-manager
