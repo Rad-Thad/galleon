@@ -8,7 +8,10 @@ import {
   GAMESCOPE_DISPLAY,
   gamescopeReader,
   ownSteamApps,
+  readFocusFacts,
   shortcutApp,
+  WINDOW_APP_ATOM,
+  x11Window,
   type FocusState
 } from './focusstate.ts'
 import type { X11 } from './x11.ts'
@@ -330,5 +333,133 @@ describe('the watch', () => {
     await tick()
     await tick()
     assert.ok(reads <= after + 1, `${reads} reads after ${after}`)
+  })
+})
+
+/**
+ * A display with named 32-bit properties: `props` maps `<window>:<atom name>`
+ * to its values. Atoms named in `missing` do not exist.
+ */
+function factsX11(
+  props: Record<string, number[]>,
+  missing: string[] = []
+): X11 & { closed: number; asked: string[] } {
+  const atoms = new Map<number, string>()
+  const x11 = {
+    root: 7,
+    closed: 0,
+    asked: [] as string[],
+    internAtom: async (name: string, onlyIfExists?: boolean) => {
+      assert.equal(onlyIfExists, true)
+      if (missing.includes(name)) return null
+      const atom = 100 + atoms.size
+      atoms.set(atom, name)
+      return atom
+    },
+    getProperty: async (window: number, atom: number) => {
+      const key = `${window}:${atoms.get(atom)}`
+      x11.asked.push(key)
+      const values = props[key]
+      if (!values) return null
+      const value = Buffer.alloc(values.length * 4)
+      values.forEach((v, i) => value.writeUInt32LE(v, i * 4))
+      return { type: 6, format: 32, value }
+    },
+    queryTree: async () => null,
+    inputFocus: async () => null,
+    setProperty32: async () => false,
+    close: () => {
+      x11.closed += 1
+    }
+  }
+  return x11
+}
+
+describe('the rest of what gamescope publishes about the screen', () => {
+  const WINDOW = 0x2a00004
+
+  test("reads the root's facts on gamescope's display and the window's on Galleon's own", async () => {
+    const steam = factsX11({
+      '7:GAMESCOPE_FOCUSED_APP': [769],
+      '7:GAMESCOPE_FOCUSED_APP_GFX': [OWN],
+      '7:GAMESCOPECTRL_BASELAYER_APPID': [OWN, 769],
+      // Gamescope's display holds no window of Galleon's.
+      [`${WINDOW}:${WINDOW_APP_ATOM}`]: [GAME]
+    })
+    const own = factsX11({ [`${WINDOW}:${WINDOW_APP_ATOM}`]: [OWN] })
+    const facts = await readFocusFacts(WINDOW, OWN_DISPLAY, async (env) =>
+      env.DISPLAY === GAMESCOPE_DISPLAY ? steam : own
+    )
+    assert.deepEqual(facts, { gfx: [OWN], baselayer: [OWN, 769], focusable: [], window: [OWN] })
+    assert.deepEqual(own.asked, ['7:GAMESCOPE_FOCUSED_APP', `${WINDOW}:${WINDOW_APP_ATOM}`])
+    // Read once and let go.
+    assert.deepEqual([steam.closed, own.closed], [1, 1])
+  })
+
+  test('reads the root where gamescope publishes the focused app, as the watch does', async () => {
+    const own = factsX11({ '7:GAMESCOPE_FOCUSED_APP': [OWN], '7:GAMESCOPE_FOCUSED_APP_GFX': [OWN] })
+    const facts = await readFocusFacts(WINDOW, OWN_DISPLAY, async (env) => {
+      assert.notEqual(env.DISPLAY, GAMESCOPE_DISPLAY, 'found on the first display asked')
+      return own
+    })
+    assert.deepEqual(facts, { gfx: [OWN], baselayer: [], focusable: [], window: [] })
+    assert.equal(own.closed, 1)
+  })
+
+  test("reads all of them on one display when Galleon is on gamescope's", async () => {
+    const one = factsX11({
+      '7:GAMESCOPE_FOCUSABLE_APPS': [769, OWN],
+      [`${WINDOW}:${WINDOW_APP_ATOM}`]: [OWN]
+    })
+    let opens = 0
+    const facts = await readFocusFacts(WINDOW, { DISPLAY: GAMESCOPE_DISPLAY }, async () => {
+      opens += 1
+      return one
+    })
+    assert.deepEqual(facts, { gfx: [], baselayer: [], focusable: [769, OWN], window: [OWN] })
+    assert.deepEqual([opens, one.closed], [1, 1])
+  })
+
+  test('says which it could not read, and never throws', async () => {
+    // An atom nobody made is a property nobody set.
+    const unset = factsX11({}, ['GAMESCOPE_FOCUSED_APP_GFX', WINDOW_APP_ATOM])
+    assert.deepEqual(
+      await readFocusFacts(WINDOW, { DISPLAY: GAMESCOPE_DISPLAY }, async () => unset),
+      { gfx: [], baselayer: [], focusable: [], window: [] }
+    )
+    // Gamescope's display not opening leaves Galleon's own root, where nothing is set.
+    const own = factsX11({ [`${WINDOW}:${WINDOW_APP_ATOM}`]: [OWN] })
+    assert.deepEqual(
+      await readFocusFacts(WINDOW, OWN_DISPLAY, async (env) =>
+        env.DISPLAY === GAMESCOPE_DISPLAY ? null : own
+      ),
+      { gfx: [], baselayer: [], focusable: [], window: [OWN] }
+    )
+    assert.deepEqual(
+      await readFocusFacts(WINDOW, OWN_DISPLAY, async () => {
+        throw new Error('refused')
+      }),
+      { gfx: null, baselayer: null, focusable: null, window: null }
+    )
+    // Without a window, or an X session, only what can be asked is.
+    const steam = factsX11({ '7:GAMESCOPE_FOCUSED_APP_GFX': [769] })
+    assert.deepEqual(
+      await readFocusFacts(null, OWN_DISPLAY, async (env) =>
+        env.DISPLAY === GAMESCOPE_DISPLAY ? steam : null
+      ),
+      { gfx: [769], baselayer: [], focusable: [], window: null }
+    )
+    assert.deepEqual(
+      await readFocusFacts(WINDOW, {}, async () => assert.fail('no X session to ask')),
+      { gfx: null, baselayer: null, focusable: null, window: null }
+    )
+  })
+
+  test("takes Galleon's window id from Electron's native handle", () => {
+    const handle = Buffer.alloc(8)
+    handle.writeBigUInt64LE(BigInt(WINDOW))
+    assert.equal(x11Window(handle), WINDOW)
+    assert.equal(x11Window(Buffer.alloc(8)), null)
+    assert.equal(x11Window(Buffer.alloc(2)), null)
   })
 })

@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
 import { SUSPENDED_POLL_MS } from '@shared/pad'
-import { FOCUS_POLL_MS, type FocusState } from './focusstate.ts'
+import { FOCUS_POLL_MS, type FocusFacts, type FocusState } from './focusstate.ts'
 import { CAPTURE_MS, within } from './selftestchildstate.ts'
 import { log } from './log.ts'
 import { SKIP, type CheckResult, type Scenario } from './selftest.ts'
@@ -318,6 +318,34 @@ export function nameFocused(
   return 'other'
 }
 
+/** The most ids of one list published; Steam's lists are short. */
+export const FACT_LIST_MAX = 8
+
+/**
+ * `FocusFacts` as published, as `before.<fact>`: each list's ids named as
+ * `nameFocused` names them, space-separated in order, `none` when empty and
+ * `unreadable` when not read.
+ */
+export function namedFacts(
+  facts: FocusFacts,
+  ownApps: readonly number[],
+  targetApp: number | null
+): CheckResult['metrics'] {
+  const metrics: CheckResult['metrics'] = {}
+  for (const [key, ids] of Object.entries(facts) as [keyof FocusFacts, number[] | null][]) {
+    metrics[`before.${key}`] =
+      ids === null
+        ? 'unreadable'
+        : ids.length === 0
+          ? 'none'
+          : ids
+              .slice(0, FACT_LIST_MAX)
+              .map((id) => nameFocused(id, ownApps, targetApp))
+              .join(' ')
+  }
+  return metrics
+}
+
 export interface TargetDeps {
   watch: SuspendDeps['watch']
   page: SuspendPage
@@ -325,6 +353,8 @@ export interface TargetDeps {
   focused: () => Promise<number | null>
   /** Galleon's own app ids (`ownSteamApps`). */
   ownApps: readonly number[]
+  /** What else gamescope publishes about the screen, read with `focusedBefore`. */
+  facts?: () => Promise<FocusFacts>
   /** The target's app id, when its game id gives one. */
   targetApp: number | null
   now?: () => number
@@ -348,7 +378,9 @@ export interface TargetDeps {
  * Galleon is in front, before the target starts, is `focusedBefore`. Another
  * app named there, Steam's interface included, when Galleon has app ids,
  * means gamescope names Galleon by none of them, so the watch would put
- * Galleon to sleep in front of the player: `asleep-in-front`.
+ * Galleon to sleep in front of the player: `asleep-in-front`. The rest of
+ * what gamescope publishes then (`facts`) goes with it as `before.<fact>`,
+ * so a run that names another app also says why.
  *
  * After the target a pass needs gamescope to name Galleon again within
  * `RETURN_MS` (`returnMs`). Steam's own interface may come back instead, and
@@ -366,6 +398,7 @@ export function targetHalf(deps: TargetDeps): {
   const sleep = deps.sleep ?? defaultSleep
   let measured: Half | null = null
   let focusedBefore: FocusedName = 'unreadable'
+  let before: CheckResult['metrics'] = {}
   const name = async (): Promise<FocusedName> =>
     nameFocused(await deps.focused().catch(() => null), deps.ownApps, deps.targetApp)
   /** How long gamescope took to name Galleon again, with the last name read; null past `RETURN_MS`. */
@@ -381,6 +414,8 @@ export function targetHalf(deps: TargetDeps): {
   return {
     beforeLaunch: async () => {
       focusedBefore = await name()
+      const facts = await deps.facts?.().catch(() => null)
+      if (facts) before = namedFacts(facts, deps.ownApps, deps.targetApp)
     },
     whileStarted: async (ended) => {
       if (!(await deps.page.install())) {
@@ -416,7 +451,7 @@ export function targetHalf(deps: TargetDeps): {
         const judged = judge(
           away,
           back,
-          { focusedBefore, focused, focusedAfter, returnMs, wakeMs },
+          { focusedBefore, ...before, focused, focusedAfter, returnMs, wakeMs },
           'gone-early',
           returnMs !== null
         )
