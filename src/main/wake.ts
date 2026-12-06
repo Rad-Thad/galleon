@@ -8,9 +8,11 @@ import { log } from './log.ts'
  * wall clock does not, so a tick that finds the wall clock run ahead of the
  * monotonic one by more than `WAKE_GAP_MS` comes after a sleep. That works
  * everywhere and needs nothing but a timer. Where logind can be heard, its
- * `PrepareForSleep` says so outright, and sooner: whoever listens to it calls
+ * `PrepareForSleep` says so outright, and sooner: Electron's `powerMonitor`
+ * relays it as `suspend` and `resume`, which `start` listens to and hands to
  * `signalled`. A wake heard from logind starts the clocks afresh, so the next
- * tick does not report the same sleep again.
+ * tick does not report the same sleep again, and one the clocks have just
+ * reported is not reported again when logind's word arrives after them.
  *
  * A wall clock set forward by hand or by NTP reads as a sleep too. That costs
  * one early check of the server, which is harmless.
@@ -34,10 +36,21 @@ export interface WakeClocks {
 
 const SYSTEM_CLOCKS: WakeClocks = { wall: Date.now, mono: () => performance.now() }
 
+/** The part of Electron's `powerMonitor` that carries logind's `PrepareForSleep`. */
+export interface SleepSignals {
+  on(event: 'suspend' | 'resume', listener: () => void): unknown
+  removeListener(event: 'suspend' | 'resume', listener: () => void): unknown
+}
+
 export class WakeDetector {
   private timer: NodeJS.Timeout | null = null
   private running = false
   private last: { wall: number; mono: number }
+  /** The monotonic time the clocks last reported a sleep. See `signalled`. */
+  private clocksWokeAt: number | null = null
+  private signals: SleepSignals | null = null
+  private readonly onSuspend = (): void => this.signalled(true)
+  private readonly onResume = (): void => this.signalled(false)
   private readonly clocks: WakeClocks
   private readonly tickMs: number
 
@@ -50,10 +63,20 @@ export class WakeDetector {
     this.last = this.now()
   }
 
-  start(): void {
+  /**
+   * Starts comparing the clocks, and listens to `signals` where given. Only
+   * after the app is ready: Electron's `powerMonitor` cannot be used before.
+   */
+  start(signals?: SleepSignals): void {
     if (this.running) return
     this.running = true
     this.last = this.now()
+    this.clocksWokeAt = null
+    if (signals) {
+      this.signals = signals
+      signals.on('suspend', this.onSuspend)
+      signals.on('resume', this.onResume)
+    }
     this.arm()
   }
 
@@ -61,6 +84,9 @@ export class WakeDetector {
     this.running = false
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
+    this.signals?.removeListener('suspend', this.onSuspend)
+    this.signals?.removeListener('resume', this.onResume)
+    this.signals = null
   }
 
   /**
@@ -72,6 +98,7 @@ export class WakeDetector {
     const gap = now.wall - this.last.wall - (now.mono - this.last.mono)
     this.last = now
     if (gap < WAKE_GAP_MS) return
+    this.clocksWokeAt = now.mono
     log.info('power', 'woke from a sleep', { asleepMs: Math.round(gap), by: 'clocks' })
     this.onWake(Math.round(gap))
   }
@@ -79,10 +106,18 @@ export class WakeDetector {
   /** logind's `PrepareForSleep`: true going to sleep, false on waking. */
   signalled(sleeping: boolean): void {
     if (sleeping) {
+      // Whatever the clocks saw before this was another sleep.
+      this.clocksWokeAt = null
       log.info('power', 'going to sleep', { by: 'logind' })
       return
     }
     this.last = this.now()
+    // A timer that was due during the sleep can fire before logind's word is
+    // delivered, and the clocks then reported this same wake.
+    if (this.clocksWokeAt !== null && this.last.mono - this.clocksWokeAt < this.tickMs) {
+      log.info('power', 'logind confirms the wake the clocks saw', { by: 'logind' })
+      return
+    }
     log.info('power', 'woke from a sleep', { asleepMs: null, by: 'logind' })
     this.onWake(null)
   }

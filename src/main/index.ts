@@ -1,5 +1,5 @@
 import { homedir } from 'node:os'
-import { BrowserWindow, app, protocol, safeStorage, screen } from 'electron'
+import { BrowserWindow, app, powerMonitor, protocol, safeStorage, screen } from 'electron'
 import {
   gamescopeReader,
   ownSteamApps,
@@ -553,7 +553,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       const report = uploadStateReporter({ home: resolveRoot(), contents: window.webContents })
       rommix.watchUploadState((state) => void report(state))
       rommix.connection.start()
-      rommix.wake.start()
+      rommix.wake.start(powerMonitor)
       void rommix.catchUp()
       log.info('app', 'ready as a self-test child', { ms: took() })
       void playRequested(child.request, {
@@ -584,7 +584,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
     // interface should not be waiting on. The catch-up needs a server and is
     // run again by the watch the moment there is one. See `RomMixApp.catchUp`.
     rommix.connection.start()
-    rommix.wake.start()
+    rommix.wake.start(powerMonitor)
     void rommix.catchUp()
     // Not in a self-test run, which returned above: the device tests ask the
     // owner's own Galleon whether it is idle through this socket and its state
