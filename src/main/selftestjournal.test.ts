@@ -20,6 +20,9 @@ import {
   prepareChildHome,
   RESTART_LINES,
   restartFacts,
+  restartTrace,
+  TRACE_LINES,
+  WITHHELD,
   type ControlAnswer,
   type FakeState,
   type JournalSources
@@ -638,7 +641,10 @@ describe('what a restart whose upload never came is left with', () => {
       orphanWaits: 2,
       orphanSkips: 2,
       drains: 0,
-      drainErrors: 0
+      drainErrors: 0,
+      logFound: 1,
+      readyLines: 2,
+      restartLog: restartTrace(log.split('\n'))
     })
   })
 
@@ -648,9 +654,42 @@ describe('what a restart whose upload never came is left with', () => {
     assert.equal(empty.sessionsLeft, 0)
     assert.equal(empty.flatpakLeft, 0)
     for (const metric of Object.keys(RESTART_LINES)) assert.equal(empty[metric], null, metric)
+    assert.equal(empty.logFound, 0)
+    assert.equal(empty.readyLines, null)
+    assert.equal(empty.restartLog, null)
     const unstarted = await restartFacts(home(line('app', RESTART_LINES.catchUps), []), none)
     assert.equal(unstarted.catchUps, null)
+    // A log whose starts never said so is told apart from no log at all.
+    assert.equal(unstarted.logFound, 1)
+    assert.equal(unstarted.readyLines, 0)
+    assert.equal(unstarted.restartLog, `INFO app ${RESTART_LINES.catchUps}`)
     assert.deepEqual(await restartFacts(work(), none), { ...empty })
+  })
+
+  test("the trace gives the log's last lines without their fields, and words only", () => {
+    const lines = [
+      ...Array.from({ length: TRACE_LINES }, () => line('app', 'too early to be shown')),
+      line('app', CHILD_READY_LINE),
+      `2026-12-05T23:10:05.000Z WARN  server     the server is not answering {"baseUrl":"http://127.0.0.1:8099"}`,
+      `2026-12-05T23:10:06.000Z ERROR app        could not read /home/deck/.config/x.json`,
+      `2026-12-05T23:10:07.000Z INFO  romm       signed in as owner@example.org`,
+      `2026-12-05T23:10:08.000Z INFO  romm       token abc123`,
+      'a line that is not one of the log',
+      ''
+    ]
+    const trace = restartTrace(lines).split(' | ')
+    assert.equal(trace.length, TRACE_LINES)
+    assert.deepEqual(trace.slice(-6), [
+      `INFO app ${CHILD_READY_LINE}`,
+      'WARN server the server is not answering',
+      `ERROR app ${WITHHELD}`,
+      `INFO romm ${WITHHELD}`,
+      `INFO romm ${WITHHELD}`,
+      WITHHELD
+    ])
+    for (const leak of ['127.0.0.1', '8099', '/home', 'example', 'abc123', 'baseUrl']) {
+      assert.ok(!trace.join(' | ').includes(leak), leak)
+    }
   })
 
   test('each line it counts is one the app logs', () => {
