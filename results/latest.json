@@ -2,17 +2,17 @@
   "bridgeVersion": 4,
   "counts": {
     "error": 0,
-    "fail": 3,
+    "fail": 4,
     "pass": 32,
-    "skip": 13
+    "skip": 12
   },
   "device": {
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-06T09:15:11Z",
-  "path": "results/2990bde5c8ea0bcd68b2f1d9f90be29fbb201586@deck/summary.json",
-  "runSeconds": 320,
-  "sha": "2990bde5c8ea0bcd68b2f1d9f90be29fbb201586",
+  "finishedAt": "2026-12-06T10:15:24Z",
+  "path": "results/b897660a7012cd7b204edd224202fdcac0711709@deck/summary.json",
+  "runSeconds": 333,
+  "sha": "b897660a7012cd7b204edd224202fdcac0711709",
   "status": "complete"
 }
