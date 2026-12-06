@@ -8,7 +8,7 @@
 powersave
 
 == /sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq
-1399909
+1399649
 
 == /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq
 3501250
