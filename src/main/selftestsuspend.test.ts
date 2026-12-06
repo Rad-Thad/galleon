@@ -5,15 +5,18 @@ import { SKIP, type CheckResult, type ScenarioContext } from './selftest.ts'
 import type { ShownCycle } from './selftestnowindow.ts'
 import {
   AWAY_MS,
+  BLANK_SHARE,
   COUNT_SCRIPT,
   FOCUS_SUSPEND_CHECK,
   REDRAW_MS,
   focusSuspendScenario,
+  frameOf,
   nameFocused,
   shortcutApp,
   suspendPage,
   targetHalf,
   type Counts,
+  type Frame,
   type SuspendDeps
 } from './selftestsuspend.ts'
 
@@ -32,8 +35,13 @@ interface Fake {
   away: Partial<Counts>
   /** Whether the page draws once the game has gone. */
   draws: boolean
+  /** What the capture after the return shows; null when it cannot be taken. */
+  frame: Frame | null
   clock: { at: number }
 }
+
+/** A frame with a screen on it: no one colour covers it. */
+const DRAWN: Frame = { pixels: true, sameShare: 0.6, sameDark: true }
 
 /** A page and a cycle with a clock that moves only when slept on. */
 function fake(options: { shown?: readonly string[]; installs?: boolean } = {}): Fake {
@@ -44,6 +52,7 @@ function fake(options: { shown?: readonly string[]; installs?: boolean } = {}): 
     log: [],
     away: {},
     draws: true,
+    frame: DRAWN,
     clock: { at: 0 },
     cycle: async (emulator, _signal, whileShown) => {
       f.log.push(`cycle ${emulator}`)
@@ -63,7 +72,11 @@ function fake(options: { shown?: readonly string[]; installs?: boolean } = {}): 
       page: {
         install: async () => options.installs ?? true,
         read: async () => ({ ...counts }),
-        drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {})) // never draws
+        drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {})), // never draws
+        shot: async () => {
+          f.log.push('shot')
+          return f.frame
+        }
       },
       now: () => f.clock.at,
       sleep: async (ms) => {
@@ -102,8 +115,26 @@ describe('focus.suspend', () => {
       'cover retroarch',
       'exit retroarch',
       'cover null',
+      'shot',
       'unwatch'
     ])
+    assert.equal(result.metrics.shotPixels, 1)
+    assert.equal(result.metrics.shotSameShare, 0.6)
+  })
+
+  test('fails on a black or blank frame after the return, and skips without one', async () => {
+    for (const [frame, outcome, reason] of [
+      [{ pixels: false, sameShare: 1, sameDark: true }, 'fail', 'black-frame'],
+      [{ pixels: true, sameShare: 1, sameDark: true }, 'fail', 'black-frame'],
+      [{ pixels: true, sameShare: BLANK_SHARE, sameDark: false }, 'fail', 'blank-frame'],
+      [null, 'skip', 'shot-failed']
+    ] as const) {
+      const f = fake()
+      f.frame = frame
+      const result = await run(f)
+      assert.equal(result.result, outcome, JSON.stringify(frame))
+      assert.equal(result.reason, reason)
+    }
   })
 
   test('fails on a frame callback behind the game', async () => {
@@ -140,6 +171,9 @@ describe('focus.suspend', () => {
     assert.equal(result.result, 'fail')
     assert.equal(result.reason, 'not-redrawn')
     assert.equal(result.metrics.redrawMs, null)
+    // Nothing is captured of a page that has not drawn.
+    assert.equal(f.log.includes('shot'), false)
+    assert.equal(result.metrics.shotPixels, null)
   })
 
   test('tries the emulators in order until one is shown', async () => {
@@ -250,11 +284,35 @@ describe('the page probe', () => {
 
   test('answers null or false when the page cannot be asked', async () => {
     const probe = suspendPage({
-      executeJavaScript: () => Promise.reject(new Error('gone'))
+      executeJavaScript: () => Promise.reject(new Error('gone')),
+      capturePage: () => Promise.reject(new Error('gone'))
     })
     assert.equal(await probe.install(), false)
     assert.equal(await probe.read(), null)
     await assert.rejects(probe.drawn())
+    assert.equal(await probe.shot(), null)
+  })
+
+  test("judges the window's capture by its pixels", async () => {
+    const width = 8
+    const bitmap = new Uint8Array(width * width * 4)
+    const probe = suspendPage({
+      executeJavaScript: async () => null,
+      capturePage: async () =>
+        ({
+          getSize: () => ({ width, height: width }),
+          toBitmap: () => Buffer.from(bitmap)
+        }) as never
+    })
+    assert.deepEqual(await probe.shot(), { pixels: true, sameShare: 1, sameDark: true })
+  })
+
+  test('a capture that never comes back is no frame, in time', async () => {
+    const probe = suspendPage(
+      { executeJavaScript: async () => null, capturePage: () => new Promise(() => {}) },
+      1
+    )
+    assert.equal(await probe.shot(), null)
   })
 
   test('reads only well-formed counts', async () => {
@@ -262,7 +320,12 @@ describe('the page probe', () => {
       { frames: 1, intervals: 2, timeouts: 3, heldStart: 4 },
       { frames: 'x' }
     ]
-    const probe = suspendPage({ executeJavaScript: async () => answers.shift() })
+    const probe = suspendPage({
+      executeJavaScript: async () => answers.shift(),
+      capturePage: async () => {
+        throw new Error('unused')
+      }
+    })
     assert.deepEqual(await probe.read(), { frames: 1, intervals: 2, timeouts: 3, heldStart: 4 })
     assert.equal(await probe.read(), null)
   })
@@ -278,6 +341,7 @@ describe('focus.suspend behind the Steam target', () => {
     /** What the page runs per tick while the target is up. */
     away: Partial<Counts>
     draws: boolean
+    frame: Frame | null
     installs: boolean
     /** What gamescope names in front while the target is up, and after. */
     focused: number | null
@@ -294,6 +358,7 @@ describe('focus.suspend behind the Steam target', () => {
       counts: { frames: 0, intervals: 0, timeouts: 0, heldStart: 0 },
       away: {},
       draws: true,
+      frame: DRAWN,
       installs: true,
       focused: TARGET,
       focusedAfter: OWN,
@@ -309,7 +374,8 @@ describe('focus.suspend behind the Steam target', () => {
       page: {
         install: async () => f.installs,
         read: async () => ({ ...f.counts }),
-        drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {}))
+        drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {})),
+        shot: async () => f.frame
       },
       focused: async () => (f.ended.signal.aborted ? f.focusedAfter : f.focused),
       ownApp: OWN,
@@ -402,6 +468,26 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(result.metrics['target.focusedAfter'], 'other')
   })
 
+  test('fails on a black frame after the target, in front or not', async () => {
+    for (const focused of [TARGET, OWN]) {
+      const f = targetFake()
+      f.focused = focused
+      f.frame = { pixels: true, sameShare: 1, sameDark: true }
+      const result = await measure(f)
+      assert.equal(result.result, 'fail', JSON.stringify(result))
+      assert.equal(result.reason, 'target.black-frame')
+      assert.equal(result.metrics['target.shotSameShare'], 1)
+    }
+  })
+
+  test('a frame that could not be captured is a skip, never a pass', async () => {
+    const f = targetFake()
+    f.frame = null
+    const result = await measure(f)
+    assert.equal(result.result, 'skip')
+    assert.equal(result.reason, 'target.shot-failed')
+  })
+
   test('skips when the target ends before the count is over', async () => {
     const f = targetFake()
     f.holdMs = AWAY_MS
@@ -469,5 +555,40 @@ describe('what gamescope names in front', () => {
     assert.equal(shortcutApp('12'), null)
     assert.equal(shortcutApp(''), null)
     assert.equal(shortcutApp('x1'), null)
+  })
+})
+
+describe('the frame after a return', () => {
+  /** A width-by-height BGRA bitmap of one colour, with `drawn` pixels of another. */
+  function bitmap(width: number, height: number, background: number[], drawn = 0): Uint8Array {
+    const pixels = new Uint8Array(width * height * 4)
+    for (let i = 0; i < width * height; i += 1) {
+      const colour = i < drawn ? [240, 240, 240] : background
+      pixels.set([...colour, 255], i * 4)
+    }
+    return pixels
+  }
+
+  test('a frame of one dark colour is black, of one light colour blank', () => {
+    assert.deepEqual(frameOf(bitmap(64, 48, [0, 0, 0]), 64, 48), {
+      pixels: true,
+      sameShare: 1,
+      sameDark: true
+    })
+    const light = frameOf(bitmap(64, 48, [220, 220, 220]), 64, 48)
+    assert.equal(light.sameShare, 1)
+    assert.equal(light.sameDark, false)
+  })
+
+  test('the darkest themes still read as drawn once something is on them', () => {
+    // The contrast theme's background is black itself; its text is not.
+    const contrast = frameOf(bitmap(64, 48, [0, 0, 0], 64 * 8), 64, 48)
+    assert.equal(contrast.sameDark, true)
+    assert.ok(contrast.sameShare < BLANK_SHARE, String(contrast.sameShare))
+  })
+
+  test('a capture with no pixels, or fewer than its size says, has nothing drawn', () => {
+    assert.equal(frameOf(new Uint8Array(0), 0, 0).pixels, false)
+    assert.equal(frameOf(new Uint8Array(4), 64, 48).pixels, false)
   })
 })

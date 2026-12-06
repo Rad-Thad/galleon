@@ -1,6 +1,7 @@
 import type { WebContents } from 'electron'
 import { SUSPENDED_POLL_MS } from '@shared/pad'
 import { FOCUS_POLL_MS } from './focusstate.ts'
+import { CAPTURE_MS, within } from './selftestchildstate.ts'
 import { log } from './log.ts'
 import { SKIP, type CheckResult, type Scenario } from './selftest.ts'
 import type { ShownCycle } from './selftestnowindow.ts'
@@ -8,7 +9,7 @@ import type { ShownCycle } from './selftestnowindow.ts'
 /**
  * `focus.suspend`: while something else has the screen, Galleon's renderer
  * runs no frame callbacks and no timers, and once Galleon has the screen back
- * it draws again within `REDRAW_MS` (M3-03).
+ * it draws again within `REDRAW_MS`, a screen and not a black frame (M3-03).
  *
  * The sleep is the one a normal start runs (`watchSleep`), started for the
  * check alone: a self-test run otherwise keeps it off, because its screens
@@ -53,6 +54,73 @@ export interface SuspendPage {
   read: () => Promise<Counts | null>
   /** Resolves once the page has drawn a frame. */
   drawn: () => Promise<void>
+  /** What a capture of the window's frame shows; null when it cannot be taken. */
+  shot: () => Promise<Frame | null>
+}
+
+/**
+ * A capture of Galleon's frame, judged on the device. The picture itself is
+ * never kept: after a return Galleon shows the game's page or the library,
+ * which on the device are the owner's, and a self-test publishes neither
+ * (`LIBRARY_SCREENS`). What it shows is published as these numbers instead.
+ */
+export interface Frame {
+  /** False when the capture holds no pixels at all. */
+  pixels: boolean
+  /** The share of the sampled pixels that are the commonest colour. */
+  sameShare: number
+  /** Whether that colour is dark enough to read as black. */
+  sameDark: boolean
+}
+
+/**
+ * A frame this much one colour has nothing drawn on it. A screen of Galleon's
+ * always has text and a highlight; the contrast theme's background is black
+ * itself, so a dark frame is told from a black one by this and not by its
+ * darkness.
+ */
+export const BLANK_SHARE = 0.995
+
+/** The brightest channel at or under which a colour reads as black. */
+export const DARK_LEVEL = 16
+
+/** Every this many pixels along a row and down a column is sampled. */
+const SAMPLE_STEP = 4
+
+/**
+ * `Frame` from a capture's bitmap, four bytes a pixel (BGRA, as
+ * `NativeImage.toBitmap` gives it; the order does not matter to either
+ * measure). Alpha is left out: a frame is shown opaque.
+ */
+export function frameOf(bitmap: Uint8Array, width: number, height: number): Frame {
+  if (width <= 0 || height <= 0 || bitmap.length < width * height * 4)
+    return { pixels: false, sameShare: 1, sameDark: true }
+  const seen = new Map<number, number>()
+  let sampled = 0
+  for (let y = 0; y < height; y += SAMPLE_STEP) {
+    for (let x = 0; x < width; x += SAMPLE_STEP) {
+      const at = (y * width + x) * 4
+      const colour = (bitmap[at]! << 16) | (bitmap[at + 1]! << 8) | bitmap[at + 2]!
+      seen.set(colour, (seen.get(colour) ?? 0) + 1)
+      sampled += 1
+    }
+  }
+  let common = 0
+  let count = 0
+  for (const [colour, n] of seen)
+    if (n > count) {
+      common = colour
+      count = n
+    }
+  const brightest = Math.max(common >> 16, (common >> 8) & 0xff, common & 0xff)
+  return { pixels: true, sameShare: count / sampled, sameDark: brightest <= DARK_LEVEL }
+}
+
+/** Why the frame after a return is not a drawn screen, or null when it is. */
+function blankReason(frame: Frame): string | null {
+  if (!frame.pixels) return 'black-frame'
+  if (frame.sameShare < BLANK_SHARE) return null
+  return frame.sameDark ? 'black-frame' : 'blank-frame'
 }
 
 export interface SuspendDeps {
@@ -158,7 +226,8 @@ async function emulatorHalf(
       // From the moment the app is told the game has gone, which is when a
       // player's Galleon is told too.
       const redrawMs = await timeToDraw(deps.page, now, sleep)
-      return judge(away, redrawMs, { emulator }, 'game-gone-early')
+      const frame = redrawMs === null ? null : await deps.page.shot()
+      return judge(away, { redrawMs, frame }, { emulator }, 'game-gone-early')
     }
     return half('skip', 'no-game-shown')
   } finally {
@@ -166,13 +235,27 @@ async function emulatorHalf(
   }
 }
 
-/** The verdict on one count and the redraw after it. */
-function judge(
-  away: Away,
-  redrawMs: number | null,
-  extra: CheckResult['metrics'],
-  goneEarly: string
-): Half {
+/** How Galleon came back: the time to its first frame, and that frame. */
+interface Back {
+  redrawMs: number | null
+  /** Taken only once the page has drawn; null when it could not be. */
+  frame: Frame | null
+}
+
+/**
+ * The verdict on the return alone: a fail when Galleon has not drawn, or drew
+ * nothing; a skip when its frame could not be captured, since a pass needs
+ * the frame seen; null when it came back drawn.
+ */
+function backVerdict(back: Back): Pick<Half, 'result' | 'reason'> | null {
+  if (back.redrawMs === null) return { result: 'fail', reason: 'not-redrawn' }
+  if (back.frame === null) return { result: 'skip', reason: 'shot-failed' }
+  const blank = blankReason(back.frame)
+  return blank === null ? null : { result: 'fail', reason: blank }
+}
+
+/** The verdict on one count and the return after it. */
+function judge(away: Away, back: Back, extra: CheckResult['metrics'], goneEarly: string): Half {
   const counts = away.counts
   const metrics = {
     ...extra,
@@ -181,7 +264,10 @@ function judge(
     intervals: counts?.intervals ?? null,
     timeouts: counts?.timeouts ?? null,
     heldStartReads: counts?.heldStart ?? null,
-    redrawMs
+    redrawMs: back.redrawMs,
+    shotPixels: back.frame === null ? null : back.frame.pixels ? 1 : 0,
+    shotSameShare: back.frame === null ? null : Math.round(back.frame.sameShare * 1000) / 1000,
+    shotSameDark: back.frame === null ? null : back.frame.sameDark ? 1 : 0
   }
   const half = (outcome: Half['result'], reason: string | null): Half => ({
     result: outcome,
@@ -192,8 +278,8 @@ function judge(
   if (counts === null) return half('skip', 'page-unreadable')
   if (counts.frames > 0) return half('fail', 'frames-while-away')
   if (counts.intervals > 0 || counts.timeouts > 0) return half('fail', 'timers-while-away')
-  if (redrawMs === null) return half('fail', 'not-redrawn')
-  return half('pass', null)
+  const verdict = backVerdict(back)
+  return verdict === null ? half('pass', null) : half(verdict.result, verdict.reason)
 }
 
 /**
@@ -278,16 +364,18 @@ export function targetHalf(deps: TargetDeps): {
         // from its end, as a player's return is.
         while (!ended.aborted) await sleep(POLL_MS)
         const redrawMs = await timeToDraw(deps.page, now, sleep)
+        const back: Back = { redrawMs, frame: redrawMs === null ? null : await deps.page.shot() }
         const focusedAfter = await name()
-        const judged = judge(away, redrawMs, { focused, focusedAfter }, 'gone-early')
+        const judged = judge(away, back, { focused, focusedAfter }, 'gone-early')
         const inFront = focused === 'target' || focused === 'other'
         // Nothing counted says anything unless the target had the screen;
-        // the redraw after it does either way.
+        // a return that is not drawn fails either way.
+        const failedBack = backVerdict(back)
         measured =
           inFront || judged.result === 'skip'
             ? judged
-            : redrawMs === null
-              ? { ...judged, result: 'fail', reason: 'not-redrawn' }
+            : failedBack?.result === 'fail'
+              ? { ...judged, ...failedBack }
               : { ...judged, result: 'skip', reason: 'not-in-front' }
       } finally {
         stopWatch()
@@ -394,7 +482,11 @@ export const COUNT_SCRIPT = `(() => {
 })()`
 
 /** `SuspendDeps.page` over the window's page. */
-export function suspendPage(contents: Pick<WebContents, 'executeJavaScript'>): SuspendPage {
+export function suspendPage(
+  contents: Pick<WebContents, 'executeJavaScript' | 'capturePage'>,
+  /** See `CAPTURE_MS`: a capture that never comes back must not hold the check, or `steam.launch`. */
+  captureMs = CAPTURE_MS
+): SuspendPage {
   const ask = <T>(script: string, fallback: T): Promise<T> =>
     contents.executeJavaScript(script, true).then(
       (answer: unknown) => answer as T,
@@ -416,7 +508,21 @@ export function suspendPage(contents: Pick<WebContents, 'executeJavaScript'>): S
           'new Promise((done) => window.__galleonSuspend.frame(() => done(true)))',
           true
         )
-        .then(() => undefined)
+        .then(() => undefined),
+    shot: async () => {
+      try {
+        const image = await within(contents.capturePage(), captureMs, null)
+        if (image === null) {
+          log.warn('selftest', 'the frame after a return was not captured in time')
+          return null
+        }
+        const { width, height } = image.getSize()
+        return frameOf(image.toBitmap(), width, height)
+      } catch (cause) {
+        log.warn('selftest', 'the frame after a return could not be captured', { cause })
+        return null
+      }
+    }
   }
 }
 

@@ -11,6 +11,7 @@ import {
   TARGET_ENDED,
   TARGET_STARTED
 } from '../../src/main/selfteststeam.ts'
+import { BLANK_SHARE } from '../../src/main/selftestsuspend.ts'
 import { openDisplay, type X11 } from '../../src/main/x11.ts'
 import { REQUEST, homes, runWithRequest } from './selftestrun.ts'
 import { startFakeRomm } from './server.ts'
@@ -118,6 +119,9 @@ test('nothing runs behind a Steam target gamescope names in front, and Galleon d
     assert.equal(m['target.intervals'], 0)
     assert.equal(m['target.timeouts'], 0)
     assert.equal(typeof m['target.redrawMs'], 'number')
+    // The real capture of the window after the return: a screen, not one colour.
+    assert.equal(m['target.shotPixels'], 1)
+    assert.ok((m['target.shotSameShare'] as number) < BLANK_SHARE, JSON.stringify(m))
   } finally {
     clearInterval(harness)
     await inFront(OWN_APP)
