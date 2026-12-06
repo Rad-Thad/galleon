@@ -378,7 +378,8 @@ if [ -n "$home_ok" ] && rm -rf -- "$app_results" "$handshake" &&
     --check selftest.complete --check build.identity --check startup.cold \
     --check grid.scroll --check server.heartbeat --check download.small \
     --check update.verify --check report.bundle --check storage.sdcard \
-    --check focus.return --check focus.no-new-window --check steam.list \
+    --check focus.return --check focus.no-new-window --check focus.suspend \
+    --check steam.list \
     --check power.read --check power.hint --check download.progress \
     --check server.scheme-probe --check auth.storage --check manual.open \
     --check idle.cpu --check steam.shortcut-roundtrip --check pairing.screen \

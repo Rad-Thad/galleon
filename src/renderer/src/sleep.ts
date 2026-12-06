@@ -110,3 +110,35 @@ export function whenAwake(fn: () => void): () => void {
   })
   return off
 }
+
+/**
+ * Runs `fn` once, after `ms` of being awake: the time asleep does not count,
+ * so what it ends (a notice's time on screen, say) is not used up behind
+ * another app. The returned function cancels it.
+ */
+export function after(ms: number, fn: () => void): () => void {
+  let left = ms
+  let armedAt = 0
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let off = (): void => {}
+  const arm = (): void => {
+    armedAt = Date.now()
+    timer = setTimeout(() => {
+      timer = null
+      off()
+      fn()
+    }, left)
+  }
+  if (!asleep) arm()
+  off = onSleepChange((now) => {
+    if (!now) return arm()
+    if (timer === null) return
+    clearTimeout(timer)
+    timer = null
+    left = Math.max(0, left - (Date.now() - armedAt))
+  })
+  return () => {
+    off()
+    if (timer !== null) clearTimeout(timer)
+  }
+}
