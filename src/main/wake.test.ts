@@ -108,3 +108,80 @@ describe('the wake detector', () => {
     assert.deepEqual(wakes, [60_000], 'stopped by the wake it reported')
   })
 })
+
+/** A stand-in for Electron's `powerMonitor`, which a test fires by hand. */
+function signals(): {
+  on: (event: 'suspend' | 'resume', listener: () => void) => void
+  removeListener: (event: 'suspend' | 'resume', listener: () => void) => void
+  fire: (event: 'suspend' | 'resume') => void
+  count: () => number
+} {
+  const listeners = new Map<string, Set<() => void>>()
+  return {
+    on: (event, listener) => {
+      if (!listeners.has(event)) listeners.set(event, new Set())
+      listeners.get(event)!.add(listener)
+    },
+    removeListener: (event, listener) => void listeners.get(event)?.delete(listener),
+    fire: (event) => {
+      for (const listener of listeners.get(event) ?? []) listener()
+    },
+    count: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0)
+  }
+}
+
+describe("the wake detector and logind's signals", () => {
+  test('hears suspend and resume once started, and nothing once stopped', () => {
+    const c = clocks()
+    const s = signals()
+    const wakes: (number | null)[] = []
+    const lines: unknown[][] = []
+    mock.method(log, 'info', (...args: unknown[]) => lines.push(args))
+    const detector = new WakeDetector((ms) => wakes.push(ms), { clocks: c })
+    s.fire('resume')
+    assert.deepEqual(wakes, [], 'not listening before the start')
+    detector.start(s)
+    s.fire('suspend')
+    c.sleep(90_000)
+    s.fire('resume')
+    assert.deepEqual(wakes, [null])
+    assert.deepEqual(
+      lines.map((line) => line[1]),
+      ['going to sleep', 'woke from a sleep']
+    )
+    detector.stop()
+    assert.equal(s.count(), 0)
+    s.fire('resume')
+    assert.deepEqual(wakes, [null])
+  })
+
+  test('a wake the clocks just reported is not reported again by logind', () => {
+    const c = clocks()
+    const s = signals()
+    const wakes: (number | null)[] = []
+    const detector = new WakeDetector((ms) => wakes.push(ms), { clocks: c })
+    detector.start(s)
+    s.fire('suspend')
+    c.sleep(90_000)
+    c.run(WAKE_TICK_MS)
+    // The tick due during the sleep fires before logind's word arrives.
+    detector.check()
+    s.fire('resume')
+    assert.deepEqual(wakes, [90_000])
+    // A later sleep that only logind hears is still reported.
+    c.run(WAKE_TICK_MS)
+    s.fire('suspend')
+    s.fire('resume')
+    assert.deepEqual(wakes, [90_000, null])
+    detector.stop()
+  })
+
+  test('starting twice listens once', () => {
+    const s = signals()
+    const detector = new WakeDetector(() => {}, { clocks: clocks() })
+    detector.start(s)
+    detector.start(s)
+    assert.equal(s.count(), 2)
+    detector.stop()
+  })
+})
