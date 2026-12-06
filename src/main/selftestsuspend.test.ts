@@ -635,6 +635,21 @@ describe('focus.suspend behind the Steam target', () => {
     counted.facts = { gfx: [STEAM_UI_APP], baselayer: [], focusable: [], window: [] }
     counted.away = { frames: 1 }
     assert.equal((await measure(counted)).reason, 'target.frames-while-away')
+    // A screen Galleon drew dark, or never drew, still fails.
+    for (const [frame, draws, reason] of [
+      [{ pixels: true, sameShare: 1, sameDark: true }, true, 'target.black-frame'],
+      [DRAWN, false, 'target.not-redrawn']
+    ] as const) {
+      const unseen = targetFake()
+      unseen.focusedBefore = STEAM_UI_APP
+      unseen.facts = { gfx: [STEAM_UI_APP], baselayer: [], focusable: [], window: [] }
+      unseen.focused = OWN
+      unseen.focusedAfter = STEAM_UI_APP
+      unseen.frame = frame
+      unseen.draws = draws
+      const result = await measure(unseen)
+      assert.equal(result.reason, reason, JSON.stringify(result))
+    }
     // Galleon shown, or nothing shown, or not read: the name for the input decides.
     for (const facts of [
       { gfx: [OWN], baselayer: [], focusable: [], window: [] },

@@ -474,9 +474,10 @@ export function targetHalf(deps: TargetDeps): {
           (focusedBefore === 'other' || focusedBefore === 'target' || focusedBefore === 'steam')
         // Gamescope showing another app means Galleon was not in front to
         // begin with, and the watch is right to sleep: that is no fail, and
-        // a clean count after it proves nothing, though callbacks counted
-        // behind the target still fail. Unread, or showing nothing, the name
-        // for the input decides.
+        // a clean count after it proves nothing. Callbacks counted behind the
+        // target, or a return not drawn or drawn blank, still fail, as for
+        // `not-in-front`. Unread, or showing nothing, the name for the input
+        // decides.
         const shownElsewhere =
           shownBefore !== null &&
           shownBefore.some((id) => id !== 0) &&
@@ -485,7 +486,9 @@ export function targetHalf(deps: TargetDeps): {
         measured = asleepInFront
           ? { ...judged, result: 'fail', reason: 'asleep-in-front' }
           : namedOther && judged.result !== 'fail'
-            ? { ...judged, result: 'skip', reason: 'not-in-front-before' }
+            ? !inFront && failedBack?.result === 'fail'
+              ? { ...judged, ...failedBack }
+              : { ...judged, result: 'skip', reason: 'not-in-front-before' }
             : judged.result === 'skip' && judged.reason !== 'not-returned'
               ? judged
               : inFront
