@@ -6533,3 +6533,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly runs both halves. M3-03 `passes: false`, not READY-FOR-DEVICE.
 - Next: M3-03 part 3c: the no-black-frame screenshot after each return (`capturePage`, a pixel check, the PNG as evidence), then READY-FOR-DEVICE M3-03.
+
+## 2026-12-06 08:15 UTC session cse_0178hDCD81dw3UzfN17SnSkM (routine run)
+
+- Device results: no new run since 97f461d (in the last entry).
+- Previous unit: #586 (M3-03 part 3b, `focus.suspend`'s half behind the Steam target), merged at efe5d7311c071c99bfe828bc0eb345bcdca9ce8b. Evaluator: PASS. CI: x64 9:23, arm64 2:04. The first x64 run failed only the PR-body gate (no `Feature:` line); a rerun keeps the old body, so the fix needed a new push.
+- Device / acceptance: the next Deck nightly runs both halves of `focus.suspend`; read `target.focused` to learn whether gamescope names the target in front. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
+- Next: M3-03 part 3c (#574 has the steps): the no-black-frame screenshot after each return, then READY-FOR-DEVICE M3-03.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held. On this VM Electron needs a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`.
