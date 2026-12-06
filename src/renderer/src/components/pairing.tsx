@@ -4,6 +4,7 @@ import { FocusButton } from './controls'
 import { Overlay } from './overlay'
 import { QrCode } from './qr'
 import { useI18n } from '../state'
+import { every } from '../sleep'
 
 /**
  * Polls RomM until the user approves the pairing request.
@@ -58,9 +59,9 @@ export function PairingOverlay({
     const deadline = Date.now() + pairing.expires_in * 1000
     let poll = 0
 
-    const tick = window.setInterval(() => {
+    const stopTick = every(1000, () => {
       setSecondsLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000)))
-    }, 1000)
+    })
 
     const stop = (message: string): void => {
       settled = true
@@ -100,7 +101,7 @@ export function PairingOverlay({
 
     return () => {
       settled = true
-      window.clearInterval(tick)
+      stopTick()
       window.clearTimeout(poll)
     }
   }, [pairing, baseUrl, ended, preview])

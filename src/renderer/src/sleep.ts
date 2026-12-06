@@ -1,0 +1,112 @@
+/**
+ * The renderer's repeating work, owned in one place so that all of it stops
+ * while something else has the screen and starts again when Galleon has it
+ * back (M3-03).
+ *
+ * Freezing the page from the main process would stop the same work without
+ * this module, but Chromium leaves a frozen page hidden after it thaws, and
+ * only remapping the window draws it again. That costs a black frame under
+ * gamescope and must never happen while a game runs. So the renderer stops its
+ * own loops instead: an interval or a frame loop is started through `every` or
+ * `eachFrame`, never with `setInterval` or a self-rescheduling
+ * `requestAnimationFrame` of its own.
+ *
+ * The main process says when to sleep (`setAsleep`). Waking runs each
+ * interval's callback once straight away, so what it shows is current on the
+ * first frame back rather than one period later.
+ */
+
+type Listener = (asleep: boolean) => void
+
+let asleep = false
+const listeners = new Set<Listener>()
+
+export function isAsleep(): boolean {
+  return asleep
+}
+
+/** Sleep or wake. Saying the same thing twice changes nothing. */
+export function setAsleep(next: boolean): void {
+  if (next === asleep) return
+  asleep = next
+  // A copy, so a listener that starts a loop does not have that loop told about
+  // the change that started it; and each still registered when its turn comes,
+  // so a loop stopped by an earlier listener is not started again by its own.
+  for (const listener of Array.from(listeners)) {
+    if (listeners.has(listener)) listener(next)
+  }
+}
+
+/** Told on every change from then on; the returned function stops it. */
+export function onSleepChange(listener: Listener): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** Runs `fn` every `ms` while awake. The returned function stops it for good. */
+export function every(ms: number, fn: () => void): () => void {
+  let timer: ReturnType<typeof setInterval> | null = null
+  const arm = (): void => {
+    timer = setInterval(fn, ms)
+  }
+  const disarm = (): void => {
+    if (timer !== null) clearInterval(timer)
+    timer = null
+  }
+  if (!asleep) arm()
+  const off = onSleepChange((now) => {
+    if (now) return disarm()
+    // Armed first, so a callback that throws still leaves its interval running.
+    arm()
+    fn()
+  })
+  return () => {
+    off()
+    disarm()
+  }
+}
+
+/**
+ * Runs `fn` on every frame while awake. The returned function stops it for
+ * good. The first frame after waking follows a gap nobody waited through, so a
+ * caller that measures frames listens with `onSleepChange` and starts afresh.
+ */
+export function eachFrame(fn: (timestamp: number) => void): () => void {
+  let frame: number | null = null
+  const tick = (timestamp: number): void => {
+    frame = requestAnimationFrame(tick)
+    fn(timestamp)
+  }
+  const arm = (): void => {
+    frame = requestAnimationFrame(tick)
+  }
+  const disarm = (): void => {
+    if (frame !== null) cancelAnimationFrame(frame)
+    frame = null
+  }
+  if (!asleep) arm()
+  const off = onSleepChange((now) => (now ? disarm() : arm()))
+  return () => {
+    off()
+    disarm()
+  }
+}
+
+/**
+ * Runs `fn` at once while awake, or else on waking, for a loop that schedules
+ * itself one step at a time. The returned function cancels a run still waiting.
+ */
+export function whenAwake(fn: () => void): () => void {
+  if (!asleep) {
+    fn()
+    return () => {}
+  }
+  const off = onSleepChange((now) => {
+    if (now) return
+    off()
+    fn()
+  })
+  return off
+}

@@ -3,6 +3,7 @@ import type { PerfState } from '@shared/types'
 import { useI18n } from '../state'
 import { powerLines } from './power'
 import { type FrameStats, FrameWindow } from '@shared/frames'
+import { eachFrame, every, onSleepChange } from '../sleep'
 
 /**
  * The performance overlay: frame times for the screen on display and the
@@ -50,28 +51,31 @@ export function PerfOverlay({ screen }: { screen: string }): JSX.Element {
   const screenRef = useRef(screen)
 
   useEffect(() => {
-    let frame = 0
-    const tick = (timestamp: number): void => {
+    const stopFrames = eachFrame((timestamp) => {
       recent.tick(timestamp)
       summary.tick(timestamp)
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    const redraw = window.setInterval(() => setStats(recent.stats(hz.current)), REFRESH_MS)
+    })
+    const stopRedraw = every(REFRESH_MS, () => setStats(recent.stats(hz.current)))
 
-    // A hidden window draws no frames, and the wait until it is shown again is
-    // not a frame anybody waited for: the screen's summary ends there.
-    const onVisibility = (): void => {
-      if (document.visibilityState !== 'hidden') return
+    // A hidden or sleeping window draws no frames, and the wait until it draws
+    // again is not a frame anybody waited for: the screen's summary ends there.
+    const pause = (): void => {
       report(screenRef.current, summary.stats(hz.current))
       summary.reset()
       recent.reset()
     }
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'hidden') pause()
+    }
     document.addEventListener('visibilitychange', onVisibility)
+    const offSleep = onSleepChange((asleep) => {
+      if (asleep) pause()
+    })
 
     return () => {
-      cancelAnimationFrame(frame)
-      window.clearInterval(redraw)
+      stopFrames()
+      stopRedraw()
+      offSleep()
       document.removeEventListener('visibilitychange', onVisibility)
       report(screenRef.current, summary.stats(hz.current))
     }
@@ -92,10 +96,10 @@ export function PerfOverlay({ screen }: { screen: string }): JSX.Element {
         })
     }
     read()
-    const timer = window.setInterval(read, POWER_POLL_MS)
+    const stop = every(POWER_POLL_MS, read)
     return () => {
       live = false
-      window.clearInterval(timer)
+      stop()
     }
   }, [])
 

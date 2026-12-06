@@ -6448,3 +6448,19 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: `saves.journal` re-runs on the next Deck nightly. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07.
 - Next: M3-03 part 2 with the renderer-side gate (#574). Read `saves.journal` first if a Deck run has come in.
 - Notes: the run stopped at a clean boundary. Everything is merged and no claim is held. The first head of this entry's PR (#578) failed only the PR-body check, for want of a `Feature:` line.
+
+## 2026-12-06 04:40 UTC session cse_0178hDCD23DNCAs5qZBCgqRG (routine run)
+
+- Device results: DEVICE-RESULTS a91fe0dfd9aa518e6c74b143792150e38f494e1a@deck complete. No safety failure, no regression, nothing newly passing. This build is from before #577, so `saves.journal` fails `upload-not-resumed-timeout` as expected. The other fails are the known three: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`.
+- Worked on: M3-03 part 2a (tracking #574), this PR: the renderer's side of sleeping, with the renderer-side gate #574 recommended.
+- Result:
+  - `src/renderer/src/sleep.ts` owns the renderer's repeating work. `every` (an interval), `eachFrame` (a frame loop) and `whenAwake` (one step of a self-scheduling loop) stop while asleep. On waking, each interval runs once at once and frame loops ask for a frame again. `setAsleep` is what the main process will drive.
+  - Every interval and frame loop in the renderer goes through it: the pad-name poll, the pairing countdown, the performance overlay's frames, redraw and power read. The pad poll asks for nothing while asleep, unless a game of Galleon's has the pad: then the held-Start read stays on its timer, because it is the way back from a hung emulator. A game that starts after the poll fell asleep moves it onto that timer at once.
+  - The performance overlay ends a screen's summary on sleep, as it does on a hidden window.
+  - oxlint forbids `setInterval` and `window.setInterval` in the renderer outside `sleep.ts` and tests.
+  - Nothing calls `setAsleep` yet: part 2b wires `FocusWatch` to it.
+- Evidence: `src/renderer/src/sleep.test.ts` (10 pass): periods stop and resume, a wake runs each interval once, no frame callback is pending while asleep, a loop started by a wake is not told about it, a loop stopped by an earlier listener during a wake stays stopped, and an interval whose callback throws on waking keeps running. `gamepad.test.tsx` 35 pass, 4 new; "asks for nothing at all while another app has the screen" fails without the asleep branch, and "starts the held-Start read when a game of Galleon's starts after it fell asleep" fails without the effect on `suspended`. A planted `window.setInterval` in the renderer fails `npm run lint`. check.sh: below, in the PR.
+- Evaluator: FAIL first: a listener removed during a wake was still called (a stopped loop restarted), and a game starting after sleep left the held-Start read parked. Both fixed with tests; the second pass is PASS (quoted in the PR).
+- CI wall time: in the next entry.
+- Device / acceptance: none yet. M3-03 `passes: false`.
+- Next: M3-03 part 2b. In `src/main/index.ts` (not in a self-test run), feed `FocusWatch` the window's focus, blur, show and hide, and a running game of Galleon's (its emulator inherits Galleon's `SteamAppId`, so gamescope cannot tell them apart). Send `focus:state`; the preload exposes it; `App.tsx` calls `setAsleep`. Add `setBackgroundThrottling(true)` while asleep. Then a test:app that counts frames and timers through `sleep.ts` and shows them stop and restart. The held-Start timer conflicts with `focus.suspend`'s "no timers": decision #579, safe default (keep it, counted apart) on 2026-12-09.
