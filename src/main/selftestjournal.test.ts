@@ -644,6 +644,7 @@ describe('what a restart whose upload never came is left with', () => {
       drainErrors: 0,
       logFound: 1,
       readyLines: 2,
+      infoLines: 11,
       restartLog: restartTrace(log.split('\n'))
     })
   })
@@ -656,12 +657,24 @@ describe('what a restart whose upload never came is left with', () => {
     for (const metric of Object.keys(RESTART_LINES)) assert.equal(empty[metric], null, metric)
     assert.equal(empty.logFound, 0)
     assert.equal(empty.readyLines, null)
+    assert.equal(empty.infoLines, null)
     assert.equal(empty.restartLog, null)
     const unstarted = await restartFacts(home(line('app', RESTART_LINES.catchUps), []), none)
     assert.equal(unstarted.catchUps, null)
     // A log whose starts never said so is told apart from no log at all.
     assert.equal(unstarted.logFound, 1)
     assert.equal(unstarted.readyLines, 0)
+    assert.equal(unstarted.infoLines, 1)
+    // Warnings alone: written at a level that leaves every info line out.
+    const warned = await restartFacts(
+      home(
+        `2026-12-05T23:10:05.000Z WARN  server     not connected {"baseUrl":"http://127.0.0.1:8099"}`,
+        []
+      ),
+      none
+    )
+    assert.equal(warned.readyLines, 0)
+    assert.equal(warned.infoLines, 0)
     assert.equal(unstarted.restartLog, `INFO app ${RESTART_LINES.catchUps}`)
     assert.deepEqual(await restartFacts(work(), none), { ...empty })
   })

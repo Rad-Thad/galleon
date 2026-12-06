@@ -20,6 +20,22 @@ import { SyncSessions, type Completion } from './sync.ts'
 export const VERSION = '5.2.0'
 const USER_ID = 1
 
+/**
+ * The one account the token stands for. No scopes, as a server that does not
+ * report them, so the app warns of none missing (`missingScopes`).
+ */
+const USER = {
+  id: USER_ID,
+  username: 'galleon-self-test',
+  email: null,
+  enabled: true,
+  role: 'admin',
+  oauth_scopes: [],
+  avatar_path: '',
+  ra_username: null,
+  ra_progression: null
+}
+
 export interface FakeRommOptions {
   /** The bearer token every call but the heartbeat must carry. */
   token: string
@@ -176,6 +192,10 @@ export async function startFakeRomm(options: FakeRommOptions): Promise<FakeRomm>
       return json(res, { detail: 'Not authenticated' }, 401)
     }
 
+    // What the app's connection check asks with the heartbeat: without it a
+    // client that is signed in still reads the fake as not there, and nothing
+    // that waits for the server ever starts (`connectionStatus`).
+    if (path === '/api/users/me' && req.method === 'GET') return json(res, USER)
     if (path === '/api/devices' && req.method === 'GET') return json(res, devices)
     if (path === '/api/devices' && req.method === 'POST') {
       const asked = JSON.parse(sent.toString() || '{}') as Registration
