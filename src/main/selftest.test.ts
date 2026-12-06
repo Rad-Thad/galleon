@@ -442,7 +442,7 @@ describe('the run', () => {
       ]),
       screenshots: async (screens) => {
         order.push(`shots:${screens.join(',')}`)
-        return { evidence: ['shots/settings.png'], missing: [], withheld: ['home'] }
+        return { evidence: ['shots/settings.png'], missing: [], withheld: ['home'], waiting: [] }
       },
       guard: new ReadOnlyGuard(),
       version: '0.21.0'
@@ -465,7 +465,8 @@ describe('the run', () => {
       screenshots: async () => ({
         evidence: [],
         missing: ['bios:screen-not-reached:not-drawn'],
-        withheld: []
+        withheld: [],
+        waiting: []
       }),
       guard: new ReadOnlyGuard(),
       version: '0.21.0'
@@ -478,6 +479,27 @@ describe('the run', () => {
     assert.equal(complete?.reason, 'screenshots-missing')
     assert.equal(complete?.metrics.screenshotsMissing, 1)
     assert.deepEqual(summary.notes, ['screenshot bios:screen-not-reached:not-drawn'])
+  })
+
+  test('a shot taken with the server still answering passes, and the notes say so', async () => {
+    const summary = await runSelfTest({
+      request: request({ checks: ['selftest.complete'], screenshots: ['emulators'] }),
+      scenarios: new Map(),
+      screenshots: async () => ({
+        evidence: ['shots/emulators.png'],
+        missing: [],
+        withheld: [],
+        waiting: ['emulators']
+      }),
+      guard: new ReadOnlyGuard(),
+      version: '0.21.0'
+    })
+    assert.deepEqual(summaryErrors(summary), [])
+    assert.equal(summary.status, 'complete')
+    const complete = byId(summary).get(RUN_CHECKS.complete)
+    assert.equal(complete?.result, 'pass')
+    assert.deepEqual(complete?.evidence, ['shots/emulators.png'])
+    assert.deepEqual(summary.notes, ['screenshot emulators:waiting-on-server'])
   })
 
   test('screenshots this build cannot take, or a capture that throws, leave the run partial', async () => {

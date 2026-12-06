@@ -4,12 +4,14 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Window } from 'happy-dom'
+import { WAITS_ON_SERVER } from '@shared/spinner'
 import {
   LIBRARY_SCREENS,
   NOT_REACHED,
   SCREENS,
   SHOTS_DIR,
   SHOT_MISSING,
+  WAITING_ON_SERVER,
   screenProbe,
   takeScreenshots,
   type ShotsOptions
@@ -69,12 +71,28 @@ describe('screenProbe', () => {
 /**
  * The probe run against a page: a menu item whose click draws the screen, a
  * spinner inside it for `spinnerMs` (forever when null), or no screen at all.
+ * `onServer` marks spinners as the server's: the first `onServer` of them,
+ * after the screen's own spinner when `spinnerMs` is given.
  */
 async function probe(
   screen: string,
-  options: { menu?: boolean; draws?: boolean; spinnerMs?: number | null; timeoutMs?: number }
+  options: {
+    menu?: boolean
+    draws?: boolean
+    spinnerMs?: number | null
+    onServer?: number
+    serverMs?: number | null
+    timeoutMs?: number
+  }
 ): Promise<unknown> {
-  const { menu = true, draws = true, spinnerMs = null, timeoutMs = 300 } = options
+  const {
+    menu = true,
+    draws = true,
+    spinnerMs = null,
+    onServer = 0,
+    serverMs = null,
+    timeoutMs = 300
+  } = options
   const window = new Window({ url: 'http://localhost/' })
   const document = window.document
   try {
@@ -87,6 +105,13 @@ async function probe(
         if (!draws) return
         const here = document.createElement('div')
         here.setAttribute('data-screen', screen)
+        for (let n = 0; n < onServer; n += 1) {
+          const server = document.createElement('div')
+          server.className = 'spinner'
+          server.setAttribute(WAITS_ON_SERVER, '')
+          here.appendChild(server)
+          if (serverMs !== null) setTimeout(() => server.remove(), serverMs)
+        }
         const spinner = document.createElement('div')
         spinner.className = 'spinner'
         here.appendChild(spinner)
@@ -117,6 +142,24 @@ describe('screenProbe in a page', () => {
     assert.equal(await probe('emulators', { spinnerMs: null }), NOT_REACHED.stillLoading)
   })
 
+  test("with only the server's spinner left when the wait ends, the screen is reached and says so", async () => {
+    assert.equal(
+      await probe('emulators', { spinnerMs: 20, onServer: 1, serverMs: null }),
+      WAITING_ON_SERVER
+    )
+  })
+
+  test("the server's spinner is still waited for, and gone in time it is a plain reach", async () => {
+    assert.equal(await probe('emulators', { spinnerMs: 20, onServer: 2, serverMs: 60 }), null)
+  })
+
+  test("the screen's own spinner beside the server's is still loading", async () => {
+    assert.equal(
+      await probe('emulators', { spinnerMs: null, onServer: 1, serverMs: null }),
+      NOT_REACHED.stillLoading
+    )
+  })
+
   test('a screen that never appears is not drawn', async () => {
     assert.equal(await probe('emulators', { draws: false }), NOT_REACHED.notDrawn)
   })
@@ -139,7 +182,8 @@ describe('takeScreenshots', () => {
     assert.deepEqual(outcome, {
       evidence: [`${SHOTS_DIR}/settings.png`, `${SHOTS_DIR}/bios.png`],
       missing: [],
-      withheld: []
+      withheld: [],
+      waiting: []
     })
     assert.deepEqual(contents.opened, ['settings', 'bios'])
     assert.deepEqual(readFileSync(join(results, SHOTS_DIR, 'bios.png')), PNG)
@@ -245,6 +289,35 @@ describe('takeScreenshots', () => {
     })
     assert.deepEqual(failed.missing, [`emulators:${SHOT_MISSING.captureFailed}`])
     assert.ok(!existsSync(join(results, SHOTS_DIR, 'emulators.png')))
+  })
+
+  test("a screen reached with the server's answer still out is captured and listed as waiting", async () => {
+    const results = scratch()
+    const outcome = await takeScreenshots({
+      contents: page({ emulators: WAITING_ON_SERVER }),
+      resultsDir: results,
+      screens: ['emulators', 'settings'],
+      signal: live
+    })
+    assert.deepEqual(outcome, {
+      evidence: [`${SHOTS_DIR}/emulators.png`, `${SHOTS_DIR}/settings.png`],
+      missing: [],
+      withheld: [],
+      waiting: ['emulators']
+    })
+
+    // Not captured is missing, not waiting.
+    const refused = page({ emulators: WAITING_ON_SERVER })
+    refused.capturePage = (async () =>
+      Promise.reject(new Error('no frame'))) as unknown as ShotsOptions['contents']['capturePage']
+    const failed = await takeScreenshots({
+      contents: refused,
+      resultsDir: scratch(),
+      screens: ['emulators'],
+      signal: live
+    })
+    assert.deepEqual(failed.missing, [`emulators:${SHOT_MISSING.captureFailed}`])
+    assert.deepEqual(failed.waiting, [])
   })
 
   test('a page that never answers is given up on', async () => {

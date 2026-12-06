@@ -15,6 +15,7 @@ import { EXIT_TIMEOUT_MS, REQUEST, homes, runWithRequest } from './selftestrun.t
 import { BIG_ROM, GBA_ROM, startFakeRomm } from './server.ts'
 import { binaryVdf, shortcut } from '../../src/main/fixtures/steam/binaryvdf.ts'
 import { SYNTHETIC_GAMES } from '../../src/main/selftestlibrary.ts'
+import { SCREEN_TIMEOUT_MS, WAITING_ON_SERVER } from '../../src/main/selftestshots.ts'
 import { ROUNDTRIP_DIR, SHORTCUT_ROUNDTRIP_CHECK } from '../../src/main/selftestshortcut.ts'
 import { STEAM_LIST_CHECK, TEST_SHORTCUT } from '../../src/main/selfteststeam.ts'
 import { IDLE_MS, SCROLL_MS_VARIABLE } from '../../src/main/selftestscroll.ts'
@@ -131,6 +132,29 @@ test('a test home with no notices dismissed, as run.sh makes it, still reaches H
     assert.ok(startup && startup.result !== 'error', JSON.stringify(startup))
     assert.notEqual(startup.reason, 'home-not-reached')
     assert.ok(typeof startup.metrics.startupMs === 'number', 'Home was reached and timed')
+  } finally {
+    await server.close()
+  }
+})
+
+test('a server slow to list its platforms still gets the Emulators shot, noted as waiting on it', async () => {
+  const server = await startFakeRomm()
+  try {
+    // Longer than the shot's whole wait, as a slow server on the device was.
+    server.slowPlatformListings(SCREEN_TIMEOUT_MS + 5_000)
+    const { code, results } = await runWithRequest(
+      { ...REQUEST, checks: [RUN_CHECKS.complete], screenshots: ['emulators'] },
+      server
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    assert.deepEqual(summaryErrors(summary), [])
+    assert.deepEqual(summary.notes, [`screenshot emulators:${WAITING_ON_SERVER}`])
+    const complete = summary.checks.find((c) => c.id === RUN_CHECKS.complete)
+    assert.equal(complete?.result, 'pass', JSON.stringify(complete))
+    assert.deepEqual(complete.evidence, ['shots/emulators.png'])
+    const png = readFileSync(join(results, 'shots/emulators.png'))
+    assert.equal(png.subarray(1, 4).toString(), 'PNG')
   } finally {
     await server.close()
   }

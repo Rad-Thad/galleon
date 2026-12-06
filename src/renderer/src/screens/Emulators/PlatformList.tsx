@@ -73,7 +73,7 @@ export function PlatformList({
   // this sat reading "connect to RomM first" for seconds on a connected machine
   // — and one that failed says so, rather than reporting a server error as a
   // configuration problem the player has already solved. `Library` does the same.
-  if (platforms === null) return <Spinner />
+  if (platforms === null) return <Spinner onServer />
   if (failed) return <p className="notice notice--error">{failed}</p>
   if (platforms.length === 0) {
     return <p className="faint">{t('platforms.connectFirst')}</p>

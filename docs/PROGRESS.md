@@ -6609,3 +6609,17 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M0-21 back to `passes: false` (#542 commented). M3-03 stays READY-FOR-DEVICE with `passes: false` until the target half proves the return. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
 - Next: first the M0-21 regression (#542): the Emulators shot is still loading on the Deck, so it stops waiting on the server's platform list, as #542's last update proposed. Then M3-03's target half (#574): pass only when gamescope names Galleon again after the target, and time the redraw from the watch's wake rather than a raw frame. Then M3-04 part 2 (#592 has the steps): keep the validator with the queue's record, so a resume after a restart sends `If-Range` on its first range too; then the wake detector, then `network.resume`.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry and M0-21's flip, and no claim is held. PROGRESS entries take their time from `date`: one stamped after the PR opens fails features-check.
+
+## 2026-12-06 11:42 UTC session cse_0178hDC9CcLntU9QRxtUzV9o (routine run)
+
+- Device results: DEVICE-RESULTS 3b4c679908c69c6892919fe02834e86dca273e07@deck complete. No safety failure, no regression. `selftest.complete` passes with all three shots: PASSES M0-21 device:3b4c679908c69c6892919fe02834e86dca273e07@deck. `--apply` also flipped M3-03; that flip is undone, as on b897660: `target.focused` and `target.focusedAfter` are still `other`, and #574's steps (return proved by gamescope naming Galleon, redraw timed from the watch's wake) are not in yet. The known three fail as before.
+- Previous unit: #594 (the last run's entry), merged at 3b4c679.
+- Worked on: the M0-21 regression (#542), this PR: the Emulators shot no longer waits out a slow server.
+- Result:
+  - The Platforms list's spinner carries `WAITS_ON_SERVER` (`src/shared/spinner.ts`). `screenProbe` still waits for it; when the wait ends with only such spinners left, the screen counts as reached and is captured, and the summary's notes say `screenshot emulators:waiting-on-server`. A screen's own spinner still makes it `still-loading`.
+  - The Bios screen also waits on the server's platforms, but before its report it draws only a spinner, so a shot of it would show nothing; it is left as it is.
+- Evidence: `selftestshots.test.ts` 16 pass (3 new probe cases, the waiting one returns `still-loading` against the old probe; 1 new capture case), `selftest.test.ts` 29 pass (1 new). test:app `selftest` 24 pass, 1 new: the fake server lists platforms after the whole wait (`slowPlatformListings`) and the Emulators shot is taken and noted. check.sh green (3524 unit tests, coverage 97.66/94.66/95.96) except `test:install`, which fails here only because of the session's `rm` guard; CI runs it.
+- Evaluator: FAIL first, only on this entry missing its `PASSES` line; PASS on the second pass (quoted in the PR). Its note: a platform list that never loads now passes with a spinner in the shot, which fits the acceptance (the screenshots complete); `server.heartbeat` covers the server.
+- CI wall time: in the next entry. The first x64 run failed on the PR body's missing `Feature:` line.
+- Device / acceptance: M0-21 `passes: true`. #542 stays open until ten Deck runs in a row take every shot.
+- Next: M3-03's target half (#574's steps 1 to 3), then M3-04 part 2 (#592).

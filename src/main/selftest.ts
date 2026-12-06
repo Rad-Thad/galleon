@@ -3,7 +3,7 @@ import { isAbsolute, join } from 'node:path'
 import { log } from './log.ts'
 import { homeFromEnvironment } from './root.ts'
 import type { ReadOnlyGuard } from './romm/guard.ts'
-import type { ShotsOutcome } from './selftestshots.ts'
+import { WAITING_ON_SERVER, type ShotsOutcome } from './selftestshots.ts'
 
 /**
  * The device self-test: what the harness on the Nova asks a Galleon in a test
@@ -380,6 +380,7 @@ export async function runSelfTest(options: RunOptions): Promise<Summary> {
   // working capture for, are not "every requested check ran".
   if (shots.missing.some((m) => UNTAKEN.has(m.slice(m.lastIndexOf(':') + 1)))) partial = true
   for (const missing of shots.missing) notes.push(`screenshot ${missing}`)
+  for (const screen of shots.waiting) notes.push(`screenshot ${screen}:${WAITING_ON_SERVER}`)
 
   safety.serverWritesAttempted = guard.serverWritesAttempted
   checks.push(serverReadOnly(guard))
@@ -440,9 +441,10 @@ async function screenshots(
   const all = (code: string): ShotsOutcome => ({
     evidence: [],
     missing: screens.map((screen) => `${screen}:${code}`),
-    withheld: []
+    withheld: [],
+    waiting: []
   })
-  if (screens.length === 0) return { evidence: [], missing: [], withheld: [] }
+  if (screens.length === 0) return { evidence: [], missing: [], withheld: [], waiting: [] }
   if (signal.aborted) return all(SKIP.aborted)
   if (overBudget) return all(SKIP.budget)
   if (!options.screenshots) return all(SKIP.notImplemented)
