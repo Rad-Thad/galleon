@@ -11,9 +11,10 @@
 set -u
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# Long enough for Steam to count it as running, short enough to stay well
-# inside the app's wait for its end (selfteststeam.ts, TARGET_END_MS).
-HOLD_SECONDS=5
+# Long enough for Steam to count it as running and for focus.suspend to
+# count behind it (selftestsuspend.ts, SETTLE_MS and AWAY_MS), short enough to
+# stay well inside the app's wait for its end (selfteststeam.ts, TARGET_END_MS).
+HOLD_SECONDS=10
 
 request=$(python3 -I "$here/current.py" check --test-root "$here") || exit 0
 home=$(printf '%s\n' "$request" | sed -n 2p)

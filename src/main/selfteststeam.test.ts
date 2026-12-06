@@ -176,6 +176,7 @@ interface Harness {
   steamTarget?: string | null
   handshake?: boolean
   signal?: AbortSignal
+  whileStarted?: (ended: AbortSignal) => Promise<void>
 }
 
 async function launchRun(harness: Harness = {}) {
@@ -208,7 +209,8 @@ async function launchRun(harness: Harness = {}) {
         }),
       promptWaitMs: 300,
       targetEndMs: 300,
-      pollMs: 5
+      pollMs: 5,
+      whileStarted: harness.whileStarted
     })({
       ...context,
       request: {
@@ -319,6 +321,64 @@ describe('steam.launch', () => {
     const noHandshake = await launchRun({ handshake: false })
     assert.equal(noHandshake.check.reason, 'no-handshake')
     assert.deepEqual(noHandshake.asked, [])
+  })
+
+  test('runs what was given while the target is up, and waits for it before answering', async () => {
+    const seen: string[] = []
+    let dir = ''
+    const outcome = await launchRun({
+      onLaunch: (d) => {
+        dir = d
+        started(d)
+      },
+      answer: { [STEAM_PROMPT]: 'none' },
+      whileStarted: async (ended) => {
+        seen.push(`started, ended ${ended.aborted}`)
+        writeFileSync(join(dir, TARGET_ENDED), '')
+        await new Promise<void>((resolve) => ended.addEventListener('abort', () => resolve()))
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        seen.push('done')
+      }
+    })
+    assert.deepEqual(seen, ['started, ended false', 'done'])
+    assert.equal(outcome.check.result, 'pass')
+    assert.equal(outcome.check.metrics.targetEnded, 1)
+  })
+
+  test('is told the wait is over when the target never ends, and runs nothing without a start', async () => {
+    const ends: boolean[] = []
+    const late = await launchRun({
+      onLaunch: started,
+      answer: { [STEAM_PROMPT]: 'none' },
+      whileStarted: (ended) =>
+        new Promise<void>((resolve) =>
+          ended.addEventListener('abort', () => {
+            ends.push(true)
+            resolve()
+          })
+        )
+    })
+    assert.equal(late.check.metrics.targetEnded, 0)
+    assert.deepEqual(ends, [true])
+    let ran = false
+    const never = await launchRun({
+      answer: { [STEAM_PROMPT]: 'shown' },
+      whileStarted: async () => {
+        ran = true
+      }
+    })
+    assert.equal(never.check.metrics.started, 0)
+    assert.equal(ran, false)
+  })
+
+  test('what ran behind the target throwing changes nothing in the check', async () => {
+    const outcome = await launchRun({
+      onLaunch: startedAndEnded,
+      answer: { [STEAM_PROMPT]: 'none' },
+      whileStarted: () => Promise.reject(new Error('broken'))
+    })
+    assert.equal(outcome.check.result, 'pass')
+    assert.deepEqual(outcome.left, [])
   })
 
   test('a stopped run is skipped as aborted', async () => {

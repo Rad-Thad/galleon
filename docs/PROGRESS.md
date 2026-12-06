@@ -6518,3 +6518,18 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: the next Deck nightly runs `focus.suspend` against RetroArch. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
 - Next: M3-03 part 3b (#574 has the steps): the test target shortcut's half, the no-black-frame screenshot and a test:app of the shown path, then READY-FOR-DEVICE M3-03.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held.
+
+## 2026-12-06 07:55 UTC session cse_0178hDCD81dw3UzfN17SnSkM (routine run)
+
+- Device results: DEVICE-RESULTS 97f461daae24bdb7448469d70b3e77920f7baa25@deck complete. No safety failure, no regression, nothing newly passing; the fails are the known three (`power.deck-profile` #468, `argosy.shapes`, `startup.cold`). The build predates #584, so `focus.suspend` was not asked for yet.
+- Worked on: M3-03 part 3b (tracking #574), this PR: `focus.suspend`'s half behind the Steam test target shortcut.
+- Result:
+  - `steam.launch` takes a `whileStarted` hook, run from `target-started` until `target-ended` (or the end of its wait, or a stop) and awaited before it answers; a hook that throws changes nothing in its verdict. Steam is still asked to start the target once a run.
+  - `targetHalf` in `src/main/selftestsuspend.ts` starts the same sleep at the target's start and counts the page's callbacks as the emulator half does; the redraw is timed from the target's end. What gamescope names in front is published as `galleon`, `target`, `other`, `none` or `unreadable`, never as an id. Unless it names the target or another app, the half is `not-in-front`, never a pass.
+  - `focus.suspend` is both halves: a fail in either fails it, a pass needs both, otherwise the first skip; the target half's reason and metrics carry `target.`. Without a target it cannot pass on the emulators alone (`target.not-started`).
+  - run.sh asks for `focus.suspend` after `steam.launch`; `target.sh` holds the target long enough for the count.
+- Evidence: `selftestsuspend.test.ts` 25 pass (10 new), `selfteststeam.test.ts` 21 (3 new). New `test/app/selftestsuspend.test.ts`: the real `steam.launch` and `focus.suspend` with a gamescope stand-in on Xvfb give `target.focused` `target`, 0 frames, intervals and timeouts, and a redraw after it. Signed out, a self-test counts frames behind the target from its own wait for Home, so the test is signed in, as the device is. test:app selftest, selftestsuspend, sleep and steam: 33 pass. check.sh green through the licence guard (3498 unit tests, coverage 97.65/94.62/95.98) except `test:install`, which fails here only because of the session's `rm` guard; CI runs it.
+- Evaluator: PASS (quoted in the PR). Its notes: `other` in front counts as the target having the screen (published, so visible), and the screenshot is still to come.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck nightly runs both halves. M3-03 `passes: false`, not READY-FOR-DEVICE.
+- Next: M3-03 part 3c: the no-black-frame screenshot after each return (`capturePage`, a pixel check, the PNG as evidence), then READY-FOR-DEVICE M3-03.
