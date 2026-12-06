@@ -6821,3 +6821,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck.
 - Next: M3-04 part 5, the `network.resume` device check (#592). #505's safe default applies on 2026-12-07, #579's on 2026-12-09.
+
+## 2026-12-06 22:55 UTC session cse_0178hDCALKTnUZ7qAm4MQsNN (routine run)
+
+- Device results: no new run since be79d97 (in the last entry).
+- Previous unit: #614 (M3-04 part 4b, the checkpoint before sleep), merged at bdd0a589f3b7d32f8cc79b06cd3077322a75a528. Evaluator: PASS on the second pass. CI: x64 10:27, arm64 1:40 (x64 over the 10-minute target, under the 20-minute limit). Its entry's evidence should read `downloads.test.ts` 92 pass and `wake.test.ts` 9 pass (101 together, 9 new). #592 parked with part 5's steps.
+- This run merged #613 (M9-04, `grid.scroll@held`) and #614.
+- Device / acceptance: M9-04 stays READY-FOR-DEVICE; the next Deck nightly should show `grid.scroll@held` measured with `heldWatts`. M3-04 stays `passes: false`. #505's safe default applies on 2026-12-07, #579's on 2026-12-09.
+- Next: M3-04 part 5, `network.resume` (#592). The x64 leg has run 10:27 to 10:39 on the last three PRs, over the 10-minute target; if it stays there, trimming it is a unit of its own (CLAUDE.md, CI time budget).
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held.
