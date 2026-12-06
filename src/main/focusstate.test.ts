@@ -30,6 +30,13 @@ describe('the focus decision', () => {
     )
   })
 
+  test("a game of Galleon's own is in front whatever the window and gamescope say", () => {
+    // Its emulator inherits Galleon's app id, so gamescope names Galleon.
+    assert.equal(focusState(shown, { focusedApp: OWN, ownApp: OWN }, true), 'background')
+    assert.equal(focusState(shown, null, true), 'background')
+    assert.equal(focusState(shown, null, false), 'foreground')
+  })
+
   test('gamescope with nothing in front says nothing, and the window decides', () => {
     assert.equal(focusState(shown, { focusedApp: 0, ownApp: OWN }), 'foreground')
     assert.equal(
@@ -65,6 +72,7 @@ function fakeX11(focused: () => Buffer | null, atomExists = true): X11 & { close
     },
     queryTree: async () => null,
     inputFocus: async () => null,
+    setProperty32: async () => false,
     close: () => {
       x11.closed += 1
     }
@@ -166,6 +174,22 @@ describe('the watch', () => {
     assert.equal(unavailable, true, 'it asked until the reader gave up')
     // The last answer was none, so the window, still focused, decides.
     assert.deepEqual(seen, ['background', 'foreground', 'background', 'foreground'])
+    watch.stop()
+  })
+
+  test("a game of Galleon's own sends it to the background and back, once each", () => {
+    const seen: FocusState[] = []
+    const watch = new FocusWatch((state) => seen.push(state), { ownApp: OWN, reader: null })
+    watch.setPlaying(true)
+    watch.setPlaying(true)
+    assert.equal(watch.state, 'background')
+    watch.setPlaying(false)
+    assert.deepEqual(seen, ['background', 'foreground'])
+    // Back only to what the window says: a hidden window stays asleep.
+    watch.setWindow({ visible: false })
+    watch.setPlaying(true)
+    watch.setPlaying(false)
+    assert.deepEqual(seen, ['background', 'foreground', 'background'])
     watch.stop()
   })
 

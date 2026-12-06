@@ -1135,6 +1135,9 @@ const bridge: RomMixBridge = {
     forceStop: () => later(undefined),
     onState: noSubscription
   },
+  focus: {
+    onState: noSubscription
+  },
   updates: {
     /**
      * Up to date, and unable to be anything else.

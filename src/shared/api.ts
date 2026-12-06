@@ -419,6 +419,13 @@ export interface RomMixBridge {
     forceStop(): Promise<void>
     onState(listener: (state: RunningState) => void): () => void
   }
+  focus: {
+    /**
+     * Whether Galleon has the screen. Told on each change only: until the
+     * first, it has. While another app has it the renderer's loops sleep.
+     */
+    onState(listener: (state: 'foreground' | 'background') => void): () => void
+  }
   updates: {
     /** What RomMix knows about its own version right now. */
     status(): Promise<UpdateStatus>

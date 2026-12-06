@@ -6473,3 +6473,18 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: `saves.journal` re-runs against the fixed fake on the next Deck nightly. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07.
 - Next: M3-03 part 2b (#574 has the steps): main feeds `FocusWatch` and a running game of Galleon's, sends `focus:state`, the renderer calls `setAsleep`, plus `setBackgroundThrottling(true)` and a test:app counting through `sleep.ts`. Read `saves.journal` first if a Deck run has come in.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held. On this VM, `test:install` fails only because of the session's `rm` guard; check.sh was run without that one step, and CI ran it.
+
+## 2026-12-06 05:42 UTC session cse_0178hDCA7bFFDoBBgoA4xTh7 (routine run)
+
+- Device results: DEVICE-RESULTS f06ed7cb020d93c61d7ef489765a4df5a5e541c7@deck complete. No safety failure, no regression. `saves.journal` passes against the fixed fake (#577). M2-17 does not flip: it has no READY-FOR-DEVICE yet, since its overlay Cancel and Decky panel lines are still open.
+- Worked on: M3-03 part 2b (tracking #574), this PR: Galleon's renderer sleeps while another app has the screen.
+- Result:
+  - `src/main/sleepwatch.ts` runs `FocusWatch` for the window and sends each change as `focus:state`. It follows the window's focus, blur, show, hide, minimise and restore, gamescope's `GAMESCOPE_FOCUSED_APP` against `SteamAppId`, and a game or emulator of Galleon's own once it is up (`playingOwnGame`). Launch stages and Steam games don't count. It runs only on a normal start, never in a self-test run or its child.
+  - `RomMixApp.onRunning` hears `running:state` where it is sent. The preload exposes `focus.onState`, and `main.tsx` calls `setAsleep` from it.
+  - `x11.ts` has `setProperty32`, which the app test uses to stand in for gamescope on Xvfb.
+  - `setBackgroundThrottling(true)` is not added: it is Electron's default.
+- Evidence: `test/app/sleep.test.ts` (3 pass): frames and interval callbacks stop with another app named in front, and the pad moves nothing; all three come back once Galleon is in front again. With the renderer's `onState` disconnected, all 3 fail. `sleepwatch.test.ts` 6, `focusstate.test.ts` 14 (2 new), `x11.test.ts` 24 (2 new). check.sh green through the licence guard (3466 unit tests, coverage 97.63/94.63/95.99); `test:install` fails here only because of the session's `rm` guard. Full `test:app` 313 pass.
+- Evaluator: PASS (quoted in the PR); its notes on the docstring and the app-id question are addressed.
+- CI wall time: in the next entry.
+- Device / acceptance: none yet. M3-03 `passes: false`.
+- Next: M3-03 part 3, the `focus.suspend` self-test scenario (TESTING.md's catalogue row), proved in test:app with the same gamescope stand-in. Settle on the device whether `SteamAppId` equals gamescope's app id for the shortcut: a mismatch would put Galleon to sleep while it is in front in Game Mode, and `focus.suspend`'s redraw half is what catches it. The held-Start timer is decision #579 (default 2026-12-09).

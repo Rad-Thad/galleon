@@ -27,6 +27,7 @@ const FAMILY_WILD = 65535
 
 const OP_QUERY_TREE = 15
 const OP_INTERN_ATOM = 16
+const OP_CHANGE_PROPERTY = 18
 const OP_GET_PROPERTY = 20
 const OP_GET_INPUT_FOCUS = 43
 /** AnyPropertyType: the property in whatever type it was written. */
@@ -51,6 +52,12 @@ export interface X11 {
   queryTree: (window: number) => Promise<number[] | null>
   /** The window holding the keyboard focus (0 for none), or null on failure. */
   inputFocus: () => Promise<number | null>
+  /**
+   * Replaces a property with 32-bit values. Galleon itself only reads; this is
+   * how the app tests stand in for gamescope on a display of their own. True
+   * once the display has taken it, false when it refused it or never answered.
+   */
+  setProperty32: (window: number, atom: number, type: number, values: number[]) => Promise<boolean>
   close: () => void
 }
 
@@ -184,6 +191,29 @@ export function openSocket(socket: Socket, cookie: Buffer | null): Promise<X11 |
       })
     }
 
+    /**
+     * A request the protocol never answers. Its sequence number is still
+     * spent, and an error naming it marks it refused, so a round trip after it
+     * says whether it was taken.
+     */
+    const sendUnanswered = (body: Buffer): { refused: () => boolean } => {
+      if (closed) return { refused: () => true }
+      let refused = false
+      sequence = (sequence + 1) & 0xffff
+      const seq = sequence
+      pending.set(seq, (reply) => {
+        pending.delete(seq)
+        if (reply === null) refused = true
+      })
+      socket.write(body)
+      return {
+        refused: () => {
+          pending.delete(seq)
+          return refused
+        }
+      }
+    }
+
     const x11 = (root: number): X11 => ({
       root,
       internAtom: async (name, onlyIfExists = false) => {
@@ -232,6 +262,27 @@ export function openSocket(socket: Socket, cookie: Buffer | null): Promise<X11 |
         body.writeUInt16LE(1, 2)
         const reply = await request(body)
         return reply ? reply.readUInt32LE(8) : null
+      },
+      setProperty32: async (window, atom, type, values) => {
+        const body = Buffer.alloc(24 + 4 * values.length)
+        body.writeUInt8(OP_CHANGE_PROPERTY, 0)
+        // Replace, rather than prepend or append.
+        body.writeUInt8(0, 1)
+        body.writeUInt16LE(body.length / 4, 2)
+        body.writeUInt32LE(window, 4)
+        body.writeUInt32LE(atom, 8)
+        body.writeUInt32LE(type, 12)
+        body.writeUInt8(32, 16)
+        body.writeUInt32LE(values.length, 20)
+        values.forEach((value, i) => body.writeUInt32LE(value >>> 0, 24 + 4 * i))
+        const sent = sendUnanswered(body)
+        // The display handles requests in order, so once this is answered
+        // the change is either made or refused.
+        const sync = Buffer.alloc(4)
+        sync.writeUInt8(OP_GET_INPUT_FOCUS, 0)
+        sync.writeUInt16LE(1, 2)
+        const answered = (await request(sync)) !== null
+        return !sent.refused() && answered
       },
       close: finish
     })

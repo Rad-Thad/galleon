@@ -1,5 +1,7 @@
 import { homedir } from 'node:os'
 import { BrowserWindow, app, protocol, safeStorage, screen } from 'electron'
+import { gamescopeReader, ownSteamApp } from './focusstate.ts'
+import { watchSleep } from './sleepwatch.ts'
 import { IMAGE_SCHEME, RomMixApp } from './app.ts'
 import { startCoreService, type CoreService } from './core-socket/service.ts'
 import { startDownload } from './ipc/downloads.ts'
@@ -504,6 +506,13 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       })
       return
     }
+    // Not in a self-test run or its child, which returned above: their windows
+    // are probed and photographed, and must draw whatever is in front of them.
+    watchSleep(window, {
+      ownApp: ownSteamApp(),
+      reader: gamescopeReader(),
+      onRunning: (listener) => rommix.onRunning(listener)
+    })
     // After the window, which is what the first result is announced to. The
     // check itself is delayed — see `Updater.schedule`.
     rommix.updates.schedule()
