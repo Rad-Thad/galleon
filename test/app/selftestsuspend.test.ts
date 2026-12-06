@@ -114,7 +114,9 @@ test('nothing runs behind a Steam target gamescope names in front, and Galleon d
     // No emulator was asked for, so the check is a skip on that half alone.
     assert.equal(suspend.reason, 'no-game-shown', JSON.stringify(suspend))
     assert.equal(m['target.focused'], 'target', JSON.stringify(m))
+    assert.equal(m['target.focusedBefore'], 'galleon')
     assert.equal(m['target.focusedAfter'], 'galleon')
+    assert.equal(typeof m['target.returnMs'], 'number')
     assert.equal(m['target.frames'], 0)
     assert.equal(m['target.intervals'], 0)
     assert.equal(m['target.timeouts'], 0)

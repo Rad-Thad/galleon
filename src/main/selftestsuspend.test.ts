@@ -15,6 +15,7 @@ import {
   shortcutApp,
   suspendPage,
   targetHalf,
+  RETURN_MS,
   type Counts,
   type Frame,
   type SuspendDeps
@@ -343,7 +344,13 @@ describe('focus.suspend behind the Steam target', () => {
     draws: boolean
     frame: Frame | null
     installs: boolean
-    /** What gamescope names in front while the target is up, and after. */
+    /** What gamescope names in front before the launch, while the target is up, and after. */
+    focusedBefore: number | null
+    launched: boolean
+    /** How long after the target ends gamescope still names something else. */
+    returnsAfterMs: number
+    endedAt: number | null
+    ownApp: number | null
     focused: number | null
     focusedAfter: number | null
     ended: AbortController
@@ -360,6 +367,11 @@ describe('focus.suspend behind the Steam target', () => {
       draws: true,
       frame: DRAWN,
       installs: true,
+      focusedBefore: OWN,
+      launched: false,
+      returnsAfterMs: 0,
+      endedAt: null,
+      ownApp: OWN,
       focused: TARGET,
       focusedAfter: OWN,
       ended: new AbortController(),
@@ -377,8 +389,17 @@ describe('focus.suspend behind the Steam target', () => {
         drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {})),
         shot: async () => f.frame
       },
-      focused: async () => (f.ended.signal.aborted ? f.focusedAfter : f.focused),
-      ownApp: OWN,
+      focused: async () =>
+        !f.launched
+          ? f.focusedBefore
+          : !f.ended.signal.aborted
+            ? f.focused
+            : f.clock.at - (f.endedAt ?? 0) < f.returnsAfterMs
+              ? 444
+              : f.focusedAfter,
+      get ownApp() {
+        return f.ownApp
+      },
       targetApp: TARGET,
       now: () => f.clock.at,
       sleep: async (ms) => {
@@ -387,7 +408,10 @@ describe('focus.suspend behind the Steam target', () => {
           for (const key of Object.keys(f.away) as (keyof Counts)[]) {
             f.counts[key] += f.away[key] ?? 0
           }
-          if (f.clock.at >= f.holdMs) f.ended.abort()
+          if (f.clock.at >= f.holdMs) {
+            f.endedAt = f.clock.at
+            f.ended.abort()
+          }
         }
         await Promise.resolve()
       }
@@ -397,6 +421,8 @@ describe('focus.suspend behind the Steam target', () => {
 
   /** The target's half, through the whole check with an emulator half that passes. */
   async function measure(f: ReturnType<typeof targetFake>): Promise<CheckResult> {
+    await f.half.beforeLaunch()
+    f.launched = true
     await f.half.whileStarted(f.ended.signal)
     const emulators = fake()
     return (await focusSuspendScenario(
@@ -413,7 +439,9 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(result.result, 'pass', JSON.stringify(result))
     assert.equal(result.metrics.emulator, 'retroarch')
     assert.equal(result.metrics['target.focused'], 'target')
+    assert.equal(result.metrics['target.focusedBefore'], 'galleon')
     assert.equal(result.metrics['target.focusedAfter'], 'galleon')
+    assert.equal(result.metrics['target.returnMs'], 0)
     assert.equal(result.metrics['target.frames'], 0)
     assert.equal(typeof result.metrics['target.redrawMs'], 'number')
     assert.ok((result.metrics['target.awayMs'] as number) >= AWAY_MS)
@@ -455,8 +483,60 @@ describe('focus.suspend behind the Steam target', () => {
     }
   })
 
+  test('skips, never passes, when gamescope does not name Galleon again after the target', async () => {
+    // Steam's own interface back after the target, or nothing named.
+    for (const after of [444, 0, null]) {
+      const f = targetFake()
+      f.focusedAfter = after
+      const result = await measure(f)
+      assert.equal(result.result, 'skip', JSON.stringify(result))
+      assert.equal(result.reason, 'target.not-returned')
+      assert.equal(result.metrics['target.returnMs'], null)
+    }
+  })
+
+  test('a return gamescope names after a while is timed, and one past RETURN_MS is not-returned', async () => {
+    for (const [lateMs, outcome] of [
+      [1_000, 'pass'],
+      [RETURN_MS + 1_000, 'skip']
+    ] as const) {
+      const f = targetFake()
+      f.returnsAfterMs = lateMs
+      const result = await measure(f)
+      assert.equal(result.result, outcome, JSON.stringify(result))
+      if (outcome === 'pass') assert.ok(Number(result.metrics['target.returnMs']) >= lateMs)
+      else assert.equal(result.reason, 'target.not-returned')
+    }
+  })
+
+  test('fails asleep-in-front when gamescope names another app before the launch', async () => {
+    const f = targetFake()
+    f.focusedBefore = 444
+    const result = await measure(f)
+    assert.equal(result.result, 'fail', JSON.stringify(result))
+    assert.equal(result.reason, 'target.asleep-in-front')
+    assert.equal(result.metrics['target.focusedBefore'], 'other')
+    // Nothing in front leaves the watch to the window's own focus.
+    const none = targetFake()
+    none.focusedBefore = 0
+    const nothing = await measure(none)
+    assert.equal(nothing.result, 'pass', JSON.stringify(nothing))
+    assert.equal(nothing.metrics['target.focusedBefore'], 'none')
+    // Without an app id of its own the watch never asks gamescope, so it cannot sleep in front.
+    const noId = targetFake()
+    noId.ownApp = null
+    noId.focusedBefore = 444
+    noId.focusedAfter = 444
+    const unowned = await measure(noId)
+    assert.notEqual(unowned.reason, 'target.asleep-in-front', JSON.stringify(unowned))
+    const unread = targetFake()
+    unread.focusedBefore = null
+    const unknown = await measure(unread)
+    assert.equal(unknown.result, 'pass', JSON.stringify(unknown))
+    assert.equal(unknown.metrics['target.focusedBefore'], 'unreadable')
+  })
+
   test('fails when Galleon has not drawn after the target, in front or not', async () => {
-    // A SteamAppId gamescope does not know leaves Galleon asleep in front.
     const f = targetFake()
     f.focused = OWN
     f.focusedAfter = 444
@@ -516,6 +596,7 @@ describe('focus.suspend behind the Steam target', () => {
   test("the emulator half's fail comes first, and a target fail beats an emulator skip", async () => {
     const f = targetFake()
     f.away = { frames: 1 }
+    f.launched = true
     await f.half.whileStarted(f.ended.signal)
     const failing = fake()
     failing.away = { intervals: 1 }

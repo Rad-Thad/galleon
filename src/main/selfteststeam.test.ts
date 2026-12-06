@@ -177,6 +177,7 @@ interface Harness {
   handshake?: boolean
   signal?: AbortSignal
   whileStarted?: (ended: AbortSignal) => Promise<void>
+  beforeLaunch?: () => Promise<void>
 }
 
 async function launchRun(harness: Harness = {}) {
@@ -210,7 +211,8 @@ async function launchRun(harness: Harness = {}) {
       promptWaitMs: 300,
       targetEndMs: 300,
       pollMs: 5,
-      whileStarted: harness.whileStarted
+      whileStarted: harness.whileStarted,
+      beforeLaunch: harness.beforeLaunch
     })({
       ...context,
       request: {
@@ -369,6 +371,28 @@ describe('steam.launch', () => {
     })
     assert.equal(never.check.metrics.started, 0)
     assert.equal(ran, false)
+  })
+
+  test('runs what comes before the launch first, and its throwing stops nothing', async () => {
+    const seen: string[] = []
+    const outcome = await launchRun({
+      launch: (gameid) => {
+        seen.push(`launch ${gameid}`)
+        return ['/usr/bin/steam', `steam://rungameid/${gameid}`]
+      },
+      answer: { [STEAM_PROMPT]: 'shown' },
+      beforeLaunch: async () => {
+        seen.push('before')
+      }
+    })
+    assert.deepEqual(seen, ['before', `launch ${GAMEID}`])
+    assert.equal(outcome.check.metrics.started, 0)
+    const broken = await launchRun({
+      onLaunch: startedAndEnded,
+      answer: { [STEAM_PROMPT]: 'none' },
+      beforeLaunch: () => Promise.reject(new Error('broken'))
+    })
+    assert.equal(broken.check.result, 'pass')
   })
 
   test('what ran behind the target throwing changes nothing in the check', async () => {
