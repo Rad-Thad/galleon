@@ -6786,3 +6786,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck.
 - Next: M3-04 part 4b, the checkpoint before sleep (stall the transfer on the wire on `suspend` so the wake resumes it with Range and If-Range), then part 5, `network.resume` (#592). M9-04 (#436): `grid.scroll` on the Deck at the held limit (ADR 0017).
+
+## 2026-12-06 21:10 UTC session cse_0178hDCALTehFUtjs2bx4MFC (routine run)
+
+- Device results: no new run since 0c72eec (in this run's first entry).
+- Previous unit: #611 (M3-04 part 4a, logind's `PrepareForSleep` into the wake detector), merged at c64737656828dcb26bc976812f4032ec46983f54. Evaluator: PASS on the second pass. CI: x64 9:44, arm64 1:35. #592 parked with part 4b's and part 5's steps.
+- This run merged #610 (ADR 0017, #468's safe default; #468 closed) and #611.
+- Device / acceptance: M3-04 stays `passes: false`. M9-04 stays READY-FOR-DEVICE; `power.deck-profile` failing as `level-not-applied` is expected (ADR 0017). #505's safe default applies on 2026-12-07, #579's on 2026-12-09.
+- Next: M9-04 (#436): `grid.scroll` on the Deck measured once at the limit Steam holds, against the Performance row, with the limit recorded (ADR 0017 decision 2; M1-20's "only one profile measured" fixture must still read as incomplete, so give it its own shape); M3-04 part 4b (#592).
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held.
