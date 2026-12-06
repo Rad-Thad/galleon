@@ -6335,3 +6335,22 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-02 `passes: false`.
 - Next: M3-02 part 2. Add Settings → System → Start on boot (shown only with a `SteamGameId`), its IPC, and the recovery line (hold Select during the boot splash for Desktop Mode) in all four catalogues. Run `shots:nova`, write the acceptance-session steps, and then mark M3-02 ready for acceptance.
+
+## 2026-12-06 00:40 UTC session cse_0178hDCBQyYYgdG9EB3VHFjM (routine run)
+
+- Device results: 878d042@deck complete. No safety failures and no regressions. `saves.journal` still fails `upload-not-resumed-timeout`, and #566's metrics narrow it down:
+  - `sessionsLeft` 0 and `flatpakLeft` 0. The orphaned-emulator hypothesis is ruled out.
+  - Every log count is null: the parent found no `logs/app.log` with a restart line in the child's home.
+  - The other fails are the known three: `power.deck-profile` #468, `argosy.shapes` and `startup.cold`.
+  - DEVICE-RESULTS 878d042baf120893ec59b5e905437fcbb62e6aab@deck complete
+- Previous unit: #569 (M3-02 part 1, the session-file half of Start on boot), merged at 6a1fd6b2d737ca359c3d2f1f24296e435f39607a. Evaluator: PASS; two notes were addressed before the merge. CI: x64 8:37, arm64 1:44.
+- Result of this run: three PRs merged.
+  - #566: `saves.journal` reports what a restart whose upload never came is left with (M2-17).
+  - #567: `bios.targets` in the self-test. READY-FOR-DEVICE M1-19 was written in that PR's entry.
+  - #569: M3-02 part 1.
+
+  #570 was opened by mistake on a stale branch from an old run and closed unmerged.
+
+- Device / acceptance: 878d042 predates #567, so `bios.targets` first runs on a later nightly. M1-19 and M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
+- Next: rule 2, `saves.journal` (#464 has the steps). Find where the real child's log lands in `test/app/savejournal.test.ts` and why the restart's upload never resumes. Then M3-02 part 2 (#568 has the steps).
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held.
