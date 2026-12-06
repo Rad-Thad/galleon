@@ -21,8 +21,8 @@ export interface SleepWindow {
 }
 
 /**
- * Whether a running state is a game or emulator Galleon started, up and in
- * front. Not while it is still starting: the overlay is drawing that stage.
+ * Whether a running state is a game or emulator Galleon started, in front or
+ * on its way. Not while a launch reports a stage: the overlay is drawing it.
  * Not a Steam game either: gamescope tells that one apart by its own app id,
  * and the overlay waiting for the player to say they are back needs the pad.
  */

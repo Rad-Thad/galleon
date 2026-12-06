@@ -6484,7 +6484,7 @@ Lines the tooling reads (exact forms):
   - `x11.ts` has `setProperty32`, which the app test uses to stand in for gamescope on Xvfb.
   - `setBackgroundThrottling(true)` is not added: it is Electron's default.
 - Evidence: `test/app/sleep.test.ts` (3 pass): frames and interval callbacks stop with another app named in front, and the pad moves nothing; all three come back once Galleon is in front again. With the renderer's `onState` disconnected, all 3 fail. `sleepwatch.test.ts` 6, `focusstate.test.ts` 14 (2 new), `x11.test.ts` 24 (2 new). check.sh green through the licence guard (3466 unit tests, coverage 97.63/94.63/95.99); `test:install` fails here only because of the session's `rm` guard. Full `test:app` 313 pass.
-- Evaluator: in the PR.
+- Evaluator: PASS (quoted in the PR); its notes on the docstring and the app-id question are addressed.
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-03 `passes: false`.
-- Next: M3-03 part 3, the `focus.suspend` self-test scenario (TESTING.md's catalogue row), proved in test:app with the same gamescope stand-in. The held-Start timer is decision #579 (default 2026-12-09).
+- Next: M3-03 part 3, the `focus.suspend` self-test scenario (TESTING.md's catalogue row), proved in test:app with the same gamescope stand-in. Settle on the device whether `SteamAppId` equals gamescope's app id for the shortcut: a mismatch would put Galleon to sleep while it is in front in Game Mode, and `focus.suspend`'s redraw half is what catches it. The held-Start timer is decision #579 (default 2026-12-09).
