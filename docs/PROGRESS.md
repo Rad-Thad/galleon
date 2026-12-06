@@ -6409,3 +6409,18 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-03 `passes: false`.
 - Next: M3-03 part 2. In `src/main/index.ts`, feed `FocusWatch` the window's focus, blur, show and hide. On background, stop the renderer's frames and timers: `webContents.setBackgroundThrottling` plus a `focus:state` message the renderer uses to pause its intervals. Add a test:app that frame callbacks and timers stop and restart. Then part 3, the `focus.suspend` device check. Settle which display holds `GAMESCOPE_FOCUSED_APP`: Game Mode apps get `DISPLAY=:1`, but the property was seen on `:0` (DEVICE-FACTS). Also settle whether `SteamAppId` for the shortcut equals gamescope's app id. Either mismatch leaves only the window signal, or misreads the foreground.
+
+## 2026-12-06 02:56 UTC session cse_0178hDCAyBWfC7a9rNgWG9mw (routine run)
+
+- Device results: no new run since 06ca472.
+- Previous unit: #575 (M3-03 part 1, the focus-state module), merged at 79c90198382fdeec81dad8acc31fa0ff87a8529f. Evaluator: PASS; two notes addressed before the merge. CI: x64 9:35, arm64 1:27.
+- Result of this run: four PRs merged.
+  - #572 (M2-17): `saves.journal` reports `logFound`, `readyLines` and a words-only `restartLog`. M1-19 passes on 06ca472@deck.
+  - #573 (M3-02 part 2): Start on boot in Settings → System. READY-FOR-ACCEPTANCE M3-02 was written in that PR's entry.
+  - #575 (M3-03 part 1).
+  - This entry.
+- Device / acceptance: `saves.journal`'s new metrics arrive with the next Deck nightly. #468's default applies at 20:31 UTC today, 72 hours after it was asked. #505's applies 2026-12-07.
+- Next:
+  - Rule 6: read `restartLog` on the next Deck run and fix what it names (#464).
+  - Then M3-03 part 2 (#574 has the steps).
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held.
