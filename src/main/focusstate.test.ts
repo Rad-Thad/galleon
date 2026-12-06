@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import {
+  FOCUSED_APP_ATOM,
+  FocusWatch,
+  focusState,
+  gamescopeReader,
+  ownSteamApp,
+  type FocusState
+} from './focusstate.ts'
+import type { X11 } from './x11.ts'
+
+const OWN = 3141592653
+const GAME = 1145360
+const shown = { focused: true, visible: true }
+
+describe('the focus decision', () => {
+  test("from the window alone, when gamescope can't be asked", () => {
+    assert.equal(focusState(shown, null), 'foreground')
+    assert.equal(focusState({ focused: false, visible: true }, null), 'background')
+    assert.equal(focusState({ focused: true, visible: false }, null), 'background')
+  })
+
+  test("gamescope's word wins over the window's either way", () => {
+    // Behind a game, a window under gamescope may never hear it lost the screen.
+    assert.equal(focusState(shown, { focusedApp: GAME, ownApp: OWN }), 'background')
+    assert.equal(
+      focusState({ focused: false, visible: true }, { focusedApp: OWN, ownApp: OWN }),
+      'foreground'
+    )
+  })
+
+  test('gamescope with nothing in front says nothing, and the window decides', () => {
+    assert.equal(focusState(shown, { focusedApp: 0, ownApp: OWN }), 'foreground')
+    assert.equal(
+      focusState({ focused: false, visible: false }, { focusedApp: 0, ownApp: OWN }),
+      'background'
+    )
+  })
+})
+
+describe("Galleon's own Steam app id", () => {
+  test('is read from SteamAppId, and anything else is none', () => {
+    assert.equal(ownSteamApp({ SteamAppId: ` ${OWN} ` }), OWN)
+    for (const value of [undefined, '', '0', '-4', '12a', '1e3', '99999999999999999999']) {
+      assert.equal(ownSteamApp({ SteamAppId: value }), null, String(value))
+    }
+  })
+})
+
+/** A display whose root holds `focused` as the property, or none at all. */
+function fakeX11(focused: () => Buffer | null, atomExists = true): X11 & { closed: number } {
+  const x11 = {
+    root: 7,
+    closed: 0,
+    internAtom: async (name: string, onlyIfExists?: boolean) => {
+      assert.equal(name, FOCUSED_APP_ATOM)
+      assert.equal(onlyIfExists, true)
+      return atomExists ? 99 : null
+    },
+    getProperty: async (window: number, atom: number) => {
+      assert.deepEqual([window, atom], [7, 99])
+      const value = focused()
+      return value ? { type: 6, format: 32, value } : null
+    },
+    queryTree: async () => null,
+    inputFocus: async () => null,
+    close: () => {
+      x11.closed += 1
+    }
+  }
+  return x11
+}
+
+const cardinal = (n: number): Buffer => {
+  const value = Buffer.alloc(4)
+  value.writeUInt32LE(n)
+  return value
+}
+
+describe("gamescope's focused app, read without xprop", () => {
+  test('is read from the root window over one connection', async () => {
+    let opens = 0
+    let value = cardinal(GAME)
+    const x11 = fakeX11(() => value)
+    const reader = gamescopeReader({}, async () => {
+      opens += 1
+      return x11
+    })
+    assert.equal(await reader.read(), GAME)
+    value = cardinal(OWN)
+    assert.equal(await reader.read(), OWN)
+    assert.equal(opens, 1)
+    assert.equal(reader.unavailable(), false)
+    reader.close()
+    await new Promise((done) => setImmediate(done))
+    assert.equal(x11.closed, 1)
+  })
+
+  test('with no display to ask, it gives up for good', async () => {
+    let opens = 0
+    const reader = gamescopeReader({}, async () => {
+      opens += 1
+      return null
+    })
+    assert.equal(await reader.read(), null)
+    assert.equal(await reader.read(), null)
+    assert.equal(opens, 1)
+    assert.equal(reader.unavailable(), true)
+  })
+
+  test('on a display gamescope never marked, it closes it and gives up', async () => {
+    const x11 = fakeX11(() => assert.fail('nothing to read'), false)
+    const reader = gamescopeReader({}, async () => x11)
+    assert.equal(await reader.read(), null)
+    assert.equal(x11.closed, 1)
+    assert.equal(reader.unavailable(), true)
+  })
+
+  test('a read that fails or is malformed is no answer this time, not the end', async () => {
+    let value: Buffer | null = null
+    const reader = gamescopeReader({}, async () => fakeX11(() => value))
+    assert.equal(await reader.read(), null)
+    value = Buffer.from([1, 2])
+    assert.equal(await reader.read(), null)
+    assert.equal(reader.unavailable(), false)
+  })
+})
+
+describe('the watch', () => {
+  const tick = (): Promise<void> => new Promise((done) => setTimeout(done, 5))
+
+  test('follows the window when there is no gamescope (a missing xprop, or a desktop)', async () => {
+    const seen: FocusState[] = []
+    const watch = new FocusWatch((state) => seen.push(state), { ownApp: OWN, reader: null })
+    watch.start()
+    watch.setWindow({ focused: false })
+    watch.setWindow({ visible: false })
+    watch.setWindow({ focused: true })
+    assert.equal(watch.state, 'background')
+    watch.setWindow({ visible: true })
+    assert.deepEqual(seen, ['background', 'foreground'])
+    watch.stop()
+  })
+
+  test('follows gamescope while it answers, and says each change once', async () => {
+    const answers = [GAME, GAME, OWN, OWN, GAME]
+    let unavailable = false
+    const seen: FocusState[] = []
+    const watch = new FocusWatch((state) => seen.push(state), {
+      ownApp: OWN,
+      pollMs: 1,
+      reader: {
+        read: async () => {
+          if (answers.length === 0) unavailable = true
+          return answers.shift() ?? null
+        },
+        unavailable: () => unavailable
+      }
+    })
+    watch.start()
+    for (let i = 0; i < 20; i += 1) {
+      if (unavailable) break
+      await tick()
+    }
+    assert.equal(unavailable, true, 'it asked until the reader gave up')
+    // The last answer was none, so the window, still focused, decides.
+    assert.deepEqual(seen, ['background', 'foreground', 'background', 'foreground'])
+    watch.stop()
+  })
+
+  test('never asks gamescope without an app id of its own to compare', async () => {
+    const watch = new FocusWatch(() => undefined, {
+      ownApp: null,
+      reader: { read: async () => assert.fail('asked'), unavailable: () => false }
+    })
+    watch.start()
+    await tick()
+    watch.stop()
+  })
+
+  test('stops asking once stopped', async () => {
+    let reads = 0
+    const watch = new FocusWatch(() => undefined, {
+      ownApp: OWN,
+      pollMs: 1,
+      reader: {
+        read: async () => {
+          reads += 1
+          return GAME
+        },
+        unavailable: () => false
+      }
+    })
+    watch.start()
+    await tick()
+    watch.stop()
+    const after = reads
+    await tick()
+    await tick()
+    assert.ok(reads <= after + 1, `${reads} reads after ${after}`)
+  })
+})
