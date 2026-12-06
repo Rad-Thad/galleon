@@ -119,6 +119,35 @@ export interface TransferOptions {
   onChecking?: () => void
 }
 
+/**
+ * The validator `If-Range` may carry (RFC 9110, If-Range): a strong entity
+ * tag; with no tag at all, the date the file last changed, if that date is
+ * strong, which the reply says by being sent at least `STRONG_DATE_MS` after
+ * it. A weak tag rules out both. Without one a range goes plain, and only the
+ * 206 against a 200 tells a resumed file from a replaced one.
+ */
+export function validatorOf(headers: Headers): string | null {
+  const tag = headers.get('etag')?.trim()
+  if (tag) return tag.startsWith('W/') ? null : tag
+  const modified = headers.get('last-modified')?.trim()
+  if (!modified) return null
+  const changed = Date.parse(modified)
+  const sent = Date.parse(headers.get('date') ?? '')
+  return Number.isFinite(changed) && Number.isFinite(sent) && sent - changed >= STRONG_DATE_MS
+    ? modified
+    : null
+}
+
+/** How long after a change a reply's date must be for that change's date to be strong. */
+const STRONG_DATE_MS = 1000
+
+/** The headers that ask for the rest of a file from `received` on. */
+export function rangeHeaders(received: number, validator: string | null): Record<string, string> {
+  if (received <= 0) return {}
+  const range = { Range: `bytes=${received}-` }
+  return validator ? { ...range, 'If-Range': validator } : range
+}
+
 /** Where a transfer in progress is written. The file itself appears only once
  * it is whole. */
 export function partialPathOf(destination: string): string {
@@ -159,6 +188,14 @@ export async function fetchToFile(
   let received = 0
   if (options.resume) received = (await stat(partial).catch(() => null))?.size ?? 0
   else await rm(partial, { force: true }).catch(() => undefined)
+
+  /**
+   * What the server called the file it started sending, sent back as
+   * `If-Range` with every range after it. A file replaced on the server
+   * between two legs then comes back whole (200) and is started again,
+   * instead of its tail being appended to the old file's head.
+   */
+  let validator: string | null = null
 
   const took = log.since()
   let total = sizeHint
@@ -209,7 +246,7 @@ export async function fetchToFile(
       waitForBytes()
       const res = await transport.request(path, {
         signal: attemptStopped.signal,
-        headers: received > 0 ? { Range: `bytes=${received}-` } : {}
+        headers: rangeHeaders(received, validator)
       })
       // The server saying there is nothing past what is already on disk, which
       // makes the `.part` complete rather than the attempt a failure. Reached
@@ -242,6 +279,9 @@ export async function fetchToFile(
         await rm(partial, { force: true }).catch(() => undefined)
         received = 0
       }
+
+      // A 206 names the file too, which a resume from an earlier start needs.
+      if (!resumed || validator === null) validator = validatorOf(res.headers)
 
       // On a 206 the length is what is left to come, not the whole size.
       const declared = Number(res.headers.get('content-length') ?? 0)
