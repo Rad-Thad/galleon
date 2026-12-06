@@ -35,6 +35,8 @@ export interface SleepWatchDeps {
   reader: { read: FocusedAppReader; unavailable: () => boolean; close: () => void } | null
   /** Subscribes to what has the screen; returns the unsubscribe. */
   onRunning: (listener: (state: RunningState) => void) => () => void
+  /** Told each state the page is sent, for a check that times the wake. */
+  onState?: (state: FocusState) => void
   pollMs?: number
 }
 
@@ -45,6 +47,7 @@ export function watchSleep(window: SleepWindow, deps: SleepWatchDeps): () => voi
     if (stopped) return
     log.info('focus', state === 'background' ? 'asleep behind another app' : 'awake')
     window.webContents.send('focus:state', state)
+    deps.onState?.(state)
   }
   const watch = new FocusWatch(send, {
     ownApps: deps.ownApps,

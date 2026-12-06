@@ -103,6 +103,24 @@ describe('the sleep watch', () => {
     stop()
   })
 
+  test('tells onState each state the page is sent, and nothing once stopped', () => {
+    const window = fakeWindow()
+    const feed = runningFeed()
+    const told: FocusState[] = []
+    const stop = watchSleep(window, {
+      ownApps: [],
+      reader: null,
+      onRunning: feed.onRunning,
+      onState: (state) => told.push(state)
+    })
+    window.emit('blur')
+    window.emit('focus')
+    stop()
+    window.emit('blur')
+    assert.deepEqual(told, ['background', 'foreground'])
+    assert.deepEqual(told, window.sent)
+  })
+
   test("sleeps while a game of Galleon's own is up, and not while it starts", () => {
     const window = fakeWindow()
     const feed = runningFeed()

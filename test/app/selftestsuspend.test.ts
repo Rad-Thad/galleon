@@ -120,7 +120,9 @@ test('nothing runs behind a Steam target gamescope names in front, and Galleon d
     assert.equal(m['target.frames'], 0)
     assert.equal(m['target.intervals'], 0)
     assert.equal(m['target.timeouts'], 0)
-    assert.equal(typeof m['target.redrawMs'], 'number')
+    // Timed from the real watch waking the page, once gamescope named Galleon again.
+    assert.equal(typeof m['target.wakeMs'], 'number', JSON.stringify(m))
+    assert.ok((m['target.redrawMs'] as number) >= (m['target.wakeMs'] as number))
     // The real capture of the window after the return: a screen, not one colour.
     assert.equal(m['target.shotPixels'], 1)
     assert.ok((m['target.shotSameShare'] as number) < BLANK_SHARE, JSON.stringify(m))

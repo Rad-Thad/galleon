@@ -6677,3 +6677,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M3-03 stays `passes: false`. The next Deck nightly's `target.focusedBefore` says which id gamescope names: `galleon` settles it; `steam` or `other` needs a closer look at what Galleon's windows carry.
 - Next: #574 step 1 (the target half's redraw timed from the watch's wake), then M3-04 part 2 (#592). #468's safe default applies at 20:31 UTC today.
+
+## 2026-12-06 16:57 UTC session cse_0178hDCDikg2QznNXRKzSgza (routine run)
+
+- Device results: no new run since 69adaff (in the last entry).
+- Previous unit: #600 (M3-03, Galleon counts its shortcut's app id as its own), merged at 651e879eb748afa986f0729a1429519273c1b9ff. Evaluator: PASS. CI: x64 9:23, arm64 1:48.
+- Worked on: M3-03 (tracking #574, step 1), this PR: the target half's redraw is timed from the watch's own wake.
+  - `watchSleep` tells an `onState` each state it sends the page. The target half follows it: after gamescope names Galleon again, it waits for the watch to wake the page (`wakeMs`), then for a frame; `redrawMs` is the two together. The wake and the frame share one `REDRAW_MS` from the return; past it is `not-redrawn`, a fail. Without a return the half cannot pass, and nothing waits for a wake.
+  - This closes the gap #574 named: the page draws for a capture asleep or awake, so a raw frame proved nothing.
+- Evidence: `selftestsuspend.test.ts` 37 pass, 2 new: a late wake is timed into `redrawMs`; a watch that never wakes, wakes past `REDRAW_MS`, or wakes so late that the frame lands past it fails `not-redrawn`. Both fail without the change. `sleepwatch.test.ts` 7 pass, 1 new (`onState` sees what the page is sent). test:app `selftestsuspend` and `sleep` 5 pass; the app test now reads a `wakeMs` from the real watch, and `redrawMs` at least that.
+- Evaluator: FAIL first: the wake and the frame each had their own `REDRAW_MS`, so a pass could report almost twice the threshold. Fixed with one shared budget; the second pass is in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M3-03. #574's step 1 is in; steps 2 and 3 wait on the next Deck run. A pass needs the next Deck run's `target.focusedBefore` to read `galleon` (after #600) and Galleon to be named again after the target; while Steam's interface comes back instead, the target half skips `not-returned`.
+- Next: M3-04 part 2 (#592). #468's safe default applies at 20:31 UTC today.

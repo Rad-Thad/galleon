@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { BrowserWindow, app, protocol, safeStorage, screen } from 'electron'
-import { gamescopeReader, ownSteamApps, shortcutApp } from './focusstate.ts'
+import { gamescopeReader, ownSteamApps, shortcutApp, type FocusState } from './focusstate.ts'
 import { watchSleep } from './sleepwatch.ts'
 import { IMAGE_SCHEME, RomMixApp } from './app.ts'
 import { startCoreService, type CoreService } from './core-socket/service.ts'
@@ -233,11 +233,12 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       // harness, not this app, decides what the run may touch.
       // Galleon's sleep (`watchSleep`) for `focus.suspend` alone: a self-test
       // run otherwise keeps it off.
-      const sleepForCheck = (): (() => void) => {
+      const sleepForCheck = (onState?: (state: FocusState) => void): (() => void) => {
         const stopSleep = watchSleep(window, {
           ownApps: ownSteamApps(),
           reader: gamescopeReader(),
-          onRunning: (listener) => rommix.onRunning(listener)
+          onRunning: (listener) => rommix.onRunning(listener),
+          onState
         })
         return () => {
           stopSleep()

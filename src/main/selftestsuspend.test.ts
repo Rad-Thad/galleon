@@ -342,11 +342,16 @@ describe('focus.suspend behind the Steam target', () => {
     /** What the page runs per tick while the target is up. */
     away: Partial<Counts>
     draws: boolean
+    /** How long the page takes to draw once asked, on the fake clock. */
+    drawsAfterMs: number
     frame: Frame | null
     installs: boolean
     /** What gamescope names in front before the launch, while the target is up, and after. */
     focusedBefore: number | null
     launched: boolean
+    /** How long after gamescope names Galleon again the watch wakes the page. */
+    wakesAfterMs: number
+    onState: ((state: 'foreground' | 'background') => void) | null
     /** How long after the target ends gamescope still names something else. */
     returnsAfterMs: number
     endedAt: number | null
@@ -365,6 +370,7 @@ describe('focus.suspend behind the Steam target', () => {
       counts: { frames: 0, intervals: 0, timeouts: 0, heldStart: 0 },
       away: {},
       draws: true,
+      drawsAfterMs: 0,
       frame: DRAWN,
       installs: true,
       focusedBefore: OWN,
@@ -374,19 +380,28 @@ describe('focus.suspend behind the Steam target', () => {
       ownApps: [OWN],
       focused: TARGET,
       focusedAfter: OWN,
+      wakesAfterMs: 0,
+      onState: null,
       ended: new AbortController(),
       holdMs: 10_000,
       clock: { at: 0 }
     }
     const half = targetHalf({
-      watch: () => {
+      watch: (onState) => {
         f.log.push('watch')
+        // Asleep behind the target, as gamescope names it in front.
+        f.onState = onState ?? null
+        f.onState?.('background')
         return () => f.log.push('unwatch')
       },
       page: {
         install: async () => f.installs,
         read: async () => ({ ...f.counts }),
-        drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {})),
+        drawn: () => {
+          if (!f.draws) return new Promise<void>(() => {})
+          f.clock.at += f.drawsAfterMs
+          return Promise.resolve()
+        },
         shot: async () => f.frame
       },
       focused: async () =>
@@ -412,6 +427,12 @@ describe('focus.suspend behind the Steam target', () => {
             f.endedAt = f.clock.at
             f.ended.abort()
           }
+        } else if (
+          f.focusedAfter !== null &&
+          f.ownApps.includes(f.focusedAfter) &&
+          f.clock.at - (f.endedAt ?? 0) >= f.returnsAfterMs + f.wakesAfterMs
+        ) {
+          f.onState?.('foreground')
         }
         await Promise.resolve()
       }
@@ -446,6 +467,38 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(typeof result.metrics['target.redrawMs'], 'number')
     assert.ok((result.metrics['target.awayMs'] as number) >= AWAY_MS)
     assert.deepEqual(f.log, ['watch', 'unwatch'])
+  })
+
+  test('times the redraw from the return to the watch waking the page', async () => {
+    const f = targetFake()
+    f.wakesAfterMs = 1_000
+    const result = await measure(f)
+    assert.equal(result.result, 'pass', JSON.stringify(result))
+    const wakeMs = result.metrics['target.wakeMs'] as number
+    assert.ok(wakeMs >= 1_000, JSON.stringify(result))
+    assert.ok((result.metrics['target.redrawMs'] as number) >= wakeMs)
+  })
+
+  test('fails not-redrawn when the watch never wakes the page after a return', async () => {
+    // The page draws for a capture whether or not it is asleep, so only the
+    // watch's own wake proves Galleon came back.
+    const f = targetFake()
+    f.wakesAfterMs = Number.POSITIVE_INFINITY
+    const result = await measure(f)
+    assert.equal(result.result, 'fail', JSON.stringify(result))
+    assert.equal(result.reason, 'target.not-redrawn')
+    assert.equal(result.metrics['target.wakeMs'], null)
+    assert.equal(result.metrics['target.redrawMs'], null)
+    // A wake and a frame that together take past REDRAW_MS are no better.
+    const slow = targetFake()
+    slow.wakesAfterMs = REDRAW_MS - 1_000
+    slow.drawsAfterMs = 2_000
+    const late2 = await measure(slow)
+    assert.equal(late2.reason, 'target.not-redrawn', JSON.stringify(late2))
+    // A wake past REDRAW_MS is no better.
+    const late = targetFake()
+    late.wakesAfterMs = REDRAW_MS + 1_000
+    assert.equal((await measure(late)).reason, 'target.not-redrawn')
   })
 
   test('fails on frames or timers behind a target gamescope names in front', async () => {
