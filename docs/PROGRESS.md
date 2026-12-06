@@ -6703,3 +6703,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck.
 - Next: M3-04 part 3 (the wake detector: monotonic against wall-clock gap, `PrepareForSleep` where available, triggering the connectivity wait with capped, logged back-off), then part 4 (`network.resume`). #468's safe default applies at 20:31 UTC today.
+
+## 2026-12-06 17:45 UTC session cse_0178hDCDikg2QznNXRKzSgza (routine run)
+
+- Device results: no new run since 69adaff (DEVICE-RESULTS 69adaffe392a1b996cf2086d999acac9d1fdcac1@deck in this run's first entry).
+- Previous unit: #602 (M3-04 part 2, the recorded `If-Range` after a restart), merged at c0d9db96466351f1b7cb5c147c86722aeffd27f9. Evaluator: PASS. CI: x64 12:22, arm64 2:15. Medians over the last 10 PRs: x64 9:39, arm64 1:30, inside the budget.
+- This run merged #600 (M3-03: the shortcut's app id counts as Galleon's), #601 (M3-03, #574 step 1; READY-FOR-DEVICE M3-03) and #602.
+- Device / acceptance: M3-03 waits on the next Deck nightly's `target.focusedBefore` (#574 has the reading guide). M3-04 stays `passes: false`. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
+- Next: M3-04 part 3 (the wake detector), then part 4 (`network.resume`); #592 has the steps. No claim is held.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used.
