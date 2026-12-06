@@ -781,6 +781,20 @@ export class Store {
     this.setPending({ ...held, stoppedAs })
   }
 
+  /**
+   * Note what the server called one file of a transfer, on the record that
+   * outlives this run; null forgets it. Patched on, like `markPendingStopped`:
+   * it is only known once the file's first reply is in.
+   */
+  setPendingValidator(romId: number, file: string, validator: string | null): void {
+    const held = this.pending.find((item) => item.romId === romId)
+    if (!held || (held.validators?.[file] ?? null) === validator) return
+    const validators = { ...held.validators }
+    if (validator === null) delete validators[file]
+    else validators[file] = validator
+    this.setPending({ ...held, validators })
+  }
+
   /** Forget one — it finished, or the user cancelled it. */
   removePending(romId: number): void {
     const kept = this.pending.filter((item) => item.romId !== romId)

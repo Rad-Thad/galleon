@@ -773,6 +773,56 @@ describe('downloading a ROM', () => {
     assert.equal(sent[2].headers.get('if-range'), '"two"')
   })
 
+  test('a resume after a restart sends the recorded validator with its first range', async () => {
+    const { store } = fakeStore()
+    const destination = join(scratch(), 'sonic.md')
+    writeFileSync(`${destination}.part`, '01234')
+    const told: (string | null)[] = []
+    const sent = serve((_request, index) =>
+      index === 0
+        ? // Replaced since the last run: the whole new file, not the range.
+          new Response('abcdefghij', { headers: { etag: '"two"' } })
+        : assert.fail('asked twice')
+    )
+
+    await new RommClient(store).downloadRom(
+      rom,
+      destination,
+      () => undefined,
+      new AbortController().signal,
+      { resume: true, validator: '"one"', onValidator: (named) => told.push(named) }
+    )
+
+    assert.equal(readFileSync(destination, 'utf8'), 'abcdefghij')
+    assert.equal(sent[0].headers.get('range'), 'bytes=5-')
+    assert.equal(sent[0].headers.get('if-range'), '"one"')
+    // The file that came instead is what is recorded now.
+    assert.deepEqual(told, ['"two"'])
+  })
+
+  test('a recorded validator is told once when learned, and never sent without a resume', async () => {
+    const { store } = fakeStore()
+    const destination = join(scratch(), 'sonic.md')
+    const told: (string | null)[] = []
+    const sent = serve((_request, index) =>
+      index === 0
+        ? new Response(broken('01234'), { headers: { etag: '"one"' } })
+        : new Response('56789', { status: 206, headers: { etag: '"one"' } })
+    )
+
+    await new RommClient(store).downloadRom(
+      rom,
+      destination,
+      () => undefined,
+      new AbortController().signal,
+      { validator: '"stale"', onValidator: (named) => told.push(named) }
+    )
+
+    assert.equal(sent[0].headers.get('if-range'), null)
+    assert.equal(sent[1].headers.get('if-range'), '"one"')
+    assert.deepEqual(told, ['"one"'])
+  })
+
   test('If-Range carries a strong date only without a tag, and nothing weak', async () => {
     const { store } = fakeStore()
     const modified = 'Wed, 02 Dec 2026 10:00:00 GMT'

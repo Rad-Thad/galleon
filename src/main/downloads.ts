@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 import { mkdir, rm, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { archiveIsTheRom, chooseLaunchFile, isServerPlaylist, pathInGame } from '@shared/gamefiles'
-import { isStopped, type DownloadItem, type RommRom } from '@shared/types'
+import { isStopped, WHOLE_TRANSFER, type DownloadItem, type RommRom } from '@shared/types'
 import { SAMPLE_MS, sampleRate, startRate } from '@shared/transferrate'
 import { fits, spaceOf } from './disk.ts'
 import { unpack, writePlaylist, type InstallResult } from './install.ts'
@@ -22,6 +22,15 @@ import {
 import { safeJoin } from './safepath.ts'
 import { isZip } from './zip.ts'
 import type { Store } from './store.ts'
+
+/** How one game's transfer runs: from scratch or resumed, and what its record held. */
+interface Transfer {
+  resume: boolean
+  resumable: boolean
+  controller: AbortController
+  /** `PendingDownload.validators` from the record being resumed; empty otherwise. */
+  validators: Record<string, string>
+}
 
 /**
  * Downloads ROMs from RomM into the library, and reconciles the library with
@@ -899,7 +908,9 @@ export class DownloadManager extends EventEmitter {
         files: holding.files,
         ownsFolder: holding.ownsFolder,
         fileName: rom.fs_name,
-        totalBytes: rom.fs_size_bytes
+        totalBytes: rom.fs_size_bytes,
+        // Kept only with the bytes they describe.
+        ...(resume && recorded?.validators ? { validators: recorded.validators } : {})
       })
       this.emitUpdate()
 
@@ -912,7 +923,12 @@ export class DownloadManager extends EventEmitter {
         unpacks: !perFile.available && asDirectory
       })
 
-      const transfer = { resume, resumable, controller }
+      const transfer = {
+        resume,
+        resumable,
+        controller,
+        validators: (resume && recorded?.validators) || {}
+      }
       const stopWatching = this.watchRate(item)
       const installed = await (
         perFile.available
@@ -1075,6 +1091,22 @@ export class DownloadManager extends EventEmitter {
   }
 
   /**
+   * The validator a file's resume sends as `If-Range`, and where a newly
+   * learned one is recorded. See `PendingDownload.validators`.
+   */
+  private validatorFor(
+    romId: number,
+    file: string,
+    resume: boolean,
+    transfer: Transfer
+  ): { validator: string | null; onValidator: (validator: string | null) => void } {
+    return {
+      validator: resume ? (transfer.validators[file] ?? null) : null,
+      onValidator: (validator) => this.store.setPendingValidator(romId, file, validator)
+    }
+  }
+
+  /**
    * Fetch a game one file at a time, into the folder it will be played from.
    *
    * There is nothing to unpack afterwards: the files land under the names the
@@ -1086,7 +1118,7 @@ export class DownloadManager extends EventEmitter {
     rom: RommRom,
     item: DownloadItem,
     where: { dir: string; system: string; asDirectory: boolean },
-    transfer: { resume: boolean; resumable: boolean; controller: AbortController }
+    transfer: Transfer
   ): Promise<InstallResult> {
     const files = filesToFetch(rom)
     item.totalBytes = files.reduce((sum, file) => sum + file.file_size_bytes, 0)
@@ -1150,7 +1182,8 @@ export class DownloadManager extends EventEmitter {
               resumable: transfer.resumable,
               // Hashing a track of a large game is minutes of work; without
               // this the row goes on saying "Downloading" throughout it.
-              onChecking: () => this.sayChecking(item)
+              onChecking: () => this.sayChecking(item),
+              ...this.validatorFor(rom.id, name, resume, transfer)
             }
           )
         }
@@ -1233,7 +1266,7 @@ export class DownloadManager extends EventEmitter {
     rom: RommRom,
     item: DownloadItem,
     where: { dir: string; path: string; system: string; asDirectory: boolean; flat: boolean },
-    transfer: { resume: boolean; resumable: boolean; controller: AbortController }
+    transfer: Transfer
   ): Promise<InstallResult> {
     const downloadTo = where.asDirectory ? `${where.path}.zip` : where.path
 
@@ -1262,7 +1295,8 @@ export class DownloadManager extends EventEmitter {
       {
         resume: transfer.resume,
         resumable: transfer.resumable,
-        onChecking: () => this.sayChecking(item)
+        onChecking: () => this.sayChecking(item),
+        ...this.validatorFor(rom.id, WHOLE_TRANSFER, transfer.resume, transfer)
       }
     )
     // The last chunk is almost never on a throttle boundary, so the final byte

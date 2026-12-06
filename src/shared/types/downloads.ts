@@ -181,4 +181,16 @@ export interface PendingDownload {
    * cautious answer: paused, and waiting to be asked.
    */
   stoppedAs?: 'paused' | 'stalled'
+  /**
+   * What the server called each file when its bytes started arriving (see
+   * `validatorOf`), by the file's name in `files`, or `WHOLE_TRANSFER` for a
+   * game fetched in one piece. Sent back as `If-Range` on the first range after
+   * a restart, so a file replaced on the server in the meantime comes back
+   * whole instead of its tail being appended to the old file's head. Absent
+   * where the server gave none, or on a record written before it was kept.
+   */
+  validators?: Record<string, string>
 }
+
+/** The key in `PendingDownload.validators` for a game fetched in one piece. */
+export const WHOLE_TRANSFER = ''

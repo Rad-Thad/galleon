@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
 import type { EmulatorState } from '@config/emulators'
 import { STALL_MS, type TransferRate } from '@shared/transferrate'
-import { SHARED_LIBRARY, type DownloadItem, type RommRom } from '@shared/types'
+import { SHARED_LIBRARY, WHOLE_TRANSFER, type DownloadItem, type RommRom } from '@shared/types'
 import { spaceOf } from './disk.ts'
 import { DownloadManager } from './downloads.ts'
 import { Library } from './library.ts'
@@ -35,7 +35,8 @@ import {
   CorruptDownloadError,
   RommClient,
   RommError,
-  UnreachableError
+  UnreachableError,
+  type TransferOptions
 } from './romm/index.ts'
 import { resolveRoot, rootPaths } from './root.ts'
 import { Store } from './store.ts'
@@ -225,12 +226,17 @@ function fakeClient(
     zip?: Record<string, string>
     /** A whole-ROM transfer stays on the wire until this settles. See `heldWire`. */
     hold?: Promise<void>
+    /** What the server calls each file it sends, told to the queue as a transfer would. */
+    names?: string
   } = {}
 ): {
   client: RommClient
   resumed: boolean[]
+  /** The validator each fetch was handed to send as `If-Range`. */
+  validators: (string | null)[]
 } {
   const resumed: boolean[] = []
+  const validators: (string | null)[] = []
   const client = {
     async supportsRange() {
       return options.ranges !== false
@@ -243,9 +249,11 @@ function fakeClient(
       destination: string,
       onProgress: (progress: { received: number; total: number }) => void,
       _signal: AbortSignal,
-      opts: { resume?: boolean; onChecking?: () => void } = {}
+      opts: TransferOptions = {}
     ) {
       resumed.push(opts.resume === true)
+      validators.push(opts.validator ?? null)
+      if (options.names) opts.onValidator?.(options.names)
       if (options.checks) opts.onChecking?.()
       if ([options.corruptFile].flat().includes(resumed.length)) {
         await rm(`${destination}.part`, { force: true })
@@ -281,9 +289,11 @@ function fakeClient(
       destination: string,
       onProgress: (progress: { received: number; total: number }) => void,
       _signal: AbortSignal,
-      opts: { resume?: boolean; onChecking?: () => void } = {}
+      opts: TransferOptions = {}
     ) {
       resumed.push(opts.resume === true)
+      validators.push(opts.validator ?? null)
+      if (options.names) opts.onValidator?.(options.names)
       await options.hold
       const contents = options.contents ?? 'rom bytes'
       // The break happens once, on the first attempt: what is being tested is
@@ -322,7 +332,7 @@ function fakeClient(
       onProgress({ received: contents.length, total: contents.length })
     }
   } as unknown as RommClient
-  return { client, resumed }
+  return { client, resumed, validators }
 }
 
 /**
@@ -356,6 +366,7 @@ function manager(
     hold?: Promise<void>
     /** Whether the folder the library is in counts as on a card that is out. */
     card?: { out: boolean }
+    names?: string
   } = {}
 ): {
   downloads: DownloadManager
@@ -1164,6 +1175,39 @@ describe('after a restart', () => {
     assert.deepEqual(resumed, [true])
   })
 
+  test('the validator the server gave is kept with the record and sent after a restart', async () => {
+    const { downloads, store } = manager({
+      contents: '0123456789',
+      breakAfter: 4,
+      names: '"one"'
+    })
+    await downloads.enqueue(rom())
+    await settled(downloads, 1)
+    assert.deepEqual(store.pending[0]?.validators, { [WHOLE_TRANSFER]: '"one"' })
+
+    const { client, validators } = fakeClient({ contents: '0123456789', roms: { 1: rom() } })
+    const next = queue(store, client, new Library(store, client, cache(client), () => null))
+    await next.restorePending()
+    await next.enqueue(rom())
+    assert.equal((await settled(next, 1)).state, 'done')
+    assert.deepEqual(validators, ['"one"'])
+  })
+
+  test('a fresh start sends no validator, and drops the one recorded for other bytes', async () => {
+    const { downloads, store } = manager({ contents: '0123456789', breakAfter: 4, names: '"one"' })
+    await downloads.enqueue(rom())
+    await settled(downloads, 1)
+
+    // The server now calls the game something else, so the bytes are not resumed.
+    const renamed = rom({ fs_name: 'Sonic the Hedgehog (Europe).md' })
+    const { client, validators } = fakeClient({ contents: '0123456789', roms: { 1: renamed } })
+    const next = queue(store, client, new Library(store, client, cache(client), () => null))
+    await next.restorePending()
+    await next.enqueue(renamed)
+    await settled(next, 1)
+    assert.deepEqual(validators, [null])
+  })
+
   test('a transfer RomMix was killed during is offered again, not lost', async () => {
     // No pause, no failure, no cleanup: the process simply stops, which is what
     // a desktop closing it or a machine losing power looks like. The bytes and
@@ -1613,6 +1657,21 @@ describe('a game fetched one file at a time', () => {
     // The descriptor, not the largest track.
     assert.equal(installed?.launchPath, join(dir, 'disc.cue'))
     assert.equal(installed?.sizeBytes, 104)
+  })
+
+  test("each file's validator is kept by its name and sent when that file resumes", async () => {
+    const { downloads, store } = manager({ perFile: true, breakAfter: 4, names: '"one"' })
+    await downloads.enqueue(multi())
+    await settled(downloads, 2)
+    assert.deepEqual(store.pending[0]?.validators, { 'disc (Track 1).bin': '"one"' })
+
+    const { client, validators } = fakeClient({ perFile: true, roms: { 2: multi() } })
+    const next = queue(store, client, new Library(store, client, cache(client), () => null))
+    await next.restorePending()
+    await next.enqueue(multi())
+    assert.equal((await settled(next, 2)).state, 'done')
+    // Only the file it was learned for carries it.
+    assert.deepEqual(validators, ['"one"', null, null])
   })
 
   test('a file name that climbs out of the game folder is refused, not followed', async () => {
