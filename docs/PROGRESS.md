@@ -6711,4 +6711,4 @@ Lines the tooling reads (exact forms):
 - This run merged #600 (M3-03: the shortcut's app id counts as Galleon's), #601 (M3-03, #574 step 1; READY-FOR-DEVICE M3-03) and #602.
 - Device / acceptance: M3-03 waits on the next Deck nightly's `target.focusedBefore` (#574 has the reading guide). M3-04 stays `passes: false`. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
 - Next: M3-04 part 3 (the wake detector), then part 4 (`network.resume`); #592 has the steps. No claim is held.
-- Notes: the run stopped at a clean boundary, with the session's context heavily used.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. `claude/progress-run-end` on the remote holds an old merged commit, so a push to that name is refused; #603 opened from it by mistake and was closed. Name a PROGRESS-only branch freshly (`claude/progress-<epoch>`), and give its PR body a `Feature: none (<why>)` line: editing the body later does not run CI again.
