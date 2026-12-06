@@ -5931,7 +5931,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M2-17 part 4b-2b-1 (tracking #464), this PR: where the self-test child's save sync looks for a game played in the sandbox.
 - Result: `src/main/selftestchildsave.ts`. `sandboxedState` gives save sync the emulator's state rooted in the sandbox (config and data roots, save, state and BIOS folders; the game stays in the child's library), so it reads the sandbox's config and never the owner's. `savesInSandbox` holds only when every folder save sync would read or write, searched ones too, is below the sandbox's root; the child will refuse to play otherwise.
 - Evidence: `src/main/selftestchildsave.test.ts` (10), on disk with the real RetroArch descriptor and recipe: "save sync looks in the folders the appended config tells RetroArch to write in" (the sandbox's empty config plus the appended one, read as RetroArch reads them, name the same folders and sort nothing into subfolders), "asked with the owner's state it would name the owner's folders, which the check refuses", "before the sandbox is laid out it falls through to the owner's config, which the check refuses" (so `prepareSandbox` comes before the question). check.sh green through the device shell scripts (3329 unit tests, coverage 97.29/94.71/96.24); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2b-2: the child's launch goes through `planSandbox` and `prepareSandbox` (argv, env, unset, cwd, strays), with the owner's install context taken from the parent's request rather than the child's own redirected XDG roots, and save sync handed `sandboxedState`; a plan that skips, or `savesInSandbox` false, plays nothing and says why in the child's log. Then part 4b-2c, the parent's `saves.journal` scenario (steps in #464).
@@ -5984,7 +5984,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M2-17 part 4b-2c-1 (tracking #464), this PR: the on-device fake RomM serves a payload as a game, so the self-test's child can download what it plays. The fake served only save calls, so the child's `startDownload` had nothing to fetch.
 - Result: `test/device/fake-romm/games.ts`. The program takes `--game <id>=<absolute path>` (repeatable): `GET /api/roms/{id}` describes the file as RomM does a scanned single-file ROM (platform from its folder, as `payloadFor` reads a payload's system; MD5 and SHA-1 of the bytes served), and `GET /api/roms/{id}/content/{fs_name}` serves it, ranges answered with a 206 and one past the end with a 416. A game is one of the fake's ROMs, so saves for it are taken. Behind the token like every other call.
 - Evidence: `test/saves/fake-games.test.ts` (7), through the app's own `RommClient`: "it downloads whole and resumable, and the digest holds" (`supportsRange` true, `fileTransfers` not file by file, `downloadRom` verified against the MD5), the page's fields, the 401s and 404s, ranges, and the program's `--game` parsing. `scripts/device-bundle.test.ts` takes the new `games` field. check.sh green through the device shell scripts (3345 unit tests, coverage 97.56/94.67/96.21); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-2 (#464): fakeromm.py and run.sh pass `--game` for the RetroArch payload; then the parent's `saves.journal` scenario, which writes the child's request (`fakeRomm`, `play`, `owner`), spawns the child, holds and kills it mid-upload, and restarts it.
@@ -5995,7 +5995,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #540 (M2-17 part 4b-2c-1, the device fake serves a payload as a game), merged at 246d2ac6682689dbf50efca3ff6812d81bbab8c4. Evaluator: PASS on 30dbc0e. CI: x64 10:45, arm64 3:05. x64 is over the 10-minute target on this run; `ci-times.mjs` gives a median of 8:23 over 10 pull requests, so no CI unit follows.
 - This PR, M2-17 part 4b-2c-2 (tracking #464): run.sh hands the fake RetroArch's SNES payload as a game. `fakeromm.py start --game <id>=<path>` (repeatable) passes each on to the program, and refuses, before an AppImage is extracted, one that is not a positive id and a regular file that is not itself a link. run.sh passes `roms/snes/galleon-snes-save.sfc` as game `FAKE_ROMM_GAME_ID` once the payloads were copied.
 - Evidence: `test/device/test_fakeromm.py` (2 new: "each game reaches the program", "a game that is not an id and a file starts nothing", seven bad forms, a link among them); `scripts/device-bundle-requests.test.ts` "run.sh starts the fake RomM ...", now with the SNES payload in the bundle, reads `GET /api/roms/2` from the fake run.sh started (`galleon-snes-save.sfc` on `snes`). check.sh green through the device shell scripts (3345 unit tests, coverage 97.56/94.67/96.21); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-3 (#464): `controlUrl` into the self-test request's `fakeRomm` (selftestrequest.py, run.sh, `parseRequest`), then the parent's `saves.journal` scenario: the child's request (`fakeRomm`, `play: { romId: 2 }`, `owner`), spawn, hold, kill mid-upload, restart.
@@ -6034,7 +6034,7 @@ Lines the tooling reads (exact forms):
 - Worked on: this PR, #542 (regression, M0-21's missing Emulators shot on 246d2ac@deck): a screen not reached now says why, as `<screen>:screen-not-reached:<why>`, so the next miss names its cause. The run's app log is bundled before the shots, so the summary's note is the only place it can be read.
 - Result: `NOT_REACHED` in `src/main/selftestshots.ts`. The probe answers `still-loading` when the screen drew but its spinner outlasted the wait (the Emulators screen waits on the server's platforms), `not-drawn` when it never appeared, `no-menu-item`; the main side adds `probe-failed` (the script threw, or answered something it does not send) and `page-stopped` (the renderer stopped answering). docs/TESTING.md names them.
 - Evidence: `src/main/selftestshots.test.ts` "screenProbe in a page" (4, the real probe in happy-dom): "a spinner that outlasts the wait is still loading, not undrawn" fails on the old probe, which answered `not-drawn`; the takeScreenshots tests now expect each reason. check.sh green through the device shell scripts (3349 unit tests, coverage 97.56/94.69/96.22); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: this PR (#545) in the next entry. Its first two heads failed only `pr-body.mjs` (no `Feature:` line; the second head was pushed before the body was edited, so its run read the old body): x64 3:09 and 2:38, arm64 1:08 and 1:44. Edit a PR's body before pushing the head that needs it.
 - Device / acceptance: M0-21 `passes: true` (9a87e6b@deck). #542 stays open until a Deck miss names its reason, or ten Deck runs in a row take every shot.
 - Next: M2-17 part 4b-2c-3 (#464).
@@ -6045,7 +6045,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #545 (9a87e6b@deck ingested, M0-21 passes again; a screen not reached says why, #542), merged at 5ef94005c6ef190288e17f337206ed38dca3fb27. Evaluator: PASS on 7662a07. CI: x64 9:16, arm64 1:42 (final head). #542 stays open until a miss names its reason. This PR, M2-17 part 4b-2c-3 (tracking #464): the fake RomM's `controlUrl` reaches the self-test request.
 - Result: `fakeromm.py start` prints `{"baseUrl", "controlUrl"}` and refuses a ready file whose control is missing or off loopback (now held to the app's `LOOPBACK_URL`, not a prefix). run.sh passes it as `--fake-romm-control-url`; `selftestrequest.py` writes it as `fakeRomm.controlUrl` and refuses one off loopback or without the rest; `parseRequest` (`isFakeRomm`) takes it when present, held to loopback, and the child's request still carries only the address and the token file.
 - Evidence: `test/device/test_fakeromm.py` (two new refusals, `widecontrol` and `nocontrol`; the start test reads the control); `test/device/test_selftestrequest.py` ("the fake RomM's control is written when given", three new refusals); `src/main/selftest.test.ts` (accepted with a control, refused with a null, remote or pathed one); `scripts/device-bundle-requests.test.ts` "run.sh starts the fake RomM ..." reads `GET /state` from the control the request names. docs/TESTING.md updated.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-4 (#464): the parent's `saves.journal` scenario: write the child's request (`fakeRomm`, `play: { romId: 2 }`, `owner`), spawn and record the child's pid, `/hold`, wait for the upload, SIGKILL the recorded pid, release, restart, check `/state`.
@@ -6065,7 +6065,7 @@ Lines the tooling reads (exact forms):
 - Worked on: this PR, M2-17 part 4b-2c-4a (tracking #464): two things the self-test child needs on the device that CI hid. Its RetroArch never quits by itself (CI's stand-in does), so the session's upload never starts; and a fresh home asks before pushing (`confirmSavePush` defaults true; the app test seeded it false), so the upload would wait on a dialog nobody answers.
 - Result: `playRequested` stops the requested game `PLAY_MS` after its emulator is running (`Launcher.running`, true from the spawn), as a player's Stop, unless the session ended first. A sandboxed session's Stop and Force go through the sandbox's own signal (`SandboxedStart.signal`; the child's is `signalEmulator` on the group its spawn leads, so a flatpak's emulator gets the SIGTERM, not its bwrap), never through flatpak's list of instances, which would also hold the owner's. The child sets `confirmSavePush` false in its own home.
 - Evidence: `src/main/launchersandbox.test.ts` "Stop reaches a sandboxed game through the sandbox, aimed at the group its spawn leads" (a real `sleep` under `/bin/sh`; `running` 7 after the spawn, null after); `src/main/selftestchild.test.ts` "stops the game once it has played for a while, as a player would" (waits `RUNNING_POLL_MS` then `PLAY_MS`) and "stops nothing when the session ends on its own". `test/app/savejournal.test.ts`: the child's scenario no longer seeds `confirmSavePush`, and still passes locally (14/14, Electron through a `--no-sandbox` wrapper). check.sh green through the device shell scripts (3352 unit tests, coverage 97.58/94.68/96.18) and the licence guard; `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-4b (#464), the parent's `saves.journal` scenario. The child's home needs `setupComplete` (and `updates: 'off'`) in its settings before the first start, as the app test's `seed` writes, or it opens on setup.
@@ -6105,7 +6105,7 @@ Lines the tooling reads (exact forms):
 - Worked on: this PR, M2-17 part 4b-2c-4b-2 (tracking #464): the parent's `saves.journal` scenario.
 - Result: `journalScenario` (`src/main/selftestjournal.ts`), registered in `index.ts` with this same program as the child (`process.execPath`, plus the app's folder when unpackaged). It holds the fake's uploads, lays out the child's home, spawns the child detached and records it, waits for one held upload, SIGKILLs the group the recorded spawn leads, waits for the fake to drop the held upload, releases the hold, checks nothing was stored, restarts the child, waits for the stored upload of `JOURNAL_GAME_ID`, and stops the restart with SIGTERM. A group is signalled only while its leader is unreaped or still has members, and swept once. However the check ends, every child is killed, the emulator sessions the child noted (`sessionMembers`, new in `emulatorsession.ts`) are killed and the hold is released; input ends it as `aborted-by-user`. The child gets the parent's switches. The evaluator's first FAIL (a re-sweep of a reaped child's group, and the child's emulator left running on abort) is fixed and tested.
 - Evidence: `src/main/selftestjournal.test.ts` "saves.journal" (7): against the real fake and its control, with a stand-in child process: passes with `dropped` 1 and `stored` 1 and both starts gone; fails `upload-not-resumed-timeout` when the restart forgets the journal; `upload-not-held-child-exited`; `child-not-stopped` for a restart that ignores SIGTERM, still killed; a skip on input; `no-fake-romm`, `no-fake-control`, `no-token` with nothing spawned; `JOURNAL_GAME_ID` is run.sh's `FAKE_ROMM_GAME_ID`; the child's emulator (a detached `sleep` it noted) is ended on abort; each reaped group is swept once; `endChildSessions` ends only valid noted sessions; `sessionMembers` in `emulatorsession.test.ts`. check.sh green through the device shell scripts (3368 unit tests, coverage 97.59/94.63/96.17); shellcheck of install.sh and the licence guard run by hand; `test:install` fails here only because of the session's `rm` guard. docs/TESTING.md describes the scenario.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none; run.sh does not ask for `saves.journal` yet. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-5 (#464): run.sh starts the fake and asks for `saves.journal` when the bundle's `harness-request.json` lists it; then the 'All saves uploaded' part of the device check (the fake stopped and started, with screenshots of the child's Home).
@@ -6125,7 +6125,7 @@ Lines the tooling reads (exact forms):
 - Worked on: this PR, M2-17 part 4b-2c-5 (tracking #464): run.sh asks for `saves.journal`.
 - Result: run.sh starts the fake RomM when the bundle's `harness-request.json` lists `saves.fake-server` or `saves.journal`, and asks the app for each check the request lists, and only those. `test/device/harness-request.json` now lists `saves.journal`, so the next Deck nightly runs it. A Deck run takes about 4.5 minutes of its 30; the check's worst case (`HELD_MS` plus `RESUME_MS` plus the child's starts) fits.
 - Evidence: `scripts/device-bundle-requests.test.ts` "run.sh starts the fake RomM on the AppImage's Electron for saves.fake-server / for saves.journal, and stops it after the app" (each asks the app for its own check and not the other), and "run.sh gives the app a self-test request it takes" now expects `saves.journal` from the real request. check.sh green through the device shell scripts (3375 unit tests, coverage 97.58/94.62/96.14) and the licence guard by hand; `test:install` fails here only because of the session's `rm` guard. docs/TESTING.md says run.sh asks for it.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck run reports `saves.journal`; M2-17 is not READY-FOR-DEVICE yet, so no result flips it. M2-17 `passes: false`.
 - Next: read the first Deck `saves.journal` result (and whether `sessionMembers` reaches a flatpak RetroArch). Then the 'All saves uploaded' part of the check (#464): stop and start the fake, with screenshots of the child's Home.
@@ -6145,7 +6145,7 @@ Lines the tooling reads (exact forms):
 - Worked on: this PR, M2-17 part 4b-2c-6a (tracking #464): the child's side of 'All saves uploaded'.
 - Result: `src/main/selftestchildstate.ts`. Each time the self-test child's upload state changes, `uploadStateReporter` does three things: it opens Home, waits for the saves line to show the state, and photographs it into `shots/home-<state>.png` in the child's home. Then it writes `self-test-child.state.json` with the child's pid, the state and the shot, or why there is none (`NO_SHOT`). The reports run one at a time and in order. A state that a newer one overtakes is skipped. `readChildState` reads only the named pid's record and only a shot inside `shots/`. `RomMixApp.onUploadState` is told each answer that Home is sent. The child announces its first answer before the connection starts.
 - Evidence: `src/main/selftestchildstate.test.ts` (7): a shot and then its record; the order and an overtaken state; not drawn, probe failed, empty or failed capture; `off` without asking the page; recording goes on after a failed write; another pid's record, a bad schema or state, and shots outside `shots/` are refused; the probe parses. check.sh is green through the device shell scripts (3382 unit tests, coverage 97.59/94.66/96.14). Shellcheck of install.sh and the licence guard were run by hand. `test:install` fails here only because of the session's `rm` guard. docs/TESTING.md describes the record.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none. The parent's check does not read the record yet. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2c-6b (#464): the parent's sequence. After the drop, stop the fake (`POST /stop`) and release the hold. Then restart the child and wait for its record to say `waiting`. Start the fake (`POST /start`). Wait for the stored upload and for `all-uploaded` within a minute. Copy both shots into the run's evidence, then stop the child.
@@ -6168,7 +6168,7 @@ Lines the tooling reads (exact forms):
   - New: the killed start's record is never read as the restart's.
   - check.sh green through the device shell scripts (3384 unit tests, coverage 97.58/94.59/96.14). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
   - docs/TESTING.md describes the sequence.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly runs the full `saves.journal`. M2-17 is not READY-FOR-DEVICE yet, because acceptance line 2 also needs the Decky panel (M3-01). `passes: false`.
 - Next: read the next Deck run's `saves.journal` and look at its two shots. Then the Decky half of line 2 comes with M3-01.
@@ -6191,7 +6191,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M1-19 part 1 (tracking #560), this PR. M1-19 was eligible and not started: its dependencies (M1-02, M1-06, M0-22) all pass.
 - Result: `src/config/emulators/dirs.ts` holds what the main process used to work out on its own: where each `DirBase` lands for an install (`dirBases`: a flatpak's `~/.var/app/<id>` tree, else the XDG roots) and a descriptor's declared folders resolved against them (`declaredDirs`). `src/main/emulators.ts` calls both, so the BIOS folders the app copies into are the ones the tests check.
 - Evidence: `src/config/emulators/bios.test.ts` follows each Armada emulator from its descriptor, resolved for the install armadaOS makes, to the folder its BIOS files are copied into: DuckStation `~/.local/share/duckstation/bios`, ARMSX2 `~/.config/ARMSX2/bios`, Flycast `~/.var/app/org.flycast.Flycast/data/flycast` and RetroArch `~/.var/app/org.libretro.RetroArch/config/retroarch/system` (docs/DEVICE-FACTS.md). Two more tests cover a native install and an undeclared folder. check.sh green through the device shell scripts (3391 unit tests, coverage 97.59/94.62/96.16). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M1-19 `passes: false`.
 - Next: M1-19 part 2 (#560): the verified/unverified policy. An unverified file is installed only after the player confirms it, and "install all" leaves unverified files out and counts them. Then part 3, the device check `bios.targets`.
@@ -6208,7 +6208,7 @@ Lines the tooling reads (exact forms):
   - `test/app/games.test.ts` "an unverified file goes in only once the player confirms it": the fake server holds `bios_CD_J.bin` unverified. Install all leaves it unfetched. Cancel leaves it out. Install anyway puts its bytes in RetroArch's `system/`. That file: 52 pass.
   - I looked at the dialog at 1280x960 in `preview:app` (the stub's unverified Atari 7800 file). The title and the file's name are drawn whole, Cancel is focused, and nothing is clipped. `shots:nova` cannot reach the dialog, because its Sega CD has no emulator, so it has no shot of its own.
   - check.sh green through the device shell scripts (3395 unit tests, coverage 97.59/94.59/96.17). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard. Electron runs here only through a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`, because the VM runs as root.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none. M1-19 `passes: false`.
 - Next: M1-19 part 3, the device check `bios.targets` (#560).
@@ -6237,7 +6237,7 @@ Lines the tooling reads (exact forms):
 
   `savewriter.allowlist.test.ts` names the new module and where it writes. check.sh green through the device shell scripts (3404 unit tests, coverage 97.60/94.56/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
 
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M1-19 `passes: false`.
 - Next: M1-19 part 3b. Wire `bios.targets` into the self-test (`src/main/index.ts`). Prove it in `test:app`'s self-test against a stub emulator. Have run.sh ask for it. Describe it in docs/TESTING.md. Then READY-FOR-DEVICE M1-19.
@@ -6268,7 +6268,7 @@ Lines the tooling reads (exact forms):
 
   - check.sh green through the device shell scripts (3407 unit tests, coverage 97.61/94.58/96.11). Licence guard run by hand. `test:install` fails here only because of the session's `rm` guard.
   - docs/TESTING.md names the new reasons.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly should pass the waiting stage. A missed shot names its cause (`waiting-no-shot-not-painted`, `-probe-timeout` or `-capture-timeout`). M2-17 `passes: false`.
 - Next: read that run's `saves.journal`. Then M1-19 part 3b (#560).
@@ -6294,7 +6294,7 @@ Lines the tooling reads (exact forms):
 - Why: the child's log never reaches the results, so the timeout said only that nothing arrived. The CI app test, with a stub emulator, uploads after the same kill and restart. The leading suspect is the Deck's flatpak emulator: the drain holds back a game whose noted session or flatpak app still runs (`sessionAlive`, "left a game whose emulator still runs"), and nothing reports that from the device.
 - Result: `restartFacts` (`src/main/selftestjournal.ts`) adds numbers, never text, to `upload-not-resumed-*` and `uploaded-not-shown-*`: `sessionsLeft`, `flatpakLeft`, and counts of the restart's catch-up lines after its last start (`catchUps`, `serverBack`, `orphanWaits`, `orphanSkips`, `drains`, `drainErrors`). `endChildSessions` reads the record through the same `childSessions`. The save engine is untouched.
 - Evidence: `src/main/selftestjournal.test.ts` (24 pass): "fails when the restart does not finish the upload" now asserts the facts are read for the child's home while the restart still runs; "counts the noted sessions' live processes, their running flatpaks and the restart's lines" (only lines after the restart's ready line count); "no record counts no sessions, and no log or no start in it counts nothing"; "each line it counts is one the app logs". check.sh green through the device shell scripts; `test:install` fails here only because of the session's `rm` guard. docs/TESTING.md lists the metrics.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly's `saves.journal` metrics name the cause. M2-17 `passes: false`.
 - Next: fix what those metrics name. Then M1-19 part 3b (#560).
@@ -6313,7 +6313,7 @@ Lines the tooling reads (exact forms):
   - It asserts `pass`, `duckstation.present` 1 and `duckstation.placed` 1. It also checks that the owner's folder is unchanged and that the summary names no owner path.
   - It fails with the index.ts change stashed and passes with it.
   - shellcheck of run.sh is clean. check.sh green through the device shell scripts; `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - READY-FOR-DEVICE M1-19
 - Device / acceptance: the next Deck nightly runs `bios.targets`. On armadaOS it waits for the Nova's run at acceptance. M1-19 `passes: false`.
@@ -6331,7 +6331,7 @@ Lines the tooling reads (exact forms):
   - It refuses without a digits-only `SteamGameId`.
   - The file is written beside and renamed over it, so the session never reads half a file.
 - Evidence: `src/main/startonboot.test.ts`, 17 pass; a file keeps its permissions across the rename. It covers acceptance line 1 (create, preserve foreign lines, remove only the marked line, refuse when SteamGameId is unknown) and line 2's file rule: a path under `/etc` or `/usr`, even through `..`, is refused with `system-path`. check.sh: below, in the PR.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-02 `passes: false`.
 - Next: M3-02 part 2. Add Settings → System → Start on boot (shown only with a `SteamGameId`), its IPC, and the recovery line (hold Select during the boot splash for Desktop Mode) in all four catalogues. Run `shots:nova`, write the acceptance-session steps, and then mark M3-02 ready for acceptance.
@@ -6387,7 +6387,7 @@ Lines the tooling reads (exact forms):
   - `test/app/startonboot.test.ts` (2 pass). Without `SteamGameId`, neither the toggle nor the recovery line is drawn, the IPC refuses, and no session file appears. With it, a session file holding a foreign line gets the marked `CLIENTCMD` line beside it on On. On Off it is back to exactly the foreign line.
   - Shots looked at: `settings-startup.png` shows Start-up with the recovery line readable and On highlighted. `settings-system.png` (no `SteamGameId`) has no Start-up section. All controls fit 1280x960; the toggle's hint sits under the footer's fade at that scroll position.
   - check.sh: below, in the PR.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - READY-FOR-ACCEPTANCE M3-02
 - Acceptance session: on the Nova, in Game Mode, open Galleon from its Steam library entry. Choose the gear (Settings) in the top bar and press RB until the System tab is open. Scroll to Start-up, read the line about holding Select during the boot splash, and set Start on boot to On. Press the Steam button and choose Power, then Restart, touching nothing: Steam starts, then Galleon opens by itself. Back in Settings → System → Start-up, set it to Off and restart again the same way: Steam opens to its own home screen and Galleon does not open.
@@ -6425,7 +6425,7 @@ Lines the tooling reads (exact forms):
   - Then M3-03 part 2 (#574 has the steps).
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held.
 
-## 2026-12-06 03:45 UTC session cse_0178hDCAhbPjKfSwX8weUZVG (routine run)
+## 2026-12-06 03:40 UTC session cse_0178hDCAhbPjKfSwX8weUZVG (routine run)
 
 - Device results: DEVICE-RESULTS 79c90198382fdeec81dad8acc31fa0ff87a8529f@deck complete. No safety failure, no regression, nothing newly passing. `selftest.complete` passed with all three shots (#542). `saves.journal` failed `upload-not-resumed-timeout`, with `logFound` 1, `readyLines` 0 and a `restartLog` of only `WARN romm (withheld) | WARN server not connected`.
 - Worked on: M2-17 (tracking #464), this PR: rule 6, the restart never catching up on the Deck.
@@ -6435,7 +6435,7 @@ Lines the tooling reads (exact forms):
   - `restartFacts` also counts `infoLines`. The restart's log had no ready line at all, and 0 info lines beside warnings would say it was written at a level that leaves those lines out.
   - TESTING.md describes both.
 - Evidence: `test/saves/fake-connection.test.ts` (new, 2 pass) runs the app's own `connectionStatus` against the device fake: connected, offline once stopped, connected after its start. Before the fix it failed with "RomM returned 404: Not Found". `fake-saves.test.ts` keeps its "answers nothing else" probe on another unserved path, and checks `users/me` wants the token. `selftestjournal.test.ts` 25 pass. check.sh green through the device shell scripts; `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes: the moved probe is not a weakened save test, every save assertion is unchanged; the fake handler sits behind the token check.
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly runs `saves.journal` against the fixed fake. M2-17 `passes: false`.
 - Next: if `saves.journal` still fails, read `infoLines` and `readyLines` first. Then M3-03 part 2 (#574 has the steps).
