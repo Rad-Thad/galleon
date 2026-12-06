@@ -6385,11 +6385,11 @@ Lines the tooling reads (exact forms):
   - `docs/acceptance-plan.json` gives M3-02 its steps. They are the first steps in the plan.
 - Evidence:
   - `test/app/startonboot.test.ts` (2 pass). Without `SteamGameId`, neither the toggle nor the recovery line is drawn, the IPC refuses, and no session file appears. With it, a session file holding a foreign line gets the marked `CLIENTCMD` line beside it on On. On Off it is back to exactly the foreign line.
-  - Shots looked at: `settings-startup.png` shows Start-up with the recovery line readable and On highlighted. `settings-system.png` (no `SteamGameId`) has no Start-up section. Both fit 1280x960.
+  - Shots looked at: `settings-startup.png` shows Start-up with the recovery line readable and On highlighted. `settings-system.png` (no `SteamGameId`) has no Start-up section. All controls fit 1280x960; the toggle's hint sits under the footer's fade at that scroll position.
   - check.sh: below, in the PR.
 - Evaluator: below, in the PR.
 - CI wall time: in the next entry.
 - READY-FOR-ACCEPTANCE M3-02
-- Acceptance session: on the Nova, in Game Mode, open Galleon from its Steam library entry. Choose the gear (Settings) in the top bar and press RB until the System tab is open. Scroll to Start-up, read the line about holding Select during the boot splash, and set Start on boot to On. Press the power button and choose Restart, touching nothing: Steam starts, then Galleon opens by itself. Back in Settings → System → Start-up, set it to Off and restart again: Steam opens to its own home screen and Galleon does not open.
+- Acceptance session: on the Nova, in Game Mode, open Galleon from its Steam library entry. Choose the gear (Settings) in the top bar and press RB until the System tab is open. Scroll to Start-up, read the line about holding Select during the boot splash, and set Start on boot to On. Press the Steam button and choose Power, then Restart, touching nothing: Steam starts, then Galleon opens by itself. Back in Settings → System → Start-up, set it to Off and restart again the same way: Steam opens to its own home screen and Galleon does not open.
 - Device / acceptance: M3-02 waits for the acceptance session. `passes: false`.
 - Next: `saves.journal`'s new metrics on the next Deck nightly (#464).
