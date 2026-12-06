@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
 import { SUSPENDED_POLL_MS } from '@shared/pad'
-import { FOCUS_POLL_MS } from './focusstate.ts'
+import { FOCUS_POLL_MS, type FocusState } from './focusstate.ts'
 import { CAPTURE_MS, within } from './selftestchildstate.ts'
 import { log } from './log.ts'
 import { SKIP, type CheckResult, type Scenario } from './selftest.ts'
@@ -124,8 +124,11 @@ function blankReason(frame: Frame): string | null {
 }
 
 export interface SuspendDeps {
-  /** Starts Galleon sleeping as on a normal start; the returned function stops it, awake. */
-  watch: () => () => void
+  /**
+   * Starts Galleon sleeping as on a normal start, telling `onState` each time
+   * it puts the page to sleep or wakes it; the returned function stops it, awake.
+   */
+  watch: (onState?: (state: FocusState) => void) => () => void
   /**
    * Tells the app a game of its own has the screen, as a launch does (see
    * `running:state`): the emulator's id while it does, null once it is gone.
@@ -350,6 +353,9 @@ export interface TargetDeps {
  * After the target a pass needs gamescope to name Galleon again within
  * `RETURN_MS` (`returnMs`). Steam's own interface may come back instead, and
  * a frame Galleon draws behind it proves nothing: that is `not-returned`.
+ * After a return, `redrawMs` runs from it to the watch waking the page
+ * (`wakeMs`) and the page's next frame, the two within `REDRAW_MS` or
+ * `not-redrawn`.
  */
 export function targetHalf(deps: TargetDeps): {
   beforeLaunch: () => Promise<void>
@@ -381,7 +387,11 @@ export function targetHalf(deps: TargetDeps): {
         measured = { result: 'skip', reason: 'page-unreadable', metrics: {} }
         return
       }
-      const stopWatch = deps.watch()
+      // The watch starts awake, as the page does.
+      const watched: { state: FocusState } = { state: 'foreground' }
+      const stopWatch = deps.watch((state) => {
+        watched.state = state
+      })
       try {
         const seen: { focused: FocusedName } = { focused: 'unreadable' }
         const away = await countAway(deps.page, ended, now, sleep, async () => {
@@ -392,12 +402,21 @@ export function targetHalf(deps: TargetDeps): {
         // from its end, as a player's return is.
         while (!ended.aborted) await sleep(POLL_MS)
         const { returnMs, focusedAfter } = await returned()
-        const redrawMs = await timeToDraw(deps.page, now, sleep)
+        // A frame proves the return only once the watch has woken the page:
+        // the page draws for a capture whether or not it is asleep. Without a
+        // return there is no wake to wait for, and the half cannot pass.
+        const wakeMs = returnMs === null ? null : await awake(() => watched.state, now, sleep)
+        // The wake and the frame share one `REDRAW_MS`, counted from the return.
+        const drawMs =
+          returnMs !== null && wakeMs === null
+            ? null
+            : await timeToDraw(deps.page, now, sleep, REDRAW_MS - (wakeMs ?? 0))
+        const redrawMs = drawMs === null ? null : (wakeMs ?? 0) + drawMs
         const back: Back = { redrawMs, frame: redrawMs === null ? null : await deps.page.shot() }
         const judged = judge(
           away,
           back,
-          { focusedBefore, focused, focusedAfter, returnMs },
+          { focusedBefore, focused, focusedAfter, returnMs, wakeMs },
           'gone-early',
           returnMs !== null
         )
@@ -470,19 +489,37 @@ async function countAway(
   }
 }
 
-/** How long the page took to draw, or null past `REDRAW_MS`. */
+/** How long until the watch says Galleon is awake, or null past `REDRAW_MS`. */
+async function awake(
+  state: () => FocusState,
+  now: () => number,
+  sleep: (ms: number) => Promise<void>
+): Promise<number | null> {
+  const from = now()
+  for (;;) {
+    if (state() === 'foreground') return now() - from
+    if (now() - from >= REDRAW_MS) return null
+    await sleep(POLL_MS)
+  }
+}
+
+/** How long the page took to draw, or null past `withinMs` (`REDRAW_MS` unless given). */
 async function timeToDraw(
   page: SuspendPage,
   now: () => number,
-  sleep: (ms: number) => Promise<void>
+  sleep: (ms: number) => Promise<void>,
+  withinMs = REDRAW_MS
 ): Promise<number | null> {
   const asked = now()
   const drawn = page.drawn().then(
     () => true,
     () => false
   )
-  const late = sleep(REDRAW_MS).then(() => false)
-  return (await Promise.race([drawn, late])) ? now() - asked : null
+  const late = sleep(withinMs).then(() => false)
+  if (!(await Promise.race([drawn, late]))) return null
+  // A frame that came only after the time it had is as good as none.
+  const took = now() - asked
+  return took <= withinMs ? took : null
 }
 
 function result(
