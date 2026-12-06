@@ -470,4 +470,33 @@ describe('watching it', () => {
       assert.equal(asked, 1, JSON.stringify(status))
     }
   })
+
+  test('the usual probe running alongside leaves the wait after a wake alone', async () => {
+    const time = mockTime()
+    const lines: unknown[][] = []
+    mock.method(log, 'info', (...args: unknown[]) => lines.push(args))
+    const states = [answer({ connected: true }), answer({ offline: true })]
+    let asked = 0
+    // Connected before the sleep, then no server: the wake's first answer
+    // changes the state, which re-times the probe.
+    const watch = new ConnectionWatch(
+      () => Promise.resolve(states[Math.min(asked++, 1)]),
+      () => {},
+      { away: 500, connected: 120_000 }
+    )
+    watch.start()
+    await watch.refresh()
+    watch.afterWake()
+    await time.tick(0)
+    const waits = (): number[] =>
+      lines
+        .filter((line) => line[1] === 'no server since waking; asking again')
+        .map((line) => (line[2] as { waitMs: number }).waitMs)
+    assert.deepEqual(waits(), [WAKE_RETRY_MS[0]])
+    // The probe's own ticks, every `away`, fall inside the waits.
+    for (let ms = 0; ms < WAKE_RETRY_MS.reduce((a, b) => a + b, 0); ms += 100) await time.tick(100)
+    assert.deepEqual(waits(), [...WAKE_RETRY_MS], 'every logged wait was asked after')
+    assert.ok(lines.some((line) => line[1] === 'no server since waking; back to the usual wait'))
+    watch.stop()
+  })
 })

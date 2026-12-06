@@ -284,10 +284,16 @@ export class ConnectionWatch {
     this.arm()
   }
 
+  /** Stops the probe and any wait after a wake. */
   stop(): void {
     this.wakes += 1
     if (this.waking) clearTimeout(this.waking)
     this.waking = null
+    this.stopProbe()
+  }
+
+  /** The probe alone: re-timing it must leave a wait after a wake running. */
+  private stopProbe(): void {
     if (!this.timer) return
     clearTimeout(this.timer)
     this.timer = null
@@ -392,7 +398,7 @@ export class ConnectionWatch {
 
   /** Re-arm the timer at the rate the current state calls for. */
   private arm(): void {
-    this.stop()
+    this.stopProbe()
     const delay = this.last?.connected ? this.probeAfter.connected : this.probeAfter.away
     this.timer = setTimeout(() => {
       this.arm()
