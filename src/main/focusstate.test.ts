@@ -4,6 +4,8 @@ import {
   FOCUSED_APP_ATOM,
   FocusWatch,
   focusState,
+  focusDisplays,
+  GAMESCOPE_DISPLAY,
   gamescopeReader,
   ownSteamApp,
   type FocusState
@@ -86,12 +88,15 @@ const cardinal = (n: number): Buffer => {
   return value
 }
 
+/** Galleon's display under gamescope, Steam's being `GAMESCOPE_DISPLAY`. */
+const OWN_DISPLAY = { DISPLAY: ':1' }
+
 describe("gamescope's focused app, read without xprop", () => {
   test('is read from the root window over one connection', async () => {
     let opens = 0
     let value = cardinal(GAME)
     const x11 = fakeX11(() => value)
-    const reader = gamescopeReader({}, async () => {
+    const reader = gamescopeReader(OWN_DISPLAY, async () => {
       opens += 1
       return x11
     })
@@ -107,27 +112,94 @@ describe("gamescope's focused app, read without xprop", () => {
 
   test('with no display to ask, it gives up for good', async () => {
     let opens = 0
-    const reader = gamescopeReader({}, async () => {
+    const reader = gamescopeReader(OWN_DISPLAY, async () => {
       opens += 1
       return null
     })
     assert.equal(await reader.read(), null)
     assert.equal(await reader.read(), null)
-    assert.equal(opens, 1)
+    // Its own display, then gamescope's, once.
+    assert.equal(opens, 2)
     assert.equal(reader.unavailable(), true)
+    const none = gamescopeReader({}, async () => assert.fail('no X session to ask'))
+    assert.equal(await none.read(), null)
+  })
+
+  test("reads gamescope's first display when Galleon's root never holds the property", async () => {
+    // As on the Deck: the atom exists on both, the property only on Steam's.
+    const own = fakeX11(() => null)
+    const steam = fakeX11(() => cardinal(GAME))
+    const asked: (string | undefined)[] = []
+    const reader = gamescopeReader(OWN_DISPLAY, async (env) => {
+      asked.push(env.DISPLAY)
+      return env.DISPLAY === GAMESCOPE_DISPLAY ? steam : own
+    })
+    assert.equal(await reader.read(), GAME)
+    assert.deepEqual(asked, [':1', GAMESCOPE_DISPLAY])
+    assert.equal(own.closed, 1)
+    assert.equal(steam.closed, 0)
+  })
+
+  test('keeps its own display when that holds the property, and asks no other', async () => {
+    const asked: (string | undefined)[] = []
+    const reader = gamescopeReader(OWN_DISPLAY, async (env) => {
+      asked.push(env.DISPLAY)
+      return fakeX11(() => cardinal(OWN))
+    })
+    assert.equal(await reader.read(), OWN)
+    assert.deepEqual(asked, [':1'])
+  })
+
+  test("with the property nowhere yet, keeps gamescope's display, where it is set later", async () => {
+    let value: Buffer | null = null
+    const own = fakeX11(() => null)
+    const steam = fakeX11(() => value)
+    const reader = gamescopeReader(OWN_DISPLAY, async (env) =>
+      env.DISPLAY === GAMESCOPE_DISPLAY ? steam : own
+    )
+    assert.equal(await reader.read(), null)
+    assert.equal(own.closed, 1)
+    assert.equal(steam.closed, 0)
+    assert.equal(reader.unavailable(), false)
+    value = cardinal(GAME)
+    assert.equal(await reader.read(), GAME)
+  })
+
+  test("keeps its own display when gamescope's has no atom", async () => {
+    let value: Buffer | null = null
+    const own = fakeX11(() => value)
+    const desktop = fakeX11(() => assert.fail('nothing to read'), false)
+    const reader = gamescopeReader(OWN_DISPLAY, async (env) =>
+      env.DISPLAY === GAMESCOPE_DISPLAY ? desktop : own
+    )
+    assert.equal(await reader.read(), null)
+    assert.equal(desktop.closed, 1)
+    value = cardinal(OWN)
+    assert.equal(await reader.read(), OWN)
+  })
+
+  test("asks one display when Galleon is on gamescope's first", () => {
+    assert.deepEqual(focusDisplays({ DISPLAY: ':0' }), [{ DISPLAY: ':0' }])
+    assert.deepEqual(focusDisplays({ DISPLAY: ':0.0' }), [{ DISPLAY: ':0.0' }])
+    assert.deepEqual(
+      focusDisplays({ DISPLAY: ':1', HOME: '/h' }).map((e) => e.DISPLAY),
+      [':1', ':0']
+    )
+    assert.deepEqual(focusDisplays({ DISPLAY: ' ' }), [])
   })
 
   test('on a display gamescope never marked, it closes it and gives up', async () => {
     const x11 = fakeX11(() => assert.fail('nothing to read'), false)
-    const reader = gamescopeReader({}, async () => x11)
+    const reader = gamescopeReader(OWN_DISPLAY, async () => x11)
     assert.equal(await reader.read(), null)
-    assert.equal(x11.closed, 1)
+    // Its own display and gamescope's, each closed once it is asked.
+    assert.equal(x11.closed, 2)
     assert.equal(reader.unavailable(), true)
   })
 
   test('a read that fails or is malformed is no answer this time, not the end', async () => {
     let value: Buffer | null = null
-    const reader = gamescopeReader({}, async () => fakeX11(() => value))
+    const reader = gamescopeReader(OWN_DISPLAY, async () => fakeX11(() => value))
     assert.equal(await reader.read(), null)
     value = Buffer.from([1, 2])
     assert.equal(await reader.read(), null)
