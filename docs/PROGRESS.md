@@ -6773,3 +6773,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none.
 - Next: M9-04 (#436): `grid.scroll` on the Deck measured at the held limit (ADR 0017 decision 2); M3-04 part 4 (#592): Electron's `powerMonitor` (logind's `PrepareForSleep`) into `WakeDetector.signalled`, then the checkpoint before sleep and `network.resume`.
+
+## 2026-12-06 21:00 UTC session cse_0178hDCALTehFUtjs2bx4MFC (routine run)
+
+- Device results: no new run since 0c72eec (in the last entry).
+- Previous unit: #610 (ADR 0017, #468's safe default), merged at b00f0c764906661ced421441cf9189ae036a2d68. Evaluator: PASS on the third pass. CI: x64 9:16, arm64 1:06. #468 commented and closed.
+- Worked on: M3-04 part 4a (tracking #592), this PR: logind's `PrepareForSleep` reaches the wake detector.
+  - `WakeDetector.start` takes Electron's `powerMonitor`, which relays `PrepareForSleep` as `suspend` and `resume`, and hands both to `signalled`; `stop` removes the listeners. Both start paths (normal and self-test child) pass it, after the app is ready.
+  - A timer due during a sleep can fire before logind's `resume` arrives, so a resume within a tick of a wake the clocks reported confirms it instead of reporting it again; a logind `suspend` in between makes the next resume a sleep of its own.
+- Evidence: `wake.test.ts` 8 pass, 4 new (heard once started and not after `stop`; the clocks' wake not reported twice, a later logind-only wake still reported; a second sleep soon after the clocks' wake still reported, which fails without the fix; starting twice listens once). test:app `sleep`, `offline`, `reach` and `selftest` 47 pass. check.sh green (3564 unit tests, coverage 97.70/94.73/95.93) except `test:install`, which fails here only on the session's `rm` guard; CI runs it.
+- Evaluator: FAIL first: the dedupe dropped a real second sleep (woken, then put to sleep again within a tick of monotonic time). Fixed and tested; the second pass is in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck.
+- Next: M3-04 part 4b, the checkpoint before sleep (stall the transfer on the wire on `suspend` so the wake resumes it with Range and If-Range), then part 5, `network.resume` (#592). M9-04 (#436): `grid.scroll` on the Deck at the held limit (ADR 0017).
