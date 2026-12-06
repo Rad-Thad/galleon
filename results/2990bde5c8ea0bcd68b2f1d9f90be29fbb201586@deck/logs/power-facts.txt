@@ -1,0 +1,256 @@
+== /run/armada/perf-state.json
+(unreadable)
+== /etc/armada/power-profiles.conf
+(unreadable)
+== /usr/share/armada/power-profiles.conf
+(unreadable)
+== /sys/devices/system/cpu/cpufreq/policy7/scaling_governor
+powersave
+
+== /sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq
+1399925
+
+== /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq
+3501250
+
+== armada-power profile
+(not installed)
+== armada-power status
+(not installed)
+== steamosctl --help
+Usage: steamosctl <COMMAND>
+
+Commands:
+  get-all-properties
+          Get all properties
+  get-als-calibration-gain
+          Get luminance sensor calibration gain
+  set-fan-control-state
+          Set the fan control state
+  get-fan-control-state
+          Get the fan control state
+  set-ec-logging
+          Enable EC logging
+  get-ec-logging
+          Get the current state of EC logging
+  get-available-cpu-scaling-governors
+          Get the available CPU scaling governors supported on this device
+  get-cpu-scaling-governor
+          Get the current CPU governor
+  set-cpu-scaling-governor
+          Set the current CPU Scaling governor
+  get-available-cpu-schedulers
+          Get the available CPU schedulers
+  get-cpu-scheduler
+          Get the current CPU scheduler
+  set-cpu-scheduler
+          Set the current CPU scheduler
+  get-cpu-boost-state
+          Get the current CPU boost state
+  set-cpu-boost-state
+          Set the CPU boost state
+  get-available-gpu-power-profiles
+          Get the GPU power profiles supported on this device
+  get-gpu-power-profile
+          Get the current GPU power profile
+  set-gpu-power-profile
+          Set the GPU Power profile
+  set-gpu-performance-level
+          Set the GPU performance level
+  get-gpu-performance-level
+          Get the GPU performance level
+  set-manual-gpu-clock
+          Set the GPU clock value manually. Only works when performance level is set to `manual`
+  get-manual-gpu-clock
+          Get the GPU clock frequency, in MHz. Only works when performance level is set to `manual`
+  get-manual-gpu-clock-max
+          Get the maximum allowed GPU clock frequency for the `manual` performance level
+  get-manual-gpu-clock-min
+          Get the minimum allowed GPU clock frequency for the `manual` performance level
+  set-tdp-limit
+          Set the TDP limit
+  get-tdp-limit
+          Get the TDP limit
+  get-tdp-limit-max
+          Get the maximum allowed TDP limit
+  get-tdp-limit-min
+          Get the minimum allowed TDP limit
+  get-available-performance-profiles
+          Get the performance profiles supported on this device
+  get-performance-profile
+          Get the current performance profile
+  set-performance-profile
+          Set the performance profile
+  suggested-default-performance-profile
+          Get the suggested default performance profile
+  get-wifi-backend
+          Get the Wi-Fi backend
+  set-wifi-debug-mode
+          Set Wi-Fi debug mode, if possible
+  get-wifi-debug-mode
+          Get Wi-Fi debug mode
+  capture-wifi-debug-trace-output
+          Capture the current Wi-Fi debug trace
+  set-wifi-power-management-state
+          Set the Wi-Fi power management state
+  get-wifi-power-management-state
+          Get the Wi-Fi power management state
+  generate-wifi-debug-dump
+          Generate a Wi-Fi debug dump
+  get-hdmi-cec-state
+          Get the state of HDMI-CEC support
+  set-hdmi-cec-state
+          Set the state of HDMI-CEC support
+  get-hdmi-cec-control
+          Get the state of HDMI-CEC remote control passthrough
+  set-hdmi-cec-control
+          Set the state of HDMI-CEC remote control passthrough
+  get-hdmi-cec-suspend-tv
+          Get if the device should suspend the TV via HDMI-CEC
+  set-hdmi-cec-suspend-tv
+          Set if the device should suspend the TV via HDMI-CEC
+  get-hdmi-cec-suspend-device
+          Get if the TV should suspend the device via HDMI-CEC
+  set-hdmi-cec-suspend-device
+          Set if the TV should suspend the device via HDMI-CEC
+  get-hdmi-cec-wake-tv
+          Get if the device should wake the TV via HDMI-CEC
+  set-hdmi-cec-wake-tv
+          Set if the device should wake the TV via HDMI-CEC
+  get-hdmi-cec-wake-device
+          Get if the TV should wake the device via HDMI-CEC
+  set-hdmi-cec-wake-device
+          Set if the TV should wake the device via HDMI-CEC
+  hdmi-cec-wake-device-supported
+          Get if waking this device via HDMI-CEC is supported
+  hdmi-cec-make-active
+          Make the device the currently active one via HDMI-CEC
+  list-low-power-download-mode-handles
+          List active low power download mode handles
+  update-bios
+          Update the BIOS, if possible
+  update-dock
+          Update the dock, if possible
+  trim-devices
+          Trim applicable drives
+  prepare-factory-reset
+          Factory reset the os/user partitions
+  get-max-charge-level
+          Get the maximum charge level set for the battery
+  set-max-charge-level
+          Set the maximum charge level set for the battery
+  suggested-minimum-charge-limit
+          Get the recommended minimum for a charge level limit
+  reload-config
+          Reload the configuration from disk
+  get-device-model
+          Get the model and variant of this device, if known
+  get-screen-reader-enabled
+          Get whether screen reader is enabled or not
+  set-screen-reader-enabled
+          Enable or disable the screen reader
+  get-screen-reader-rate
+          Get screen reader rate
+  set-screen-reader-rate
+          Set screen reader rate
+  get-screen-reader-pitch
+          Get screen reader pitch
+  set-screen-reader-pitch
+          Set screen reader pitch
+  get-screen-reader-volume
+          Get screen reader volume
+  set-screen-reader-volume
+          Set screen reader volume
+  get-screen-reader-mode
+          Get screen reader mode
+  set-screen-reader-mode
+          Set screen reader mode
+  get-screen-reader-locales
+          Get screen reader known locales
+  get-screen-reader-locale
+          Get screen reader locale
+  set-screen-reader-locale
+          Set screen reader locale
+  get-screen-reader-voices
+          Get screen reader voices for given locale
+  get-screen-reader-voice
+          Get screen reader voice
+  set-screen-reader-voice
+          Set screen reader voice
+  get-screen-reader-voices-for-locale
+          Get screen reader voices for given locale
+  trigger-screen-reader-action
+          Trigger screen reader action
+  switch-to-desktop-mode
+          Switch from the current session into desktop mode
+  switch-to-game-mode
+          Switch from the current session into game mode
+  switch-to-login-mode
+          Switch from the current session into the given login mode
+  set-default-desktop-session
+          Set the default desktop session for the desktop login mode
+  get-default-desktop-session
+          Get the default desktop session
+  set-default-login-mode
+          Set the default login mode
+  get-default-login-mode
+          Get the default login mode
+  get-valid-desktop-sessions
+          Get a list of the valid desktop sessions
+  help
+          Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+(exit 0)
+== steamosctl get-tdp-limit
+TDP limit: 6
+(exit 0)
+== steamosctl get-tdp-limit-min
+TDP limit min: 3
+(exit 0)
+== steamosctl get-tdp-limit-max
+TDP limit max: 15
+(exit 0)
+== steamosctl get-gpu-performance-level
+GPU performance level: auto
+(exit 0)
+== steamosctl get-available-performance-profiles
+Error: org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
+
+Caused by:
+    org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
+(exit 1)
+== steamosctl get-performance-profile
+Error: org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
+
+Caused by:
+    org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
+(exit 1)
+== steamosctl suggested-default-performance-profile
+Error: org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
+
+Caused by:
+    org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
+(exit 1)
+== /sys/class/hwmon/hwmon4/power1_cap
+6000000
+
+== /sys/class/hwmon/hwmon4/power1_cap_min
+0
+
+== /sys/class/hwmon/hwmon4/power1_cap_max
+29000000
+
+== /sys/class/hwmon/hwmon4/power2_cap
+6000000
+
+== /sys/class/hwmon/hwmon4/power2_cap_max
+30000000
+
+== power managers running
+      1 gamescope-wl
+      1 mangoapp
+      2 steam
+      2 steamos-manager
