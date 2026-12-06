@@ -6795,3 +6795,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M3-04 stays `passes: false`. M9-04 stays READY-FOR-DEVICE; `power.deck-profile` failing as `level-not-applied` is expected (ADR 0017). #505's safe default applies on 2026-12-07, #579's on 2026-12-09.
 - Next: M9-04 (#436): `grid.scroll` on the Deck measured once at the limit Steam holds, against the Performance row, with the limit recorded (ADR 0017 decision 2; M1-20's "only one profile measured" fixture must still read as incomplete, so give it its own shape); M3-04 part 4b (#592).
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held.
+
+## 2026-12-06 21:50 UTC session cse_0178hDCALKTnUZ7qAm4MQsNN (routine run)
+
+- Device results: DEVICE-RESULTS b00f0c764906661ced421441cf9189ae036a2d68@deck complete, the first Deck run with #607. No safety failure, no regression, nothing newly passing; `--apply` not run. `focus.suspend` now skips as `target.not-in-front-before`, as #607 expected. `power.deck-profile` fails `level-not-applied` (expected, ADR 0017); both `grid.scroll@*` skip `profile-not-set`. The known three fail as before.
+- Worked on: M9-04 (tracking #436), this PR: `grid.scroll@held`, G1-4 on the Deck at the limit Steam holds (ADR 0017 decision 2).
+  - `powerprofile.py`: on the Deck an answer that switched nothing names the limit in force, `unchanged:<watts>W` (`unchanged:unknown` when it cannot be read); Armada's answers are unchanged.
+  - `selftestscroll.ts`: `askForProfileReply` keeps that limit. When every level asked for did not take, off Armada, and every answer named the same limit, the scenario scrolls once more and answers `grid.scroll@held`, judged against Gate 1's Performance row (`HELD_THRESHOLDS`), with `heldWatts` and `profileSource: held`. A level that took, a limit not named or one that moved means no `@held`; it has its own id, so M1-20's "only one profile measured" reading stays distinct.
+- Evidence: `selftestscroll.test.ts` 51 pass, 8 new (the `@held` cases, `heldWatts`, the reply). `test_powerprofile.py` 39 OK (the Deck's answers name watts; an unreadable limit is `unknown`); device bundle helper tests 295 OK. test:app `selftest.test.ts` 24 pass. check.sh green (3573 unit tests, coverage 97.71/94.76/95.94) except `test:install`, which fails here only on the session's `rm` guard; CI runs it; the licence guard, run by hand, passes.
+- Evaluator: FAIL first, only for this missing entry; the second pass is in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M9-04; `passes` stays false. The next Deck nightly should show `grid.scroll@held` measured with `heldWatts` 6.
+- Next: M3-04 part 4b (#592), the checkpoint before sleep; then `network.resume`. #505's safe default applies on 2026-12-07, #579's on 2026-12-09.
