@@ -6556,7 +6556,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none. M3-03 stays `passes: false`.
 - Next: M3-03 part 3c (#574 has the steps): the no-black-frame screenshot after each return, then the marker for M3-03.
 
-## 2026-12-06 09:25 UTC session cse_0178hDCC5aWjSVDoJat7oXYp (routine run)
+## 2026-12-06 09:10 UTC session cse_0178hDCC5aWjSVDoJat7oXYp (routine run)
 
 - Device results: no new run since 9fc74e8 (in the last entry).
 - Previous unit: #589 (#588, only a marker line dates a feature), merged at ee2f2b8350987b31d10ea553551487b75167cf65. Evaluator: PASS on the second pass. CI: x64 10:08, arm64 1:36. The first x64 run failed only on the PROGRESS entry's time, which was later than the PR's opening.
