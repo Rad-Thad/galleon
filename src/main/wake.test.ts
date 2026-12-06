@@ -47,6 +47,21 @@ describe('the wake detector', () => {
     assert.deepEqual(wakes, [60_000])
   })
 
+  test("a jump of the wall clock is met as a sleep, once, with the clocks' own reading", () => {
+    const c = clocks()
+    const wakes: (number | null)[] = []
+    const detector = new WakeDetector((ms) => wakes.push(ms), { clocks: c })
+    c.run(WAKE_TICK_MS)
+    detector.clockJumped(60_000)
+    assert.deepEqual(wakes, [60_000])
+    c.run(WAKE_TICK_MS)
+    detector.check()
+    assert.deepEqual(wakes, [60_000])
+    // Short of a sleep, as a late tick is.
+    detector.clockJumped(WAKE_GAP_MS - 1)
+    assert.deepEqual(wakes, [60_000])
+  })
+
   test('takes neither a late tick nor a wall clock set back for a sleep', () => {
     const c = clocks()
     const wakes: (number | null)[] = []

@@ -110,6 +110,16 @@ export class WakeDetector {
     this.onWake(Math.round(gap))
   }
 
+  /**
+   * Reads the clocks as though the wall clock had run `ms` ahead of the
+   * monotonic one since the last look: the self-test's sleep
+   * (`network.resume`), met by the same comparison a real wake is.
+   */
+  clockJumped(ms: number): void {
+    this.last = { wall: this.last.wall - ms, mono: this.last.mono }
+    this.check()
+  }
+
   /** logind's `PrepareForSleep`: true going to sleep, false on waking. */
   signalled(sleeping: boolean): void {
     if (sleeping) {

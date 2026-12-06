@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { BrowserWindow, app, powerMonitor, protocol, safeStorage, screen } from 'electron'
 import {
@@ -45,6 +46,7 @@ import {
 import { noticeProbe, ownWindowsOnDisplay } from './selftestnowindow.ts'
 import { IDENTITY_CHECK, identityScenario } from './selftestidentity.ts'
 import { PROGRESS_CHECK, progressPage, progressScenario } from './selftestprogress.ts'
+import { RESUME_CHECK, resumeScenario } from './selftestresume.ts'
 import { REPORT_CHECK, pressReport, reportScenario } from './selftestreport.ts'
 import { IMPORT_CHECK, importScenario, pressImport, rommixFingerprint } from './selftestimport.ts'
 import { readRommixSignin } from './rommiximport.ts'
@@ -413,6 +415,17 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
               library: rommix.library,
               store: rommix.store,
               page: progressPage(window.webContents)
+            })
+          ],
+          [
+            RESUME_CHECK,
+            resumeScenario({
+              client: rommix.client,
+              downloads: rommix.downloads,
+              library: rommix.library,
+              store: rommix.store,
+              wake: rommix.wake,
+              logText: () => readFile(log.path(), 'utf8')
             })
           ],
           [

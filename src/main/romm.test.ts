@@ -221,6 +221,38 @@ describe('sending a request', () => {
   })
 })
 
+describe('sending through the self-test', () => {
+  test('sendThrough carries every request, as the client made it, until it is taken away', async () => {
+    const { store } = fakeStore({ clientToken: 'rmm_client' })
+    const direct = serve(() => json({ id: 1 }))
+    const through: string[] = []
+    const client = new RommClient(store)
+    client.sendThrough((url, init) => {
+      through.push(`${url} ${new Headers(init?.headers).get('authorization')}`)
+      return Promise.resolve(json({ id: 2 }))
+    })
+    assert.equal((await client.me()).id, 2)
+    assert.deepEqual(through, ['https://romm.example/api/users/me Bearer rmm_client'])
+    assert.equal(direct.length, 0)
+
+    client.sendThrough(null)
+    assert.equal((await client.me()).id, 1)
+    assert.equal(direct.length, 1)
+  })
+
+  test('a request it cannot send is the server unreachable, as from the network', async () => {
+    const { store } = fakeStore()
+    const client = new RommClient(store)
+    client.sendThrough(() => Promise.reject(new TypeError('fetch failed')))
+    const failure = await client.me().then(
+      () => null,
+      (cause: RommError) => cause
+    )
+    assert.ok(failure instanceof RommError)
+    assert.match(failure.message, /fetch failed/)
+  })
+})
+
 describe('an expired access token', () => {
   test('is refreshed once and the request replayed with the new one', async () => {
     const { store, credentials } = fakeStore({ accessToken: 'stale', refreshToken: 'refresh-me' })

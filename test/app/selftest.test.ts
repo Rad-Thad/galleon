@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { SETTLE_TIMEOUT_MS, atHome, startApp } from './driver.ts'
 import { EXIT_TIMEOUT_MS, REQUEST, homes, runWithRequest } from './selftestrun.ts'
-import { BIG_ROM, GBA_ROM, startFakeRomm } from './server.ts'
+import { BIG_ROM, GBA_ROM, STEADY_ETAG, startFakeRomm } from './server.ts'
 import { binaryVdf, shortcut } from '../../src/main/fixtures/steam/binaryvdf.ts'
 import { SYNTHETIC_GAMES } from '../../src/main/selftestlibrary.ts'
 import { SCREEN_TIMEOUT_MS, WAITING_ON_SERVER } from '../../src/main/selftestshots.ts'
@@ -21,6 +21,13 @@ import { STEAM_LIST_CHECK, TEST_SHORTCUT } from '../../src/main/selfteststeam.ts
 import { IDLE_MS, SCROLL_MS_VARIABLE } from '../../src/main/selftestscroll.ts'
 import { POWER_READ_CHECK } from '../../src/main/selftestpower.ts'
 import { CAP_BYTES, PROGRESS_CHECK } from '../../src/main/selftestprogress.ts'
+import {
+  CAP_BYTES as RESUME_CAP_BYTES,
+  DROPS,
+  OUTAGE_ASKS,
+  RESUME_CHECK
+} from '../../src/main/selftestresume.ts'
+import { WAKE_RETRY_MS } from '../../src/main/connection.ts'
 import { MANUAL_CHECK, MANUAL_SHOT, MOSAIC_WIDTH } from '../../src/main/selftestmanual.ts'
 import { BIOS_TARGETS_CHECK } from '../../src/main/selftestbios.ts'
 import {
@@ -604,6 +611,50 @@ test("download.progress shows the big game's speed and time left, and X on its r
     assert.equal(summary.safety.romsLeft, 0)
     const paths = server.asked.map((a) => a.path.split('?')[0])
     assert.ok(paths.some((path) => path.startsWith(`/api/roms/${BIG_ROM}/content`)))
+    assert.deepEqual(
+      server.asked.filter((a) => a.method !== 'GET' && a.method !== 'HEAD'),
+      []
+    )
+    assert.deepEqual(
+      readdirSync(home, { recursive: true, encoding: 'utf8' }).filter((name) =>
+        name.includes('bigone')
+      ),
+      []
+    )
+  } finally {
+    await server.close()
+  }
+})
+
+test('network.resume: two drops and a sleep into no server, each taken up with Range and If-Range', async () => {
+  const server = await startFakeRomm({ big: true })
+  try {
+    const { code, home, results } = await runWithRequest(
+      { ...REQUEST, checks: [RUN_CHECKS.complete, RESUME_CHECK] },
+      server
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    assert.deepEqual(summaryErrors(summary), [])
+    const check = summary.checks.find((c) => c.id === RESUME_CHECK)
+    assert.equal(check?.result, 'pass', JSON.stringify(check))
+    assert.equal(check.metrics.legs, DROPS + 2)
+    assert.equal(check.metrics.loggedWaitsMs, WAKE_RETRY_MS.slice(0, OUTAGE_ASKS).join(' '))
+    assert.ok(summary.safety.romsDownloadedBytes > 0)
+    assert.ok(summary.safety.romsDownloadedBytes < RESUME_CAP_BYTES)
+    assert.equal(summary.safety.romsLeft, 0)
+    // What the server saw: the first leg whole, every later one a range that
+    // names the file the first began.
+    const legs = server.asked.filter(
+      (a) =>
+        a.path.startsWith(`/api/roms/${BIG_ROM}/content`) && !/^bytes=\d+-\d+$/.test(a.range ?? '')
+    )
+    assert.equal(legs.length, DROPS + 2)
+    assert.equal(legs[0].range, null)
+    for (const leg of legs.slice(1)) {
+      assert.match(leg.range ?? '', /^bytes=[1-9]\d*-$/)
+      assert.equal(leg.ifRange, STEADY_ETAG)
+    }
     assert.deepEqual(
       server.asked.filter((a) => a.method !== 'GET' && a.method !== 'HEAD'),
       []

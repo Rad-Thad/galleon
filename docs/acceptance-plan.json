@@ -97,7 +97,15 @@
       "feature": "M3-04",
       "place": "nova",
       "minutes": 3,
-      "informational": true
+      "informational": true,
+      "steps": [
+        "In Game Mode, open Galleon from its entry in the Steam library.",
+        "Choose Library in the top bar and open a game that is not on the Nova yet and is over 1 GB (the size is on its page). Choose Download and press A.",
+        "Choose Downloads in the top bar, then the Activity tab. Wait until the game's row shows a speed and a time left, and note its percentage.",
+        "Press the power button once, briefly: the screen goes dark and the Nova sleeps. Wait one minute.",
+        "Press the power button once to wake the Nova. Galleon is in front again; open Downloads, Activity tab. Within half a minute the row moves on from the percentage you noted, not from zero, and finishes on its own.",
+        "When it is done, if you do not want the game on the Nova, open its page, choose Uninstall and confirm."
+      ]
     },
     {
       "feature": "M3-01",
