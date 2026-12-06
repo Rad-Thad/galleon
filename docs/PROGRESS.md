@@ -20,7 +20,7 @@ Append-only. Newest entry at the bottom. Never edit or delete an earlier entry: 
 
 Lines the tooling reads (exact forms):
 
-- `READY-FOR-DEVICE <id>`: the feature's code and its device checks are merged; the next nightly carries them. Written in the PR that merges the feature, so its commit marks the first build that contains it. It counts only where it opens the `Device / acceptance:` field or a bullet of its own; elsewhere, such as in `Next:`, it is a plan and marks nothing.
+- `READY-FOR-DEVICE <id>`: the feature's code and its device checks are merged; the next nightly carries them. Written in the PR that merges the feature, so its commit marks the first build that contains it. It counts only where it opens the `Device / acceptance:` field or a bullet of its own, alone or in a comma-separated list of markers; elsewhere, such as in `Next:`, it is a plan and marks nothing.
 - `READY-FOR-ACCEPTANCE <id>`: the feature is implemented and its `Acceptance session:` steps are written; `scripts/agent/acceptance.mjs` includes it.
 - `PASSES <id> device:<sha>`: `passes` was flipped on the evidence of `results/<sha>/summary.json` on `device-results`.
 - `PASSES <id> acceptance:<date>`: `passes` was flipped on the evidence of `acceptance/<date>/results.json`.

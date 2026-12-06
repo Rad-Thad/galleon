@@ -434,6 +434,24 @@ describe('which PROGRESS line marks a feature ready for the device', () => {
     assert.ok(isReadyMarker('  - Device / acceptance: `READY-FOR-DEVICE M1-10`', 'M1-10'))
   })
 
+  test('each marker of a list on one line', () => {
+    const list =
+      '- Device / acceptance: READY-FOR-DEVICE M1-04, READY-FOR-DEVICE M1-05, READY-FOR-DEVICE M1-06. The next nightly.'
+    for (const id of ['M1-04', 'M1-05', 'M1-06']) assert.ok(isReadyMarker(list, id), id)
+    const asides =
+      "- Device / acceptance: READY-FOR-DEVICE M1-08 (the cause of `launch.retroarch`'s skip, (once)), READY-FOR-DEVICE M1-11 (`exit.dolphin`)."
+    assert.ok(isReadyMarker(asides, 'M1-08'))
+    assert.ok(isReadyMarker(asides, 'M1-11'))
+    assert.ok(isReadyMarker('- READY-FOR-DEVICE M1-04 and READY-FOR-DEVICE M1-05', 'M1-04'))
+    assert.equal(
+      isReadyMarker(
+        '- Device / acceptance: READY-FOR-DEVICE M1-04, then READY-FOR-DEVICE M1-05.',
+        'M1-05'
+      ),
+      false
+    )
+  })
+
   test('prose that names the marker as a plan is not one', () => {
     for (const line of [
       '- Next: M3-03 part 3c, the screenshot, then READY-FOR-DEVICE M3-03.',

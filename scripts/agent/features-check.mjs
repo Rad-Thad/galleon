@@ -489,14 +489,17 @@ function tryGit(...args) {
 /**
  * Whether `line` of docs/PROGRESS.md is the `READY-FOR-DEVICE <id>` marker:
  * the entry's `Device / acceptance:` field opening with it, or a bullet of
- * its own. Prose that only names the marker ("then READY-FOR-DEVICE <id>",
+ * its own, alone or in a list of markers (a pull request may carry several
+ * features). Prose that only names the marker ("then READY-FOR-DEVICE <id>",
  * "not READY-FOR-DEVICE until ...") is a plan, and the build it lands in
  * does not carry the feature.
  */
 export function isReadyMarker(line, id) {
   const quoted = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const aside = String.raw`(?:\s*\((?:[^()]|\([^()]*\))*\))?`
+  const earlier = String.raw`(?:\`?READY-FOR-DEVICE [\w-]+\`?${aside},\s+(?:and\s+)?)*`
   return new RegExp(
-    `^\\s*[-*]\\s+(?:Device / acceptance:\\s+)?\`?READY-FOR-DEVICE ${quoted}(?![\\w-])`
+    String.raw`^\s*[-*]\s+(?:Device / acceptance:\s+)?${earlier}\`?READY-FOR-DEVICE ${quoted}(?![\w-])`
   ).test(line)
 }
 
