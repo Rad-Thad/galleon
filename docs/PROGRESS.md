@@ -6577,10 +6577,10 @@ Lines the tooling reads (exact forms):
 - Previous unit: #590 (M3-03 part 3c, no black frame after a return), merged at d8c5a789a2cc01bc3f2861b72e1152a8734eb39f. Evaluator: PASS. CI: x64 9:50, arm64 1:23. The first x64 run failed only on the PROGRESS entry's time again; entries now take theirs from `date`.
 - Worked on: M3-03 (tracking #574), this PR: Galleon could not read what gamescope has in front on the Deck.
 - Result:
-  - gamescope runs two Xwaylands there. Steam is on `:0`, where `GAMESCOPE_FOCUSED_APP` is on the root (DEVICE-FACTS, "Sessions and display (Deck)"); the apps Steam starts, Galleon among them, are on the other, whose root never holds it. So Galleon never slept behind a Steam game on the Deck, in the self-test or for a player.
-  - `gamescopeReader` asks `focusDisplays`: Galleon's own display, then gamescope's first (`GAMESCOPE_DISPLAY`) when that is another. It keeps the first whose root holds the property; with none yet, the first where the atom exists.
-- Evidence: `focusstate.test.ts` 18 pass (4 new: the Deck's two displays, its own display kept when it holds the property, none holding it yet, which displays are asked; 1 changed to count both displays). test:app `selftestsuspend`, `sleep` 4 pass with the stand-in on Xvfb's own display.
-- Evaluator: in the PR.
+  - gamescope runs two Xwaylands there. Steam is on `:0`, where `GAMESCOPE_FOCUSED_APP` is on the root (DEVICE-FACTS, "Sessions and display (Deck)"); the apps Steam starts are on the other: Galleon's report bundle from that run has `DISPLAY` `:1`. So Galleon never slept behind a Steam game on the Deck, in the self-test or for a player.
+  - `gamescopeReader` asks `focusDisplays`: Galleon's own display, then gamescope's first (`GAMESCOPE_DISPLAY`) when that is another. It keeps the first whose root holds the property; with none yet, the last with the atom (gamescope's, where the property is set later), so a reader never settles on `:1` for good.
+- Evidence: `focusstate.test.ts` 19 pass (5 new: the Deck's two displays, its own display kept when it holds the property, gamescope's kept when neither holds it yet, its own kept when gamescope's has no atom, which displays are asked; 1 changed to count both displays). test:app `selftestsuspend`, `sleep` 4 pass with the stand-in on Xvfb's own display.
+- Evaluator: FAIL first: with the property on neither display at the first read, the reader kept `:1` for good. Fixed with tests; the second pass is in the PR.
 - CI wall time: in the next entry.
-- Device / acceptance: M3-03 stays READY-FOR-DEVICE. The next Deck nightly should read `target.focused` `target` or `other`; still `unreadable` would mean `:0` refuses Galleon's connection.
+- Device / acceptance: M3-03 stays READY-FOR-DEVICE. The next Deck nightly should read `target.focused` `target` or `other`; still `unreadable` would mean `:0` refused Galleon's connection, was not there, or never held the property.
 - Next: the next eligible unit from `next.mjs`.

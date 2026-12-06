@@ -150,16 +150,30 @@ describe("gamescope's focused app, read without xprop", () => {
     assert.deepEqual(asked, [':1'])
   })
 
-  test('with the property nowhere yet, keeps the first display with the atom', async () => {
+  test("with the property nowhere yet, keeps gamescope's display, where it is set later", async () => {
     let value: Buffer | null = null
-    const own = fakeX11(() => value)
-    const steam = fakeX11(() => null)
+    const own = fakeX11(() => null)
+    const steam = fakeX11(() => value)
     const reader = gamescopeReader(OWN_DISPLAY, async (env) =>
       env.DISPLAY === GAMESCOPE_DISPLAY ? steam : own
     )
     assert.equal(await reader.read(), null)
-    assert.equal(steam.closed, 1)
+    assert.equal(own.closed, 1)
+    assert.equal(steam.closed, 0)
     assert.equal(reader.unavailable(), false)
+    value = cardinal(GAME)
+    assert.equal(await reader.read(), GAME)
+  })
+
+  test("keeps its own display when gamescope's has no atom", async () => {
+    let value: Buffer | null = null
+    const own = fakeX11(() => value)
+    const desktop = fakeX11(() => assert.fail('nothing to read'), false)
+    const reader = gamescopeReader(OWN_DISPLAY, async (env) =>
+      env.DISPLAY === GAMESCOPE_DISPLAY ? desktop : own
+    )
+    assert.equal(await reader.read(), null)
+    assert.equal(desktop.closed, 1)
     value = cardinal(OWN)
     assert.equal(await reader.read(), OWN)
   })

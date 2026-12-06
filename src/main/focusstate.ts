@@ -69,8 +69,8 @@ export type FocusedAppReader = () => Promise<number | null>
  * The display gamescope publishes `GAMESCOPE_FOCUSED_APP` on: its first
  * Xwayland. With several (Steam's `STEAM_MULTIPLE_XWAYLANDS`), Steam's own
  * client is there and the apps it starts, Galleon among them, are on another
- * display, whose root has the atom but never the property
- * (docs/DEVICE-FACTS.md, "Sessions and display (Deck)").
+ * display, where Galleon never read it (docs/DEVICE-FACTS.md, "Sessions and
+ * display (Deck)").
  */
 export const GAMESCOPE_DISPLAY = ':0'
 
@@ -88,8 +88,10 @@ export function focusDisplays(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv[] {
 /**
  * A reader over one display connection, opened on first use and kept, since
  * it is asked repeatedly. The display is the first of `focusDisplays` whose
- * root holds the property; when none holds it yet, the first where gamescope
- * made the atom, so a property set later is still read. Null for good when no
+ * root holds the property. When none holds it yet, the last that has the
+ * atom: gamescope's own display where it is asked at all, since that is where
+ * gamescope sets the property later, though every Xwayland it runs has the
+ * atom. Null for good when no
  * display has the atom (`onlyIfExists`), so a desktop session stops asking.
  */
 export function gamescopeReader(
@@ -112,8 +114,8 @@ export function gamescopeReader(
         fallback?.x11.close()
         return { x11, atom }
       }
-      if (fallback) x11.close()
-      else fallback = { x11, atom }
+      fallback?.x11.close()
+      fallback = { x11, atom }
     }
     return fallback
   }
