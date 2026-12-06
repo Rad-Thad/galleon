@@ -6619,7 +6619,7 @@ Lines the tooling reads (exact forms):
   - The Platforms list's spinner carries `WAITS_ON_SERVER` (`src/shared/spinner.ts`). `screenProbe` still waits for it; when the wait ends with only such spinners left, the screen counts as reached and is captured, and the summary's notes say `screenshot emulators:waiting-on-server`. A screen's own spinner still makes it `still-loading`.
   - The Bios screen also waits on the server's platforms, but before its report it draws only a spinner, so a shot of it would show nothing; it is left as it is.
 - Evidence: `selftestshots.test.ts` 16 pass (3 new probe cases, the waiting one returns `still-loading` against the old probe; 1 new capture case), `selftest.test.ts` 29 pass (1 new). test:app `selftest` 24 pass, 1 new: the fake server lists platforms after the whole wait (`slowPlatformListings`) and the Emulators shot is taken and noted. check.sh green (3524 unit tests, coverage 97.66/94.66/95.96) except `test:install`, which fails here only because of the session's `rm` guard; CI runs it.
-- Evaluator: in the PR.
-- CI wall time: in the next entry.
+- Evaluator: FAIL first, only on this entry missing its `PASSES` line; PASS on the second pass (quoted in the PR). Its note: a platform list that never loads now passes with a spinner in the shot, which fits the acceptance (the screenshots complete); `server.heartbeat` covers the server.
+- CI wall time: in the next entry. The first x64 run failed on the PR body's missing `Feature:` line.
 - Device / acceptance: M0-21 `passes: true`. #542 stays open until ten Deck runs in a row take every shot.
 - Next: M3-03's target half (#574's steps 1 to 3), then M3-04 part 2 (#592).
