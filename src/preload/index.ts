@@ -178,6 +178,8 @@ const bridge: RomMixBridge = {
     root: () => ipcRenderer.invoke('system:root'),
     setRoot: (path: string) => ipcRenderer.invoke('system:setRoot', path),
     restart: () => ipcRenderer.invoke('system:restart'),
+    startOnBoot: () => ipcRenderer.invoke('system:startOnBoot'),
+    setStartOnBoot: (on: boolean) => ipcRenderer.invoke('system:setStartOnBoot', on),
     // Synchronous on purpose: it only builds a URL string, and <img src> needs
     // it during render.
     assetUrl: (path: string | null) =>

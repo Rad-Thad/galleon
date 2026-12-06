@@ -781,6 +781,11 @@ export const fr: Catalog = {
   'settings.sounds': 'Sons de navigation',
   'settings.soundsHint':
     'Un clic discret quand la sélection se déplace, à la validation et au retour.',
+  'system.startup': 'Démarrage',
+  'system.startOnBoot': 'Lancer au démarrage',
+  'system.startOnBootHint': 'Le mode Jeu ouvre Galleon de lui-même une fois Steam lancé.',
+  'system.startOnBootRecovery':
+    'Si le mode Jeu ne démarre plus, maintenez Select pendant l’écran de démarrage pour lancer le mode Bureau, et désactivez cette option depuis celui-ci.',
   'system.performance': 'Performances',
   'system.reportTitle': 'Signaler un problème',
   'system.reportExplainer':
@@ -1267,6 +1272,9 @@ export const fr: Catalog = {
   'error.romMixHomeSet':
     'GALLEON_HOME est défini, et il l’emporte sur le dossier choisi ici. Retirez-le et relancez ' +
     'Galleon pour déplacer le dossier depuis les Réglages.',
+  'error.startOnBootNotFromSteam':
+    'Lancer au démarrage n’est disponible que si Galleon est lancé depuis Steam',
+  'error.startOnBootFailed': 'Impossible de modifier Lancer au démarrage : {reason}',
   'error.onlyWebAddresses': 'Galleon n’ouvre que des adresses web',
 
   'error.biosListFailed': 'Impossible de lire les fichiers BIOS sur le serveur : {reason}',

@@ -785,6 +785,33 @@ async function steamRunning(): Promise<void> {
   }
 }
 
+/**
+ * Settings -> System as a Galleon Steam started sees it (M3-02): Start on
+ * boot turned on, and the way back to Desktop Mode under it.
+ */
+async function startOnBoot(): Promise<void> {
+  const user = mkdtempSync(join(tmpdir(), 'galleon-shots-boot-'))
+  const scenario = await startScenario({
+    viewport: NOVA,
+    home: join(HOMES, 'start-on-boot'),
+    env: { HOME: user, SteamGameId: '3141592653' }
+  })
+  const { app } = scenario
+  try {
+    await attempt('settings-startup', async () => {
+      await systemTab(app)
+      await app.waitFor(`document.querySelector('[data-setting="startOnBoot"]')`, 'the toggle')
+      // Chosen, so the highlight brings the section into view, turned on.
+      await app.choose('[data-setting="startOnBoot"] [data-option="on"]')
+      await app.waitFor(`(await window.rommix.system.startOnBoot()).on`, 'the line written')
+      await shoot(app, 'settings-startup')
+    })
+  } finally {
+    await scenario.stop()
+    rmSync(user, { recursive: true, force: true })
+  }
+}
+
 rmSync(OUT, { recursive: true, force: true })
 mkdirSync(OUT, { recursive: true })
 await signedIn()
@@ -794,6 +821,7 @@ if (wanted('game-conflict')) await conflict()
 if (wanted('game-card-missing')) await cardMissing()
 if (wanted('settings-library-move')) await libraryMove()
 if (wanted('settings-stock')) await stockLibrary()
+if (wanted('settings-startup')) await startOnBoot()
 if (wanted('library-steam') || wanted('running-steam')) await steamRunning()
 await setup()
 if (wanted('setup-pairing')) await pairingScreens()

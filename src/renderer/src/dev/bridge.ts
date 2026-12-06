@@ -82,6 +82,9 @@ import type {
  */
 const PREVIEW_ROOT = '~/galleon'
 
+/** Start on boot as the preview's toggle last left it. */
+let previewStartOnBoot = false
+
 /**
  * A browser tab has no sysfs to read, so every value is "unknown", which is
  * what a desktop without these files shows too.
@@ -1209,6 +1212,13 @@ const bridge: RomMixBridge = {
       }),
     setRoot: () => refuse(),
     restart: () => later(undefined),
+    // Offered, so the preview shows the section as a Galleon Steam started
+    // would; the answer is remembered here and no session file is written.
+    startOnBoot: () => later({ available: true, on: previewStartOnBoot }),
+    setStartOnBoot: (on: boolean) => {
+      previewStartOnBoot = on
+      return later({ available: true, on })
+    },
     /**
      * Cover art and screenshots resolve to the copies bundled with the preview;
      * anything else — the console logos RomMix would fetch from the server's own

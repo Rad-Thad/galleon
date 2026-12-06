@@ -1,5 +1,5 @@
-import { type JSX, useState } from 'react'
-import type { DiagnosticsReport, RootLocation } from '@shared/types'
+import { type JSX, useEffect, useState } from 'react'
+import type { DiagnosticsReport, RootLocation, StartOnBoot } from '@shared/types'
 import { FocusButton, ReportProblemButton, Spinner, TextField, Toggle } from '../../../components'
 import { useGamepadName } from '../../../input/focus'
 import { powerLines } from '../../../perf/power'
@@ -31,6 +31,20 @@ export function SystemTab({
   const [rechecking, setRechecking] = useState(false)
   const controller = useGamepadName()
   const power = diagnostics ? powerLines(t, diagnostics.power) : null
+  const [startOnBoot, setStartOnBoot] = useState<StartOnBoot | null>(null)
+
+  useEffect(() => {
+    void window.rommix.system.startOnBoot().then(setStartOnBoot)
+  }, [])
+
+  const toggleStartOnBoot = async (): Promise<void> => {
+    if (!startOnBoot) return
+    try {
+      setStartOnBoot(await window.rommix.system.setStartOnBoot(!startOnBoot.on))
+    } catch {
+      // Reported centrally on `app:error`.
+    }
+  }
 
   // Null until the field is touched, so the value shown follows the folder RomMix
   // reports rather than a draft captured before it had answered.
@@ -255,6 +269,26 @@ export function SystemTab({
       <div className="btn-row">
         <ReportProblemButton />
       </div>
+
+      {/* Only for a Galleon Steam started: the line it writes opens the Steam
+          shortcut that started it. The way back out comes first, read before
+          the choice is made and never hidden below the highlighted toggle,
+          since a session that cannot start is fixed from Desktop Mode. */}
+      {startOnBoot?.available ? (
+        <>
+          <h2 className="section-title">{t('system.startup')}</h2>
+          <p className="faint" style={{ fontSize: 14 }} data-start-on-boot-recovery>
+            {t('system.startOnBootRecovery')}
+          </p>
+          <Toggle
+            label={t('system.startOnBoot')}
+            setting="startOnBoot"
+            hint={t('system.startOnBootHint')}
+            on={startOnBoot.on}
+            onToggle={() => void toggleStartOnBoot()}
+          />
+        </>
+      ) : null}
 
       {/* Last, because it is a measuring tool rather than anything a player
           needs to set up. */}

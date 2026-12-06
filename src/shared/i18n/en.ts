@@ -780,6 +780,11 @@ export const en = {
   'settings.interface': 'Interface',
   'settings.sounds': 'Navigation sounds',
   'settings.soundsHint': 'A quiet click as the highlight moves, and when you choose or go back.',
+  'system.startup': 'Start-up',
+  'system.startOnBoot': 'Start on boot',
+  'system.startOnBootHint': 'Game Mode opens Galleon by itself once Steam has started.',
+  'system.startOnBootRecovery':
+    'If Game Mode ever fails to start, hold Select during the boot splash to start in Desktop Mode instead, and turn this off there.',
   'system.performance': 'Performance',
   'system.reportTitle': 'Report a problem',
   'system.reportExplainer':
@@ -1240,6 +1245,9 @@ export const en = {
   'error.romMixHomeSet':
     'GALLEON_HOME is set, and it overrides the folder chosen here. Unset it and restart Galleon to ' +
     'move the folder from Settings.',
+  'error.startOnBootNotFromSteam':
+    'Start on boot is only available when Galleon is started from Steam',
+  'error.startOnBootFailed': 'Cannot change Start on boot: {reason}',
   'error.onlyWebAddresses': 'Galleon only opens web addresses',
 
   'error.biosListFailed': 'Cannot read the BIOS files on the server: {reason}',
