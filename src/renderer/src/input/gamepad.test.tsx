@@ -19,6 +19,7 @@ const {
   useGamepad,
   useGamepadName
 } = await import('./gamepad.ts')
+const { setAsleep } = await import('../sleep.ts')
 
 /**
  * What a pad does to the interface, one polled frame at a time.
@@ -174,6 +175,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  setAsleep(false)
   for (const root of roots.splice(0)) act(() => root.unmount())
 })
 
@@ -470,6 +472,42 @@ describe('the poll', () => {
     pads = [pad({ pressed: [L3, R3] })]
     hold(IDLE_AFTER_MS * 2)
     assert.equal(frames.length, 1)
+  })
+
+  test('asks for nothing at all while another app has the screen, and reads again on its return', () => {
+    pads = [pad()]
+    step()
+    setAsleep(true)
+    step(3)
+    assert.equal(frames.length, 0, 'no frame should be waiting')
+    assert.equal(timers.size, 0, 'no read should be waiting on the timer')
+
+    pads = [pad({ pressed: [DOWN] })]
+    hold(IDLE_POLL_MS * 2)
+    assert.deepEqual(heard.moves, [], 'nothing is read while asleep')
+
+    setAsleep(false)
+    assert.deepEqual(heard.moves, ['down'], 'the pad is read at once on waking')
+    step()
+    assert.equal(frames.length, 1, 'then on every frame again')
+  })
+
+  test("keeps reading on the timer while asleep with a game of Galleon's in front, for the way back", () => {
+    setSuspended(true)
+    step()
+    setAsleep(true)
+    step(SUSPENDED_POLL_MS / FRAME_MS + 2)
+    assert.equal(frames.length, 0)
+    assert.equal(timers.size, 1, 'the held-Start read stays on its timer')
+  })
+
+  test('leaves nothing waiting once unmounted asleep', () => {
+    step()
+    setAsleep(true)
+    step()
+    for (const root of roots.splice(0)) act(() => root.unmount())
+    setAsleep(false)
+    assert.equal(frames.length, 0, 'the wake should not start a read')
   })
 
   test('leaves nothing waiting once unmounted, on a frame or on the timer', () => {

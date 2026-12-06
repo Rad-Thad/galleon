@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Action, Direction, InputKind } from './types'
+import { every, isAsleep, whenAwake } from '../sleep'
 
 /**
  * The pad, as Chromium reports it.
@@ -41,8 +42,7 @@ export function useGamepadName(): string | null {
     read()
     // Polled rather than driven by `gamepadconnected`, which fires once and
     // says nothing about a pad already connected when this screen opened.
-    const timer = window.setInterval(read, 1000)
-    return () => window.clearInterval(timer)
+    return every(1000, read)
   }, [])
 
   return name
@@ -162,6 +162,7 @@ export function useGamepad(
   useEffect(() => {
     let frame = 0
     let timer = 0
+    let cancelWake = (): void => {}
     // Per-control state so a held stick repeats but a tap fires once.
     const held = new Map<string, { since: number; last: number }>()
     /** When Start went down while suspended, and whether the hold has fired. */
@@ -322,6 +323,9 @@ export function useGamepad(
      */
     const next = (): void => {
       if (suspendedRef.current) timer = window.setTimeout(poll, SUSPENDED_POLL_MS)
+      // Another app has the screen and nothing of Galleon's is running under
+      // it: there is no press to read until Galleon is back.
+      else if (isAsleep()) cancelWake = whenAwake(poll)
       else if (performance.now() - lastPress >= IDLE_AFTER_MS)
         timer = window.setTimeout(poll, IDLE_POLL_MS)
       else frame = requestAnimationFrame(poll)
@@ -331,6 +335,7 @@ export function useGamepad(
     return () => {
       cancelAnimationFrame(frame)
       window.clearTimeout(timer)
+      cancelWake()
     }
   }, [])
 }

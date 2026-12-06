@@ -78,6 +78,35 @@
 
   "overrides": [
     {
+      // The renderer's repeating work goes through `sleep.ts`, which stops all
+      // of it while another app has the screen (M3-03). An interval started
+      // anywhere else would keep running behind a game.
+      "files": ["src/renderer/src/**/*.ts", "src/renderer/src/**/*.tsx"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "setInterval", "message": "Use `every` from src/renderer/src/sleep.ts." }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "window",
+            "property": "setInterval",
+            "message": "Use `every` from src/renderer/src/sleep.ts."
+          }
+        ]
+      }
+    },
+    {
+      // The one place an interval is started for the renderer.
+      "files": [
+        "src/renderer/src/sleep.ts",
+        "src/renderer/src/**/*.test.ts",
+        "src/renderer/src/**/*.test.tsx"
+      ],
+      "rules": { "no-restricted-globals": "off", "no-restricted-properties": "off" }
+    },
+    {
       // `export {}` is what makes a `.d.ts` a module, which is what lets it
       // carry a `declare global` block. Removing the braces removes the
       // declaration's reason to exist.
