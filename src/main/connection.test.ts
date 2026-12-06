@@ -15,7 +15,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ConnectionStatus } from '@shared/types'
-import { ConnectionWatch, connectionStatus } from './connection.ts'
+import { ConnectionWatch, WAKE_RETRY_MS, connectionStatus } from './connection.ts'
+import { log } from './log.ts'
 import {
   REQUIRED_SCOPES,
   RommError,
@@ -374,5 +375,99 @@ describe('watching it', () => {
     await watch.refresh()
 
     assert.deepEqual(announced, [])
+  })
+
+  test('after a wake it asks at once, then with growing waits, until the server answers', async () => {
+    const time = mockTime()
+    const lines: unknown[][] = []
+    mock.method(log, 'info', (...args: unknown[]) => lines.push(args))
+    const offline = answer({ offline: true })
+    const { watch, announced } = watching([offline, offline, offline, answer({ connected: true })])
+
+    watch.afterWake()
+    await time.tick(0)
+    assert.equal(announced.length, 1, 'asked at once')
+    await time.tick(WAKE_RETRY_MS[0] - 1)
+    assert.equal(watch.current?.connected, false)
+    await time.tick(1)
+    await time.tick(WAKE_RETRY_MS[1])
+    assert.equal(watch.current?.connected, false)
+    await time.tick(WAKE_RETRY_MS[2])
+    assert.equal(watch.current?.connected, true)
+    assert.deepEqual(
+      announced.map((status) => status.connected),
+      [false, true]
+    )
+    const waits = lines
+      .filter((line) => line[1] === 'no server since waking; asking again')
+      .map((line) => (line[2] as { waitMs: number }).waitMs)
+    assert.deepEqual(waits, WAKE_RETRY_MS.slice(0, 3))
+    // Answered: nothing further is asked.
+    const asked = announced.length
+    await time.tick(WAKE_RETRY_MS.reduce((a, b) => a + b, 0))
+    assert.equal(announced.length, asked)
+  })
+
+  test('a wake into no network asks a bounded number of times, never more often', async () => {
+    const time = mockTime()
+    const lines: unknown[][] = []
+    mock.method(log, 'info', (...args: unknown[]) => lines.push(args))
+    let asked = 0
+    const watch = new ConnectionWatch(
+      () => {
+        asked += 1
+        return Promise.resolve(answer({ offline: true }))
+      },
+      () => {}
+    )
+    // The waits grow and never pass the usual wait while away.
+    for (let i = 1; i < WAKE_RETRY_MS.length; i += 1) {
+      assert.ok(WAKE_RETRY_MS[i] >= WAKE_RETRY_MS[i - 1])
+    }
+    watch.afterWake()
+    for (let ms = 0; ms <= 120_000; ms += 100) await time.tick(100)
+    assert.equal(asked, WAKE_RETRY_MS.length + 1)
+    assert.ok(lines.some((line) => line[1] === 'no server since waking; back to the usual wait'))
+  })
+
+  test('a second wake takes over from the first, and stopping ends both', async () => {
+    const time = mockTime()
+    mock.method(log, 'info', () => {})
+    let asked = 0
+    const watch = new ConnectionWatch(
+      () => {
+        asked += 1
+        return Promise.resolve(answer({ offline: true }))
+      },
+      () => {}
+    )
+    watch.afterWake()
+    await time.tick(0)
+    watch.afterWake()
+    await time.tick(0)
+    assert.equal(asked, 2)
+    await time.tick(WAKE_RETRY_MS[0])
+    assert.equal(asked, 3, 'one wait running, not two')
+    watch.stop()
+    for (let ms = 0; ms <= 60_000; ms += 1_000) await time.tick(1_000)
+    assert.equal(asked, 3)
+  })
+
+  test('nothing is waited for when there is no server to reach, or it turned us away', async () => {
+    const time = mockTime()
+    mock.method(log, 'info', () => {})
+    for (const status of [answer({ configured: false }), answer({ offline: false })]) {
+      let asked = 0
+      const watch = new ConnectionWatch(
+        () => {
+          asked += 1
+          return Promise.resolve(status)
+        },
+        () => {}
+      )
+      watch.afterWake()
+      for (let ms = 0; ms <= 30_000; ms += 1_000) await time.tick(1_000)
+      assert.equal(asked, 1, JSON.stringify(status))
+    }
   })
 })

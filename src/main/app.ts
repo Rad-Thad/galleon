@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { resolveEmulator } from '@config/emulators'
 import { BiosManager } from './bios.ts'
 import { ConnectionWatch, connectionStatus } from './connection.ts'
+import { WakeDetector } from './wake.ts'
 import { DownloadManager } from './downloads.ts'
 import { Library } from './library.ts'
 import { detectEmulators } from './emulators.ts'
@@ -191,6 +192,11 @@ export class RomMixApp {
       if (status.connected) void this.catchUp()
     }
   )
+  /**
+   * A sleep drops whatever was on the network, a download included; on waking
+   * the server is asked after at once rather than at the next probe.
+   */
+  readonly wake = new WakeDetector(() => this.connection.afterWake())
   /** What is on this disk, and whether the index still agrees with it. */
   readonly library: Library
   readonly downloads: DownloadManager
@@ -275,6 +281,7 @@ export class RomMixApp {
       // So neither a check nor a connection poll can fire into a window that
       // is closing.
       this.updates.stop()
+      this.wake.stop()
       this.connection.stop()
       this.watchOrphans(false)
       // mpv is in a process group of its own, so it would outlive Galleon.

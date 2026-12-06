@@ -28,6 +28,17 @@ import type { Store } from './store.ts'
 const PROBE_WHILE_AWAY_MS = 10_000
 
 /**
+ * After a wake, the waits between asking whether the server is back: short at
+ * first, since a network that was there before the sleep usually returns in
+ * seconds, doubling each time, and never longer than the usual wait while
+ * away. Past the last the wait is over and the usual probe carries on, so a
+ * wake into no network at all is no storm of requests. See `afterWake`.
+ */
+export const WAKE_RETRY_MS: readonly number[] = [1_000, 2_000, 4_000, 8_000].map((ms) =>
+  Math.min(ms, PROBE_WHILE_AWAY_MS)
+)
+
+/**
  * And having just been told it is.
  *
  * A backstop rather than the mechanism. While there is a server every screen is
@@ -187,6 +198,10 @@ export class ConnectionWatch {
   private last: ConnectionStatus | null = null
   /** Whether a check is out, so a burst of failures does not start several. */
   private asking = false
+  /** The next ask of the wait after a wake. See `afterWake`. */
+  private waking: NodeJS.Timeout | null = null
+  /** Which wake the wait belongs to, so a newer one takes over from it. */
+  private wakes = 0
 
   constructor(
     private readonly read: () => Promise<ConnectionStatus>,
@@ -270,9 +285,55 @@ export class ConnectionWatch {
   }
 
   stop(): void {
+    this.wakes += 1
+    if (this.waking) clearTimeout(this.waking)
+    this.waking = null
     if (!this.timer) return
     clearTimeout(this.timer)
     this.timer = null
+  }
+
+  /**
+   * The machine just woke (`WakeDetector`). Whatever the network dropped while
+   * it slept is asked after now, and again after each of `WAKE_RETRY_MS` until
+   * the server answers. Each ask that finds no server is logged with the wait
+   * before the next. An answer that changes the state is announced as any
+   * other, which is what picks the downloads up again (`RomMixApp.catchUp`).
+   */
+  afterWake(): void {
+    if (this.waking) clearTimeout(this.waking)
+    this.waking = null
+    const wake = ++this.wakes
+    const ask = async (attempt: number): Promise<void> => {
+      const status = await this.refresh().catch((cause: Error) => {
+        log.debug('server', 'the connection check failed', { reason: cause.message })
+        return null
+      })
+      if (wake !== this.wakes) return
+      // Nothing to wait for without a server to reach, or once it answers.
+      if (status && (status.connected || !status.configured || !status.offline)) {
+        log.info('server', 'asked after the server on waking', {
+          attempt,
+          connected: status.connected
+        })
+        return
+      }
+      const waitMs = WAKE_RETRY_MS[attempt]
+      if (waitMs === undefined) {
+        log.info('server', 'no server since waking; back to the usual wait', {
+          attempts: attempt + 1
+        })
+        return
+      }
+      log.info('server', 'no server since waking; asking again', { attempt, waitMs })
+      this.waking = setTimeout(() => {
+        this.waking = null
+        void ask(attempt + 1)
+      }, waitMs)
+      // Housekeeping: it must never be the reason a quit waits.
+      this.waking.unref()
+    }
+    void ask(0)
   }
 
   /** Take an answer, announce it if it changes anything, and re-time the probe. */
