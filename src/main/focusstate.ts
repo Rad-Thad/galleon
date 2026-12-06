@@ -12,8 +12,9 @@ import { openDisplay, type X11 } from './x11.ts'
  * where either is missing (no gamescope, no display to ask, not started from
  * Steam) the window's signal does.
  *
- * The property is read with the protocol client in x11.ts rather than `xprop`,
- * which the devices do not ship.
+ * The property is read with the protocol client in x11.ts rather than by
+ * running `xprop`: Galleon cannot count on it being installed, and a process
+ * spawned every poll is the background work this exists to avoid.
  */
 
 export type FocusState = 'foreground' | 'background'
@@ -111,6 +112,7 @@ export class FocusWatch {
   private gamescope: GamescopeSignal | null = null
   private current: FocusState = 'foreground'
   private timer: NodeJS.Timeout | null = null
+  private started = false
   private stopped = false
 
   constructor(
@@ -128,7 +130,8 @@ export class FocusWatch {
 
   /** Begin asking gamescope, when there is an app id to compare against. */
   start(): void {
-    if (this.deps.ownApp === null || !this.deps.reader) return
+    if (this.started || this.deps.ownApp === null || !this.deps.reader) return
+    this.started = true
     void this.poll()
   }
 

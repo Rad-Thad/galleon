@@ -193,6 +193,8 @@ describe('the watch', () => {
       }
     })
     watch.start()
+    // A second start does not start a second round of asking.
+    watch.start()
     await tick()
     watch.stop()
     const after = reads

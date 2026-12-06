@@ -6401,11 +6401,11 @@ Lines the tooling reads (exact forms):
 - Worked on: M3-03 part 1 (tracking #574), this PR: the focus-state module.
 - Result: `src/main/focusstate.ts`.
   - `focusState` decides foreground or background. Gamescope's `GAMESCOPE_FOCUSED_APP` against Galleon's own `SteamAppId` (`ownSteamApp`) decides when both are known and something is in front. Otherwise the window's focus and visibility decide.
-  - `gamescopeReader` reads the property from the root window with the X11 client in x11.ts, since the devices ship no `xprop`. It keeps one connection, and gives up for good when there is no display or gamescope never set the atom.
+  - `gamescopeReader` reads the property from the root window with the X11 client in x11.ts rather than by running `xprop`, which Galleon cannot count on and would spawn every poll. It keeps one connection, and gives up for good when there is no display or gamescope never set the atom.
   - `FocusWatch` takes window events, asks gamescope every `FOCUS_POLL_MS` while it can answer, and reports each change once.
   - Nothing uses it yet. Part 2 wires it to the window.
 - Evidence: `src/main/focusstate.test.ts`, 12 pass. It covers both signals, gamescope winning either way, a focused app of 0, and a missing `xprop`/display (no display, unmarked display, failed read). It also checks that the watch never asks without an app id and stops asking once stopped. check.sh: below, in the PR.
-- Evaluator: below, in the PR.
+- Evaluator: PASS (quoted in the PR). Its notes on the `xprop` wording and a second `start()` were addressed; the display and app-id questions are in Next.
 - CI wall time: in the next entry.
 - Device / acceptance: none yet. M3-03 `passes: false`.
-- Next: M3-03 part 2. In `src/main/index.ts`, feed `FocusWatch` the window's focus, blur, show and hide. On background, stop the renderer's frames and timers: `webContents.setBackgroundThrottling` plus a `focus:state` message the renderer uses to pause its intervals. Add a test:app that frame callbacks and timers stop and restart. Then part 3, the `focus.suspend` device check.
+- Next: M3-03 part 2. In `src/main/index.ts`, feed `FocusWatch` the window's focus, blur, show and hide. On background, stop the renderer's frames and timers: `webContents.setBackgroundThrottling` plus a `focus:state` message the renderer uses to pause its intervals. Add a test:app that frame callbacks and timers stop and restart. Then part 3, the `focus.suspend` device check. Settle which display holds `GAMESCOPE_FOCUSED_APP`: Game Mode apps get `DISPLAY=:1`, but the property was seen on `:0` (DEVICE-FACTS). Also settle whether `SteamAppId` for the shortcut equals gamescope's app id. Either mismatch leaves only the window signal, or misreads the foreground.
