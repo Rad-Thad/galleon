@@ -6447,4 +6447,4 @@ Lines the tooling reads (exact forms):
 - Looked at: M3-03 part 2 (#574), not claimed, no code. Under Xvfb, Chromium's page freeze (`Page.setWebLifecycleState`) stops timers and frame callbacks. After the unfreeze, though, the page stays hidden, and only a window hide and show brings frames back. #574 has the findings and the two options; a renderer-side gate looks safer for "no black frame".
 - Device / acceptance: `saves.journal` re-runs on the next Deck nightly. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07.
 - Next: M3-03 part 2 with the renderer-side gate (#574). Read `saves.journal` first if a Deck run has come in.
-- Notes: the run stopped at a clean boundary. Everything is merged and no claim is held.
+- Notes: the run stopped at a clean boundary. Everything is merged and no claim is held. The first head of this entry's PR (#578) failed only the PR-body check, for want of a `Feature:` line.
