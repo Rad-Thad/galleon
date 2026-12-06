@@ -106,6 +106,8 @@ export class WakeDetector {
   /** logind's `PrepareForSleep`: true going to sleep, false on waking. */
   signalled(sleeping: boolean): void {
     if (sleeping) {
+      // Whatever the clocks saw before this was another sleep.
+      this.clocksWokeAt = null
       log.info('power', 'going to sleep', { by: 'logind' })
       return
     }

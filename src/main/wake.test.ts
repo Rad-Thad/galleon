@@ -176,6 +176,25 @@ describe("the wake detector and logind's signals", () => {
     detector.stop()
   })
 
+  test('a sleep logind hears soon after a wake the clocks reported is a sleep of its own', () => {
+    const c = clocks()
+    const s = signals()
+    const wakes: (number | null)[] = []
+    const detector = new WakeDetector((ms) => wakes.push(ms), { clocks: c })
+    detector.start(s)
+    c.sleep(90_000)
+    c.run(WAKE_TICK_MS)
+    detector.check()
+    // Put to sleep again a moment after waking: the monotonic clock stops,
+    // so less than a tick has passed on it when logind says it woke.
+    c.run(1_000)
+    s.fire('suspend')
+    c.sleep(3_600_000)
+    s.fire('resume')
+    assert.deepEqual(wakes, [90_000, null])
+    detector.stop()
+  })
+
   test('starting twice listens once', () => {
     const s = signals()
     const detector = new WakeDetector(() => {}, { clocks: clocks() })
