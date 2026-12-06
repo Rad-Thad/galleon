@@ -6439,3 +6439,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: the next Deck nightly runs `saves.journal` against the fixed fake. M2-17 `passes: false`.
 - Next: if `saves.journal` still fails, read `infoLines` and `readyLines` first. Then M3-03 part 2 (#574 has the steps).
+
+## 2026-12-06 04:10 UTC session cse_0178hDCAhbPjKfSwX8weUZVG (routine run)
+
+- Device results: no new run since 79c9019 (in the last entry).
+- Previous unit: #577 (M2-17, the device fake answers `GET /api/users/me`, so a restart's connection check sees it and catches up; `infoLines` added), merged at b77dbd3808b540b06b46409fe5a9b470d51f6d05. Evaluator: PASS. CI: both legs green. The first head failed only the PR check, because its PROGRESS entry was stamped after the CI run. Medians over the last 10 PRs: x64 8:45, arm64 1:32.
+- Looked at: M3-03 part 2 (#574), not claimed, no code. Under Xvfb, Chromium's page freeze (`Page.setWebLifecycleState`) stops timers and frame callbacks. After the unfreeze, though, the page stays hidden, and only a window hide and show brings frames back. #574 has the findings and the two options; a renderer-side gate looks safer for "no black frame".
+- Device / acceptance: `saves.journal` re-runs on the next Deck nightly. #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07.
+- Next: M3-03 part 2 with the renderer-side gate (#574). Read `saves.journal` first if a Deck run has come in.
+- Notes: the run stopped at a clean boundary. Everything is merged and no claim is held. The first head of this entry's PR (#578) failed only the PR-body check, for want of a `Feature:` line.
