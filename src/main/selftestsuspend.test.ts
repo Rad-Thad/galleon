@@ -1,0 +1,266 @@
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import { SUSPENDED_POLL_MS } from '@shared/pad'
+import { SKIP, type CheckResult, type ScenarioContext } from './selftest.ts'
+import type { ShownCycle } from './selftestnowindow.ts'
+import {
+  AWAY_MS,
+  COUNT_SCRIPT,
+  FOCUS_SUSPEND_CHECK,
+  REDRAW_MS,
+  focusSuspendScenario,
+  suspendPage,
+  type Counts,
+  type SuspendDeps
+} from './selftestsuspend.ts'
+
+function pass(id: string): CheckResult {
+  return { id, result: 'pass', metrics: {}, thresholds: {}, reason: null, evidence: [] }
+}
+
+const context = (signal = new AbortController().signal): ScenarioContext =>
+  ({ request: {}, safety: {}, signal }) as unknown as ScenarioContext
+
+interface Fake {
+  deps: SuspendDeps
+  cycle: ShownCycle
+  log: string[]
+  /** What the page runs per tick of the fake clock while the game has the screen. */
+  away: Partial<Counts>
+  /** Whether the page draws once the game has gone. */
+  draws: boolean
+  clock: { at: number }
+}
+
+/** A page and a cycle with a clock that moves only when slept on. */
+function fake(options: { shown?: readonly string[]; installs?: boolean } = {}): Fake {
+  const shown = new Set(options.shown ?? ['retroarch'])
+  const counts: Counts = { frames: 0, intervals: 0, timeouts: 0, heldStart: 0 }
+  let covered = false
+  const f: Fake = {
+    log: [],
+    away: {},
+    draws: true,
+    clock: { at: 0 },
+    cycle: async (emulator, _signal, whileShown) => {
+      f.log.push(`cycle ${emulator}`)
+      if (shown.has(emulator)) await whileShown(new AbortController().signal)
+      f.log.push(`exit ${emulator}`)
+      return [pass(`launch.${emulator}`), pass(`exit.${emulator}`)]
+    },
+    deps: {
+      watch: () => {
+        f.log.push('watch')
+        return () => f.log.push('unwatch')
+      },
+      cover: (emulator) => {
+        covered = emulator !== null
+        f.log.push(`cover ${emulator}`)
+      },
+      page: {
+        install: async () => options.installs ?? true,
+        read: async () => ({ ...counts }),
+        drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {})) // never draws
+      },
+      now: () => f.clock.at,
+      sleep: async (ms) => {
+        f.clock.at += ms
+        if (covered) {
+          for (const key of Object.keys(f.away) as (keyof Counts)[]) {
+            counts[key] += f.away[key] ?? 0
+          }
+        }
+        await Promise.resolve()
+      }
+    }
+  }
+  return f
+}
+
+const run = async (f: Fake, emulators = ['retroarch']): Promise<CheckResult> =>
+  (await focusSuspendScenario(emulators, f.cycle, f.deps)(context())) as CheckResult
+
+describe('focus.suspend', () => {
+  test('passes when nothing runs behind the game and the page draws once it is gone', async () => {
+    const f = fake()
+    const result = await run(f)
+    assert.equal(result.id, FOCUS_SUSPEND_CHECK)
+    assert.equal(result.result, 'pass', JSON.stringify(result))
+    assert.equal(result.metrics.emulator, 'retroarch')
+    assert.equal(result.metrics.frames, 0)
+    assert.equal(result.metrics.intervals, 0)
+    assert.equal(result.metrics.timeouts, 0)
+    assert.ok((result.metrics.awayMs as number) >= AWAY_MS)
+    assert.equal(result.thresholds.redrawMs, REDRAW_MS)
+    // The watch runs only for the check, and is stopped once the game is gone.
+    assert.deepEqual(f.log, [
+      'watch',
+      'cycle retroarch',
+      'cover retroarch',
+      'exit retroarch',
+      'cover null',
+      'unwatch'
+    ])
+  })
+
+  test('fails on a frame callback behind the game', async () => {
+    const f = fake()
+    f.away = { frames: 1 }
+    const result = await run(f)
+    assert.equal(result.result, 'fail')
+    assert.equal(result.reason, 'frames-while-away')
+    assert.ok((result.metrics.frames as number) > 0)
+  })
+
+  test('fails on an interval or any timer other than the held-Start read', async () => {
+    for (const away of [{ intervals: 1 }, { timeouts: 1 }]) {
+      const f = fake()
+      f.away = away
+      const result = await run(f)
+      assert.equal(result.result, 'fail', JSON.stringify(away))
+      assert.equal(result.reason, 'timers-while-away')
+    }
+  })
+
+  test('counts the held-Start read apart, without failing on it', async () => {
+    const f = fake()
+    f.away = { heldStart: 1 }
+    const result = await run(f)
+    assert.equal(result.result, 'pass', JSON.stringify(result))
+    assert.ok((result.metrics.heldStartReads as number) > 0)
+  })
+
+  test('fails when the page has not drawn within the limit of the game going', async () => {
+    const f = fake()
+    f.draws = false
+    const result = await run(f)
+    assert.equal(result.result, 'fail')
+    assert.equal(result.reason, 'not-redrawn')
+    assert.equal(result.metrics.redrawMs, null)
+  })
+
+  test('tries the emulators in order until one is shown', async () => {
+    const f = fake({ shown: ['melonds'] })
+    const result = await run(f, ['retroarch', 'melonds'])
+    assert.equal(result.result, 'pass')
+    assert.equal(result.metrics.emulator, 'melonds')
+    // The page is told of a game only once one is shown.
+    assert.deepEqual(
+      f.log.filter((l) => l.startsWith('cover')),
+      ['cover melonds', 'cover null']
+    )
+  })
+
+  test('skips when no game is shown, and still stops the watch', async () => {
+    const f = fake({ shown: [] })
+    const result = await run(f)
+    assert.equal(result.result, 'skip')
+    assert.equal(result.reason, 'no-game-shown')
+    assert.equal(f.log.at(-1), 'unwatch')
+  })
+
+  test('skips without a page to count in, and starts nothing', async () => {
+    const f = fake({ installs: false })
+    const result = await run(f)
+    assert.equal(result.reason, 'page-unreadable')
+    assert.deepEqual(f.log, [])
+  })
+
+  test('skips a run stopped by the player', async () => {
+    const f = fake()
+    const stopped = new AbortController()
+    stopped.abort()
+    const result = (await focusSuspendScenario(
+      ['retroarch'],
+      f.cycle,
+      f.deps
+    )(context(stopped.signal))) as CheckResult
+    assert.equal(result.result, 'skip')
+    assert.equal(result.reason, SKIP.aborted)
+    assert.equal(f.log.at(-1), 'unwatch')
+  })
+
+  test('skips, never passes, when the game goes before the count is over', async () => {
+    const f = fake()
+    f.cycle = async (emulator, _signal, whileShown) => {
+      // The cycle stops waiting at once, as it does for an emulator that exits.
+      const gone = new AbortController()
+      gone.abort()
+      await whileShown(gone.signal)
+      return [pass(`launch.${emulator}`), pass(`exit.${emulator}`)]
+    }
+    const result = await run(f)
+    assert.equal(result.result, 'skip', JSON.stringify(result))
+    assert.equal(result.reason, 'game-gone-early')
+    assert.equal(f.log.at(-1), 'unwatch')
+  })
+
+  test('takes the game back from the page even when the cycle throws', async () => {
+    const f = fake()
+    f.cycle = async (_emulator, _signal, whileShown) => {
+      void whileShown(new AbortController().signal)
+      throw new Error('broken')
+    }
+    await assert.rejects(run(f))
+    assert.deepEqual(f.log.slice(-2), ['cover null', 'unwatch'])
+  })
+})
+
+describe('the page probe', () => {
+  /** Runs the count script in a page made of the globals it wraps. */
+  function page(): {
+    window: Record<string, unknown>
+    frames: ((at: number) => void)[]
+    timers: { fn: () => void; ms: number }[]
+  } {
+    const frames: ((at: number) => void)[] = []
+    const timers: { fn: () => void; ms: number }[] = []
+    const window: Record<string, unknown> = {
+      requestAnimationFrame: (fn: (at: number) => void) => frames.push(fn),
+      setInterval: (fn: () => void, ms: number) => timers.push({ fn, ms }),
+      setTimeout: (fn: () => void, ms: number) => timers.push({ fn, ms })
+    }
+    new Function('window', `return ${COUNT_SCRIPT}`)(window)
+    return { window, frames, timers }
+  }
+
+  test('counts frames, intervals and timeouts, the held-Start read apart', () => {
+    const p = page()
+    const w = p.window as Record<string, (fn: () => void, ms?: number) => void>
+    w.requestAnimationFrame(() => {})
+    w.setInterval(() => {}, 1000)
+    w.setTimeout(() => {}, 30)
+    w.setTimeout(() => {}, SUSPENDED_POLL_MS)
+    p.frames.forEach((fn) => fn(0))
+    p.timers.forEach(({ fn }) => fn())
+    const counts = (p.window['__galleonSuspend'] as { counts: Counts }).counts
+    // setInterval and setTimeout are told apart by which global armed them.
+    assert.deepEqual(counts, { frames: 1, intervals: 1, timeouts: 1, heldStart: 1 })
+  })
+
+  test('a second install changes nothing', () => {
+    const p = page()
+    const wrapped = p.window.requestAnimationFrame
+    assert.equal(new Function('window', `return ${COUNT_SCRIPT}`)(p.window), true)
+    assert.equal(p.window.requestAnimationFrame, wrapped)
+  })
+
+  test('answers null or false when the page cannot be asked', async () => {
+    const probe = suspendPage({
+      executeJavaScript: () => Promise.reject(new Error('gone'))
+    })
+    assert.equal(await probe.install(), false)
+    assert.equal(await probe.read(), null)
+    await assert.rejects(probe.drawn())
+  })
+
+  test('reads only well-formed counts', async () => {
+    const answers: unknown[] = [
+      { frames: 1, intervals: 2, timeouts: 3, heldStart: 4 },
+      { frames: 'x' }
+    ]
+    const probe = suspendPage({ executeJavaScript: async () => answers.shift() })
+    assert.deepEqual(await probe.read(), { frames: 1, intervals: 2, timeouts: 3, heldStart: 4 })
+    assert.equal(await probe.read(), null)
+  })
+})

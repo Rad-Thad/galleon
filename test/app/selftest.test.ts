@@ -265,7 +265,8 @@ test('launch, exit and the focus checks reach their scenarios, and no payload ou
       'exit.retroarch',
       'launch.duckstation',
       'focus.return',
-      'focus.no-new-window'
+      'focus.no-new-window',
+      'focus.suspend'
     ],
     payloads: { retroarch: '../owner/roms/snes/game.sfc' }
   })
@@ -280,7 +281,8 @@ test('launch, exit and the focus checks reach their scenarios, and no payload ou
       'exit.retroarch',
       'launch.duckstation',
       'focus.return',
-      'focus.no-new-window'
+      'focus.no-new-window',
+      'focus.suspend'
     ].map((id) => [checks.get(id)?.result, checks.get(id)?.reason]),
     [
       ['skip', 'payload-outside-home'],
@@ -289,6 +291,8 @@ test('launch, exit and the focus checks reach their scenarios, and no payload ou
       // Nothing was started, so no exit could say where the focus went.
       ['skip', 'no-exit-measured'],
       // Galleon's own window is read from Xvfb, then no emulator is shown.
+      ['skip', 'no-game-shown'],
+      // The count is put in the page and the sleep started, then no emulator is shown.
       ['skip', 'no-game-shown']
     ]
   )

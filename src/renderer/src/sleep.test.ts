@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, mock, test } from 'node:test'
-import { eachFrame, every, isAsleep, onSleepChange, setAsleep, whenAwake } from './sleep.ts'
+import { after, eachFrame, every, isAsleep, onSleepChange, setAsleep, whenAwake } from './sleep.ts'
 
 /**
  * The renderer's repeating work stops while another app has the screen and
@@ -40,7 +40,7 @@ function installFrames(): { step: (timestamp: number) => void; pending: () => nu
 
 beforeEach(() => {
   setAsleep(false)
-  mock.timers.enable({ apis: ['setInterval'] })
+  mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] })
 })
 
 afterEach(() => {
@@ -205,5 +205,46 @@ describe('an interval whose callback throws on waking', () => {
     mock.timers.tick(100)
     assert.equal(runs, 2)
     stop()
+  })
+})
+
+describe('after', () => {
+  test('runs once after its time awake, and the time asleep does not count', () => {
+    let runs = 0
+    after(500, () => runs++)
+    mock.timers.tick(300)
+    setAsleep(true)
+    mock.timers.tick(10_000)
+    assert.equal(runs, 0, 'not while asleep')
+    setAsleep(false)
+    mock.timers.tick(199)
+    assert.equal(runs, 0, 'only the time left once awake')
+    mock.timers.tick(1)
+    assert.equal(runs, 1)
+    setAsleep(true)
+    setAsleep(false)
+    mock.timers.tick(1000)
+    assert.equal(runs, 1, 'once only')
+  })
+
+  test('started while asleep, it starts counting on the wake', () => {
+    setAsleep(true)
+    let runs = 0
+    after(100, () => runs++)
+    mock.timers.tick(1000)
+    assert.equal(runs, 0)
+    setAsleep(false)
+    mock.timers.tick(100)
+    assert.equal(runs, 1)
+  })
+
+  test('cancelled, it never runs, asleep or awake', () => {
+    let runs = 0
+    const cancel = after(100, () => runs++)
+    setAsleep(true)
+    cancel()
+    setAsleep(false)
+    mock.timers.tick(1000)
+    assert.equal(runs, 0)
   })
 })

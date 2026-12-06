@@ -23,6 +23,7 @@ import {
 } from '@shared/types'
 import { setSoundEnabled } from './input/sound'
 import { NoticeGate } from './notices'
+import { after } from './sleep'
 import { popRoute, prunedForOffline, pushRoute, reviseRoute, type Route } from './history'
 import { fileNameOf } from '@shared/gamefiles'
 
@@ -306,7 +307,7 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
       new NoticeGate<Omit<Toast, 'id'>>((toast) => {
         const id = ++toastId
         setToasts((current) => [...current, { id, ...toast }])
-        setTimeout(() => setToasts((current) => current.filter((t) => t.id !== id)), TOAST_MS)
+        after(TOAST_MS, () => setToasts((current) => current.filter((t) => t.id !== id)))
       })
   )
 

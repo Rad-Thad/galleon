@@ -32,6 +32,7 @@ import {
   type NoNewWindowDeps
 } from './selftestnowindow.ts'
 import { groupMembers, innerPids, stopTargets } from './selftestprocs.ts'
+import { FOCUS_SUSPEND_CHECK, focusSuspendScenario, type SuspendDeps } from './selftestsuspend.ts'
 import { processGroup, windowFinder, type WindowFinder } from './selftestwindows.ts'
 import { openDisplay, type X11 } from './x11.ts'
 import { ownerInstall } from './selftestchild.ts'
@@ -84,6 +85,8 @@ export interface EmulatorScenarioDeps {
   realPath?: (path: string) => string | null
   /** What `focus.no-new-window` needs; absent, the check is not offered. */
   noNewWindow?: NoNewWindowDeps
+  /** What `focus.suspend` needs; absent, the check is not offered. */
+  suspend?: SuspendDeps
 }
 
 /**
@@ -213,6 +216,17 @@ export function emulatorScenarios(
         emulators,
         (emulator, signal, whileShown) => runOne(emulator, deps, signal, whileShown),
         deps.noNewWindow
+      )
+    )
+  }
+  if (checks.includes(FOCUS_SUSPEND_CHECK) && deps.suspend) {
+    const emulators = [...new Set(checks.map(emulatorOf).filter((e) => e !== null))]
+    scenarios.set(
+      FOCUS_SUSPEND_CHECK,
+      focusSuspendScenario(
+        emulators,
+        (emulator, signal, whileShown) => runOne(emulator, deps, signal, whileShown),
+        deps.suspend
       )
     )
   }

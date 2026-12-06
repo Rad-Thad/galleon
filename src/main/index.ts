@@ -55,6 +55,7 @@ import {
 } from './selfteststeam.ts'
 import { watchInput } from './selftestinput.ts'
 import { takeScreenshots } from './selftestshots.ts'
+import { suspendPage } from './selftestsuspend.ts'
 import {
   GRID_CHECK,
   askForProfile,
@@ -465,6 +466,29 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
                   picked
                 })(context).then((answered) => (Array.isArray(answered) ? answered[0] : answered)),
               noticeShown: noticeProbe(window.webContents)
+            },
+            suspend: {
+              watch: () => {
+                const stopSleep = watchSleep(window, {
+                  ownApp: ownSteamApp(),
+                  reader: gamescopeReader(),
+                  onRunning: (listener) => rommix.onRunning(listener)
+                })
+                return () => {
+                  stopSleep()
+                  // The checks after this one, and the screenshots, need
+                  // the page awake whatever the watch last said.
+                  window.webContents.send('focus:state', 'foreground')
+                }
+              },
+              cover: (emulator) =>
+                rommix.send(
+                  'running:state',
+                  emulator === null
+                    ? { running: false, romId: null, emulator: null, stage: null }
+                    : { running: true, romId: null, emulator, stage: null }
+                ),
+              page: suspendPage(window.webContents)
             }
           })
         ]),

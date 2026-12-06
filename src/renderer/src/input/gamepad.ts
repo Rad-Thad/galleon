@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Action, Direction, InputKind } from './types'
 import { every, isAsleep, whenAwake } from '../sleep'
+import { SUSPENDED_POLL_MS } from '@shared/pad'
 
 /**
  * The pad, as Chromium reports it.
@@ -99,15 +100,7 @@ const REPEAT_INTERVAL_MS = 90
  */
 const SUSPENDED_HOLD_MS = 1500
 
-/**
- * How often the pad is read while an emulator has the screen.
- *
- * A timer rather than animation frames, because a frame asked for by a window
- * nobody is looking at is still a frame the compositor and the GPU are woken
- * for, every refresh, for the whole game. Only the Start hold is looked for
- * then, and a hold of `SUSPENDED_HOLD_MS` is found as well at this rate.
- */
-export const SUSPENDED_POLL_MS = 100
+export { SUSPENDED_POLL_MS }
 
 /**
  * How long after the last press the pad is still read on every frame.
