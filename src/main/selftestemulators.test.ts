@@ -399,15 +399,13 @@ describe('focus.suspend among the emulator scenarios', () => {
     const shown: boolean[] = []
     h.deps.cycle = async (emulator, _plan, _state, _signal, _expectSave, whileShown) => {
       shown.push(whileShown !== undefined)
-      const stop = new AbortController()
-      const work = whileShown?.(stop.signal)
-      stop.abort()
-      await work
+      await whileShown?.(new AbortController().signal)
       return [pass(`launch.${emulator}`), pass(`exit.${emulator}`)]
     }
     const checks = ['launch.retroarch', FOCUS_SUSPEND_CHECK]
     assert.equal(emulatorScenarios(checks, h.deps).has(FOCUS_SUSPEND_CHECK), false)
     const covers: (string | null)[] = []
+    let clock = 0
     h.deps.suspend = {
       watch: () => () => {},
       cover: (emulator) => covers.push(emulator),
@@ -415,6 +413,11 @@ describe('focus.suspend among the emulator scenarios', () => {
         install: async () => true,
         read: async () => ({ frames: 0, intervals: 0, timeouts: 0, heldStart: 0 }),
         drawn: async () => {}
+      },
+      // A clock that moves only when slept on, so the count's waits take no time.
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms
       }
     }
     const scenarios = emulatorScenarios(checks, h.deps)

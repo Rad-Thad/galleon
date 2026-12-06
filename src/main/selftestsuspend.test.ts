@@ -180,6 +180,21 @@ describe('focus.suspend', () => {
     assert.equal(f.log.at(-1), 'unwatch')
   })
 
+  test('skips, never passes, when the game goes before the count is over', async () => {
+    const f = fake()
+    f.cycle = async (emulator, _signal, whileShown) => {
+      // The cycle stops waiting at once, as it does for an emulator that exits.
+      const gone = new AbortController()
+      gone.abort()
+      await whileShown(gone.signal)
+      return [pass(`launch.${emulator}`), pass(`exit.${emulator}`)]
+    }
+    const result = await run(f)
+    assert.equal(result.result, 'skip', JSON.stringify(result))
+    assert.equal(result.reason, 'game-gone-early')
+    assert.equal(f.log.at(-1), 'unwatch')
+  })
+
   test('takes the game back from the page even when the cycle throws', async () => {
     const f = fake()
     f.cycle = async (_emulator, _signal, whileShown) => {

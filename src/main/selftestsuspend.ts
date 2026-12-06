@@ -71,6 +71,8 @@ export interface SuspendDeps {
 interface Away {
   counts: Counts | null
   awayMs: number
+  /** The cycle stopped waiting before the count was over: the game went early. */
+  cut: boolean
 }
 
 /**
@@ -117,6 +119,7 @@ export function focusSuspendScenario(
           heldStartReads: counts?.heldStart ?? null,
           redrawMs
         }
+        if (away.cut) return result('skip', 'game-gone-early', metrics)
         if (counts === null) return result('skip', 'page-unreadable', metrics)
         if (counts.frames > 0) return result('fail', 'frames-while-away', metrics)
         if (counts.intervals > 0 || counts.timeouts > 0) {
@@ -152,7 +155,8 @@ async function countAway(
   await wait(AWAY_MS)
   const last = await deps.page.read()
   const awayMs = now() - from
-  if (first === null || last === null) return { counts: null, awayMs }
+  const cut = shown.aborted
+  if (first === null || last === null) return { counts: null, awayMs, cut }
   return {
     counts: {
       frames: last.frames - first.frames,
@@ -160,7 +164,8 @@ async function countAway(
       timeouts: last.timeouts - first.timeouts,
       heldStart: last.heldStart - first.heldStart
     },
-    awayMs
+    awayMs,
+    cut
   }
 }
 
