@@ -6760,3 +6760,16 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M3-03 waits on the next Deck nightly, expected to skip `target.not-in-front-before` while Steam shows its interface above Galleon before the launch. Why Steam ranks itself above a running Galleon is open (#574). M3-04 stays `passes: false`.
 - Next: M3-04 part 4 (#592: the logind listener and delay inhibitor, then `network.resume`). #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held.
+
+## 2026-12-06 20:35 UTC session cse_0178hDCALTehFUtjs2bx4MFC (routine run)
+
+- Device results: DEVICE-RESULTS 0c72eecbb0688e474a97d39ba5cfdd0bd535332f@deck complete. No safety failure, no regression, nothing newly passing; `--apply` not run. Every shot taken (`selftest.complete` pass, #542). `focus.suspend` fails `target.asleep-in-front` with the same facts as 0cde21a (`before.gfx` `steam`); the build predates #607, which turns that reading into a skip. The known three fail as before.
+- Worked on: #468 (needs-human, past its date at 20:31 UTC): its safe default (option 1) adopted as [ADR 0017](decisions/0017-deck-power-levels-at-acceptance.md), amending ADR 0011 decision 5 and PLAN.md section 9.
+  - Unattended Deck runs keep Steam's TDP setting; `power.deck-profile` keeps failing as `level-not-applied`, and M9-04 stays READY-FOR-DEVICE.
+  - G1-4 on the Deck is measured at the limit Steam holds, against the Performance row. Until the self-test does that (next under M9-04), both `grid.scroll@*` skip as `profile-not-set` and Gate 1 cannot pass.
+  - The two levels are measured once, attended, inside M9-05's time at the acceptance session, with Steam's TDP limit switched off and put back by the owner. TESTING.md's session order says so, and M9-05's steps carry it when they are written. A step of its own was tried in `docs/acceptance-plan.json` and refused by `acceptance.mjs`: the plan would total 163 minutes, over the 150.
+- Evidence: `node scripts/agent/acceptance.mjs --check` exits 0 (ACCEPTANCE.md unchanged). check.sh green (3561 unit tests) except `test:install`, which fails here only on the session's `rm` guard; CI runs it; the licence guard, run by hand after it, passes.
+- Evaluator: see the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none.
+- Next: M9-04 (#436): `grid.scroll` on the Deck measured at the held limit (ADR 0017 decision 2); M3-04 part 4 (#592): Electron's `powerMonitor` (logind's `PrepareForSleep`) into `WakeDetector.signalled`, then the checkpoint before sleep and `network.resume`.
