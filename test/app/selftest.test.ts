@@ -21,6 +21,7 @@ import { IDLE_MS, SCROLL_MS_VARIABLE } from '../../src/main/selftestscroll.ts'
 import { POWER_READ_CHECK } from '../../src/main/selftestpower.ts'
 import { CAP_BYTES, PROGRESS_CHECK } from '../../src/main/selftestprogress.ts'
 import { MANUAL_CHECK, MANUAL_SHOT, MOSAIC_WIDTH } from '../../src/main/selftestmanual.ts'
+import { BIOS_TARGETS_CHECK } from '../../src/main/selftestbios.ts'
 import {
   REQUEST_FILE,
   RUN_CHECKS,
@@ -749,4 +750,33 @@ test('while the self-test runs, no screen names the server or the account', asyn
     await app.stop()
     await server.close()
   }
+})
+
+test("bios.targets reads the owner's BIOS folder and places a fixture only in the sandbox", async () => {
+  const owner = mkdtempSync(join(tmpdir(), 'galleon-selftest-bios-'))
+  homes.push(owner)
+  mkdirSync(join(owner, 'Applications'))
+  writeFileSync(join(owner, 'Applications', 'DuckStation-x86_64.AppImage'), '#!/bin/sh\n', {
+    mode: 0o755
+  })
+  const bios = join(owner, '.local', 'share', 'duckstation', 'bios')
+  mkdirSync(bios, { recursive: true })
+  writeFileSync(join(bios, 'scph5501.bin'), 'owner bios')
+  const { code, results } = await runWithRequest(
+    { ...REQUEST, checks: [BIOS_TARGETS_CHECK] },
+    undefined,
+    EXIT_TIMEOUT_MS,
+    { HOME: owner }
+  )
+  assert.equal(code, 0)
+  const raw = readFileSync(join(results, SUMMARY_FILE), 'utf8')
+  const summary = JSON.parse(raw) as Summary
+  assert.deepEqual(summaryErrors(summary), [])
+  const check = summary.checks.find((c) => c.id === BIOS_TARGETS_CHECK)
+  assert.equal(check?.result, 'pass', JSON.stringify(check))
+  assert.equal(check.metrics['duckstation.present'], 1, JSON.stringify(check))
+  assert.equal(check.metrics['duckstation.placed'], 1, JSON.stringify(check))
+  assert.deepEqual(readdirSync(bios), ['scph5501.bin'], "the owner's folder is unchanged")
+  assert.equal(readFileSync(join(bios, 'scph5501.bin'), 'utf8'), 'owner bios')
+  assert.ok(!raw.includes(owner), "the owner's home was published")
 })

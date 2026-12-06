@@ -67,6 +67,8 @@ import { IDLE_CHECK, idlePage, idleScenario, readTicks } from './selftestidle.ts
 import { SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario } from './selftestshortcut.ts'
 import { FAKE_SERVER_CHECK, fakeServerScenario } from './selftestfakeromm.ts'
 import { JOURNAL_CHECK, journalScenario } from './selftestjournal.ts'
+import { fileSystemEnvironment } from './saveenv.ts'
+import { BIOS_TARGETS_CHECK, biosTargetsScenario } from './selftestbios.ts'
 import { MANUAL_CHECK, manualPage, manualScenario } from './selftestmanual.ts'
 import { STARTUP_CHECK, startupScenario, startupStart, watchHome } from './selfteststartup.ts'
 import { UPDATE_CHECK, updateScenario } from './selftestupdate.ts'
@@ -404,6 +406,15 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
                   ...process.argv.slice(1).filter((arg) => arg.startsWith('--'))
                 ]
               }
+            })
+          ],
+          [
+            BIOS_TARGETS_CHECK,
+            biosTargetsScenario({
+              emulators: () => rommix.ensureEmulators(),
+              plan: devicePlan(resolveRoot()),
+              env: fileSystemEnvironment(),
+              home: resolveRoot()
             })
           ],
           [
