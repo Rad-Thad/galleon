@@ -5,9 +5,9 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-03T10:07:53Z",
+  "finishedAt": "2026-12-06T04:15:47Z",
   "preconditions": {
-    "freeMb": 397845,
+    "freeMb": 393746,
     "power": {
       "acOnline": true,
       "batteryPct": 99,
@@ -17,12 +17,12 @@
   "run": {
     "abortedByInput": false,
     "exitCode": 0,
-    "seconds": 182,
+    "seconds": 356,
     "timedOut": false
   },
   "sanitizer": {
     "dropped": [],
     "withheld": []
   },
-  "startedAt": "2026-12-03T10:04:50Z"
+  "startedAt": "2026-12-06T04:09:50Z"
 }
