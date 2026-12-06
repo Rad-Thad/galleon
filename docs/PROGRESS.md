@@ -6318,3 +6318,20 @@ Lines the tooling reads (exact forms):
 - READY-FOR-DEVICE M1-19
 - Device / acceptance: the next Deck nightly runs `bios.targets`. On armadaOS it waits for the Nova's run at acceptance. M1-19 `passes: false`.
 - Next: read `saves.journal`'s new metrics and `bios.targets` on the next Deck run.
+
+## 2026-12-06 00:15 UTC session cse_0178hDCBQyYYgdG9EB3VHFjM (routine run)
+
+- Device results: no new run.
+- Previous unit: #567 (M1-19 part 3b, `bios.targets` in the self-test), merged at f657d933d38df644573a3b06df76ae07de1ea516. Evaluator: PASS. CI: x64 8:47, arm64 1:49. READY-FOR-DEVICE M1-19 was written in that PR's entry.
+- Worked on: M3-02 part 1 (tracking #568), this PR. M9-02 is first in `next.mjs` but waits on other features' scenarios (#418).
+- Result: `src/main/startonboot.ts` is the session-file logic for Start on boot:
+  - The file is the user's own `~/.config/gamescope-session-plus/sessions.d/steam`, never `/etc`, `/usr` or `environment.d`.
+  - The one line is `CLIENTCMD+=" steam://rungameid/<id>"`, marked with `# galleon:start-on-boot`.
+  - Turning it on keeps every foreign line and replaces an older marked line. Turning it off removes only the marked line, and leaves no file where there was none.
+  - It refuses without a digits-only `SteamGameId`.
+  - The file is written beside and renamed over it, so the session never reads half a file.
+- Evidence: `src/main/startonboot.test.ts`, 16 pass. It covers acceptance line 1 (create, preserve foreign lines, remove only the marked line, refuse when SteamGameId is unknown) and line 2's file rule: a path under `/etc` or `/usr`, even through `..`, is refused with `system-path`. check.sh: below, in the PR.
+- Evaluator: below, in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none yet. M3-02 `passes: false`.
+- Next: M3-02 part 2. Add Settings → System → Start on boot (shown only with a `SteamGameId`), its IPC, and the recovery line (hold Select during the boot splash for Desktop Mode) in all four catalogues. Run `shots:nova`, write the acceptance-session steps, and then mark M3-02 ready for acceptance.

@@ -85,6 +85,7 @@ const ALLOWED: Record<string, string> = {
   'main/selftestwatch.ts': "mpv's own home below the test home for watch.play, and its removal",
   'main/selftestupdate.ts': "the update rehearsal's folder in the test home",
   'main/settingsedits.ts': "the staged copy of an emulator's own settings file, beside it",
+  'main/startonboot.ts': "the user's own Game Mode session file, for Start on boot",
   'main/steam/registersteam.ts':
     "each Steam user's shortcuts.vdf, its backups beside it, and Galleon's art in config/grid/",
   'main/store.ts': 'the settings file',
