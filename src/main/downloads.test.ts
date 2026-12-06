@@ -1471,6 +1471,171 @@ describe('after a restart', () => {
   })
 })
 
+describe('stopping for a sleep', () => {
+  /**
+   * A server whose first transfer of each game stays on the wire, with bytes
+   * landed, until it is aborted; every later one finishes, resumed or not.
+   */
+  function sleepyServer(roms: Record<number, RommRom>, validator = '"v1"') {
+    const calls: { romId: number; resume: boolean; validator: string | null }[] = []
+    const started = new Map<number, () => void>()
+    const onWire = (romId: number): Promise<void> =>
+      new Promise((resolve) => started.set(romId, resolve))
+    const client = {
+      async supportsRange() {
+        return true
+      },
+      async fileTransfers() {
+        return { available: false, resumable: true }
+      },
+      async rom(id: number) {
+        const found = roms[id]
+        if (!found) throw new RommError(`no ROM ${id}`)
+        return found
+      },
+      async downloadRom(
+        game: RommRom,
+        destination: string,
+        onProgress: (progress: { received: number; total: number }) => void,
+        signal: AbortSignal,
+        opts: TransferOptions = {}
+      ) {
+        calls.push({
+          romId: game.id,
+          resume: opts.resume === true,
+          validator: opts.validator ?? null
+        })
+        if (calls.filter((call) => call.romId === game.id).length === 1) {
+          opts.onValidator?.(validator)
+          await writeFile(`${destination}.part`, '0123')
+          onProgress({ received: 4, total: 10 })
+          await new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(new RommError('aborted')), {
+              once: true
+            })
+            started.get(game.id)?.()
+          })
+        }
+        await rm(`${destination}.part`, { force: true })
+        await writeFile(destination, '0123456789')
+        onProgress({ received: 10, total: 10 })
+      }
+    } as unknown as RommClient
+    return { client, calls, onWire }
+  }
+
+  function made(client: RommClient) {
+    const root = scratch()
+    process.env.GALLEON_HOME = root
+    const store = new Store(join(root, 'config'))
+    const downloads = queue(store, client, new Library(store, client, cache(client), () => null))
+    return { root, store, downloads }
+  }
+
+  test('the transfer on the wire stops as stalled, keeping its bytes and validator', async () => {
+    const server = sleepyServer({ 1: rom() })
+    const { root, store, downloads } = made(server.client)
+    const wire = server.onWire(1)
+    await downloads.enqueue(rom())
+    await wire
+
+    assert.equal(downloads.checkpoint(), 1)
+    const item = await settled(downloads, 1)
+
+    assert.equal(item.state, 'stalled')
+    assert.equal(item.error, null)
+    assert.equal(item.receivedBytes, 4)
+    assert.equal(store.pending[0].stoppedAs, 'stalled')
+    assert.equal(
+      readFileSync(join(root, 'roms', 'genesis', 'Sonic the Hedgehog (USA).md.part'), 'utf8'),
+      '0123'
+    )
+  })
+
+  test('on waking it resumes with Range and If-Range, and finishes', async () => {
+    const server = sleepyServer({ 1: rom() })
+    const { downloads } = made(server.client)
+    const wire = server.onWire(1)
+    await downloads.enqueue(rom())
+    await wire
+    downloads.checkpoint()
+    await settled(downloads, 1)
+
+    assert.equal(await downloads.awake(), 1)
+    assert.equal((await settled(downloads, 1)).state, 'done')
+    assert.deepEqual(server.calls, [
+      { romId: 1, resume: false, validator: null },
+      { romId: 1, resume: true, validator: '"v1"' }
+    ])
+  })
+
+  test('nothing waiting starts while asleep; it starts on waking', async () => {
+    const second = rom({ id: 2, fs_name: 'Streets of Rage (USA).md' })
+    const server = sleepyServer({ 1: rom(), 2: second })
+    const { downloads } = made(server.client)
+    const wire = server.onWire(1)
+    await downloads.enqueue(rom())
+    await downloads.enqueue(second)
+    await wire
+    downloads.checkpoint()
+    await settled(downloads, 1)
+    await downloads.whenIdle()
+
+    assert.deepEqual(
+      downloads.items.map((item) => item.state),
+      ['stalled', 'queued']
+    )
+    assert.deepEqual(
+      server.calls.map((call) => call.romId),
+      [1]
+    )
+
+    // The second's first transfer is held on the wire too; the first resumes.
+    // `awake` waits on what it resumes, so it is not awaited until the second
+    // game's transfer, held on the wire, has been let go.
+    const secondWire = server.onWire(2)
+    const waking = downloads.awake()
+    await secondWire
+    await downloads.cancel(2)
+    assert.equal((await settled(downloads, 1)).state, 'done')
+    assert.equal(await waking, 1)
+  })
+
+  test('a game queued while asleep waits for the wake', async () => {
+    const server = sleepyServer({ 1: rom() })
+    const { downloads } = made(server.client)
+    assert.equal(downloads.checkpoint(), 0)
+    await downloads.enqueue(rom())
+    await downloads.whenIdle()
+    assert.equal(downloads.items[0].state, 'queued')
+    assert.deepEqual(server.calls, [])
+    const wire = server.onWire(1)
+    assert.equal(await downloads.awake(), 0)
+    await wire
+    await downloads.cancel(1)
+  })
+
+  test('a pause the user asked for stays a pause through the sleep', async () => {
+    const server = sleepyServer({ 1: rom() })
+    const { downloads } = made(server.client)
+    const wire = server.onWire(1)
+    await downloads.enqueue(rom())
+    await wire
+    downloads.pause(1)
+    downloads.checkpoint()
+    assert.equal((await settled(downloads, 1)).state, 'paused')
+    assert.equal(await downloads.awake(), 0)
+    assert.equal(downloads.items[0].state, 'paused')
+  })
+
+  test('waking without a checkpoint changes nothing', async () => {
+    const server = sleepyServer({ 1: rom() })
+    const { downloads } = made(server.client)
+    assert.equal(await downloads.awake(), 0)
+    assert.deepEqual(server.calls, [])
+  })
+})
+
 describe('pausing on purpose', () => {
   test('a transfer stopped by the user keeps what it had, and is not an error', async () => {
     // The client waits to be aborted rather than finishing, which is what a
