@@ -6542,7 +6542,7 @@ Lines the tooling reads (exact forms):
 - Next: M3-03 part 3c (#574 has the steps): the no-black-frame screenshot after each return, then READY-FOR-DEVICE M3-03.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held. On this VM Electron needs a `--no-sandbox` wrapper named by `ELECTRON_EXEC_PATH`.
 
-## 2026-12-06 08:50 UTC session cse_0178hDCC5aWjSVDoJat7oXYp (routine run)
+## 2026-12-06 08:40 UTC session cse_0178hDCC5aWjSVDoJat7oXYp (routine run)
 
 - Device results: DEVICE-RESULTS 9fc74e8c774e7fae406cb1fe7e92fcc66bf530e5@deck complete. No safety failure, no regression. `focus.suspend` passes on the Deck with its emulator half alone (the build predates #586). The summary offered "M3-03 passes"; it is not applied, because M3-03 is not READY-FOR-DEVICE.
 - Worked on: #588, this PR: a `READY-FOR-DEVICE <id>` named as a plan counted as the marker.
