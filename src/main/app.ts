@@ -193,10 +193,22 @@ export class RomMixApp {
     }
   )
   /**
-   * A sleep drops whatever was on the network, a download included; on waking
-   * the server is asked after at once rather than at the next probe.
+   * A sleep drops whatever was on the network, a download included. Before
+   * it, the transfer on the wire is stopped where it can be resumed from; on
+   * waking the server is asked after at once rather than at the next probe,
+   * and the queue takes up what the sleep stopped.
    */
-  readonly wake = new WakeDetector(() => this.connection.afterWake())
+  readonly wake = new WakeDetector(
+    () => {
+      this.connection.afterWake()
+      void this.downloads
+        .awake()
+        .catch((cause: Error) =>
+          log.info('download', 'could not pick the queue up on waking', { reason: cause.message })
+        )
+    },
+    { onSleep: () => this.downloads.checkpoint() }
+  )
   /** What is on this disk, and whether the index still agrees with it. */
   readonly library: Library
   readonly downloads: DownloadManager

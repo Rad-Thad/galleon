@@ -195,6 +195,28 @@ describe("the wake detector and logind's signals", () => {
     detector.stop()
   })
 
+  test("logind's suspend is passed on while the sleep waits, and only it", () => {
+    const c = clocks()
+    const s = signals()
+    const order: string[] = []
+    const detector = new WakeDetector(() => order.push('wake'), {
+      clocks: c,
+      onSleep: () => order.push('sleep')
+    })
+    detector.start(s)
+    // The clocks notice a sleep only after it, with nothing left to stop.
+    c.run(WAKE_TICK_MS)
+    c.sleep(60_000)
+    detector.check()
+    assert.deepEqual(order, ['wake'])
+    s.fire('suspend')
+    assert.deepEqual(order, ['wake', 'sleep'], 'told before the listener returns')
+    c.sleep(60_000)
+    s.fire('resume')
+    assert.deepEqual(order, ['wake', 'sleep', 'wake'])
+    detector.stop()
+  })
+
   test('starting twice listens once', () => {
     const s = signals()
     const detector = new WakeDetector(() => {}, { clocks: clocks() })

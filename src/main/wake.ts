@@ -52,12 +52,19 @@ export class WakeDetector {
   private readonly onSuspend = (): void => this.signalled(true)
   private readonly onResume = (): void => this.signalled(false)
   private readonly clocks: WakeClocks
+  /**
+   * Told when logind says the machine is going to sleep, while the sleep
+   * still waits on it. Only logind can say so beforehand; the clocks notice a
+   * sleep after it.
+   */
+  private readonly onSleep: (() => void) | null
   private readonly tickMs: number
 
   constructor(
     private readonly onWake: (asleepMs: number | null) => void,
-    deps: { clocks?: WakeClocks; tickMs?: number } = {}
+    deps: { clocks?: WakeClocks; tickMs?: number; onSleep?: () => void } = {}
   ) {
+    this.onSleep = deps.onSleep ?? null
     this.clocks = deps.clocks ?? SYSTEM_CLOCKS
     this.tickMs = deps.tickMs ?? WAKE_TICK_MS
     this.last = this.now()
@@ -109,6 +116,7 @@ export class WakeDetector {
       // Whatever the clocks saw before this was another sleep.
       this.clocksWokeAt = null
       log.info('power', 'going to sleep', { by: 'logind' })
+      this.onSleep?.()
       return
     }
     this.last = this.now()

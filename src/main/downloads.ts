@@ -176,6 +176,16 @@ export class DownloadManager extends EventEmitter {
    */
   private readonly requeueing = new Set<number>()
   /**
+   * ROMs whose transfer is being stopped because the machine is going to
+   * sleep. See `checkpoint`.
+   *
+   * The same abort again, ending as `stalled` rather than `paused`: nobody
+   * asked for the stop, and the wake takes it up by itself.
+   */
+  private readonly sleeping = new Set<number>()
+  /** Between `checkpoint` and `awake`: nothing new is started. */
+  private asleep = false
+  /**
    * The transfer on the wire, as a promise of its own tidying-up.
    *
    * What `cancel` waits on: the bytes are thrown away inside the transfer's
@@ -325,6 +335,49 @@ export class DownloadManager extends EventEmitter {
       leftAlone: stalled.length - resumed
     })
     return resumed
+  }
+
+  /**
+   * The machine is about to sleep: stop what is on the wire as `stalled`.
+   *
+   * A socket left open across a sleep is dead on waking, and the transfer
+   * would sit on it until the connection's own timeout gave up. Stopped now,
+   * it keeps its `.part` files and recorded validators, so the wake's
+   * `resumeAfterOutage` carries on from them with `Range` and `If-Range`.
+   *
+   * Synchronous on purpose: the sleep is held back only while the listeners
+   * that hear of it run (logind's delay lock, which Electron takes for
+   * `suspend`), so the aborts are issued before this returns. Nothing waiting
+   * in the queue starts until `awake`.
+   */
+  checkpoint(): number {
+    this.asleep = true
+    const stopping = [...this.controllers.keys()]
+    for (const romId of stopping) {
+      this.sleeping.add(romId)
+      this.controllers.get(romId)?.abort()
+    }
+    if (stopping.length) {
+      log.info('download', 'stopping for the sleep, to resume on waking', { romIds: stopping })
+    }
+    return stopping.length
+  }
+
+  /**
+   * The machine woke: the queue may move again, and what `checkpoint`
+   * stopped is taken up now. A server not yet back leaves those rows
+   * `stalled`, for the reconnection's `resumeAfterOutage` to take up instead.
+   */
+  async awake(): Promise<number> {
+    if (!this.asleep) return 0
+    this.asleep = false
+    // Requeueing what the sleep stopped starts the queue moving; a pump is
+    // still needed for a queue the sleep held with nothing on the wire.
+    try {
+      return await this.resumeAfterOutage()
+    } finally {
+      void this.pump()
+    }
   }
 
   /**
@@ -526,10 +579,11 @@ export class DownloadManager extends EventEmitter {
     if (!item) return
     if (item.state !== 'queued' && item.state !== 'downloading' && !isStopped(item.state)) return
 
-    // Both intents, or an abort still unwinding from a pause or a promote is
-    // read by `runOne` as that rather than as this.
+    // Every intent, or an abort still unwinding from a pause, a promote or a
+    // sleep is read by `runOne` as that rather than as this.
     this.pausing.delete(romId)
     this.requeueing.delete(romId)
+    this.sleeping.delete(romId)
     log.info('download', 'cancelled', { romId, name: item.name, was: item.state })
 
     // Cancelling is what says the part-downloaded file is not wanted; nothing
@@ -669,7 +723,8 @@ export class DownloadManager extends EventEmitter {
   private async drain(seed?: RommRom): Promise<void> {
     try {
       while (true) {
-        const item = this.queue.find((i) => i.state === 'queued')
+        // Asleep, the next transfer would only open a socket the sleep kills.
+        const item = this.asleep ? undefined : this.queue.find((i) => i.state === 'queued')
         if (!item) break
         try {
           // The seeded ROM is already loaded; anything else needs a fresh fetch
@@ -686,12 +741,26 @@ export class DownloadManager extends EventEmitter {
         } catch (cause) {
           // Reached when the ROM could not even be fetched from the server, so
           // `runOne` never got to record the failure against the item itself.
-          log.error('download', 'could not start the queued download', cause, {
-            romId: item.romId,
-            name: item.name
-          })
-          item.state = 'error'
-          item.error = (cause as Error).message
+          // No server is the network's stop, not the game's: a wake before
+          // the Wi-Fi is back lands here, and the reconnection's
+          // `resumeAfterOutage` takes a `stalled` row up where an `error`
+          // would be left for good.
+          if (cause instanceof UnreachableError) {
+            log.warn('download', 'could not start: the server is not answering', {
+              romId: item.romId,
+              name: item.name
+            })
+            item.state = 'stalled'
+            item.error = null
+            this.store.markPendingStopped(item.romId, 'stalled')
+          } else {
+            log.error('download', 'could not start the queued download', cause, {
+              romId: item.romId,
+              name: item.name
+            })
+            item.state = 'error'
+            item.error = (cause as Error).message
+          }
           this.emitUpdate()
         }
       }
@@ -988,7 +1057,8 @@ export class DownloadManager extends EventEmitter {
     } catch (cause) {
       const asked = this.pausing.delete(rom.id)
       const overtaken = this.requeueing.delete(rom.id)
-      const cancelled = controller.signal.aborted && !asked && !overtaken
+      const slept = this.sleeping.delete(rom.id)
+      const cancelled = controller.signal.aborted && !asked && !overtaken && !slept
       const detail = {
         romId: rom.id,
         name: item.name,
@@ -1018,7 +1088,8 @@ export class DownloadManager extends EventEmitter {
        * be sent and where a transfer has broken off once too often, and nothing
        * else raises it. See `resumeAfterOutage` for what the difference buys.
        */
-      const outage = cause instanceof UnreachableError && !cancelled && !asked && !overtaken
+      const outage =
+        !cancelled && !asked && !overtaken && (slept || cause instanceof UnreachableError)
       /**
        * Waiting for the card, which is a stop with a reason rather than a
        * failure: the row is paused, says why, and goes on when resumed with
@@ -1061,6 +1132,8 @@ export class DownloadManager extends EventEmitter {
       else if (cancelled) log.info('download', 'abandoned after cancellation', detail)
       else if (cardOut) log.warn('download', 'waiting for the card', detail)
       else if (asked) log.info('download', 'stopped on request', { ...detail, received: carried })
+      else if (slept)
+        log.info('download', 'stopped for the sleep', { ...detail, received: carried })
       // Its own line: nobody paused this, and it is going to start again by
       // itself — neither of which "paused part-way" says. See `stalled`.
       else if (item.state === 'stalled')
@@ -1087,6 +1160,7 @@ export class DownloadManager extends EventEmitter {
        */
       this.pausing.delete(rom.id)
       this.requeueing.delete(rom.id)
+      this.sleeping.delete(rom.id)
     }
   }
 
