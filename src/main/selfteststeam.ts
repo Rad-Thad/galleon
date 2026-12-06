@@ -1,5 +1,6 @@
 import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { log } from './log.ts'
 import { SKIP, type CheckResult, type Scenario } from './selftest.ts'
 import { isSteamTool, scanSteamGames, type SteamSources } from './steam/library.ts'
 import { launchSteamGame } from './steam/launch.ts'
@@ -102,6 +103,13 @@ export interface SteamLaunchScenarioDeps {
   promptWaitMs?: number
   targetEndMs?: number
   pollMs?: number
+  /**
+   * Run while the target is up, from its start until it has ended (or the
+   * wait for its end is over, or the run is stopped): `ended` aborts then.
+   * The check waits for it before answering. `focus.suspend` counts behind
+   * the target this way, so Steam is asked to start it once a run.
+   */
+  whileStarted?: (ended: AbortSignal) => Promise<void>
 }
 
 /**
@@ -161,6 +169,8 @@ export function steamLaunchScenario(deps: SteamLaunchScenarioDeps = {}): Scenari
 
       let prompt: PromptAnswer = 'no-answer'
       let startMs: number | null = null
+      const over = new AbortController()
+      let during: Promise<void> | null = null
       const promptUntil = Date.now() + (deps.promptWaitMs ?? PROMPT_WAIT_MS)
       while (Date.now() < promptUntil && !signal.aborted) {
         // The answer is read before the start is looked for: run.sh answers
@@ -169,6 +179,9 @@ export function steamLaunchScenario(deps: SteamLaunchScenarioDeps = {}): Scenari
         const said = (await readFile(file(STEAM_PROMPT), 'utf8').catch(() => null))?.trim()
         if (startMs === null && (await there(TARGET_STARTED))) {
           startMs = Math.round(performance.now() - started)
+          during = (deps.whileStarted?.(over.signal) ?? Promise.resolve()).catch((cause: unknown) =>
+            log.warn('selftest', 'what ran behind the Steam target threw', { cause })
+          )
         }
         if (said !== undefined) {
           prompt = (PROMPT_ANSWERS as readonly string[]).includes(said)
@@ -186,6 +199,8 @@ export function steamLaunchScenario(deps: SteamLaunchScenarioDeps = {}): Scenari
           await pause()
         }
       }
+      over.abort()
+      await during
       if (signal.aborted) return answer('skip', SKIP.aborted)
 
       const metrics = {

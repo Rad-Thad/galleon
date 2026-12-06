@@ -121,7 +121,7 @@ class TargetTest(unittest.TestCase):
             shutil.copy2(os.path.join(HERE, name), self.root)
         # The hold is cut short so the test does not wait it out.
         with open(os.path.join(HERE, "target.sh"), encoding="utf-8") as handle:
-            script = handle.read().replace("HOLD_SECONDS=5", "HOLD_SECONDS=0")
+            script = handle.read().replace("HOLD_SECONDS=10", "HOLD_SECONDS=0")
         self.assertIn("HOLD_SECONDS=0", script)
         with open(os.path.join(self.root, "target.sh"), "w", encoding="utf-8") as handle:
             handle.write(script)

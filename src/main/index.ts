@@ -55,7 +55,7 @@ import {
 } from './selfteststeam.ts'
 import { watchInput } from './selftestinput.ts'
 import { takeScreenshots } from './selftestshots.ts'
-import { suspendPage } from './selftestsuspend.ts'
+import { shortcutApp, suspendPage, targetHalf } from './selftestsuspend.ts'
 import {
   GRID_CHECK,
   askForProfile,
@@ -231,6 +231,35 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       // None of what follows a normal start: an update check, the launcher
       // beside the image and the catch-up all write somewhere, and the
       // harness, not this app, decides what the run may touch.
+      // Galleon's sleep (`watchSleep`) for `focus.suspend` alone: a self-test
+      // run otherwise keeps it off.
+      const sleepForCheck = (): (() => void) => {
+        const stopSleep = watchSleep(window, {
+          ownApp: ownSteamApp(),
+          reader: gamescopeReader(),
+          onRunning: (listener) => rommix.onRunning(listener)
+        })
+        return () => {
+          stopSleep()
+          // The checks after this one, and the screenshots, need the page
+          // awake whatever the watch last said.
+          window.webContents.send('focus:state', 'foreground')
+        }
+      }
+      const behindTarget = targetHalf({
+        watch: sleepForCheck,
+        page: suspendPage(window.webContents),
+        focused: async () => {
+          const reader = gamescopeReader()
+          try {
+            return await reader.read()
+          } finally {
+            reader.close()
+          }
+        },
+        ownApp: ownSteamApp(),
+        targetApp: shortcutApp(selfTest.request.steamTarget ?? '')
+      })
       const code = await runAndReport({
         request: selfTest.request,
         scenarios: new Map([
@@ -390,7 +419,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             })
           ],
           [STEAM_LIST_CHECK, steamListScenario()],
-          [STEAM_LAUNCH_CHECK, steamLaunchScenario()],
+          [STEAM_LAUNCH_CHECK, steamLaunchScenario({ whileStarted: behindTarget.whileStarted })],
           [SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario({ work: resolveRoot() })],
           [FAKE_SERVER_CHECK, fakeServerScenario({ work: resolveRoot() })],
           [
@@ -468,19 +497,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
               noticeShown: noticeProbe(window.webContents)
             },
             suspend: {
-              watch: () => {
-                const stopSleep = watchSleep(window, {
-                  ownApp: ownSteamApp(),
-                  reader: gamescopeReader(),
-                  onRunning: (listener) => rommix.onRunning(listener)
-                })
-                return () => {
-                  stopSleep()
-                  // The checks after this one, and the screenshots, need
-                  // the page awake whatever the watch last said.
-                  window.webContents.send('focus:state', 'foreground')
-                }
-              },
+              watch: sleepForCheck,
               cover: (emulator) =>
                 rommix.send(
                   'running:state',
@@ -489,7 +506,11 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
                     : { running: true, romId: null, emulator, stage: null }
                 ),
               page: suspendPage(window.webContents)
-            }
+            },
+            // run.sh asks for `focus.suspend` after `steam.launch`, so this
+            // half is measured by then; a run without the target has none,
+            // and the check cannot pass on the emulators alone.
+            suspendTarget: behindTarget.half
           })
         ]),
         guard,

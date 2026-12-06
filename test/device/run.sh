@@ -359,6 +359,9 @@ fi
 if [ -n "$target_gameid" ]; then
   set -- "$@" --check steam.launch --steam-target "$target_gameid"
 fi
+# After steam.launch: its half behind the target is counted while
+# steam.launch has the target up, and focus.suspend reads it.
+set -- "$@" --check focus.suspend
 # Asked for whether or not the fake started: without it the check fails,
 # which is the answer the run should give.
 if grep -q '"saves\.fake-server"' "$here/harness-request.json" 2>/dev/null; then
@@ -378,7 +381,7 @@ if [ -n "$home_ok" ] && rm -rf -- "$app_results" "$handshake" &&
     --check selftest.complete --check build.identity --check startup.cold \
     --check grid.scroll --check server.heartbeat --check download.small \
     --check update.verify --check report.bundle --check storage.sdcard \
-    --check focus.return --check focus.no-new-window --check focus.suspend \
+    --check focus.return --check focus.no-new-window \
     --check steam.list \
     --check power.read --check power.hint --check download.progress \
     --check server.scheme-probe --check auth.storage --check manual.open \

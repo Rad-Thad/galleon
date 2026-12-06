@@ -32,7 +32,12 @@ import {
   type NoNewWindowDeps
 } from './selftestnowindow.ts'
 import { groupMembers, innerPids, stopTargets } from './selftestprocs.ts'
-import { FOCUS_SUSPEND_CHECK, focusSuspendScenario, type SuspendDeps } from './selftestsuspend.ts'
+import {
+  FOCUS_SUSPEND_CHECK,
+  focusSuspendScenario,
+  type SuspendDeps,
+  type TargetHalf
+} from './selftestsuspend.ts'
 import { processGroup, windowFinder, type WindowFinder } from './selftestwindows.ts'
 import { openDisplay, type X11 } from './x11.ts'
 import { ownerInstall } from './selftestchild.ts'
@@ -87,6 +92,8 @@ export interface EmulatorScenarioDeps {
   noNewWindow?: NoNewWindowDeps
   /** What `focus.suspend` needs; absent, the check is not offered. */
   suspend?: SuspendDeps
+  /** `focus.suspend`'s half behind the Steam target (`targetHalf`). */
+  suspendTarget?: TargetHalf
 }
 
 /**
@@ -226,7 +233,8 @@ export function emulatorScenarios(
       focusSuspendScenario(
         emulators,
         (emulator, signal, whileShown) => runOne(emulator, deps, signal, whileShown),
-        deps.suspend
+        deps.suspend,
+        deps.suspendTarget
       )
     )
   }

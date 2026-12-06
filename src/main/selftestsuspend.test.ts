@@ -9,7 +9,10 @@ import {
   FOCUS_SUSPEND_CHECK,
   REDRAW_MS,
   focusSuspendScenario,
+  nameFocused,
+  shortcutApp,
   suspendPage,
+  targetHalf,
   type Counts,
   type SuspendDeps
 } from './selftestsuspend.ts'
@@ -262,5 +265,209 @@ describe('the page probe', () => {
     const probe = suspendPage({ executeJavaScript: async () => answers.shift() })
     assert.deepEqual(await probe.read(), { frames: 1, intervals: 2, timeouts: 3, heldStart: 4 })
     assert.equal(await probe.read(), null)
+  })
+})
+
+describe('focus.suspend behind the Steam target', () => {
+  const OWN = 111
+  const TARGET = 222
+
+  interface TargetFake {
+    log: string[]
+    counts: Counts
+    /** What the page runs per tick while the target is up. */
+    away: Partial<Counts>
+    draws: boolean
+    installs: boolean
+    /** What gamescope names in front while the target is up, and after. */
+    focused: number | null
+    focusedAfter: number | null
+    ended: AbortController
+    /** Ticks of the fake clock until the target ends. */
+    holdMs: number
+    clock: { at: number }
+  }
+
+  function targetFake(): TargetFake & { half: ReturnType<typeof targetHalf> } {
+    const f: TargetFake = {
+      log: [],
+      counts: { frames: 0, intervals: 0, timeouts: 0, heldStart: 0 },
+      away: {},
+      draws: true,
+      installs: true,
+      focused: TARGET,
+      focusedAfter: OWN,
+      ended: new AbortController(),
+      holdMs: 10_000,
+      clock: { at: 0 }
+    }
+    const half = targetHalf({
+      watch: () => {
+        f.log.push('watch')
+        return () => f.log.push('unwatch')
+      },
+      page: {
+        install: async () => f.installs,
+        read: async () => ({ ...f.counts }),
+        drawn: () => (f.draws ? Promise.resolve() : new Promise<void>(() => {}))
+      },
+      focused: async () => (f.ended.signal.aborted ? f.focusedAfter : f.focused),
+      ownApp: OWN,
+      targetApp: TARGET,
+      now: () => f.clock.at,
+      sleep: async (ms) => {
+        f.clock.at += ms
+        if (!f.ended.signal.aborted) {
+          for (const key of Object.keys(f.away) as (keyof Counts)[]) {
+            f.counts[key] += f.away[key] ?? 0
+          }
+          if (f.clock.at >= f.holdMs) f.ended.abort()
+        }
+        await Promise.resolve()
+      }
+    })
+    return Object.assign(f, { half })
+  }
+
+  /** The target's half, through the whole check with an emulator half that passes. */
+  async function measure(f: ReturnType<typeof targetFake>): Promise<CheckResult> {
+    await f.half.whileStarted(f.ended.signal)
+    const emulators = fake()
+    return (await focusSuspendScenario(
+      ['retroarch'],
+      emulators.cycle,
+      emulators.deps,
+      f.half.half
+    )(context())) as CheckResult
+  }
+
+  test('passes when both halves do, with the target half under target.', async () => {
+    const f = targetFake()
+    const result = await measure(f)
+    assert.equal(result.result, 'pass', JSON.stringify(result))
+    assert.equal(result.metrics.emulator, 'retroarch')
+    assert.equal(result.metrics['target.focused'], 'target')
+    assert.equal(result.metrics['target.focusedAfter'], 'galleon')
+    assert.equal(result.metrics['target.frames'], 0)
+    assert.equal(typeof result.metrics['target.redrawMs'], 'number')
+    assert.ok((result.metrics['target.awayMs'] as number) >= AWAY_MS)
+    assert.deepEqual(f.log, ['watch', 'unwatch'])
+  })
+
+  test('fails on frames or timers behind a target gamescope names in front', async () => {
+    for (const [away, reason] of [
+      [{ frames: 1 }, 'target.frames-while-away'],
+      [{ timeouts: 1 }, 'target.timers-while-away']
+    ] as const) {
+      const f = targetFake()
+      f.away = away
+      const result = await measure(f)
+      assert.equal(result.result, 'fail', JSON.stringify(result))
+      assert.equal(result.reason, reason)
+    }
+  })
+
+  test('anything but Galleon named in front counts as the target having the screen', async () => {
+    const f = targetFake()
+    f.focused = 333
+    f.away = { frames: 1 }
+    const result = await measure(f)
+    assert.equal(result.reason, 'target.frames-while-away')
+    assert.equal(result.metrics['target.focused'], 'other')
+  })
+
+  test('skips, never fails or passes, when gamescope never named the target in front', async () => {
+    for (const focused of [OWN, 0, null]) {
+      for (const away of [{ frames: 1 }, {}]) {
+        const f = targetFake()
+        f.focused = focused
+        f.away = away
+        const result = await measure(f)
+        assert.equal(result.result, 'skip', JSON.stringify(result))
+        assert.equal(result.reason, 'target.not-in-front')
+      }
+    }
+  })
+
+  test('fails when Galleon has not drawn after the target, in front or not', async () => {
+    // A SteamAppId gamescope does not know leaves Galleon asleep in front.
+    const f = targetFake()
+    f.focused = OWN
+    f.focusedAfter = 444
+    f.away = { frames: 1 }
+    f.draws = false
+    const result = await measure(f)
+    assert.equal(result.result, 'fail')
+    assert.equal(result.reason, 'target.not-redrawn')
+    assert.equal(result.metrics['target.focusedAfter'], 'other')
+  })
+
+  test('skips when the target ends before the count is over', async () => {
+    const f = targetFake()
+    f.holdMs = AWAY_MS
+    const result = await measure(f)
+    assert.equal(result.result, 'skip')
+    assert.equal(result.reason, 'target.gone-early')
+  })
+
+  test('skips when the target never started, or the page could not be counted in', async () => {
+    const emulators = fake()
+    const never = (await focusSuspendScenario(
+      ['retroarch'],
+      emulators.cycle,
+      emulators.deps,
+      () => null
+    )(context())) as CheckResult
+    assert.equal(never.result, 'skip')
+    assert.equal(never.reason, 'target.not-started')
+    const f = targetFake()
+    f.installs = false
+    const result = await measure(f)
+    assert.equal(result.reason, 'target.page-unreadable')
+    assert.deepEqual(f.log, [])
+  })
+
+  test("the emulator half's fail comes first, and a target fail beats an emulator skip", async () => {
+    const f = targetFake()
+    f.away = { frames: 1 }
+    await f.half.whileStarted(f.ended.signal)
+    const failing = fake()
+    failing.away = { intervals: 1 }
+    const both = (await focusSuspendScenario(
+      ['retroarch'],
+      failing.cycle,
+      failing.deps,
+      f.half.half
+    )(context())) as CheckResult
+    assert.equal(both.reason, 'timers-while-away')
+    const none = fake({ shown: [] })
+    const targetOnly = (await focusSuspendScenario(
+      ['retroarch'],
+      none.cycle,
+      none.deps,
+      f.half.half
+    )(context())) as CheckResult
+    assert.equal(targetOnly.result, 'fail')
+    assert.equal(targetOnly.reason, 'target.frames-while-away')
+  })
+})
+
+describe('what gamescope names in front', () => {
+  test('is published by whose it is, never by its id', () => {
+    assert.equal(nameFocused(null, 1, 2), 'unreadable')
+    assert.equal(nameFocused(0, 1, 2), 'none')
+    assert.equal(nameFocused(1, 1, 2), 'galleon')
+    assert.equal(nameFocused(2, 1, 2), 'target')
+    assert.equal(nameFocused(3, 1, 2), 'other')
+    assert.equal(nameFocused(3, null, null), 'other')
+  })
+
+  test("a shortcut's app id is the high half of its game id", () => {
+    const app = 0xa1b2c3d4
+    const gameid = ((BigInt(app) << 32n) | 0x02000000n).toString()
+    assert.equal(shortcutApp(gameid), app)
+    assert.equal(shortcutApp('12'), null)
+    assert.equal(shortcutApp(''), null)
+    assert.equal(shortcutApp('x1'), null)
   })
 })

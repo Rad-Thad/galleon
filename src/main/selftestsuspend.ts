@@ -75,85 +75,252 @@ interface Away {
   cut: boolean
 }
 
+/** One half of the check: behind an emulator, or behind the Steam target. */
+interface Half {
+  result: CheckResult['result']
+  reason: string | null
+  metrics: CheckResult['metrics']
+}
+
+/**
+ * The target shortcut's half, measured while `steam.launch` has it up
+ * (`whileStarted`) and read once `focus.suspend` runs, which run.sh asks for
+ * after `steam.launch`. Null when the target never started this run.
+ */
+export type TargetHalf = () => Half | null
+
 /**
  * Tries the emulators in order until one is shown. Each is a cycle of its
  * own, as for `focus.no-new-window`, so what is counted behind it cannot
- * change what `launch.<emulator>` measures.
+ * change what `launch.<emulator>` measures. The target's half is added from
+ * `target` when given; without it the check is about the emulators alone.
  */
 export function focusSuspendScenario(
   emulators: readonly string[],
   cycle: ShownCycle,
-  deps: SuspendDeps
+  deps: SuspendDeps,
+  target?: TargetHalf
 ): Scenario {
-  return async ({ signal }) => {
-    const now = deps.now ?? Date.now
-    const sleep = deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)))
-    if (!(await deps.page.install())) return result('skip', 'page-unreadable')
-    const stopWatch = deps.watch()
-    try {
-      for (const emulator of emulators) {
-        if (signal.aborted) return result('skip', SKIP.aborted)
-        const held: { task: Promise<Away> | null } = { task: null }
-        try {
-          await cycle(emulator, signal, (shown) => {
-            deps.cover(emulator)
-            held.task = countAway(deps, shown, now, sleep)
-            return held.task
-          })
-        } finally {
-          if (held.task) deps.cover(null)
-        }
-        const away = held.task ? await held.task : null
-        if (away === null) continue
-        if (signal.aborted) return result('skip', SKIP.aborted)
-        // From the moment the app is told the game has gone, which is when a
-        // player's Galleon is told too.
-        const redrawMs = await timeToDraw(deps.page, now, sleep)
-        const counts = away.counts
-        const metrics = {
-          emulator,
-          awayMs: away.awayMs,
-          frames: counts?.frames ?? null,
-          intervals: counts?.intervals ?? null,
-          timeouts: counts?.timeouts ?? null,
-          heldStartReads: counts?.heldStart ?? null,
-          redrawMs
-        }
-        if (away.cut) return result('skip', 'game-gone-early', metrics)
-        if (counts === null) return result('skip', 'page-unreadable', metrics)
-        if (counts.frames > 0) return result('fail', 'frames-while-away', metrics)
-        if (counts.intervals > 0 || counts.timeouts > 0) {
-          return result('fail', 'timers-while-away', metrics)
-        }
-        if (redrawMs === null) return result('fail', 'not-redrawn', metrics)
-        return result('pass', null, metrics)
-      }
-      return result('skip', 'no-game-shown')
-    } finally {
-      stopWatch()
-    }
+  return async (context) => {
+    const emulator = await emulatorHalf(emulators, cycle, deps, context.signal)
+    if (target === undefined) return result(emulator.result, emulator.reason, emulator.metrics)
+    return combine(emulator, target() ?? { result: 'skip', reason: 'not-started', metrics: {} })
   }
 }
+
+/**
+ * A fail in either half fails the check, and a pass needs both. Otherwise the
+ * first skip says why. The target's reason and metrics carry `target.`.
+ */
+function combine(emulator: Half, target: Half): CheckResult {
+  const named: Half = {
+    ...target,
+    reason: target.reason === null ? null : `target.${target.reason}`
+  }
+  const metrics: CheckResult['metrics'] = { ...emulator.metrics }
+  for (const [key, value] of Object.entries(target.metrics)) metrics[`target.${key}`] = value
+  const first = [emulator, named].find((half) => half.result === 'fail') ??
+    [emulator, named].find((half) => half.result !== 'pass') ?? { result: 'pass', reason: null }
+  return result(first.result, first.reason, metrics)
+}
+
+async function emulatorHalf(
+  emulators: readonly string[],
+  cycle: ShownCycle,
+  deps: SuspendDeps,
+  signal: AbortSignal
+): Promise<Half> {
+  const now = deps.now ?? Date.now
+  const sleep = deps.sleep ?? defaultSleep
+  const half = (
+    outcome: Half['result'],
+    reason: string | null,
+    metrics: Half['metrics'] = {}
+  ): Half => ({ result: outcome, reason, metrics })
+  if (!(await deps.page.install())) return half('skip', 'page-unreadable')
+  const stopWatch = deps.watch()
+  try {
+    for (const emulator of emulators) {
+      if (signal.aborted) return half('skip', SKIP.aborted)
+      const held: { task: Promise<Away> | null } = { task: null }
+      try {
+        await cycle(emulator, signal, (shown) => {
+          deps.cover(emulator)
+          held.task = countAway(deps.page, shown, now, sleep)
+          return held.task
+        })
+      } finally {
+        if (held.task) deps.cover(null)
+      }
+      const away = held.task ? await held.task : null
+      if (away === null) continue
+      if (signal.aborted) return half('skip', SKIP.aborted)
+      // From the moment the app is told the game has gone, which is when a
+      // player's Galleon is told too.
+      const redrawMs = await timeToDraw(deps.page, now, sleep)
+      return judge(away, redrawMs, { emulator }, 'game-gone-early')
+    }
+    return half('skip', 'no-game-shown')
+  } finally {
+    stopWatch()
+  }
+}
+
+/** The verdict on one count and the redraw after it. */
+function judge(
+  away: Away,
+  redrawMs: number | null,
+  extra: CheckResult['metrics'],
+  goneEarly: string
+): Half {
+  const counts = away.counts
+  const metrics = {
+    ...extra,
+    awayMs: away.awayMs,
+    frames: counts?.frames ?? null,
+    intervals: counts?.intervals ?? null,
+    timeouts: counts?.timeouts ?? null,
+    heldStartReads: counts?.heldStart ?? null,
+    redrawMs
+  }
+  const half = (outcome: Half['result'], reason: string | null): Half => ({
+    result: outcome,
+    reason,
+    metrics
+  })
+  if (away.cut) return half('skip', goneEarly)
+  if (counts === null) return half('skip', 'page-unreadable')
+  if (counts.frames > 0) return half('fail', 'frames-while-away')
+  if (counts.intervals > 0 || counts.timeouts > 0) return half('fail', 'timers-while-away')
+  if (redrawMs === null) return half('fail', 'not-redrawn')
+  return half('pass', null)
+}
+
+/**
+ * What gamescope named in front, as published: Galleon's own app, the
+ * target's, another, nothing, or no answer. The ids themselves stay on the
+ * device: the target's is derived from its path.
+ */
+export type FocusedName = 'galleon' | 'target' | 'other' | 'none' | 'unreadable'
+
+export function nameFocused(
+  focused: number | null,
+  ownApp: number | null,
+  targetApp: number | null
+): FocusedName {
+  if (focused === null) return 'unreadable'
+  if (focused === 0) return 'none'
+  if (focused === ownApp) return 'galleon'
+  if (focused === targetApp) return 'target'
+  return 'other'
+}
+
+/**
+ * A non-Steam shortcut's app id from the game id `steam://rungameid/` takes,
+ * which carries it in its high 32 bits. Null when the game id is not one.
+ */
+export function shortcutApp(gameid: string): number | null {
+  if (!/^\d+$/.test(gameid)) return null
+  const app = Number(BigInt(gameid) >> 32n)
+  return app > 0 && app <= 0xffffffff ? app : null
+}
+
+export interface TargetDeps {
+  watch: SuspendDeps['watch']
+  page: SuspendPage
+  /** What gamescope names in front; null when it cannot be asked. */
+  focused: () => Promise<number | null>
+  ownApp: number | null
+  /** The target's app id, when its game id gives one. */
+  targetApp: number | null
+  now?: () => number
+  sleep?: (ms: number) => Promise<void>
+}
+
+/**
+ * The target's half. `whileStarted` goes to `steam.launch`; `half` is
+ * `focus.suspend`'s `target`.
+ *
+ * Galleon is told nothing of a Steam game, so only gamescope can put it to
+ * sleep behind the target. The target maps no window of its own, and whether
+ * gamescope then names it in front is the device's to say: unless gamescope
+ * names something other than Galleon while the callbacks are counted, the
+ * target never had the screen, and that is `not-in-front`, never a
+ * pass or a fail, unless Galleon has not drawn after it. What gamescope named, then and after the target ended, is
+ * published as `focused` and `focusedAfter`, so a mismatch between Galleon's
+ * own `SteamAppId` and gamescope's (Galleon asleep while in front) shows as
+ * `not-redrawn` with `focusedAfter` `other`.
+ */
+export function targetHalf(deps: TargetDeps): {
+  whileStarted: (ended: AbortSignal) => Promise<void>
+  half: TargetHalf
+} {
+  const now = deps.now ?? Date.now
+  const sleep = deps.sleep ?? defaultSleep
+  let measured: Half | null = null
+  const name = async (): Promise<FocusedName> =>
+    nameFocused(await deps.focused().catch(() => null), deps.ownApp, deps.targetApp)
+  return {
+    whileStarted: async (ended) => {
+      if (!(await deps.page.install())) {
+        measured = { result: 'skip', reason: 'page-unreadable', metrics: {} }
+        return
+      }
+      const stopWatch = deps.watch()
+      try {
+        const seen: { focused: FocusedName } = { focused: 'unreadable' }
+        const away = await countAway(deps.page, ended, now, sleep, async () => {
+          seen.focused = await name()
+        })
+        const focused = seen.focused
+        // The count is over; the target may still be up. The redraw is timed
+        // from its end, as a player's return is.
+        while (!ended.aborted) await sleep(POLL_MS)
+        const redrawMs = await timeToDraw(deps.page, now, sleep)
+        const focusedAfter = await name()
+        const judged = judge(away, redrawMs, { focused, focusedAfter }, 'gone-early')
+        const inFront = focused === 'target' || focused === 'other'
+        // Nothing counted says anything unless the target had the screen;
+        // the redraw after it does either way.
+        measured =
+          inFront || judged.result === 'skip'
+            ? judged
+            : redrawMs === null
+              ? { ...judged, result: 'fail', reason: 'not-redrawn' }
+              : { ...judged, result: 'skip', reason: 'not-in-front' }
+      } finally {
+        stopWatch()
+      }
+    },
+    half: () => measured
+  }
+}
+
+const POLL_MS = 250
+
+const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /**
  * The page's callbacks over `AWAY_MS`, once the sleep has had time to take
  * hold. Cut short when the cycle stops waiting, with the counts so far.
  */
 async function countAway(
-  deps: SuspendDeps,
+  page: SuspendPage,
   shown: AbortSignal,
   now: () => number,
-  sleep: (ms: number) => Promise<void>
+  sleep: (ms: number) => Promise<void>,
+  atStart?: () => Promise<void>
 ): Promise<Away> {
   const wait = async (ms: number): Promise<void> => {
     const until = now() + ms
-    while (!shown.aborted && now() < until) await sleep(Math.min(250, until - now()))
+    while (!shown.aborted && now() < until) await sleep(Math.min(POLL_MS, until - now()))
   }
   await wait(SETTLE_MS)
-  const first = await deps.page.read()
+  const first = await page.read()
+  await atStart?.()
   const from = now()
   await wait(AWAY_MS)
-  const last = await deps.page.read()
+  const last = await page.read()
   const awayMs = now() - from
   const cut = shown.aborted
   if (first === null || last === null) return { counts: null, awayMs, cut }
