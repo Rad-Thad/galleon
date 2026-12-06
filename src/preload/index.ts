@@ -152,6 +152,10 @@ const bridge: RomMixBridge = {
     onState: (listener: (state: RunningState) => void) =>
       subscribe<RunningState>('running:state', listener)
   },
+  focus: {
+    onState: (listener: (state: 'foreground' | 'background') => void) =>
+      subscribe<'foreground' | 'background'>('focus:state', listener)
+  },
   updates: {
     status: () => ipcRenderer.invoke('update:status'),
     check: () => ipcRenderer.invoke('update:check'),

@@ -45,6 +45,7 @@ function display(tree: Tree): X11 & { asked: string[] } {
     },
     queryTree: async (window) => tree.children?.[window] ?? [],
     inputFocus: async () => (tree.focus === undefined ? 0 : tree.focus),
+    setProperty32: async () => false,
     close: () => {}
   }
 }

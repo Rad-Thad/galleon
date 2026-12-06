@@ -722,6 +722,7 @@ describe('the device cycle', () => {
         getProperty: async () => null,
         queryTree: async () => null,
         inputFocus: async () => null,
+        setProperty32: async () => false,
         close: () => {
           fake.closed += 1
         }

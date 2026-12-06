@@ -64,6 +64,7 @@ import {
   type SavesWaiting,
   type StockLibraryOffer
 } from '@shared/types'
+import type { RunningState } from '@shared/api'
 import type { CoreObservation } from './core-socket/service.ts'
 
 export const IMAGE_SCHEME = 'rommix-img'
@@ -979,7 +980,25 @@ export class RomMixApp {
     return resolveEmulator(this.emulatorCache, system, this.store.settings.systemEmulators)
   }
 
+  /** Told of every `running:state`, window or not. See `onRunning`. */
+  private readonly runningListeners = new Set<(state: RunningState) => void>()
+
+  /**
+   * Hears what has the screen as the renderer is told it, from the one place
+   * it is told, so the main process cannot hold a different answer. The
+   * returned function stops it.
+   */
+  onRunning(listener: (state: RunningState) => void): () => void {
+    this.runningListeners.add(listener)
+    return () => {
+      this.runningListeners.delete(listener)
+    }
+  }
+
   send(channel: string, payload: unknown): void {
+    if (channel === 'running:state') {
+      for (const listener of this.runningListeners) listener(payload as RunningState)
+    }
     if (this.window && !this.window.isDestroyed()) {
       this.window.webContents.send(channel, this.shown(payload))
     }

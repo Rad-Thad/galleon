@@ -12,6 +12,11 @@ import { openDisplay, type X11 } from './x11.ts'
  * where either is missing (no gamescope, no display to ask, not started from
  * Steam) the window's signal does.
  *
+ * A game Galleon started is the exception to both. Its emulator inherits
+ * Galleon's `SteamAppId`, so gamescope names Galleon's app while the game is
+ * in front, and the window may still think it has the focus. Galleon knows
+ * when it started one, so that decides first.
+ *
  * The property is read with the protocol client in x11.ts rather than by
  * running `xprop`: Galleon cannot count on it being installed, and a process
  * spawned every poll is the background work this exists to avoid.
@@ -35,7 +40,12 @@ export interface GamescopeSignal {
 }
 
 /** The decision, from whatever signals there are. See the module comment. */
-export function focusState(window: WindowSignal, gamescope: GamescopeSignal | null): FocusState {
+export function focusState(
+  window: WindowSignal,
+  gamescope: GamescopeSignal | null,
+  playing = false
+): FocusState {
+  if (playing) return 'background'
   if (gamescope && gamescope.focusedApp !== 0) {
     return gamescope.focusedApp === gamescope.ownApp ? 'foreground' : 'background'
   }
@@ -110,6 +120,7 @@ export const FOCUS_POLL_MS = 1000
 export class FocusWatch {
   private window: WindowSignal = { focused: true, visible: true }
   private gamescope: GamescopeSignal | null = null
+  private playing = false
   private current: FocusState = 'foreground'
   private timer: NodeJS.Timeout | null = null
   private started = false
@@ -147,6 +158,12 @@ export class FocusWatch {
     this.settle()
   }
 
+  /** Whether a game or emulator Galleon started has the screen. */
+  setPlaying(playing: boolean): void {
+    this.playing = playing
+    this.settle()
+  }
+
   private async poll(): Promise<void> {
     const reader = this.deps.reader
     const ownApp = this.deps.ownApp
@@ -162,7 +179,7 @@ export class FocusWatch {
   }
 
   private settle(): void {
-    const next = focusState(this.window, this.gamescope)
+    const next = focusState(this.window, this.gamescope, this.playing)
     if (next === this.current) return
     this.current = next
     this.onChange(next)

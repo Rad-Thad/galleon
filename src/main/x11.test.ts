@@ -115,6 +115,15 @@ function answer(display: FakeDisplay, seq: number, request: Buffer): Buffer | nu
     }
     return reply(seq, Buffer.alloc(0), (h) => h.writeUInt32LE(atom, 8))
   }
+  if (opcode === 18) {
+    const window = request.readUInt32LE(4)
+    const format = request.readUInt8(16)
+    const value = Buffer.from(request.subarray(24, 24 + request.readUInt32LE(20) * (format / 8)))
+    const props = display.properties.get(window) ?? new Map()
+    props.set(request.readUInt32LE(8), [request.readUInt32LE(12), format, value])
+    display.properties.set(window, props)
+    return null
+  }
   if (opcode === 20) {
     const found = display.properties.get(request.readUInt32LE(4))?.get(request.readUInt32LE(8))
     if (!found) return reply(seq, Buffer.alloc(0), () => {})
@@ -387,6 +396,44 @@ describe('openSocket', () => {
     } finally {
       failing.done()
     }
+  })
+
+  test('sets a 32-bit property that reads back, and says when one is refused', async () => {
+    const display = fake()
+    const { x11, done } = await open(display)
+    try {
+      const atom = await x11!.internAtom('GAMESCOPE_FOCUSED_APP')
+      assert.ok(atom)
+      assert.equal(await x11!.setProperty32(ROOT, atom, 6, [0xfffffffe, 42]), true)
+      const read = await x11!.getProperty(ROOT, atom)
+      assert.equal(read?.type, 6)
+      assert.equal(read?.format, 32)
+      assert.equal(read?.value.readUInt32LE(0), 0xfffffffe)
+      assert.equal(read?.value.readUInt32LE(4), 42)
+      // A later request is still matched to its own answer.
+      assert.equal(await x11!.internAtom('_NET_WM_PID', true), 300)
+    } finally {
+      done()
+    }
+    const refusing = await open(fake({ failing: new Set([18]) }))
+    try {
+      assert.equal(await refusing.x11!.setProperty32(ROOT, 300, 6, [1]), false)
+      assert.equal(await refusing.x11!.inputFocus(), 0)
+    } finally {
+      refusing.done()
+    }
+    const unanswered = await open(fake({ silent: new Set([43]) }))
+    try {
+      assert.equal(await unanswered.x11!.setProperty32(ROOT, 300, 6, [1]), false)
+    } finally {
+      unanswered.done()
+    }
+  })
+
+  test('a property set on a closed connection is refused', async () => {
+    const { x11, done } = await open(fake())
+    done()
+    assert.equal(await x11!.setProperty32(ROOT, 300, 6, [1]), false)
   })
 
   test('a child count past the reply data lists only what is there', async () => {
