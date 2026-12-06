@@ -6354,3 +6354,19 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: 878d042 predates #567, so `bios.targets` first runs on a later nightly. M1-19 and M2-17 `passes: false`. #468's default applies 2026-12-06, #505's 2026-12-07.
 - Next: rule 2, `saves.journal` (#464 has the steps). Find where the real child's log lands in `test/app/savejournal.test.ts` and why the restart's upload never resumes. Then M3-02 part 2 (#568 has the steps).
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged and no claim is held.
+
+## 2026-12-06 01:35 UTC session cse_0178hDCAyBWfC7a9rNgWG9mw (routine run)
+
+- Device results: 06ca472@deck complete. No safety failures and no regressions. `bios.targets` passes, so M1-19 passes. `saves.journal` still fails `upload-not-resumed-timeout`, again with `sessionsLeft` 0, `flatpakLeft` 0 and every log count null.
+  - DEVICE-RESULTS 06ca47299b731e441fb9481449e9749495393603@deck complete
+  - PASSES M1-19 device:06ca47299b731e441fb9481449e9749495393603@deck
+- Worked on: M2-17 (tracking #464), this PR: `saves.journal` says whether the child's log exists and where its restart stopped.
+- Result:
+  - `restartFacts` also reports `logFound`, `readyLines` and `restartLog`. `restartLog` is the log's last `TRACE_LINES` lines as `LEVEL area message`, never a line's fields, and a message only when it is lowercase words alone (`WORDS`), else `(withheld)`. So no path, address, port or token can reach the results.
+  - Why: the null counts mean either no `logs/app.log` in the child's home or a log with no 'ready as a self-test child' line. A unit probe with the real logger and the default reader gives real counts, so the next nightly has to say which, and what the restart logged last.
+  - docs/TESTING.md describes the new metrics.
+- Evidence: `src/main/selftestjournal.test.ts`, "the trace gives the log's last lines without their fields, and words only": an address, a port, a path, an e-mail address and a token in messages or fields all come out as `(withheld)` or not at all. "no record counts no sessions…" now tells a missing log (`logFound` 0) from a log with no start (`readyLines` 0). check.sh green through the device shell scripts; `test:install` fails here only because of the session's `rm` guard.
+- Evaluator: PASS (quoted in #572). Its note: the trace relies on log messages being literals, so word-like values must stay in fields.
+- CI wall time: in the next entry.
+- Device / acceptance: the next Deck nightly's `restartLog` names where the restart stops. M2-17 `passes: false`.
+- Next: fix what `restartLog` names. The full `saves.journal` flow (self-test parent, real child, the device's fake RomM) has never run end to end in CI; `test/app/savejournal.test.ts` drives the child directly against `test/app/server.ts`. If the trace doesn't explain the failure, the next step is an app test that runs it that way.

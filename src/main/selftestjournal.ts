@@ -567,7 +567,9 @@ export const CHILD_READY_LINE = 'ready as a self-test child'
  * their flatpak apps flatpak says still run (the app's own test before it
  * sends a game's saves, `sessionAlive`), and the restart's catch-up lines
  * (`RESTART_LINES`). Without them a timeout says only that nothing arrived;
- * the child's log never reaches the run's results.
+ * the child's log never reaches the run's results. Whether there was a log at
+ * all, and how many starts it saw, tell a log that is missing from one whose
+ * starts never got as far as saying so; `restartTrace` says where it stopped.
  */
 export async function restartFacts(
   home: string,
@@ -599,7 +601,45 @@ export async function restartFacts(
   for (const [metric, text] of Object.entries(RESTART_LINES)) {
     metrics[metric] = since ? since.filter((line) => line.includes(text)).length : null
   }
+  metrics.logFound = lines ? 1 : 0
+  metrics.readyLines = lines ? lines.filter((line) => line.includes(CHILD_READY_LINE)).length : null
+  metrics.restartLog = lines ? restartTrace(lines) : null
   return metrics
+}
+
+/** How many of the log's last lines `restartTrace` gives. */
+export const TRACE_LINES = 16
+
+/**
+ * A message the trace may carry: lowercase words, nothing else. No digit,
+ * slash, colon or dot, so no path, address, port or token can pass, whatever
+ * a message was built from; anything else is shown as `WITHHELD`.
+ */
+const WORDS = /^[a-z][a-z ',-]*$/
+
+/** What the trace shows for a message `WORDS` does not admit. */
+export const WITHHELD = '(withheld)'
+
+/** One line of the log as `format` in log.ts writes it, without its fields. */
+const LOG_LINE = /^\S+ (DEBUG|INFO|WARN|ERROR)\s+(\S+)\s+(.*?)(?: \{.*\})?$/
+
+/**
+ * The last `TRACE_LINES` lines of the child's log as `LEVEL area message`,
+ * joined by ` | `: where the restart got to, and what it said last. Never a
+ * line's fields, and a message only as `WORDS` admits it.
+ */
+export function restartTrace(lines: readonly string[]): string {
+  return lines
+    .filter((line) => line.trim() !== '')
+    .slice(-TRACE_LINES)
+    .map((line) => {
+      const parsed = LOG_LINE.exec(line)
+      if (!parsed) return WITHHELD
+      const [, level, area, message] = parsed
+      const words = (text: string): string => (WORDS.test(text) ? text : WITHHELD)
+      return `${level} ${words(area)} ${words(message)}`
+    })
+    .join(' | ')
 }
 
 function signalGroup(pid: number, signal: NodeJS.Signals): void {
