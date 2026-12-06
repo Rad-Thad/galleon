@@ -6751,3 +6751,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M3-03; `passes` stays false. On the Deck, the target half now skips while Steam shows its interface above Galleon before the launch. It can pass only once Galleon is the app shown there, and why Steam ranks itself above a running Galleon is still open (#574).
 - Next: M3-04 part 4 (#592). #468's safe default applies at 20:31 UTC today.
+
+## 2026-12-06 20:05 UTC session cse_0178hDCA731qrFxwL5Covc5m (routine run)
+
+- Device results: no new run since 0cde21a (in the last entry).
+- Previous unit: #607 (M3-03, `asleep-in-front` only when Galleon was the app shown; fixes flaky #608), merged at 73e41578c7ae07487cbbd31c0c8a8726f3f1c3d3. Evaluator: PASS on the third pass. CI: x64 9:35, arm64 1:14 (the first x64 leg failed on #608, the race in #605's app test, fixed in the PR). #574 parked with the next steps.
+- This run merged #605 (M3-03: gamescope's other facts before the launch), #606 (M3-04 part 3: the wake detector and the capped wait after a wake) and #607.
+- Device / acceptance: M3-03 waits on the next Deck nightly, expected to skip `target.not-in-front-before` while Steam shows its interface above Galleon before the launch. Why Steam ranks itself above a running Galleon is open (#574). M3-04 stays `passes: false`.
+- Next: M3-04 part 4 (#592: the logind listener and delay inhibitor, then `network.resume`). #468's safe default applies at 20:31 UTC today, #505's on 2026-12-07, #579's on 2026-12-09.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held.
