@@ -7043,3 +7043,18 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - READY-FOR-DEVICE M6-06: `psp.dlc` runs on the next Deck nightly. It needs a PSP row with `.EDAT` files and a plain `.iso` on the owner's server; without one it is a `skip`, which never counts as a pass.
 - Next: the next eligible unit from `next.mjs`.
+
+## 2026-12-07 12:45 UTC session cse_0178hDCCMhNSADY62uFHGKJb (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #640 (M6-08 part 1, commands to a running emulator over UDP), merged at a818c9354e0d937b7059fcb446a51b1fd1a9fb01. Evaluator: FAIL (two comment problems), then PASS. CI: x64 6:56, arm64 1:55 on the final head. Parked: M6-08 (#639, no `agent-working` label held). Part 2 is the hand-built two-disc PS1 payload and part 3 the `multidisc.playlist` scenario; the steps are on #639.
+- Worked on: M7-02 part 1 (tracking #641, opened this run), this PR: the ini overlay journal (acceptance line 2).
+  - `inioverlay.ts`, `applyOverlay`: an emulator's own ini file is given a session's keys only after a journal (one per emulator, `settings-overlay/<id>.json` under the app root's saves folder, written whole and renamed into place) records each key's value as the player had it, or its absence, and the value set. Every write to the emulator's file goes through `replaceSave`, so the file replaced is copied first. A missing file stays missing (ADR 0005); a key already holding its value is not journalled. A journal left behind is restored first.
+  - `restoreOverlay`: each key that still holds the value set gets the player's value back, or is removed when the player had none; a key the player changed during the session is theirs and stays. The journal goes last, so a restore cut short is done again. A file gone since is not made again; a damaged journal is dropped.
+  - `recoverOverlays` runs as Galleon starts, before any game can: whatever a crashed or killed session left is put back. No emulator sets an overlay yet; part 2 brings them.
+  - `readSetting` and `removeSetting` (`src/config/emulators/settingsedit.ts`) beside `editSetting`, matching keys and sections as it does.
+- Evidence: `inioverlay.test.ts` 11 pass (set then put back byte for byte, CRLF kept, the replaced file copied first; a key the player changed kept; a session that never ended put back by the next start's `recoverOverlays`, with each emulator's backups folder; a leftover journal restored before the next overlay; a crash between journal and file, or while the journal was written, changes nothing; a damaged or unknown-version journal dropped; a missing file left missing; keys already set not journalled; a file removed during the session not recreated; a journal that cannot be restored left for the next start). `settingsedit.test.ts` 12 pass (5 new). check.sh green (coverage 97.62/94.69/95.90, `inioverlay.ts` 98.59/95.83/92.86) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none (`ci` feature). M7-02 `passes: false`: lines 1 and 3 are open.
+- Next: M7-02 part 2, each emulator's overlay with snapshot tests per system.
