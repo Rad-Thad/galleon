@@ -6880,3 +6880,16 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M3-05 stays `passes: false`; part 2 is the `gamemode.detect` self-test scenario.
 - Next: M3-05 part 2, `gamemode.detect` (#620).
 - Notes: `ci-times.mjs` reads x64 median 9:30 over the last 10 PRs, under the 10-minute target; feature PRs alone run 10:12 to 12:17, the bulk in `test:app` (5:49), whose waits are the scenarios' own timing windows. Not taken as a unit while the median holds.
+
+## 2026-12-07 02:10 UTC session cse_0178hDCAAjktACfU5LUDPHKj (routine run)
+
+- Device results: none new since 559ded2.
+- Previous unit: #621 (M3-05 part 1, Back to Steam and Switch to Desktop under Game Mode), merged at b43c6a94a1a3394e2749aa7ee2fe50c3e11b2d92. Evaluator: PASS. CI: x64 11:07, arm64 2:09.
+- Worked on: M3-05 part 2 (tracking #620), this PR: the `gamemode.detect` device check.
+  - `src/main/selftestgamemode.ts`: skips `not-game-mode` unless `inGameMode`; reports which marks were present as 0/1 (`steamId`, `gamescopeDisplay`, `sessionDesktop`, from `gameModeMarks`). In Game Mode it opens the quit dialog by a push (`selftest:quit`), waits for the dialog's offers (`data-quit-offers="ready"`), reads the quit button's kind (`data-quit`) and the power actions drawn, captures the panel alone (`shots/quit-gamemode.png`) and puts the dialog away. Nothing is pressed. Fails `not-shown`, `no-back-to-steam`, `no-switch-to-desktop`, `machine-actions-offered`, `not-captured`.
+  - run.sh asks for it on every run; TESTING.md describes it.
+- Evidence: `selftestgamemode.test.ts` 7 pass, `gamemode.test.ts` 8 pass (1 new, `gameModeMarks`). test:app `selftestgamemode.test.ts` 2 pass: with the Game Mode environment the built app's self-test passes it, `offered` `desktop`, `machineActions` 0, a PNG in the results, the stand-in `steamos-session-select` never ran; with `SteamGameId` alone it skips `not-game-mode` (`steamId` 1, `gamescopeDisplay` 0). `gamemode.test.ts` 2 pass. Bridge tests OK, device bundle helper tests 16 modules, `scripts` tests 217 pass. check.sh in the pre-commit run green except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: READY-FOR-DEVICE M3-05. Whether the Deck's self-test runs with Steam's ids and gamescope's marks, and whether Bazzite has `steamos-session-select`, the first Deck run's metrics say.
+- Next: M3-06 (on-screen keyboard), the next in `next.mjs` with nothing done. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
