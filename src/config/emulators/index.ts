@@ -252,6 +252,7 @@ export type {
   InstallSpec,
   LaunchContext,
   LaunchFile,
+  LaunchFilesContext,
   LaunchLog,
   LaunchProblem,
   LaunchVariant,

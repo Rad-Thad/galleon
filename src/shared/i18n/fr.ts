@@ -1338,6 +1338,8 @@ export const fr: Catalog = {
   'launch.badSettingsFile':
     "The emulator's settings file {name} cannot be changed: it is outside the emulator's config folder", // TODO(i18n)
   'launch.syncWarning': 'Avertissement de synchronisation : {details}',
+  'launch.hardcoreHeldBack':
+    'Le mode hardcore de RetroAchievements est activé, les réglages qu’il interdit ont donc été retirés pour ce jeu.',
   'launch.shaderMissing': 'Un shader prévu pour ce jeu est introuvable, le jeu a donc tourné sans.',
   'launch.shaderFailed':
     'Un shader prévu pour ce jeu n’a pas pu être chargé, le jeu a donc tourné sans.',

@@ -1,6 +1,11 @@
 import type { ChildProcess } from 'node:child_process'
 import { checkedSessionSettings, emulatorById } from '@config/emulators'
-import type { LaunchProblem, ResolvedInstall } from '@config/emulators'
+import type {
+  LaunchFilesContext,
+  LaunchProblem,
+  ResolvedInstall,
+  SessionSetting
+} from '@config/emulators'
 import type { MessageKey } from '@shared/i18n'
 import type { EmulatorState, LaunchResult, RommRom, SavePushPreview } from '@shared/types'
 import { spawnEmulator } from './childenv.ts'
@@ -423,6 +428,8 @@ export class Launcher {
     let markedPlaying = false
     /** Whether the emulator's own file may hold this session's settings. */
     let overlaid = false
+    /** The session's settings the player's install forbids, left out of it. */
+    let heldBack: readonly SessionSetting[] = []
 
     try {
       /**
@@ -459,7 +466,8 @@ export class Launcher {
       try {
         // Before the call, since a write that fails part-way has a journal.
         overlaid = !sandboxed
-        if (!sandboxed) await this.writeLaunchSettings(emulator, system, variant, romPath)
+        if (!sandboxed)
+          heldBack = await this.writeLaunchSettings(emulator, system, variant, romPath)
       } catch (cause) {
         return failure((cause as Error).message, command)
       }
@@ -714,6 +722,7 @@ export class Launcher {
       const syncWarnings = [pullError, pushError].filter(Boolean)
       const notes = [
         exit.warning,
+        heldBack.length > 0 ? t('launch.hardcoreHeldBack') : null,
         ...logProblems.map((problem) => t(LAUNCH_PROBLEM_NOTICE[problem])),
         syncWarnings.length ? t('launch.syncWarning', { details: syncWarnings.join('; ') }) : null
       ].filter(Boolean)
@@ -796,24 +805,30 @@ export class Launcher {
     system: string,
     variant: string | undefined,
     romPath: string
-  ): Promise<void> {
+  ): Promise<readonly SessionSetting[]> {
     const descriptor = emulatorById(emulator.id)
     const session = descriptor?.sessionSettings?.({ system, variant })
-    await writeLaunchFiles(
-      launcherDir(emulator.id),
-      descriptor?.launchFiles?.({
+    const context: LaunchFilesContext = {
+      system,
+      variant,
+      session,
+      launcherDir: launcherDir(emulator.id),
+      player: {
+        home: realHome(),
+        configDir: emulator.configDir,
+        env: fileSystemEnvironment(),
+        romPath
+      }
+    }
+    const held = descriptor?.sessionHeldBack?.(context) ?? []
+    if (held.length > 0) {
+      log.info('launch', "settings the player's install forbids are left out of this session", {
+        emulator: emulator.id,
         system,
-        variant,
-        session,
-        launcherDir: launcherDir(emulator.id),
-        player: {
-          home: realHome(),
-          configDir: emulator.configDir,
-          env: fileSystemEnvironment(),
-          romPath
-        }
-      }) ?? []
-    )
+        keys: held.map((setting) => setting.key)
+      })
+    }
+    await writeLaunchFiles(launcherDir(emulator.id), descriptor?.launchFiles?.(context) ?? [])
     // A log an earlier launch left is not this session's to read.
     if (descriptor?.launchLog) await clearLaunchLog(launcherDir(emulator.id), descriptor.launchLog)
     const ini = descriptor?.sessionIni ? sessionIniPath(descriptor.sessionIni, emulator) : null
@@ -822,7 +837,12 @@ export class Launcher {
     if (ini) {
       await applyOverlay(
         overlayJournal(emulator.id),
-        [{ path: ini, keys: checkedSessionSettings(session) }],
+        [
+          {
+            path: ini,
+            keys: checkedSessionSettings(session).filter((setting) => !held.includes(setting))
+          }
+        ],
         settingsBackups(emulator.id)
       )
     }
@@ -831,6 +851,7 @@ export class Launcher {
       descriptor?.settingsEdits?.({ system, variant }) ?? [],
       settingsBackups(emulator.id)
     )
+    return held
   }
 
   /**

@@ -134,6 +134,7 @@ export const shadps4: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionHeldBack: undefined,
   sessionIni: undefined,
   launchLog: undefined,
   settingsEdits: undefined,
