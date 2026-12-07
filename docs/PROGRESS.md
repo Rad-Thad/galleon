@@ -7382,3 +7382,16 @@ Lines the tooling reads (exact forms):
 - Notes: Docker Hub answered 429 to init.sh's RomM pull on the VM; this unit needed no Docker.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2d (#660).
+
+## 2026-12-07 23:00 UTC session cse_0178hDCBo4pw5qKepQGH6Hbf (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2d (tracking #660), this PR: ADR 0019, how Flycast's session keeps its pad menu clear of the exit.
+  - Flycast v2.7 (read as spec) opens its menu on Select, and keeps pad controls in mapping files named after the pad SDL reports, searched first in `Dreamcast.MappingsPath`, which a session can set with `-config`.
+  - Decision: a Flycast launch writes a mapping folder of its own, one file per pad name Galleon knows (from the player's mapping files and Flycast's log), each the player's mapping or one rebuilt from Steam's SDL mapping, with the menu moved to L3+R3 (as RetroArch's) and Flycast's escape bind left out. An unknown pad keeps Flycast's default for that session; holding Start does not press Select.
+  - What only a device can show (the pad's name, Steam's SDL mapping reaching Galleon's children, the two matching) becomes one outcome check: Flycast loads the session's file. The evaluator's first review failed the ADR for a false reason, a kept escape bind and missing unknowns; all three are fixed.
+- Evidence: docs only. check.sh green on the VM.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2e (#660): ADR 0019's session mapping folder in Flycast's descriptor, with its unit tests and its device check.
