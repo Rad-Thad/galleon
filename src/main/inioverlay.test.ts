@@ -188,9 +188,10 @@ test('a journal that cannot be restored is left for the next start', async () =>
 })
 
 /**
- * What Eden v0.2.1 writes for a hotkey as it closes: its value, and whether
- * that equals the default its place in the list pairs it with, which for
- * three of the four the session clears is another hotkey's empty one
+ * What Eden, at the tag `CONTROLS_READ_AT` names, writes for a hotkey as it
+ * closes: its value, and whether that equals the default its place in the
+ * list pairs it with, which for three of the four the session clears is
+ * another hotkey's empty one
  * (`HotkeyRegistry::SaveHotkeys`, `QtConfig::SaveShortcutValues`).
  */
 function edenCloses(text: string): string {
