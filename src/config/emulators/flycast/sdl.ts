@@ -22,13 +22,11 @@ export interface SdlControllerMapping {
   fields: ReadonlyMap<string, string>
 }
 
-/** The platform SDL keeps mappings for on both devices; a mapping for another is never used. */
-const SDL_PLATFORM = 'Linux'
-
 /**
- * The mappings in an `SDL_GAMECONTROLLERCONFIG` value, one per line. A
- * mapping for another platform is left out, as SDL leaves it out, and a later
- * mapping for the same GUID replaces an earlier one, as SDL replaces it.
+ * The mappings in an `SDL_GAMECONTROLLERCONFIG` value, one per line. A later
+ * mapping for the same GUID replaces an earlier one, as SDL replaces it. SDL
+ * checks a line's `platform` only in mapping files, not in this variable, so
+ * a line for another platform is kept here too.
  */
 export function parseSdlControllerConfig(value: string): SdlControllerMapping[] {
   const byGuid = new Map<string, SdlControllerMapping>()
@@ -40,13 +38,13 @@ export function parseSdlControllerConfig(value: string): SdlControllerMapping[] 
     const fields = new Map<string, string>()
     for (const field of rest) {
       const colon = field.indexOf(':')
-      if (colon > 0) fields.set(field.slice(0, colon), field.slice(colon + 1))
+      // SDL answers a field asked for twice with its first value.
+      const key = field.slice(0, colon)
+      if (colon > 0 && !fields.has(key)) fields.set(key, field.slice(colon + 1))
     }
-    const platform = fields.get('platform')
-    if (platform !== undefined && platform !== SDL_PLATFORM) continue
-    const key = guid.toLowerCase()
-    byGuid.delete(key)
-    byGuid.set(key, { guid: key, name, line, fields })
+    const id = guid.toLowerCase()
+    byGuid.delete(id)
+    byGuid.set(id, { guid: id, name, line, fields })
   }
   return [...byGuid.values()]
 }

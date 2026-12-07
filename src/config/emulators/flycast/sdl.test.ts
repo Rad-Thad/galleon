@@ -41,19 +41,21 @@ function value(text: string, key: string): string | undefined {
     ?.slice(key.length + 3)
 }
 
-test("SDL's mappings are read one per line, for this platform, a later one for a GUID winning", () => {
+test("SDL's mappings are read one per line, a later one for a GUID winning, whatever its platform", () => {
   const config = [
     '# a comment',
     '',
     STEAM_PAD,
     '030000005e0400008e02000010010000,Xbox 360,a:b0,platform:Windows,',
     'not-a-guid,Broken,a:b0,',
-    '03000000de280000ff11000001000000,Steam Virtual Gamepad,a:b1,b:b0,'
+    '03000000de280000ff11000001000000,Steam Virtual Gamepad,a:b1,b:b0,a:b5,'
   ].join('\n')
   const mappings = parseSdlControllerConfig(config)
-  assert.equal(mappings.length, 1)
-  assert.equal(mappings[0].name, 'Steam Virtual Gamepad')
-  assert.equal(mappings[0].fields.get('a'), 'b1')
+  assert.deepEqual(
+    mappings.map((mapping) => mapping.name),
+    ['Xbox 360', 'Steam Virtual Gamepad']
+  )
+  assert.equal(mappings[1].fields.get('a'), 'b1')
   assert.deepEqual(parseSdlControllerConfig(''), [])
 })
 
