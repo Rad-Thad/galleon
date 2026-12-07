@@ -7027,5 +7027,5 @@ Lines the tooling reads (exact forms):
 - Evidence: `launcherextras.test.ts` 6 pass (new: a sandboxed run, a shell for the emulator, finds `DLC1.EDAT` under the sandbox's `ULUS10041` and nothing under the install's folder, and the entry records the sandbox's root; a sandbox with no folder places none). `selftestchildsave.test.ts` 17 pass (new: PPSSPP's extras root is the sandbox's `config/ppsspp/PSP/GAME`; RetroArch's is null). `launchersandbox.test.ts` 3 pass. check.sh green (coverage 97.60/94.73/95.94) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
 - Evaluator: in the PR.
-- Device / acceptance: none. M6-06 `passes: false`.
+- Device / acceptance: none. M6-06 `passes: false`, and not READY-FOR-DEVICE yet: the `psp.dlc` scenario, its run.sh step and its proof in CI come in part 3c.
 - Next: M6-06 part 3b, the capped Range read of a disc's PARAM.SFO from the server; then 3c, the `psp.dlc` scenario and run.sh step.
