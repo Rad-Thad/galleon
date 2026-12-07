@@ -8,6 +8,8 @@ import {
   REHEARSAL_DIR,
   UPDATE_CHECK,
   UPDATE_SOURCE_VARIABLE,
+  CAPTURE_TRIES,
+  NOTICE_BOX_SCRIPT,
   NOTICE_SCRIPT,
   OPEN_SYSTEM_SCRIPT,
   readyPage,
@@ -265,8 +267,14 @@ describe('the staged notice in the page', () => {
   // The page draws Quit beside the sentence and Restart without it.
   const quitless = (notice: string) => !notice.includes(QUIT)
 
-  function page(opened: boolean, notice: string | null) {
+  /** A page whose notice, when `moved` says so for a capture, is elsewhere by the time it is measured again. */
+  function page(
+    opened: boolean,
+    notice: string | null,
+    moved: (capture: number) => boolean = () => false
+  ) {
     const done: string[] = []
+    let captures = 0
     const contents = {
       send: (channel: string, status: unknown) => {
         done.push(`${channel}:${(status as { state: string }).state}`)
@@ -276,6 +284,10 @@ describe('the staged notice in the page', () => {
           done.push('open')
           return opened
         }
+        if (script === NOTICE_BOX_SCRIPT) {
+          done.push('measure')
+          return moved(captures) ? { ...RECT, y: RECT.y + 100 } : RECT
+        }
         assert.equal(script, NOTICE_SCRIPT)
         done.push('notice')
         return notice === null
@@ -284,6 +296,7 @@ describe('the staged notice in the page', () => {
       },
       capturePage: async (area: unknown) => {
         assert.deepEqual(area, RECT)
+        captures += 1
         done.push('capture')
         return { toPNG: () => Buffer.from('png') }
       }
@@ -302,6 +315,7 @@ describe('the staged notice in the page', () => {
       'update:status:ready',
       'notice',
       'capture',
+      'measure',
       'update:status:idle'
     ])
     assert.deepEqual(shown, {
@@ -328,6 +342,21 @@ describe('the staged notice in the page', () => {
       quitOffered: false,
       png: Buffer.from('png')
     })
+  })
+
+  test('a notice that moved during the capture is captured again', async () => {
+    const { contents, done } = page(true, QUIT, (capture) => capture === 1)
+    const shown = await readyPage(contents, staged, real, QUIT)()
+    assert.deepEqual(shown?.png, Buffer.from('png'))
+    assert.equal(done.filter((step) => step === 'capture').length, 2)
+  })
+
+  test('a notice that never holds still through a capture is not captured', async () => {
+    const { contents, done } = page(true, QUIT, () => true)
+    const shown = await readyPage(contents, staged, real, QUIT)()
+    assert.equal(shown?.png, null)
+    assert.equal(done.filter((step) => step === 'capture').length, CAPTURE_TRIES)
+    assert.equal(done.at(-1), 'update:status:idle')
   })
 
   test('Settings that never opened stages nothing', async () => {

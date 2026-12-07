@@ -6933,3 +6933,18 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: the next Deck nightly should show `gamemode.detect` (and the Deck's Game Mode marks) and `keyboard.osk` for the first time. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M3-09 (#626) from its parked branch.
 - Notes: evaluators run in their own worktree; one switched the shared tree mid-run earlier today. Local `test:app` as root needs Electron through a `--no-sandbox` wrapper (`ELECTRON_EXEC_PATH`).
+
+## 2026-12-07 05:10 UTC session cse_0178hDCBrQFTGSwkmEUzznWH (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #627 (the last run's PROGRESS entry), merged at fc977154f7a088c82af7014e0961e687d9df061a.
+- Worked on: M3-09 (tracking #626, taken from its parked branch), this PR: `update.verify` shows the staged update's notice, proved in CI.
+  - `GALLEON_UPDATE_SOURCE` (`updateSource`) names a release that `Updater.rehearse` reads in place of the canary, honoured only in a self-test (as ADR 0015's root is). `test/app/selftestupdate.test.ts` serves one: an image and its `SHA256SUMS`.
+  - That test found the notice never drew: the staged status was sent before the page's own first ask for the updater's status had answered, and the answer drew the real status over it. `readyPage` now opens Settings and its System tab first and stages the status after.
+  - Under Steam the check also reads that the panel offers Quit and not Restart (`action="update-quit"` / `"update-restart"` on `UpdatePanel`'s buttons): fails `restart-offered`, `quit-not-offered`, besides `quit-not-explained`.
+  - The notice is scrolled to at once and measured once it holds still for `SETTLED_FRAMES` frames; it is measured again after the capture, and a capture it moved during is retaken (`CAPTURE_TRIES`), else none is kept (`ready-not-captured`).
+- Evidence: `selftestupdate.test.ts` 23 pass, `updater.test.ts` 52 pass. test:app `selftestupdate.test.ts` 2 pass (under `SteamGameId`: `quitExplained` 1, `restartOffered` 0, `quitOffered` 1, the fake release's three files fetched, `shots/update-ready.png`; outside Steam `steam` 0, `restartOffered` 1). The Steam case run five more times with each capture kept: all five show the notice whole ("Galleon 0.20.0 is ready. Steam started Galleon … Quit Galleon and press Play again — the new version is already in place."). Full `npm run test:app` 329 pass. `npm run shots:nova`: `settings-system.png` unchanged. check.sh green (3652 unit tests, coverage 97.56/94.72/95.93) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: first push x64 and arm64 green; the final push's times in the next entry.
+- Evaluator: FAIL first: one cold run in three captured the Release candidates row while the page was still scrolling, and the check passed. Fixed as above, with unit tests for a notice that moves during the capture; the second pass is in the PR.
+- Device / acceptance: READY-FOR-DEVICE M3-09. On the Deck `update.verify` reads the real canary release.
+- Next: the next in `next.mjs`. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.

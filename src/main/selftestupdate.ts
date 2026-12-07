@@ -163,22 +163,60 @@ export const OPEN_SYSTEM_SCRIPT = `(async () => {
 })()`
 
 /** The staged update's notice, measured, with its text; null when it never drew. */
+/**
+ * How many frames in a row the notice has to keep its place before it is
+ * measured: the tab's focus scrolls the page smoothly, and a box measured
+ * mid-scroll is captured somewhere the notice no longer is.
+ */
+export const SETTLED_FRAMES = 8
+
+/** Where the notice is now, in whole pixels, or null when it is not drawn; read again after a capture. */
+export const NOTICE_BOX_SCRIPT = `(() => {
+  const r = document.querySelector('[data-update-ready]')?.getBoundingClientRect()
+  return r ? { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) } : null
+})()`
+
+/**
+ * The staged update's notice, scrolled to and measured once it has held still,
+ * with its text and the buttons beside it; null when it never drew or never
+ * held still.
+ */
 export const NOTICE_SCRIPT = `(async () => {
   const notice = await ${waiting(`() => document.querySelector('[data-update-ready]')`)}
   if (!notice) return null
-  notice.scrollIntoView({ block: 'center' })
+  notice.scrollIntoView({ block: 'center', behavior: 'instant' })
   const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-  await frame()
-  await frame()
-  const r = notice.getBoundingClientRect()
+  const until = Date.now() + ${READY_WAIT_MS}
+  let box = null
+  let still = 0
+  while (still < ${SETTLED_FRAMES}) {
+    if (Date.now() > until) return null
+    await frame()
+    const now = ${NOTICE_BOX_SCRIPT}
+    if (!now) return null
+    still = box && JSON.stringify(box) === JSON.stringify(now) ? still + 1 : 0
+    box = now
+  }
   return {
-    x: Math.floor(r.x), y: Math.floor(r.y),
-    width: Math.ceil(r.width), height: Math.ceil(r.height),
+    ...box,
     text: notice.textContent ?? '',
     restart: Boolean(document.querySelector('[data-screen="settings"] [data-action="update-restart"]')),
     quit: Boolean(document.querySelector('[data-screen="settings"] [data-action="update-quit"]'))
   }
 })()`
+
+/** How many times a capture is taken again when the notice moved during it. */
+export const CAPTURE_TRIES = 3
+
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+const sameBox = (a: Box, b: Box | null): boolean =>
+  b !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 
 /**
  * The page's side of `showReady`: Settings, its System tab, and the notice of
@@ -201,23 +239,20 @@ export function readyPage(
     if (!(await contents.executeJavaScript(OPEN_SYSTEM_SCRIPT, true))) return null
     contents.send('update:status', staged())
     try {
-      const rect = (await contents.executeJavaScript(NOTICE_SCRIPT, true)) as {
-        x: number
-        y: number
-        width: number
-        height: number
-        text: string
-        restart: boolean
-        quit: boolean
-      } | null
-      if (!rect) return null
+      let rect: (Box & { text: string; restart: boolean; quit: boolean }) | null = null
       let png: Buffer | null = null
-      if (rect.width > 0 && rect.height > 0) {
-        const { x, y, width, height } = rect
-        const area = { x, y, width, height }
+      // Measured, captured, and measured again: a capture counts only when the
+      // notice was where it was measured on both sides of it.
+      for (let attempt = 0; attempt < CAPTURE_TRIES && !png; attempt += 1) {
+        rect = await contents.executeJavaScript(NOTICE_SCRIPT, true)
+        if (!rect) return null
+        if (rect.width <= 0 || rect.height <= 0) break
+        const area = { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
         const image = (await contents.capturePage(area)).toPNG()
-        png = image.length ? image : null
+        const after = (await contents.executeJavaScript(NOTICE_BOX_SCRIPT, true)) as Box | null
+        if (image.length && sameBox(area, after)) png = image
       }
+      if (!rect) return null
       return {
         steam: quitText !== null,
         quitExplained: quitText !== null && rect.text.includes(quitText),
