@@ -79,6 +79,7 @@ const ALLOWED: Record<string, string> = {
   'main/selftestsandbox.ts':
     "a sandbox below the test home: the recipe's config files and copies of the owner's BIOS",
   'main/selftestscroll.ts': "the profile handshake files in the request's handshake folder",
+  'main/selftestpspdlc.ts': "the removal of a part-fetched DLC game's folder below the test home",
   'main/selftestsdcard.ts':
     "the run's own folder on the SD card, made and removed by storage.sdcard",
   'main/selftestshortcut.ts': 'copies of the Steam shortcut lists in the test home',

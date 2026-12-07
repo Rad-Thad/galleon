@@ -41,8 +41,10 @@ export function extrasAmong(files: readonly string[], rule: GameExtras): string[
 /** The name of the game's folder under the extras folder. */
 async function folderName(
   rule: GameExtras,
-  launchPath: string
+  launchPath: string,
+  known: string | undefined
 ): Promise<{ ok: true; name: string } | { ok: false; reason: ExtrasSkip }> {
+  if (known !== undefined) return { ok: true, name: known }
   switch (rule.folder) {
     case 'psp-title-id': {
       const id = await readDiscIdFromFile(launchPath)
@@ -71,12 +73,17 @@ export async function placeExtras(options: {
    * leaves nothing that reads as the player's own (see `placeGameExtras`).
    */
   claim?: (targets: string[]) => void
+  /**
+   * The game's folder name when it was read already, from the disc still on
+   * the server (`psp.dlc`), in place of reading it from `launchPath`.
+   */
+  folder?: string
 }): Promise<ExtrasResult> {
   const { gameDir, files, launchPath, rule, root, claim } = options
   const extras = extrasAmong(files, rule)
   if (extras.length === 0) return { ok: false, reason: 'no-extras' }
 
-  const name = await folderName(rule, launchPath)
+  const name = await folderName(rule, launchPath, options.folder)
   if (!name.ok) {
     log.info('extras', 'the game has extras but no folder for them', {
       launchPath,
@@ -232,8 +239,10 @@ export async function placeGameExtras(options: {
   rule: GameExtras
   root: string
   launchPath: string
+  /** See `placeExtras`. */
+  folder?: string
 }): Promise<ExtrasResult | null> {
-  const { index, romId, rule, root, launchPath } = options
+  const { index, romId, rule, root, launchPath, folder } = options
   const entry = index.getInstalled(romId)
   if (!entry) return null
   const gameDir = entry.isDirectory ? entry.path : dirname(entry.path)
@@ -270,7 +279,8 @@ export async function placeGameExtras(options: {
       launchPath,
       rule,
       root,
-      claim: (targets) => record(targets)
+      claim: (targets) => record(targets),
+      folder
     })
     record(result.ok ? result.placed : [])
     return result

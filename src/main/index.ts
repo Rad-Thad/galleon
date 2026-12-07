@@ -76,6 +76,7 @@ import {
 import { POWER_READ_CHECK, powerReadScenario, readSysfsPower } from './selftestpower.ts'
 import { POWER_HINT_CHECK, hintPage, powerHintScenario } from './selftesthint.ts'
 import { PAIRING_SCREEN_CHECK, pairingPage, pairingScreenScenario } from './selftestpairing.ts'
+import { PSP_DLC_CHECK, pspDlcScenario } from './selftestpspdlc.ts'
 import { GAMEMODE_CHECK, gameModePage, gameModeScenario } from './selftestgamemode.ts'
 import { KEYBOARD_CHECK, keyboardPage, keyboardScenario } from './selftestkeyboard.ts'
 import { gameModeMarks, inGameMode } from './gamemode.ts'
@@ -417,6 +418,15 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             downloadScenario({
               client: rommix.client,
               downloads: rommix.downloads,
+              library: rommix.library,
+              store: rommix.store,
+              home: resolveRoot()
+            })
+          ],
+          [
+            PSP_DLC_CHECK,
+            pspDlcScenario({
+              client: rommix.client,
               library: rommix.library,
               store: rommix.store,
               home: resolveRoot()

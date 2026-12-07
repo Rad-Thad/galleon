@@ -37,6 +37,7 @@ import type {
 } from '@shared/types'
 import type { PairingPoll } from '@shared/pairing'
 import { log } from '../log.ts'
+import type { RangeRead } from '../pspdisc.ts'
 import { instant } from '../savedecide.ts'
 import { localContentHash } from '../savehash.ts'
 import { t } from '../i18n.ts'
@@ -1052,6 +1053,39 @@ export class RommClient {
   }
 
   /**
+   * A `RangeRead` over one of a game's files on the server: a ranged GET for
+   * each read, so a few sectors of a disc can be looked at without fetching
+   * the image.
+   *
+   * Never more than was asked is taken off the wire, whatever the server
+   * sends: a reply that ignores the range and starts streaming the whole file
+   * is cut at the length asked and released. Such a reply starts at the
+   * file's first byte, so it answers only a read from there; one that starts
+   * anywhere else is refused rather than read as the bytes asked for.
+   */
+  fileRangeRead(file: RommRomFile): RangeRead {
+    const path = this.fileContentPath(file)
+    return async (offset, length) => {
+      if (length <= 0) return new Uint8Array(0)
+      const res = await this.request(path, {
+        headers: { Range: `bytes=${offset}-${offset + length - 1}` }
+      })
+      // Past the end of the file: nothing there, as a read past a file's end.
+      if (res.status === 416) {
+        await res.body?.cancel().catch(() => undefined)
+        return new Uint8Array(0)
+      }
+      if (!res.ok) throw await this.toError(res)
+      const start = res.status === 206 ? rangeStart(res.headers.get('content-range')) : 0
+      if ((res.status !== 206 && res.status !== 200) || start !== offset) {
+        await res.body?.cancel().catch(() => undefined)
+        throw new RangeRefusedError(res.status)
+      }
+      return readUpTo(res, length)
+    }
+  }
+
+  /**
    * GET /api/roms/{id}/content/{file_name}, streamed straight to disk.
    *
    * RomM serves a single-file ROM verbatim and zips anything with multiple
@@ -1562,4 +1596,44 @@ export class RommClient {
     })
     if (!res.ok) throw await this.toError(res)
   }
+}
+
+/**
+ * A ranged read the server answered with bytes from somewhere other than the
+ * offset asked: the read is refused rather than taken for those bytes.
+ */
+export class RangeRefusedError extends Error {
+  constructor(readonly status: number) {
+    super(`the server did not serve the range asked (status ${status})`)
+    this.name = 'RangeRefusedError'
+  }
+}
+
+/** Where a `Content-Range: bytes <start>-<end>/<size>` reply starts, or null. */
+function rangeStart(header: string | null): number | null {
+  const match = header ? /^bytes (\d+)-\d+\/(?:\d+|\*)$/.exec(header.trim()) : null
+  return match ? Number(match[1]) : null
+}
+
+/**
+ * At most `length` bytes of a reply's body, the rest released unread: a reply
+ * longer than was asked for is never taken further off the wire.
+ */
+async function readUpTo(res: Response, length: number): Promise<Uint8Array> {
+  const out = new Uint8Array(length)
+  let filled = 0
+  const reader = res.body?.getReader()
+  if (!reader) return out.subarray(0, 0)
+  try {
+    while (filled < length) {
+      const { done, value } = await reader.read()
+      if (done) break
+      const take = Math.min(value.length, length - filled)
+      out.set(value.subarray(0, take), filled)
+      filled += take
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined)
+  }
+  return out.subarray(0, filled)
 }
