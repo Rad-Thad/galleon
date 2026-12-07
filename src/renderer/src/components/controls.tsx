@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type JSX, type ReactNode, type Ref } from 'react'
 import {
   LANGUAGE_NAMES,
   LOCALES,
@@ -7,9 +7,11 @@ import {
 } from '@shared/i18n'
 import { Flag } from './art'
 import type { RomStorage } from '@shared/types'
-import { useAction, useFocusable } from '../input/focus'
+import { useAction, useFocusable, useFocusContext } from '../input/focus'
 import { Icon, type IconName } from '../icons'
 import { useI18n } from '../state'
+import { OnScreenKeyboard } from './keyboard'
+import type { KeyboardLayout } from './keyboardkeys'
 
 /** The things a controller presses: buttons, fields, tabs and settings rows. */
 
@@ -105,9 +107,12 @@ const DOUBLED_PRESS_MS = 30
 /**
  * A text field that a controller can reach.
  *
- * Pressing A moves real DOM focus into the input, at which point Steam's Big
- * Picture on-screen keyboard (or a real keyboard) takes over. Escape hands
- * control back to the spatial navigator.
+ * Picked with the pad, it opens Galleon's own keyboard (`OnScreenKeyboard`):
+ * Steam's does not reliably come up for an app Steam did not install, and a
+ * box nothing can be typed into is a dead end on a device with no keys.
+ * Picked from a real keyboard (Enter) or the mouse, A moves real DOM focus into
+ * the input and the keys type into it as anywhere else. Escape hands control
+ * back to the spatial navigator.
  *
  * That keyboard delivers one press as two identical insertions a millisecond or
  * two apart on SteamOS, so everything typed on a Deck arrived doubled — "a"
@@ -123,7 +128,8 @@ export function TextField({
   hint,
   field,
   autoFocus = false,
-  focusId
+  focusId,
+  keyboard = 'text'
 }: {
   label: string
   value: string
@@ -136,10 +142,17 @@ export function TextField({
   autoFocus?: boolean
   /** A name for the focusable, for a shortcut that jumps here. */
   focusId?: string
+  /** Which keys the on-screen keyboard offers for this box. */
+  keyboard?: KeyboardLayout
 }): JSX.Element {
   const { t } = useI18n()
+  const { currentInputKind } = useFocusContext()
+  const [typing, setTyping] = useState(false)
   const { ref, props } = useFocusable({
-    onSelect: () => (ref.current as HTMLInputElement | null)?.focus(),
+    onSelect: () => {
+      if (currentInputKind() === 'gamepad') setTyping(true)
+      else (ref.current as HTMLInputElement | null)?.focus()
+    },
     autoFocus,
     actionLabel: t('action.type'),
     id: focusId
@@ -197,6 +210,16 @@ export function TextField({
         {...props}
       />
       {hint ? <div className="field__hint">{hint}</div> : null}
+      {typing ? (
+        <OnScreenKeyboard
+          title={label}
+          value={value}
+          onChange={onChange}
+          onClose={() => setTyping(false)}
+          layout={keyboard}
+          masked={type === 'password'}
+        />
+      ) : null}
     </div>
   )
 }

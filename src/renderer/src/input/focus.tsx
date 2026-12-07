@@ -93,6 +93,17 @@ interface FocusContextValue {
   reportAction(label: string | null): void
   /** See `useSuspendGamepad`. */
   setInputSuspended(suspended: boolean): void
+  /**
+   * What produced the input being handled right now.
+   *
+   * Read when it is needed rather than from `useInputKind`, whose value is the
+   * one the last render saw: a box picked by the first press of a pad was
+   * otherwise handled as if a keyboard had picked it, since the press that says
+   * "pad" and the press that picks are the same one.
+   */
+  currentInputKind(): InputKind
+  /** Record what the input being handled came from. See `useKeyboard`, `useGamepad`. */
+  noteInput(kind: InputKind): void
 }
 
 const FocusContext = createContext<FocusContextValue | null>(null)
@@ -781,8 +792,11 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
   const reportAction = useCallback((label: string | null): void => {
     setFocusedAction((current) => (current === label ? current : label))
   }, [])
+  const inputKindNow = useRef(inputKind)
+  const currentInputKind = useCallback((): InputKind => inputKindNow.current, [])
   // Set on every input, so it must not re-render unless the answer changed.
   const noteInput = useCallback((kind: InputKind): void => {
+    inputKindNow.current = kind
     setInputKind((current) => (current === kind ? current : kind))
   }, [])
 
@@ -836,7 +850,9 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
       activate,
       onAction,
       reportAction,
-      setInputSuspended
+      setInputSuspended,
+      currentInputKind,
+      noteInput
     }),
     [
       register,
@@ -850,7 +866,9 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
       activate,
       onAction,
       reportAction,
-      setInputSuspended
+      setInputSuspended,
+      currentInputKind,
+      noteInput
     ]
   )
 
@@ -961,7 +979,8 @@ export function useFocusable(options: {
   id?: string
 }): UseFocusableResult {
   const { onSelect, enabled = true, autoFocus = false, actionLabel } = options
-  const { register, isFocused, subscribeFocus, setFocus, reportAction } = useFocusContext()
+  const { register, isFocused, subscribeFocus, setFocus, reportAction, noteInput } =
+    useFocusContext()
   const layer = useContext(LayerContext)
   const zone = useContext(ZoneContext)
   const group = useContext(GroupContext)
@@ -1055,6 +1074,10 @@ export function useFocusable(options: {
         // and a click that ran its `onSelect` anyway was the one input that
         // could still reach it.
         if (!enabled) return
+        // A mouse is held beside a keyboard, never a pad: noted first, so a
+        // click on a text box gives it the caret rather than the on-screen
+        // keyboard, whatever was pressed before.
+        noteInput('keyboard')
         selectRef.current?.()
       },
       tabIndex: -1

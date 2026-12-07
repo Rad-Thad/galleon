@@ -6880,3 +6880,18 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M3-05 stays `passes: false`; part 2 is the `gamemode.detect` self-test scenario.
 - Next: M3-05 part 2, `gamemode.detect` (#620).
 - Notes: `ci-times.mjs` reads x64 median 9:30 over the last 10 PRs, under the 10-minute target; feature PRs alone run 10:12 to 12:17, the bulk in `test:app` (5:49), whose waits are the scenarios' own timing windows. Not taken as a unit while the median holds.
+
+## 2026-12-07 02:25 UTC session cse_0178hDCAAjktACfU5LUDPHKj (routine run)
+
+- Device results: none new since 559ded2.
+- Previous unit: #622 (M3-05 part 2, `gamemode.detect`): CI green (x64 10:04, arm64 1:35), waiting on its evaluator when this branch was cut.
+- Worked on: M3-06 part 1 (tracking #623), this PR: Galleon's own on-screen keyboard.
+  - `components/keyboardkeys.ts`: three layouts (`text`, with the symbols a password or a folder holds, `/` included; `url` with `https://` and `http://` keys; `number`), each ending on Delete and Done; `press` and `typed` (Shift upper-cases; Delete takes a whole code point).
+  - `components/keyboard.tsx`: `OnScreenKeyboard`, an `Overlay` whose keys are focusables (`data-key`); A types, B deletes and with nothing left closes, Start is Done; the text line is drawn as dots for a password. Each press edits the box's own value at once.
+  - `TextField` opens it when picked with the pad and focuses the input as before from a keyboard or mouse (`keyboard` prop for the layout; the server address uses `url`). The focus context's `currentInputKind()` reads the input kind of the press being handled: the first pad press is otherwise handled with the kind the last render saw. A key notes the keyboard before it acts, and a click notes it too (a mouse is held beside a keyboard), so Enter or a click on a box after a pad press gives the caret.
+  - Icons `keyboard`, `shift`, `backspace`; `keyboard.*` in all four catalogues; README says how it works.
+- Evidence: `keyboardkeys.test.ts` 6 pass. test:app `keyboard.test.ts` 5 pass; three with the pad alone (d-pad to each key, A, B, Start): the address (`http://` key, then the host and port, a stray `x` deleted with B, Start), Password chosen, the user name and the password (dots in the text line, closed with the Done key), all three in their boxes; B on an empty keyboard closes it; Y from Home to the library, Y again opens the keyboard on the search, `tobu` narrows the grid to the game that matches. Enter, and a click, on a box after a pad press give the caret and no keyboard (both fail without the fix). Full `npm run test:app`: see the PR. `npm run shots:nova`: looked at `setup-keyboard.png` (new: "Server address" over the sign-in screen, the address in the text line with a caret, ten keys a row, the last row Shift, `https://`, `http://`, `_ ~ ? = & %`, Delete, Done, all inside the panel, the highlight on 1, the help line below) and `library-keyboard.png` (new: the text layout over the library's search, seven rows with the symbol rows `@#$%&*()+=` and `/_!?:;"~^\`, then Shift, Space, Delete, Done; nothing clipped). check.sh green (3622 unit tests, coverage 97.72/94.72/95.94) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: FAIL first: Enter or a click on a box after any pad press opened the keyboard instead of the caret (`useKeyboard` noted the keyboard after acting; a click noted nothing), and the text layout had no `/` for the folder boxes and few password symbols. Both fixed and tested; the second pass is in the PR.
+- Device / acceptance: M3-06 `passes: false`; part 2 is the `keyboard.osk` device check.
+- Next: M3-06 part 2, `keyboard.osk` (#623).
