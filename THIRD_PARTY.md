@@ -167,6 +167,18 @@ SOFTWARE.
   - libgcc, https://gcc.gnu.org/, GPL-3.0 with the GCC Runtime Library
     Exception, which lets the program carry its own licence.
 
+## ps1-twodisc
+
+- Project: https://github.com/Rad-Thad/galleon, `test/fixtures/homebrew/ps1-twodisc/`
+- Licence: MIT, this repository's (see LICENSE). Built here, as ps2-hello is
+  (ADR 0008), by `scripts/ps1disc.mjs` alone.
+- Fetched: `galleon-ps1-disc1.bin`, `galleon-ps1-disc1.cue`,
+  `galleon-ps1-disc2.bin`, `galleon-ps1-disc2.cue` and
+  `galleon-ps1-twodisc.m3u` at 310859dca87444c20990bff95dd5daf662bf3da8, as
+  committed.
+- Linked into its program: nothing. Its instructions are encoded by the
+  builder.
+
 ## gc-hello
 
 - Project: https://github.com/Rad-Thad/galleon, `test/fixtures/homebrew/gc-hello/`
