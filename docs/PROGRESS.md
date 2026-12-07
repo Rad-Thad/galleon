@@ -7184,3 +7184,22 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - READY-FOR-DEVICE M6-08. `multidisc.playlist` runs on the next Deck nightly. It needs RetroArch's flatpak with the `pcsx_rearmed` core installed. Without it the check is a skip (`cannot-sandbox`, `needed-file-missing`), which never counts as a pass. #639 stays open until a Deck run shows it passing.
 - Next: the next eligible unit from `next.mjs` (M7-11 or M7-12).
+
+## 2026-12-07 18:50 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #651 (M6-08 part 3b, run.sh asks for `multidisc.playlist` in PCSX ReARMed), merged at 9e604ee2b20d09be450e62adda9a5ade1b1d233b. Evaluator: PASS. CI: x64 8:09, arm64 1:17. READY-FOR-DEVICE M6-08 (#639 stays open for the Deck's run; its claim removed).
+- Worked on: M7-11 part 1 (tracking #652, opened this run), this PR: RetroArch's log read after a launch for shader errors (acceptance line 1).
+  - `EmulatorDescriptor.launchLog` (`types.ts`): the log a launch has the emulator write into Galleon's launch folder, and line patterns classed `shader-missing` or `shader-failed`. `launchFiles` is now told `launcherDir`.
+  - RetroArch's appended config logs there for the session (`log_dir`, `log_to_file`, no time in the name, `log_verbosity`, without which it opens no log). Its table holds the lines it logs when a shader cannot be used: a preset, reference, texture or LUT not found or not readable, and a slang, Vulkan or GLSL shader that does not compile. The wording comes from `video_shader_parse.c`, `shader_vulkan.cpp`, `slang_process.cpp` and `shader_glsl.c`, read as spec. The on-screen "failed to apply" message is never logged. A session may not set the log keys.
+  - `launchlog.ts`: `clearLaunchLog` before a launch, so an earlier session's log is never read for this one, and `readLaunchProblems` after the exit, over the log's last `LOG_READ_BYTES`. The launcher puts a notice per problem into the result's warnings, which the game page shows as the game closes. Both are new keys in all four catalogues. A sandboxed run's log is not read. `launchlog.ts` is on the disk-writer allow-list for that one removal.
+  - Fixture logs in `test/fixtures/launch-logs/`, written here with made-up paths.
+- Evidence:
+  - `launchlog.test.ts` 4 pass: each fixture's problems once, in order; each logged line in the table; the tail window, a missing log and a name that is not a plain file name; the clear removing only the log.
+  - `launcherlog.test.ts` 4 pass: a fixture log produces its notice in the launch result and the appended config names the launch folder; both notices from one log and none from a clean one; an earlier launch's log never read; a sandboxed run's not read.
+  - The config tests take the new field, and the launch snapshots and `retroarch-append.cfg` carry the log lines.
+  - check.sh green (coverage 97.57/94.65/95.88, `launchlog.ts` 97.40/94.74/100) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none (`ci` feature). M7-11 `passes: false`: line 2, the hardcore-forbidden table, is open.
+- Next: M7-11 part 2. The table of settings RetroAchievements hardcore forbids, cited from rcheevos' docs, blocking those session keys in hardcore mode.

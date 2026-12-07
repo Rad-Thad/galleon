@@ -1,0 +1,4 @@
+[INFO] RetroArch 1.19.1 (Git abc1234)
+[ERROR] [slang]: Failed to compile shader.
+[ERROR] [Vulkan]: Failed to compile shader: "/home/deck/shaders/crt/pass0.slang".
+[INFO] [Content]: Loading content file: "/roms/snes/game.sfc".

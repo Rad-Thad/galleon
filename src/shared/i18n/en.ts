@@ -1311,6 +1311,9 @@ export const en = {
   'launch.badSettingsFile':
     "The emulator's settings file {name} cannot be changed: it is outside the emulator's config folder",
   'launch.syncWarning': 'Save sync warning: {details}',
+  'launch.shaderMissing':
+    'A shader set for this game could not be found, so it played without one.',
+  'launch.shaderFailed': 'A shader set for this game failed to load, so it played without one.',
   'launch.couldNotStartEmulator': 'Could not start the emulator: {reason}',
   'launch.couldNotStartNamed': 'Could not start {name}: {reason}',
   'launch.emulatorCrashed': 'The emulator was killed part-way through ({signal}).',

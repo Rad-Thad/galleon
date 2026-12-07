@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 import { checkedSessionSettings, emulatorById } from '@config/emulators'
-import type { ResolvedInstall } from '@config/emulators'
+import type { LaunchProblem, ResolvedInstall } from '@config/emulators'
+import type { MessageKey } from '@shared/i18n'
 import type { EmulatorState, LaunchResult, RommRom, SavePushPreview } from '@shared/types'
 import { spawnEmulator } from './childenv.ts'
 import { installCore, missingCore } from './cores.ts'
@@ -10,6 +11,7 @@ import { extrasRoot, placeGameExtras } from './gameextras.ts'
 import { launcherDir, writeLaunchFiles } from './launchfiles.ts'
 import { applySettingsEdits, settingsBackups } from './settingsedits.ts'
 import { applyOverlay, overlayJournal, restoreOverlay, sessionIniPath } from './inioverlay.ts'
+import { clearLaunchLog, readLaunchProblems } from './launchlog.ts'
 import {
   execPrefix,
   killFlatpakApp,
@@ -221,6 +223,12 @@ function watchOutput(child: ChildProcess): () => string {
   child.stdout?.on('data', collect)
   child.stderr?.on('data', collect)
   return () => output
+}
+
+/** What the player is told about each problem a launch's log names. */
+const LAUNCH_PROBLEM_NOTICE: Record<LaunchProblem, MessageKey> = {
+  'shader-missing': 'launch.shaderMissing',
+  'shader-failed': 'launch.shaderFailed'
 }
 
 export class Launcher {
@@ -560,6 +568,14 @@ export class Launcher {
         overlaid = false
         await this.restoreSessionSettings(emulator)
       }
+      // A shader that would not load leaves the game running without it, and
+      // nothing on screen says so once the emulator has gone.
+      const launchLog = emulatorById(emulator.id)?.launchLog
+      const logProblems =
+        !sandboxed && launchLog ? await readLaunchProblems(launcherDir(emulator.id), launchLog) : []
+      if (logProblems.length > 0) {
+        log.warn('launch', "the emulator's log names problems", { romId: rom.id, logProblems })
+      }
       // The emulator is gone, so the session's own push below is what remains,
       // and a restart that finds it cut off has nothing to wait for.
       this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
@@ -697,6 +713,7 @@ export class Launcher {
       const syncWarnings = [pullError, pushError].filter(Boolean)
       const notes = [
         exit.warning,
+        ...logProblems.map((problem) => t(LAUNCH_PROBLEM_NOTICE[problem])),
         syncWarnings.length ? t('launch.syncWarning', { details: syncWarnings.join('; ') }) : null
       ].filter(Boolean)
 
@@ -782,8 +799,15 @@ export class Launcher {
     const session = descriptor?.sessionSettings?.({ system, variant })
     await writeLaunchFiles(
       launcherDir(emulator.id),
-      descriptor?.launchFiles?.({ system, variant, session }) ?? []
+      descriptor?.launchFiles?.({
+        system,
+        variant,
+        session,
+        launcherDir: launcherDir(emulator.id)
+      }) ?? []
     )
+    // A log an earlier launch left is not this session's to read.
+    if (descriptor?.launchLog) await clearLaunchLog(launcherDir(emulator.id), descriptor.launchLog)
     const ini = descriptor?.sessionIni ? sessionIniPath(descriptor.sessionIni, emulator) : null
     // Also with nothing to set, so what an earlier session left is put back
     // before this one starts.

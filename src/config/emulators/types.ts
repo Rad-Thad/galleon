@@ -373,6 +373,16 @@ export interface SettingsFolder {
   files: readonly string[]
 }
 
+/** What a launch's log can tell the player; see `EmulatorDescriptor.launchLog`. */
+export type LaunchProblem = 'shader-missing' | 'shader-failed'
+
+export interface LaunchLog {
+  /** A plain file name in `launcherDir`, never a path. */
+  readonly file: string
+  /** Regular expressions over one line each, and the problem a match means. */
+  readonly problems: readonly { readonly problem: LaunchProblem; readonly pattern: string }[]
+}
+
 /** A file RomMix writes into `LaunchContext.launcherDir` before a launch. */
 export interface LaunchFile {
   /** A plain file name, never a path. */
@@ -762,7 +772,9 @@ interface EmulatorFields {
    * are never edited to get the behaviour RomMix needs.
    */
   readonly launchFiles:
-    | ((ctx: Pick<LaunchContext, 'system' | 'variant' | 'session'>) => readonly LaunchFile[])
+    | ((
+        ctx: Pick<LaunchContext, 'system' | 'variant' | 'session' | 'launcherDir'>
+      ) => readonly LaunchFile[])
     | undefined
 
   /**
@@ -783,6 +795,15 @@ interface EmulatorFields {
    * self-test's launches set none.
    */
   readonly sessionIni: DirSpec | undefined
+
+  /**
+   * The log a launch has the emulator write into `launcherDir` (its
+   * `launchFiles` turn it on), read once the emulator has exited for what the
+   * player should hear about, such as a shader that failed to load and left
+   * the game running without one. Undefined for an emulator whose log is not
+   * read.
+   */
+  readonly launchLog: LaunchLog | undefined
 
   /**
    * Keys of the emulator's own settings that a launch needs, set in the file

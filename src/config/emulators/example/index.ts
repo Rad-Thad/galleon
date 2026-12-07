@@ -428,6 +428,19 @@ export const example: EmulatorDescriptor = {
    */
   sessionIni: undefined,
   /**
+   * The log a launch has the emulator write into `launcherDir`, read after it
+   * exits for problems the player should hear about. `launchFiles` turns the
+   * log on:
+   *
+   * ```ts
+   * launchLog: {
+   *   file: 'example.log',
+   *   problems: [{ problem: 'shader-failed', pattern: '^ERROR: shader did not compile' }]
+   * }
+   * ```
+   */
+  launchLog: undefined,
+  /**
    * Keys of the emulator's own settings file that a launch needs, set before
    * every launch in the file it already has, and only that key's value. For
    * a setting a save depends on that the command line cannot give, e.g. a

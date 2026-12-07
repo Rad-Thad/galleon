@@ -57,6 +57,7 @@ const ALLOWED: Record<string, string> = {
   'main/install.ts': 'an installed game under the ROMs folder',
   'main/integrity.ts': 'a download that failed its digest',
   'main/launchfiles.ts': "an emulator's launch files in the app root's config folder",
+  'main/launchlog.ts': "removes an earlier launch's log from the same launch folder",
   'main/library.ts': 'an uninstalled game under the ROMs folder',
   'main/librarymove.ts': 'games of the shared library, carried to the folder the player chose',
   'main/log.ts': 'the log file',
