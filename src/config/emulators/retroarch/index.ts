@@ -3,6 +3,7 @@ import { libretroCore, libretroSavePaths, readLibretroConfig } from '../libretro
 import { joinPath } from '../savepaths.ts'
 import type {
   CoreContext,
+  EmulatorCommands,
   EmulatorDescriptor,
   LaunchVariant,
   RequiredCore,
@@ -139,6 +140,15 @@ const FOLDER_OVERRIDES = [
 const STARTUP_TEMP = '/tmp/retroarch-tmp'
 
 /**
+ * RetroArch's network commands (`command.c`'s list). A disc is changed with
+ * the tray open, as on the console: open it, take the next disc, close it.
+ */
+const COMMANDS: EmulatorCommands = {
+  port: 55355,
+  actions: { 'next-disc': ['DISK_EJECT_TOGGLE', 'DISK_NEXT', 'DISK_EJECT_TOGGLE'] }
+}
+
+/**
  * RetroArch started on a config of the sandbox's own, with the folders it
  * writes to named in an appended one.
  *
@@ -180,7 +190,12 @@ function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
     playlist_directory: joinPath(config, 'playlists'),
     screenshot_directory: joinPath(folders.data, 'screenshots'),
     cache_directory: joinPath(folders.data, 'cache'),
-    log_dir: joinPath(folders.data, 'logs')
+    log_dir: joinPath(folders.data, 'logs'),
+    // The listener `commands` speaks to. RetroArch binds it on every
+    // interface, so it is turned on here, for the sandbox's run, and nowhere
+    // else.
+    network_cmd_enable: 'true',
+    network_cmd_port: String(COMMANDS.port)
   }
   const append =
     LAUNCH_SETTINGS +
@@ -299,5 +314,6 @@ export const retroarch: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: () => [{ name: LAUNCH_APPEND, content: LAUNCH_SETTINGS }],
   settingsEdits: undefined,
-  extras: undefined
+  extras: undefined,
+  commands: COMMANDS
 }

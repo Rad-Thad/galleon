@@ -107,5 +107,6 @@ export const ppsspp: EmulatorDescriptor = {
     extensions: ['.edat'],
     dir: { base: 'config', path: 'ppsspp/PSP/GAME' },
     folder: 'psp-title-id'
-  }
+  },
+  commands: undefined
 }
