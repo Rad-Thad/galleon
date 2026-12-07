@@ -7289,3 +7289,15 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none yet. M7-12 `passes: false`.
 - Next: M7-12 part 2, the entries of the other emulators (Dolphin, PPSSPP, DuckStation, Flycast, melonDS, ARMSX2, Eden, shadPS4; RetroDECK and EmuDeck run those), each from the emulator's source at a pinned tag, with a test that every offered emulator has one; then part 3, Galleon's controls guide and the `Acceptance session:` steps, after which M7-12 is ready for the acceptance session.
+
+## 2026-12-07 20:00 UTC session cse_0178hDCDJfbHmHsVA74st1bf (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #661 (M7-12 part 1, the bindings table and RetroArch's menu combo), merged at 77c66aff1eaa6bc35b38ee4237f3f00306a4f1b0. Evaluator: PASS (its empty-combo note fixed in the PR; the v1.22.2 combo order checked to be the same). CI: x64 9:39, arm64 1:36.
+- Result: this run merged 4 pull requests:
+  - #658 (M7-11 part 2b, ADR 0018's core-options channel) and #659 (part 2c, hardcore-forbidden core options held back with a notice). PASSES M7-11 ci; #652 closed.
+  - #661 (M7-12 part 1). #660 opened for M7-12.
+- Parked: M7-12 part 2 (#660), the other emulators' entries, each from the emulator's source at a pinned tag. The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 parts 2 and 3 still eligible. The run's context had grown long, and part 2 is eight separate source readings, better taken fresh.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2 (#660).
