@@ -54,9 +54,20 @@ export interface LibretroConfig {
    * on, so it already spells out the right architecture.
    */
   buildbotUrl: string | null
+  /** RetroAchievements on, from `cheevos_enable`. */
+  achievements: boolean
+  /**
+   * Hardcore asked for, from `cheevos_hardcore_mode_enable`, which only counts
+   * while `achievements` is on (see `hardcoreOn`).
+   */
+  achievementsHardcore: boolean
 }
 
-/** What the config not saying means. All sorting is off. */
+/**
+ * What the config not saying means, as RetroArch's own defaults
+ * (`configuration.c`): all sorting off, and achievements off with hardcore
+ * asked for, so a player who turns achievements on gets hardcore.
+ */
 const LIBRETRO_DEFAULTS: LibretroConfig = {
   savefileDir: null,
   savestateDir: null,
@@ -68,7 +79,9 @@ const LIBRETRO_DEFAULTS: LibretroConfig = {
   savestatesInContentDir: false,
   activeCore: null,
   coresDir: null,
-  buildbotUrl: null
+  buildbotUrl: null,
+  achievements: false,
+  achievementsHardcore: true
 }
 
 const BOOL_KEYS: Readonly<Record<string, keyof LibretroConfig>> = {
@@ -77,7 +90,9 @@ const BOOL_KEYS: Readonly<Record<string, keyof LibretroConfig>> = {
   sort_savestates_enable: 'sortSavestatesByCore',
   sort_savestates_by_content_enable: 'sortSavestatesByContent',
   savefiles_in_content_dir: 'savefilesInContentDir',
-  savestates_in_content_dir: 'savestatesInContentDir'
+  savestates_in_content_dir: 'savestatesInContentDir',
+  cheevos_enable: 'achievements',
+  cheevos_hardcore_mode_enable: 'achievementsHardcore'
 }
 
 /**
@@ -129,6 +144,14 @@ export function readLibretroConfig(
     return config
   }
   return config
+}
+
+/**
+ * Whether RetroArch runs games in RetroAchievements' hardcore mode: only with
+ * achievements on, since hardcore is a mode of theirs.
+ */
+export function hardcoreOn(config: LibretroConfig): boolean {
+  return config.achievements && config.achievementsHardcore
 }
 
 function expandHome(value: string, home: string): string | null {
