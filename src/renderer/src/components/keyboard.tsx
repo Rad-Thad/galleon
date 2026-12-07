@@ -1,4 +1,5 @@
-import { type JSX, type Ref, useCallback, useState } from 'react'
+import { type JSX, type Ref, useCallback, useEffect, useState } from 'react'
+import type { KeyboardPreview as KeyboardPreviewRequest } from '@shared/api'
 import { useAction, useFocusable, useKeyLabel } from '../input/focus'
 import { useI18n } from '../state'
 import { Icon } from '../icons'
@@ -150,5 +151,34 @@ function KeyButton({
       {icon ? <Icon name={icon} /> : null}
       {label}
     </button>
+  )
+}
+
+/**
+ * The keyboard as the self-test's `keyboard.osk` opens it: over a value of its
+ * own rather than a real box, so typing it changes no setting and asks the
+ * server nothing. Never drawn otherwise.
+ */
+export function KeyboardPreview(): JSX.Element | null {
+  const { t } = useI18n()
+  const [preview, setPreview] = useState<KeyboardPreviewRequest | null>(null)
+  const [value, setValue] = useState('')
+  useEffect(
+    () =>
+      window.rommix.selfTest.onKeyboardPreview((next) => {
+        setValue('')
+        setPreview(next)
+      }),
+    []
+  )
+  if (!preview) return null
+  return (
+    <OnScreenKeyboard
+      title={t(preview.name === 'address' ? 'connect.serverAddress' : 'library.searchLabel')}
+      value={value}
+      onChange={setValue}
+      onClose={() => setPreview(null)}
+      layout={preview.layout}
+    />
   )
 }

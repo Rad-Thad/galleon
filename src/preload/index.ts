@@ -3,6 +3,7 @@ import type { PairingStarted } from '@shared/pairing'
 import type {
   BiosProgress,
   ConnectPayload,
+  KeyboardPreview,
   RunningState,
   RomMixBridge,
   SaveProgress,
@@ -203,7 +204,9 @@ const bridge: RomMixBridge = {
     onPairingPreview: (listener: (pairing: PairingStarted | null) => void) =>
       subscribe<PairingStarted | null>('selftest:pairing', listener),
     onQuitPreview: (listener: (open: boolean) => void) =>
-      subscribe<boolean>('selftest:quit', listener)
+      subscribe<boolean>('selftest:quit', listener),
+    onKeyboardPreview: (listener: (preview: KeyboardPreview | null) => void) =>
+      subscribe<KeyboardPreview | null>('selftest:keyboard', listener)
   }
 }
 

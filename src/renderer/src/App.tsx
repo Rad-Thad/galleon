@@ -8,7 +8,7 @@ import {
   type Ref
 } from 'react'
 import { isInProgress } from '@shared/types'
-import { Logo, PairingPreview, QuitOverlay } from './components'
+import { KeyboardPreview, Logo, PairingPreview, QuitOverlay } from './components'
 import {
   FocusZone,
   useAction,
@@ -363,6 +363,7 @@ export function App(): JSX.Element {
       {covered ? null : <ThemesNotice />}
       {covered ? null : <PowerHint />}
       <PairingPreview />
+      <KeyboardPreview />
 
       {covered ? <RunningOverlay /> : null}
       <Toasts />
