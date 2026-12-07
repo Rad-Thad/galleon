@@ -67,7 +67,8 @@ test('a sandboxed launch starts in the sandbox’s folder with its environment, 
       env: { PATH: process.env.PATH ?? '/usr/bin:/bin', SANDBOX_MARK: 'inside' },
       cwd: root,
       exited: () => void exited++,
-      signal: () => assert.fail('nothing asked it to stop')
+      signal: () => assert.fail('nothing asked it to stop'),
+      extrasRoot: null
     })
 
     // A stand-in this quick reads as a crash (see `readExit`); what is asked
@@ -115,7 +116,8 @@ test('Stop reaches a sandboxed game through the sandbox, aimed at the group its 
       signal: (group, signal) => {
         signalled.push({ group, signal })
         process.kill(-group, signal)
-      }
+      },
+      extrasRoot: null
     })
     assert.equal(made.running, null)
     const session = made.launch(OPTIONS)

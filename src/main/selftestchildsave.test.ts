@@ -300,6 +300,41 @@ describe("the child's game, started and synced in the sandbox", () => {
     const append = start.argv[start.argv.indexOf('--appendconfig') + 1]
     assert.ok(append.startsWith(`${folders.root}/`), append)
     assert.ok(existsSync(append), 'the appended config is written before the start')
+    // RetroArch takes no extras.
+    assert.equal(start.extrasRoot, null)
+  })
+
+  test("PPSSPP's DLC goes on the sandbox's memory stick, not the owner's", () => {
+    const { root, owner, home, ownerOf } = machine()
+    const bin = join(root, 'bin', 'ppsspp')
+    write(bin, '')
+    const romPath = join(root, 'library', 'roms', 'psp', 'game.iso')
+    write(romPath, '')
+    const emulator = state({
+      id: 'ppsspp',
+      name: 'PPSSPP',
+      install: { kind: 'binary', ref: bin },
+      paths: {
+        home: owner,
+        roms: join(root, 'library', 'roms'),
+        saves: null,
+        states: null,
+        bios: null
+      },
+      configDir: join(owner, '.config'),
+      dataDir: join(owner, '.local', 'share')
+    })
+    const target = {
+      rom: { id: 8, fs_name: 'game.iso', name: 'Game' } as RommRom,
+      emulator,
+      system: 'psp',
+      romPath
+    }
+    const start = childSandbox({ home, owner: ownerOf, parentEnv: {} })(target)
+    assert.equal(start.kind, 'run', JSON.stringify(start))
+    if (start.kind !== 'run') return
+    const folders = sandboxFolders(home, 'ppsspp')
+    assert.equal(start.extrasRoot, join(folders.config, 'ppsspp', 'PSP', 'GAME'))
   })
 
   test('with no owner in the request nothing is planned, laid out or played', () => {

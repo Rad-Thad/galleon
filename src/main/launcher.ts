@@ -71,6 +71,12 @@ export type SandboxedStart =
        * own list of instances, which would also hold the owner's.
        */
       signal: (group: number, signal: NodeJS.Signals) => void
+      /**
+       * The sandbox's own folder for the game's extras (see `extrasRoot`),
+       * or null when the emulator takes none or the folder would be outside
+       * the sandbox. Never the install's, which is the owner's.
+       */
+      extrasRoot: string | null
     }
   | { kind: 'skip'; reason: string }
 
@@ -445,7 +451,8 @@ export class Launcher {
 
       // The game's extras, such as its DLC, where the emulator reads them. A
       // game plays without them, so a failure here is logged and play goes on.
-      if (!sandboxed) await this.placeExtras(emulator, rom.id, romPath)
+      const extras = sandboxed ? sandboxed.extrasRoot : this.extrasRootOf(emulator)
+      if (extras) await this.placeExtras(emulator, rom.id, romPath, extras)
 
       // Pull remote saves before the emulator opens them. A failure here is
       // reported but does not block play — the local save is still valid.
@@ -707,15 +714,21 @@ export class Launcher {
     }
   }
 
+  /** The install's own folder for its games' extras, if it takes any. */
+  private extrasRootOf(emulator: EmulatorState): string | null {
+    const rule = emulatorById(emulator.id)?.extras
+    return rule ? extrasRoot(rule, emulator) : null
+  }
+
   /** See `placeGameExtras`. */
   private async placeExtras(
     emulator: EmulatorState,
     romId: number,
-    romPath: string
+    romPath: string,
+    root: string
   ): Promise<void> {
     const rule = emulatorById(emulator.id)?.extras
-    const root = rule ? extrasRoot(rule, emulator) : null
-    if (!rule || !root) return
+    if (!rule) return
     try {
       await placeGameExtras({ index: this.store, romId, rule, root, launchPath: romPath })
     } catch (cause) {
