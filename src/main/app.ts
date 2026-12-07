@@ -628,7 +628,8 @@ export class RomMixApp {
    *
    * Not while an emulator an earlier Galleon started still runs: it writes its
    * settings back as it closes, the session's values among them, and they
-   * would stay. The orphan watch tries again once those emulators have gone,
+   * would stay. It is tried again once those emulators have gone, by the
+   * orphan watch or by a catch-up that finds them gone first (`watchOrphans`),
    * unless a game is up by then; the journals then wait for the next start, or
    * for their own emulator's next launch, which restores its journal first.
    */
@@ -656,6 +657,8 @@ export class RomMixApp {
     if (!any) {
       if (this.orphanWatch) clearInterval(this.orphanWatch)
       this.orphanWatch = null
+      // A catch-up can see the orphans gone before the watch does.
+      if (this.overlaysHeld) void this.recoverSessionSettings()
       return
     }
     if (this.orphanWatch) return

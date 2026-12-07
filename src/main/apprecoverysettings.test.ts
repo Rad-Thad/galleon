@@ -43,7 +43,11 @@ function made(): Made {
   const playing = { id: null as number | null }
   const app = Object.create(RomMixApp.prototype) as RomMixApp
   Object.assign(app, {
-    store: { playedThisBoot: () => rows },
+    store: {
+      playedThisBoot: () => rows,
+      settings: { syncSavesUp: false },
+      unsentSaves: []
+    },
     launcher: {
       boot: 'boot',
       get playing() {
@@ -87,6 +91,37 @@ test('an emulator an earlier Galleon left running holds the recovery until it cl
     child.kill('SIGKILL')
     await once(child, 'exit')
     await m.app.recoverSessionSettings()
+    assert.equal(readFileSync(m.ini, 'utf8'), '[Video]\nScale = 1\n')
+    assert.ok(!existsSync(m.journal))
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
+    cleanup(m)
+  }
+})
+
+test('a catch-up that finds the emulator gone before the watch does still recovers', async () => {
+  const m = made()
+  const child = spawn('sleep', ['30'], { detached: true, stdio: 'ignore' })
+  try {
+    const pid = child.pid as number
+    m.rows.push({
+      romId: 4,
+      since: 0,
+      settled: false,
+      session: { leader: pid, started: processStart(pid) }
+    })
+    await m.app.recoverSessionSettings()
+    assert.ok(existsSync(m.journal))
+
+    child.kill('SIGKILL')
+    await once(child, 'exit')
+    // The catch-up's own look at the orphans, which clears the watch.
+    await (
+      m.app as unknown as { queueUnfinishedSessions(): Promise<Set<number>> }
+    ).queueUnfinishedSessions()
+    for (let i = 0; i < 100 && existsSync(m.journal); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
     assert.equal(readFileSync(m.ini, 'utf8'), '[Video]\nScale = 1\n')
     assert.ok(!existsSync(m.journal))
   } finally {
