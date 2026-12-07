@@ -16,6 +16,7 @@ import {
   type DirListing,
   type InstallResult
 } from './install.ts'
+import { removeExtras } from './gameextras.ts'
 import { log } from './log.ts'
 import type { OfflineCache } from './offline.ts'
 import { RommClient, RommError } from './romm/index.ts'
@@ -636,6 +637,9 @@ export class Library extends EventEmitter {
     } else {
       await rm(entry.path, { recursive: true, force: true })
     }
+    // What the game put in its emulator's own folders goes with it: the DLC
+    // of a game that is not there is clutter nothing will ever name again.
+    if (entry.extras) await removeExtras(entry.extras.root, entry.extras.placed)
     this.forgetListings()
     this.store.removeInstalled(romId)
     // The game is gone from the disk, so what RomM said about it is answering

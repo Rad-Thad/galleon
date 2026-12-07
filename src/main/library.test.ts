@@ -661,6 +661,35 @@ describe('uninstalling', () => {
     assert.equal(existsSync(join(dir, 'Another Game.iso')), true)
   })
 
+  test("a game's extras go with it, and only what Galleon placed", async () => {
+    const made = manager()
+    const game = join(made.root, 'roms', 'psp', 'Test Game')
+    mkdirSync(game, { recursive: true })
+    writeFileSync(join(game, 'Test Game.iso'), 'x')
+    writeFileSync(join(game, 'DLC1.EDAT'), 'x')
+    const extrasRoot = join(made.root, 'config', 'emu', 'PSP', 'GAME')
+    const folder = join(extrasRoot, 'ULUS10041')
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(join(folder, 'DLC1.EDAT'), 'placed')
+    writeFileSync(join(folder, 'OWN.EDAT'), 'the player’s')
+    made.store.addInstalled({
+      ...entry({
+        romId: 6,
+        path: game,
+        files: ['DLC1.EDAT', 'Test Game.iso'],
+        system: 'psp',
+        isDirectory: true
+      }),
+      extras: { root: extrasRoot, placed: [join(folder, 'DLC1.EDAT')] }
+    })
+
+    await made.library.uninstall(6)
+
+    assert.equal(existsSync(game), false)
+    assert.equal(existsSync(join(folder, 'DLC1.EDAT')), false)
+    assert.equal(existsSync(join(folder, 'OWN.EDAT')), true)
+  })
+
   test('uninstalling something that is not in the index is not an error', async () => {
     const { library } = manager()
 

@@ -6990,3 +6990,18 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: a placement failing part-way threw away the paths it had written, which then stayed on the memory stick for good and read as the player's own. Fixed as above, with the notes on partials, the replace race and removal bounded to the extras folder taken too; the second pass is in the PR.
 - Device / acceptance: none. M6-06 `passes: false`.
 - Next: M6-06 part 2b: placing at launch with the emulator's resolved folder (the sandbox's in a self-test), recording the placed paths with the game and removing them on uninstall; then part 3, `psp.dlc`.
+
+## 2026-12-07 08:56 UTC session cse_0178hDCAMX9zkWCrhXVFebCP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #633 (M6-06 part 2a, the descriptor's `extras` and `placeExtras`/`removeExtras`), merged at 6effe379fe07f5348b52551d459b7b21411ad975. Evaluator: FAIL (a placement failing part-way lost the paths it had written), then PASS. CI: x64 7:15 and, after the fix, 8:32; arm64 1:31 and 1:42. The container restarted during the second review; the first evaluator's PASS arrived after it, and a duplicate review started meanwhile was stopped.
+- Worked on: M6-06 part 2b (tracking #629), this PR: the extras placed at launch and removed with the game.
+  - `InstalledRom.extras` (`{ root, placed }`): what Galleon placed for the game and the folder, the only paths removing it deletes.
+  - `placeGameExtras` (`gameextras.ts`): reads the game's folder and files from its index entry and places its extras. The paths about to be written are recorded before any is (`placeExtras`'s new `claim`), then narrowed to what was written, so a crash in between leaves a record naming at most a file never made, never a file nothing names. Earlier launches' paths stay recorded; a different emulator folder (another install) takes the record over once the old extras are removed; a failed placement keeps the record it had. `extrasRoot` resolves the rule's folder against the install found (`configDir`, `dataDir`).
+  - `Launcher.launch`: after the launch settings, a launch outside a sandbox places the game's extras; a failure is logged and play goes on, since a game plays without its DLC. The self-test's sandboxed launch comes with part 3.
+  - `Library.uninstall` removes the recorded extras with the game.
+- Evidence: `gameextras.test.ts` 17 pass (5 new: `extrasRoot` per base; the record names only what was not there, never the player's own file, and survives a second launch; the claim is written while the files are still absent, then again once they are; another emulator folder takes over after the old extras are removed; a failed placement keeps the earlier record and an unknown game is `null`). `library.test.ts` 41 pass (new: uninstalling removes the placed `DLC1.EDAT` and leaves the player's `OWN.EDAT`).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M6-06 `passes: false`.
+- Next: M6-06 part 3, `psp.dlc`: the sandbox's extras folder, a capped Range read of PARAM.SFO from the fake server (cutting a reply that ignores Range to the length asked), and the device check.

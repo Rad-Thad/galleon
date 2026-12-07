@@ -1,6 +1,7 @@
 import { copyFile, link, mkdir, readdir, rename, rm, rmdir, stat } from 'node:fs/promises'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import type { GameExtras } from '@config/emulators'
+import type { EmulatorState, InstalledRom } from '@shared/types'
 import { log } from './log.ts'
 import { readDiscIdFromFile, type DiscIdFailure } from './pspdisc.ts'
 import { safeJoin } from './safepath.ts'
@@ -64,8 +65,14 @@ export async function placeExtras(options: {
   launchPath: string
   rule: GameExtras
   root: string
+  /**
+   * Told the paths about to be written, before any is: whoever records what
+   * to remove with the game writes them down first, so a crash part-way
+   * leaves nothing that reads as the player's own (see `placeGameExtras`).
+   */
+  claim?: (targets: string[]) => void
 }): Promise<ExtrasResult> {
-  const { gameDir, files, launchPath, rule, root } = options
+  const { gameDir, files, launchPath, rule, root, claim } = options
   const extras = extrasAmong(files, rule)
   if (extras.length === 0) return { ok: false, reason: 'no-extras' }
 
@@ -83,6 +90,13 @@ export async function placeExtras(options: {
 
   // What a crash left half-written last time is this module's own, and goes.
   await sweepPartials(folder)
+
+  const targets: string[] = []
+  for (const file of extras) {
+    const target = join(folder, basename(file))
+    if (!basename(file).startsWith('.') && !(await exists(target))) targets.push(target)
+  }
+  claim?.(targets)
 
   const placed: string[] = []
   const present: string[] = []
@@ -179,5 +193,83 @@ async function exists(path: string): Promise<boolean> {
     return true
   } catch {
     return false
+  }
+}
+
+/** The folder a rule's extras go in for the install found; null where none is known. */
+export function extrasRoot(
+  rule: GameExtras,
+  emulator: Pick<EmulatorState, 'configDir' | 'dataDir'>
+): string | null {
+  const base =
+    rule.dir.base === 'config'
+      ? emulator.configDir
+      : rule.dir.base === 'data'
+        ? emulator.dataDir
+        : null
+  return base ? join(base, rule.dir.path) : null
+}
+
+/** The index entries `placeGameExtras` reads and writes. */
+export interface ExtrasIndex {
+  getInstalled(romId: number): InstalledRom | undefined
+  addInstalled(entry: InstalledRom): void
+}
+
+/**
+ * Place an installed game's extras for a launch, and keep what to remove with
+ * it in the game's index entry.
+ *
+ * The paths are written down before any file is (`claim`), then narrowed to
+ * what was written: a crash in between leaves a record naming at most a file
+ * that was never made, which removal passes over, rather than a file nothing
+ * names. What earlier launches placed stays recorded. A different emulator's
+ * folder replaces the record only once what was there is gone.
+ */
+export async function placeGameExtras(options: {
+  index: ExtrasIndex
+  romId: number
+  rule: GameExtras
+  root: string
+  launchPath: string
+}): Promise<ExtrasResult | null> {
+  const { index, romId, rule, root, launchPath } = options
+  const entry = index.getInstalled(romId)
+  if (!entry) return null
+  const gameDir = entry.isDirectory ? entry.path : dirname(entry.path)
+  const files = entry.isDirectory
+    ? entry.files
+    : entry.files.length > 0
+      ? entry.files
+      : [basename(entry.path)]
+
+  if (entry.extras && resolve(entry.extras.root) !== resolve(root)) {
+    await removeExtras(entry.extras.root, entry.extras.placed)
+  }
+  const earlier =
+    entry.extras && resolve(entry.extras.root) === resolve(root) ? entry.extras.placed : []
+  const record = (placed: readonly string[]): void => {
+    const current = index.getInstalled(romId)
+    if (!current) return
+    const all = [...new Set([...earlier, ...placed])].sort()
+    const { extras: _previous, ...rest } = current
+    index.addInstalled(all.length > 0 ? { ...rest, extras: { root, placed: all } } : rest)
+  }
+
+  try {
+    const result = await placeExtras({
+      gameDir,
+      files,
+      launchPath,
+      rule,
+      root,
+      claim: (targets) => record(targets)
+    })
+    record(result.ok ? result.placed : [])
+    return result
+  } catch (error) {
+    // Rolled back by `placeExtras`: nothing new is on disk to name.
+    record([])
+    throw error
   }
 }
