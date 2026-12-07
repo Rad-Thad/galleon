@@ -6948,3 +6948,16 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: one cold run in three captured the Release candidates row while the page was still scrolling, and the check passed. Fixed as above, with unit tests for a notice that moves during the capture; the second pass is in the PR.
 - Device / acceptance: READY-FOR-DEVICE M3-09. On the Deck `update.verify` reads the real canary release.
 - Next: the next in `next.mjs`. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+
+## 2026-12-07 07:33 UTC session cse_0178hDCAMX9zkWCrhXVFebCP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #628 (M3-09, `update.verify` shows the staged notice), merged at 638920aca04055fd3c2ce784bb8d893b6009705c by the last run, which stopped before its entry: CI x64 10:16, arm64 1:14 (final head). This run removed #626's leftover `agent-working` label.
+- Worked on: M6-06 part 1 (tracking #629), this PR: the title id a PSP disc carries.
+  - `src/main/pspdisc.ts`: `readDiscId` walks an ISO 9660 image to `PSP_GAME/PARAM.SFO` and returns its `DISC_ID`, only when it is a title id (four letters, five digits), since it becomes a folder name on the memory stick. Every read goes through a `RangeRead` held by `capped` to `READ_CAP` each and `TOTAL_CAP` in all, so the same walk can run over a Range request (part 3) and a damaged image cannot make it read more. Fails `not-iso` (a CSO or CHD too), `no-param-sfo`, `not-sfo`, `no-disc-id`, `bad-disc-id`, `too-large`. `readDiscIdFromFile` reads one on disk.
+  - `test/fixtures/psp-disc/`: five gzipped images made by genisoimage (an ISO writer independent of the reader) and `make-sfo.py` (PARAM.SFO as psdevwiki documents it): a UMD-shaped disc, one with `PSP_GAME` past the root's first sector, no `PSP_GAME`, no `DISC_ID`, and `DISC_ID` `../../ETC`.
+- Evidence: `pspdisc.test.ts` 11 pass (four reads for the UMD disc, each within the cap; the deep root read whole; each failure; a size field past the cap; a damaged SFO; the caps; int32 and text values; a file on disk). check.sh green (coverage 97.57/94.73/95.95, `pspdisc.ts` 98.93/90.74/100) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none yet. M6-06 `passes: false`.
+- Next: M6-06 part 2, placing the `.EDAT` files under the title id at install and removing them with the game (#629).
