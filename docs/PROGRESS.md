@@ -6961,3 +6961,17 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none yet. M6-06 `passes: false`.
 - Next: M6-06 part 2, placing the `.EDAT` files under the title id at install and removing them with the game (#629).
+
+## 2026-12-07 07:58 UTC session cse_0178hDCAMX9zkWCrhXVFebCP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #630 (M6-06 part 1, a PSP disc's title id from PARAM.SFO), merged at c70ff632567033c33d0d675d65bffd2abebf95e3. Evaluator: PASS. CI: x64 11:02 (Docker RomM ran, 44 s, since the fixtures are under `test/fixtures/`), arm64 1:28. #629 commented, its claim removed; part 2 is next on it.
+- Worked on: #631, the x64 pull-request leg over the 10-minute target (`ci-times.mjs` median 10:14 over 10 pull requests), this PR. On #630's x64 leg `npm run test:app` took 6:13 of 11:02: 127 top-level tests, 357 s, none over 26 s, one file at a time on one Xvfb screen, with the cores mostly idle.
+  - `scripts/test-app.sh`: `TEST_APP_SHARDS` (default 1) splits the files with `--test-shard` between that many runs side by side, each still one file at a time; every shard is waited for, its lines carry its number, and the suite fails when any shard does.
+  - `scripts/headless.sh`: `ROMMIX_XVFB_FIRST` starts `xvfb-run -a`'s display search where it says, so each shard has a screen of its own (two `-a` searches started together can take the same display); no two windows share a screen's focus or input.
+  - release.yml's x64 `test:app` step sets `TEST_APP_SHARDS: 3`. The nightly is unchanged. CONTRIBUTING.md names the variable.
+- Evidence: on this VM (four cores, as the runner): `TEST_APP_SHARDS=2 npm run test:app` 329 pass, 5:19 wall (shards 227 s and 263 s); `TEST_APP_SHARDS=3` 329 pass, 3:11 wall (103 s, 165 s, 185 s; user CPU 1:28). shellcheck clean on both scripts.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none.
+- Next: M6-06 part 2 (#629). #631 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes.

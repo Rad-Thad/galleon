@@ -127,11 +127,16 @@ unset ELECTRON_RUN_AS_NODE
 # kills a process that has gone and returns *that* status rather than the
 # command's — a green run reported as a failure, in the one place that decides
 # whether a tag is cut.
+#
+# `-a` alone is a search that races: two runs started together both find the
+# same free display and one of them loses it, as above. `ROMMIX_XVFB_FIRST`
+# gives a run a search of its own, starting where it says, which is how
+# `npm run test:app`'s shards each get their own screen (see scripts/test-app.sh).
 if on_desktop; then
   echo "==> Drawing on this desktop, as ROMMIX_ON_DISPLAY asks"
   window=()
 else
-  window=(xvfb-run -a --server-args="-screen 0 ${ROMMIX_SCREEN:-1920x1080}x24")
+  window=(xvfb-run -a ${ROMMIX_XVFB_FIRST:+-n "$ROMMIX_XVFB_FIRST"} --server-args="-screen 0 ${ROMMIX_SCREEN:-1920x1080}x24")
 fi
 
 exec "${window[@]}" "$@"
