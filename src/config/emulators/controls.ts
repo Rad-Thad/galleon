@@ -102,13 +102,52 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  * games' own, and its combos with Start would open the menu on the way out.
  * Its quit combo stays off, so Galleon's exit is the one way out and the
  * session's saves are accounted for.
+ *
+ * Dolphin and DuckStation bind their menu and quit hotkeys to the keyboard
+ * only, so a pad has neither. PPSSPP binds its pause screen on a pad to codes
+ * its SDL input never sends on Linux, so a pad has neither there too. Nothing
+ * a pad presses in them can leave a game behind Galleon's back, which is what
+ * an empty quit records. Where each was read is `CONTROLS_READ_AT`.
  */
 export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> = {
   retroarch: [
     { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'session' },
     { action: 'quit', buttons: [], hold: false, setBy: 'session' }
+  ],
+  dolphin: [
+    { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
+  ],
+  duckstation: [
+    { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
+  ],
+  ppsspp: [
+    { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ]
 }
+
+/**
+ * Where each entry of `EMULATOR_CONTROLS` was read: the emulator's release tag
+ * and the source files that set its pad defaults, read as specification and
+ * never copied, so an entry can be checked again when the emulator changes.
+ */
+export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: readonly string[] }>> =
+  {
+    retroarch: { tag: 'v1.22.2', files: ['input/input_defines.h', 'config.def.h'] },
+    dolphin: { tag: '2609a', files: ['Source/Core/Core/HotkeyManager.cpp'] },
+    duckstation: { tag: 'v0.1-12870', files: ['src/core/hotkeys.cpp'] },
+    ppsspp: {
+      tag: 'v1.19.3',
+      files: [
+        'Core/KeyMapDefaults.cpp',
+        'Core/KeyMap.cpp',
+        'SDL/SDLJoystick.cpp',
+        'UI/EmuScreen.cpp'
+      ]
+    }
+  }
 
 /**
  * The number RetroArch's config stores for `combo`, or 0 for none; an error

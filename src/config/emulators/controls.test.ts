@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  CONTROLS_READ_AT,
   EMULATOR_CONTROLS,
   EXIT_COMBOS,
   RETROARCH_COMBOS,
@@ -22,6 +23,33 @@ test('no emulator binding collides with the exit combo', () => {
 test('the table names only emulators Galleon offers', () => {
   const ids = new Set(EMULATORS.map((descriptor) => descriptor.id))
   for (const id of Object.keys(EMULATOR_CONTROLS)) assert.ok(ids.has(id), id)
+})
+
+test('every entry says where it was read, and every reading has an entry', () => {
+  assert.deepEqual(Object.keys(CONTROLS_READ_AT).sort(), Object.keys(EMULATOR_CONTROLS).sort())
+  for (const [id, { tag, files }] of Object.entries(CONTROLS_READ_AT)) {
+    assert.ok(tag.length > 0, id)
+    assert.ok(files.length > 0, id)
+  }
+})
+
+test('each entry gives a menu and a quit, and only RetroArch sets them for the session', () => {
+  for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
+    assert.deepEqual(bindings.map(({ action }) => action).sort(), ['menu', 'quit'], id)
+    // Only RetroArch's session settings carry the table's controls (see its sessionSettings).
+    if (id !== 'retroarch')
+      assert.ok(
+        bindings.every(({ setBy }) => setBy === 'emulator'),
+        id
+      )
+  }
+  // A pad gets no hotkey of its own in Dolphin, DuckStation or PPSSPP on Linux.
+  for (const id of ['dolphin', 'duckstation', 'ppsspp']) {
+    assert.ok(
+      EMULATOR_CONTROLS[id].every(({ buttons }) => buttons.length === 0),
+      id
+    )
+  }
 })
 
 test('a combo collides when either holds every button of the other', () => {

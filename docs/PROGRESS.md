@@ -7301,3 +7301,15 @@ Lines the tooling reads (exact forms):
 - Stopped with M7-12 parts 2 and 3 still eligible. The run's context had grown long, and part 2 is eight separate source readings, better taken fresh.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2 (#660).
+
+## 2026-12-07 20:25 UTC session cse_0178hDCB1METcV1PMRcyAQu1 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2a (tracking #660), this PR: Dolphin, DuckStation and PPSSPP in the bindings table.
+  - Each read as spec at a release tag: Dolphin and DuckStation bind menu and quit to the keyboard only; PPSSPP binds its pause screen to pad codes its SDL input never sends on Linux. All three entries are empty menu and quit, set by the emulator: a pad gets no hotkey, so none collides with the exit combo, and nothing a pad presses leaves a game behind Galleon's back.
+  - `CONTROLS_READ_AT`: the tag and files each entry was read from (RetroArch's too), as data, with a test that it and `EMULATOR_CONTROLS` name the same emulators.
+- Evidence: `controls.test.ts` 7 pass. check.sh green (coverage 97.59/94.67/95.86, `controls.ts` 100/100/100) except `test:install` (the VM's `rm` guard, failing the same on main; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2b. Flycast (v2.7, `core/sdl/sdl_gamepad.cpp`) opens its menu on Select by default, which collides with Select+Start held; it needs a session mapping or a recorded decision before its entry can go in. Then melonDS, ARMSX2, Eden, shadPS4, RetroDECK and EmuDeck, and the test that every offered emulator has an entry.
