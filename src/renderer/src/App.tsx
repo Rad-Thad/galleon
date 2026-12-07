@@ -175,6 +175,8 @@ export function App(): JSX.Element {
   } = useApp()
   const { enterZone } = useFocusContext()
   const [confirmingQuit, setConfirmingQuit] = useState(false)
+  // Only a self-test pushes this (`gamemode.detect`), to read the dialog.
+  useEffect(() => window.rommix.selfTest.onQuitPreview(setConfirmingQuit), [])
   const barRef = useBarFit(route.name !== 'setup')
 
   /**

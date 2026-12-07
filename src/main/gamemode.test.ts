@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { inGameMode } from './gamemode.ts'
+import { gameModeMarks, inGameMode } from './gamemode.ts'
 
 /** What a Game Mode launch carries on the devices (docs/DEVICE-FACTS.md). */
 const GAME_MODE = {
@@ -64,4 +64,17 @@ test('blank values count as unset', () => {
 
 test('an empty environment is not Game Mode', () => {
   assert.equal(inGameMode({}), false)
+})
+
+test('each mark is reported on its own, as present or not', () => {
+  assert.deepEqual(gameModeMarks(GAME_MODE), {
+    steamId: true,
+    gamescopeDisplay: true,
+    sessionDesktop: true
+  })
+  assert.deepEqual(gameModeMarks({ SteamAppId: '1', XDG_CURRENT_DESKTOP: 'KDE' }), {
+    steamId: true,
+    gamescopeDisplay: false,
+    sessionDesktop: false
+  })
 })

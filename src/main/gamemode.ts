@@ -13,13 +13,24 @@
  * `XDG_CURRENT_DESKTOP` naming it, or the Wayland display it serves.
  */
 export function inGameMode(env: NodeJS.ProcessEnv = process.env): boolean {
-  const steam = Boolean(env.SteamGameId?.trim() || env.SteamAppId?.trim())
-  return steam && underGamescope(env)
+  const marks = gameModeMarks(env)
+  return marks.steamId && (marks.gamescopeDisplay || marks.sessionDesktop)
 }
 
-function underGamescope(env: NodeJS.ProcessEnv): boolean {
-  if (env.GAMESCOPE_WAYLAND_DISPLAY?.trim()) return true
-  return [env.XDG_SESSION_DESKTOP, env.XDG_CURRENT_DESKTOP].some((value) =>
-    (value ?? '').split(':').some((name) => name.trim().toLowerCase() === 'gamescope')
-  )
+/**
+ * Which of the marks `inGameMode` reads are present, each on its own, so a
+ * device run can say what a session looked like without carrying a value.
+ */
+export function gameModeMarks(env: NodeJS.ProcessEnv = process.env): {
+  steamId: boolean
+  gamescopeDisplay: boolean
+  sessionDesktop: boolean
+} {
+  return {
+    steamId: Boolean(env.SteamGameId?.trim() || env.SteamAppId?.trim()),
+    gamescopeDisplay: Boolean(env.GAMESCOPE_WAYLAND_DISPLAY?.trim()),
+    sessionDesktop: [env.XDG_SESSION_DESKTOP, env.XDG_CURRENT_DESKTOP].some((value) =>
+      (value ?? '').split(':').some((name) => name.trim().toLowerCase() === 'gamescope')
+    )
+  }
 }

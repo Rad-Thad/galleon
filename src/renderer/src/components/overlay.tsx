@@ -219,6 +219,9 @@ function QuitActions({ onCancel }: { onCancel: () => void }): JSX.Element {
   const { t } = useI18n()
   const [actions, setActions] = useState<PowerAction[]>([])
   const [gameMode, setGameMode] = useState(false)
+  // Whether both answers are in, so a self-test reads the offer and not the
+  // moment before it (`gamemode.detect`).
+  const [ready, setReady] = useState(false)
   useAction('back', onCancel)
 
   // Asked when the dialog opens: the answer is a probe of the machine, and the
@@ -226,19 +229,25 @@ function QuitActions({ onCancel }: { onCancel: () => void }): JSX.Element {
   // failure — a dialog that cannot say what the machine can do simply offers
   // what it can say, which is Stay and Quit.
   useEffect(() => {
-    void window.rommix.system
-      .powerActions()
-      .then(setActions)
-      .catch(() => setActions([]))
-    void window.rommix.system
-      .gameMode()
-      .then(setGameMode)
-      .catch(() => setGameMode(false))
+    void Promise.all([
+      window.rommix.system
+        .powerActions()
+        .then(setActions)
+        .catch(() => setActions([])),
+      window.rommix.system
+        .gameMode()
+        .then(setGameMode)
+        .catch(() => setGameMode(false))
+    ]).then(() => setReady(true))
   }, [])
 
   return (
     <>
-      <div className="btn-row">
+      <div
+        className="btn-row"
+        data-quit-offers={ready ? 'ready' : 'asking'}
+        data-quit={gameMode ? 'steam' : 'app'}
+      >
         <FocusButton icon="keep" onSelect={onCancel} autoFocus>
           {t('app.stay')}
         </FocusButton>

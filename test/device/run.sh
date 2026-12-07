@@ -386,7 +386,8 @@ if [ -n "$home_ok" ] && rm -rf -- "$app_results" "$handshake" &&
     --check power.read --check power.hint --check download.progress --check network.resume \
     --check server.scheme-probe --check auth.storage --check manual.open \
     --check idle.cpu --check steam.shortcut-roundtrip --check pairing.screen \
-    --check import.rommix --check watch.play --check watch.live --check bios.targets "$@" \
+    --check import.rommix --check watch.play --check watch.live --check bios.targets \
+    --check gamemode.detect "$@" \
     ${fake_url:+--fake-romm-url "$fake_url" --fake-romm-token-file "$fake_state/token"} \
     ${fake_url:+${fake_control:+--fake-romm-control-url "$fake_control"}} \
     --screenshot settings --screenshot bios --screenshot emulators 2>>"$log"; then
