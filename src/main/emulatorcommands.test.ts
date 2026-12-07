@@ -32,7 +32,8 @@ async function until(done: () => boolean): Promise<void> {
 
 const COMMANDS: EmulatorCommands = {
   port: 1,
-  actions: { 'next-disc': ['OPEN', 'NEXT', 'CLOSE'] }
+  actions: { 'next-disc': ['OPEN', 'NEXT', 'CLOSE'] },
+  log: undefined
 }
 
 test('an action’s datagrams arrive in order, from loopback, with a pause between them', async () => {
@@ -55,8 +56,11 @@ test('an action’s datagrams arrive in order, from loopback, with a pause betwe
 test('an action the emulator does not declare sends nothing', async () => {
   const { socket, port, heard } = await listener()
   try {
-    assert.equal(await sendAction({ port, actions: {} }, 'next-disc'), false)
-    assert.equal(await sendAction({ port, actions: { 'next-disc': [] } }, 'next-disc'), false)
+    assert.equal(await sendAction({ port, actions: {}, log: undefined }, 'next-disc'), false)
+    assert.equal(
+      await sendAction({ port, actions: { 'next-disc': [] }, log: undefined }, 'next-disc'),
+      false
+    )
     await new Promise((r) => setTimeout(r, 50))
     assert.deepEqual(heard, [])
   } finally {
@@ -67,7 +71,10 @@ test('an action the emulator does not declare sends nothing', async () => {
 test('the descriptor’s own port is used unless one is given', async () => {
   const { socket, port, heard } = await listener()
   try {
-    assert.equal(await sendAction({ port, actions: { 'next-disc': ['GO'] } }, 'next-disc'), true)
+    assert.equal(
+      await sendAction({ port, actions: { 'next-disc': ['GO'] }, log: undefined }, 'next-disc'),
+      true
+    )
     await until(() => heard.length === 1)
     assert.deepEqual(
       heard.map((h) => h.text),

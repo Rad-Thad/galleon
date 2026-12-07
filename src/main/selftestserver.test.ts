@@ -117,6 +117,7 @@ describe('server.heartbeat', () => {
         profiles: [],
         payloads: {},
         savingPayloads: [],
+        playlist: null,
         steamTarget: null,
         fakeRomm: null,
         readOnlyServer: true,

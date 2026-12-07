@@ -7151,3 +7151,17 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none yet. M6-08 `passes: false`.
 - Next: M6-08 part 3, the `multidisc.playlist` scenario. Its sandbox has to use `pcsx_rearmed` with no BIOS, because PS1's default core needs a real one. It passes only when RetroArch's log shows disc 2.
+
+## 2026-12-07 17:30 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #649 (M6-08 part 2b, the PS1 payload pinned at 310859d), merged at fee1ccc600e30e65ad61acf10609ed8ae5e7e0f7. Evaluator: PASS. CI: x64 10:09, arm64 1:39 (the x64 10-PR median is 7:50).
+- Worked on: M6-08 part 3a (tracking #639), this PR: the `multidisc.playlist` scenario.
+  - `EmulatorCommands.log` (`types.ts`): the sandbox-relative log file and, per action, the line that confirms it. RetroArch's: `data/logs/retroarch.log`, and `[Disc]: Setting disc in tray: <n>/<count>` for `next-disc` (`disk_control_set_index` in `disk_control_interface.c`, read as spec). Its sandbox recipe turns on `log_to_file`, without a time in the name, with `log_verbosity`.
+  - The request's `playlist` (`{ emulator, payload, variant }`, refused as `request-playlist` otherwise), and `devicePlan` takes the variant through to `planSandbox`.
+  - `selftestmultidisc.ts`: a launch cycle of its own on the playlist. Once the emulator's window is up, `sendAction` sends `next-disc`. The log is then read from where it ended before the command, until a line names disc 2 of at least 2, for up to `DISC_MS`. Fails `disc-not-changed`, `no-disc-logged`, `launch-<reason>`, `not-shown`; errors `command-not-sent`; skips `no-playlist`, `no-disc-command`, `not-installed` and the payload's and the plan's reasons. Wired into the self-test; TESTING.md describes it.
+- Evidence: `selftestmultidisc.test.ts` 6 pass against a UDP stand-in that writes RetroArch's line into the sandbox log once it has heard the three datagrams: a pass, with the variant and the playlist's system reaching the plan; disc 1 again and no line both fail; a disc-2 line already in the log does not count; an unsent command is an error; the launch's fail and skip carried through, and a work that never ran; every skip. `selftest.test.ts` (the playlist taken with only its fields, five refusals) and `selftestsandbox.test.ts` (the recipe's log settings land in the file `commands.log` names; the pattern reads the disc and count with and without a label) pass. check.sh green (coverage 97.56/94.65/95.90, `selftestmultidisc.ts` 97.67/84.00/100) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none yet. M6-08 `passes: false`, not READY-FOR-DEVICE. RetroArch's recipe does not yet choose the core by the variant, so the sandbox would start PS1's default core, which needs a real BIOS. That comes with part 3b.
+- Next: M6-08 part 3b. The recipe takes the plan's variant for the core. run.sh and the request writer gain `--playlist` with the PS1 payload, RetroArch and `pcsx_rearmed`, and run.sh asks for `multidisc.playlist`. Then READY-FOR-DEVICE M6-08.

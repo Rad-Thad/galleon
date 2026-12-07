@@ -160,6 +160,20 @@ describe('taking the request', () => {
     }
   })
 
+  test('the playlist is an emulator, a payload and maybe a variant, and nothing else', () => {
+    assert.equal(request().playlist, null)
+    assert.deepEqual(
+      request({ playlist: { emulator: 'retroarch', payload: 'roms/psx/a.m3u', extra: 1 } })
+        .playlist,
+      { emulator: 'retroarch', payload: 'roms/psx/a.m3u', variant: null }
+    )
+    assert.deepEqual(
+      request({ playlist: { emulator: 'retroarch', payload: 'a.m3u', variant: 'pcsx_rearmed' } })
+        .playlist,
+      { emulator: 'retroarch', payload: 'a.m3u', variant: 'pcsx_rearmed' }
+    )
+  })
+
   test('the Steam target is a game id of digits, or none', () => {
     assert.equal(request().steamTarget, null)
     assert.equal(
@@ -191,6 +205,11 @@ describe('taking the request', () => {
       [{ profiles: [1] }, 'request-profiles'],
       [{ payloads: { retroarch: 7 } }, 'request-payloads'],
       [{ savingPayloads: 'retroarch' }, 'request-saving-payloads'],
+      [{ playlist: 'roms/psx/a.m3u' }, 'request-playlist'],
+      [{ playlist: { emulator: '', payload: 'a.m3u' } }, 'request-playlist'],
+      [{ playlist: { emulator: 'retroarch' } }, 'request-playlist'],
+      [{ playlist: { emulator: 'retroarch', payload: 'a.m3u', variant: 3 } }, 'request-playlist'],
+      [{ playlist: [] }, 'request-playlist'],
       [{ steamTarget: 1 }, 'request-steam-target'],
       [{ steamTarget: '123 ; rm' }, 'request-steam-target'],
       [{ steamTarget: '' }, 'request-steam-target'],

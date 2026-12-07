@@ -695,6 +695,7 @@ describe('device-bundle', () => {
         profiles: ['performance', 'balanced'],
         payloads: { retroarch: 'payloads/snes/hello.sfc' },
         savingPayloads: ['retroarch'],
+        playlist: null,
         steamTarget: null,
         fakeRomm: { baseUrl: 'http://127.0.0.1:40123', tokenFile: join(home, 'fake-romm/token') },
         readOnlyServer: true,

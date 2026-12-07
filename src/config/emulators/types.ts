@@ -815,6 +815,19 @@ export type EmulatorAction = 'next-disc'
 export interface EmulatorCommands {
   readonly port: number
   readonly actions: Readonly<Partial<Record<EmulatorAction, readonly string[]>>>
+  /**
+   * Where the sandboxed emulator says what an action did, for the self-test
+   * to read: its log file, relative to the sandbox's root, which its sandbox
+   * recipe has it write, and per action a regular expression for the line
+   * that confirms it. For `next-disc` the expression's first two groups are
+   * the disc now in the tray and how many there are, counted from one.
+   */
+  readonly log:
+    | {
+        readonly file: string
+        readonly confirms: Readonly<Partial<Record<EmulatorAction, string>>>
+      }
+    | undefined
 }
 
 /**

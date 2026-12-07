@@ -163,12 +163,25 @@ const FOLDER_OVERRIDES = [
 const STARTUP_TEMP = '/tmp/retroarch-tmp'
 
 /**
+ * The file RetroArch logs to in `log_dir` when it logs to a file without a
+ * time in its name (`retroarch_log_file_init` in `retroarch.c`).
+ */
+const LOG_FILE = 'retroarch.log'
+
+/**
  * RetroArch's network commands (`command.c`'s list). A disc is changed with
  * the tray open, as on the console: open it, take the next disc, close it.
  */
 const COMMANDS: EmulatorCommands = {
   port: 55355,
-  actions: { 'next-disc': ['DISK_EJECT_TOGGLE', 'DISK_NEXT', 'DISK_EJECT_TOGGLE'] }
+  actions: { 'next-disc': ['DISK_EJECT_TOGGLE', 'DISK_NEXT', 'DISK_EJECT_TOGGLE'] },
+  log: {
+    file: `data/logs/${LOG_FILE}`,
+    // `disk_control_set_index` in `disk_control_interface.c` logs the disc it
+    // put in the tray as `[Disc]: Setting disc in tray: <n>/<count>`, with
+    // the image's label after it when the core has one.
+    confirms: { 'next-disc': String.raw`\[Disc\]: Setting disc in tray: (\d+)/(\d+)` }
+  }
 }
 
 /**
@@ -214,6 +227,11 @@ function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
     screenshot_directory: joinPath(folders.data, 'screenshots'),
     cache_directory: joinPath(folders.data, 'cache'),
     log_dir: joinPath(folders.data, 'logs'),
+    // Into `log_dir`'s `LOG_FILE`, informational lines included, where the
+    // self-test reads what a command did (`COMMANDS.log`).
+    log_to_file: 'true',
+    log_to_file_timestamp: 'false',
+    log_verbosity: 'true',
     // The listener `commands` speaks to. RetroArch binds it on every
     // interface, so it is turned on here, for the sandbox's run, and nowhere
     // else.
