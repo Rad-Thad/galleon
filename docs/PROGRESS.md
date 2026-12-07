@@ -7411,3 +7411,14 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e-b (#660): Flycast's default rebuilt from Steam's `SDL_GAMECONTROLLERCONFIG`, matched to a pad by GUID, and the sticks' numbers from it.
+
+## 2026-12-07 23:15 UTC session cse_0178hDCBo4pw5qKepQGH6Hbf (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #673 (M7-12 part 2e-a, Flycast's session copy of a mapping), merged at d5d0b40d29ba67e545e1e5d7fbb808a01f0b5bc2. Evaluator: PASS on the second review. CI: x64 6:59, arm64 1:44.
+- Result: this run merged 2 pull requests: #672 (ADR 0019) and #673 (part 2e-a).
+- Parked: M7-12 part 2e-b (#660). The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 part 2e-b onward still eligible. Rebuilding Flycast's default layout from Steam's SDL mapping is better started fresh.
+- Notes: init.sh found Docker's daemon down on the VM; `dockerd` started by hand answered.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2e-b (#660).
