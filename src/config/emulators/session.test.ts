@@ -78,10 +78,13 @@ test("RetroArch appends a session's settings after what every launch needs", () 
     { section: '', key: 'video_shader_enable', value: 'true' },
     { section: '', key: 'aspect_ratio_index', value: '0' }
   ]
-  const [file] = retroarch.launchFiles?.({ system: 'snes', session }) ?? []
+  const [file] =
+    retroarch.launchFiles?.({ system: 'snes', session, launcherDir: '/galleon/launch' }) ?? []
   assert.equal(
     file.content,
     'quit_on_close_content = "2"\nconfig_save_on_exit = "false"\n' +
+      'log_dir = "/galleon/launch"\nlog_to_file = "true"\nlog_to_file_timestamp = "false"\n' +
+      'log_verbosity = "true"\n' +
       'video_shader_enable = "true"\naspect_ratio_index = "0"\n'
   )
   // The settings live in the appended file, never on the command line.
@@ -93,9 +96,9 @@ test("RetroArch appends a session's settings after what every launch needs", () 
 
 test('RetroArch refuses a section, and keys every launch sets', () => {
   const files = (session: SessionSetting[]) => () =>
-    retroarch.launchFiles?.({ system: 'snes', session })
+    retroarch.launchFiles?.({ system: 'snes', session, launcherDir: '/galleon/launch' })
   assert.throws(files([{ section: 'Video', key: 'a', value: '1' }]), /not for RetroArch: a/)
-  for (const key of ['quit_on_close_content', 'config_save_on_exit']) {
+  for (const key of ['quit_on_close_content', 'config_save_on_exit', 'log_dir', 'log_to_file']) {
     assert.throws(files([{ section: '', key, value: '0' }]), /not for RetroArch/)
   }
   assert.throws(files([{ section: '', key: 'a', value: 'x"y' }]), /bad-character:a/)
@@ -183,7 +186,8 @@ function rendered(
   session: SessionSetting[]
 ): string {
   const ctx = { ...base, system, session }
-  const files = descriptor.launchFiles?.({ system, session: ctx.session }) ?? []
+  const files =
+    descriptor.launchFiles?.({ system, session: ctx.session, launcherDir: '/galleon/launch' }) ?? []
   return JSON.stringify([descriptor.launch(ctx), files])
 }
 
@@ -199,11 +203,16 @@ test('every session setting a descriptor declares is valid, and passed on', () =
         const ctx = { ...base, system, variant }
         const without = JSON.stringify([
           descriptor.launch({ ...ctx, session: [] }),
-          descriptor.launchFiles?.({ system, variant, session: [] })
+          descriptor.launchFiles?.({ system, variant, session: [], launcherDir: '/galleon/launch' })
         ])
         const withThem = JSON.stringify([
           descriptor.launch({ ...ctx, session: settings }),
-          descriptor.launchFiles?.({ system, variant, session: settings })
+          descriptor.launchFiles?.({
+            system,
+            variant,
+            session: settings,
+            launcherDir: '/galleon/launch'
+          })
         ])
         assert.notEqual(withThem, without, `${descriptor.id} ${system} drops its settings`)
       }

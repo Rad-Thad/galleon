@@ -204,6 +204,7 @@ export const eden: EmulatorDescriptor = {
   launchFiles: undefined,
   sessionSettings: undefined,
   sessionIni: undefined,
+  launchLog: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

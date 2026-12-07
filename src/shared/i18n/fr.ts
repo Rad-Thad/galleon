@@ -1338,6 +1338,9 @@ export const fr: Catalog = {
   'launch.badSettingsFile':
     "The emulator's settings file {name} cannot be changed: it is outside the emulator's config folder", // TODO(i18n)
   'launch.syncWarning': 'Avertissement de synchronisation : {details}',
+  'launch.shaderMissing': 'Un shader prévu pour ce jeu est introuvable, le jeu a donc tourné sans.',
+  'launch.shaderFailed':
+    'Un shader prévu pour ce jeu n’a pas pu être chargé, le jeu a donc tourné sans.',
   'launch.couldNotStartEmulator': 'Impossible de démarrer l’émulateur : {reason}',
   'launch.couldNotStartNamed': 'Impossible de démarrer {name} : {reason}',
   'launch.emulatorCrashed': 'L’émulateur a été tué en cours de partie ({signal}).',

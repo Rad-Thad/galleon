@@ -1,0 +1,4 @@
+[INFO] RetroArch 1.19.1 (Git abc1234)
+[ERROR] Failed to compile fragment shader #1
+[ERROR] Failed to link program #1.
+[ERROR] [Shaders]: Cannot find path to texture "lut.png"..

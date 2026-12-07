@@ -649,9 +649,14 @@ describe("RetroArch's recipe", () => {
     const settings = appended(result.files)
     for (const [key, value] of Object.entries(
       Object.fromEntries(
-        (retroarch.launchFiles?.({ system: 'snes' })[0].content ?? '')
+        (
+          retroarch.launchFiles?.({ system: 'snes', launcherDir: '/galleon/launch' })[0].content ??
+          ''
+        )
           .split('\n')
-          .filter(Boolean)
+          // The log is the one setting that differs: a launch's goes to
+          // Galleon's launch folder, the sandbox's into the sandbox.
+          .filter((line) => line && !line.startsWith('log_'))
           .map((line) => line.split(' = ').map((part) => part.replaceAll('"', '')))
       )
     )) {

@@ -12,7 +12,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -32,7 +32,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -52,7 +52,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -72,7 +72,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -92,7 +92,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -112,7 +112,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -132,7 +132,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -152,7 +152,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -172,7 +172,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -192,7 +192,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -212,7 +212,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -232,7 +232,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -252,7 +252,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -272,7 +272,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -292,7 +292,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -312,7 +312,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -332,7 +332,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -352,7 +352,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -372,7 +372,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -392,7 +392,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -412,7 +412,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -432,7 +432,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -452,7 +452,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -472,7 +472,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -492,7 +492,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -512,7 +512,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -532,7 +532,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -552,7 +552,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -572,7 +572,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -592,7 +592,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -612,7 +612,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -632,7 +632,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -652,7 +652,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -672,7 +672,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -692,7 +692,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -712,7 +712,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -732,7 +732,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -752,7 +752,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -772,7 +772,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -792,7 +792,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -812,7 +812,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -832,7 +832,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -852,7 +852,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -872,7 +872,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -892,7 +892,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -912,7 +912,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -932,7 +932,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -952,7 +952,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -972,7 +972,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -992,7 +992,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1012,7 +1012,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1032,7 +1032,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1052,7 +1052,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1072,7 +1072,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1092,7 +1092,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1112,7 +1112,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1132,7 +1132,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1152,7 +1152,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1172,7 +1172,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1192,7 +1192,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1212,7 +1212,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1232,7 +1232,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1252,7 +1252,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1272,7 +1272,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1292,7 +1292,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1312,7 +1312,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1332,7 +1332,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1352,7 +1352,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1372,7 +1372,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1392,7 +1392,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1412,7 +1412,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1432,7 +1432,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1452,7 +1452,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1472,7 +1472,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1492,7 +1492,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1512,7 +1512,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1532,7 +1532,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1552,7 +1552,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1572,7 +1572,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1592,7 +1592,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1612,7 +1612,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1632,7 +1632,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1652,7 +1652,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1672,7 +1672,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1692,7 +1692,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1712,7 +1712,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1732,7 +1732,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1752,7 +1752,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1772,7 +1772,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1792,7 +1792,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1812,7 +1812,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1832,7 +1832,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1852,7 +1852,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1872,7 +1872,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1892,7 +1892,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1912,7 +1912,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1932,7 +1932,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1952,7 +1952,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1972,7 +1972,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -1992,7 +1992,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2012,7 +2012,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2032,7 +2032,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2052,7 +2052,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2072,7 +2072,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2092,7 +2092,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2112,7 +2112,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2132,7 +2132,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2152,7 +2152,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2172,7 +2172,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2192,7 +2192,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2212,7 +2212,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2232,7 +2232,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2252,7 +2252,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2272,7 +2272,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2292,7 +2292,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2312,7 +2312,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],
@@ -2332,7 +2332,7 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
       }
     ],
     "session": [],

@@ -67,6 +67,7 @@ const FIELD_ORDER = [
   'launchFiles',
   'sessionSettings',
   'sessionIni',
+  'launchLog',
   'settingsEdits',
   'extras',
   'commands'
@@ -271,7 +272,7 @@ test('RetroArch is launched with the core mapped for the system', () => {
 })
 
 test("RetroArch's appended config is RomMix's own file, and never its retroarch.cfg", () => {
-  const files = retroarch.launchFiles?.({ system: 'snes' }) ?? []
+  const files = retroarch.launchFiles?.({ system: 'snes', launcherDir: '/galleon/launch' }) ?? []
   assert.deepEqual(
     files.map((file) => file.name),
     ['retroarch-append.cfg']

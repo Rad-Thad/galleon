@@ -408,6 +408,7 @@ export const emudeck: EmulatorDescriptor = {
   launchFiles: undefined,
   sessionSettings: undefined,
   sessionIni: undefined,
+  launchLog: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

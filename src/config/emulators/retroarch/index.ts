@@ -6,6 +6,7 @@ import type {
   CoreContext,
   EmulatorCommands,
   EmulatorDescriptor,
+  LaunchLog,
   LaunchVariant,
   RequiredCore,
   SandboxContext,
@@ -117,8 +118,59 @@ const LAUNCH_APPEND = 'retroarch-append.cfg'
  */
 const LAUNCH_SETTINGS = 'quit_on_close_content = "2"\nconfig_save_on_exit = "false"\n'
 
-/** The keys of `LAUNCH_SETTINGS`, which no session may set. */
-const LAUNCH_KEYS = LAUNCH_SETTINGS.split('\n')
+/**
+ * The file RetroArch logs to in `log_dir` when it logs to a file without a
+ * time in its name (`retroarch_log_file_init` in `retroarch.c`).
+ */
+const LOG_FILE = 'retroarch.log'
+
+/**
+ * Where a launch has RetroArch log, so its shader errors can be read once the
+ * game is over (`LAUNCH_LOG`). Into Galleon's own launch folder, as the file
+ * RetroArch names when it logs without a time in the name, with verbose
+ * logging on, without which RetroArch opens no log file at all
+ * (`rarch_log_file_init` in `verbosity.c`). The player's own logging comes
+ * back with their config, since a launch never saves it.
+ */
+function launchLogSettings(launcherDir: string): string {
+  return (
+    `log_dir = "${launcherDir}"\n` +
+    'log_to_file = "true"\nlog_to_file_timestamp = "false"\nlog_verbosity = "true"\n'
+  )
+}
+
+/**
+ * The lines RetroArch logs when a shader it was asked for cannot be used, and
+ * it runs the game without one: a preset, a pass or a texture it cannot find
+ * or read, and a shader that does not compile in the video driver's language.
+ * Read from `video_shader_parse.c`, `shader_vulkan.cpp`, `slang_process.cpp`
+ * and `shader_glsl.c`, as spec. The on-screen "failed to apply" message is
+ * never logged, so these are what tell.
+ */
+const LAUNCH_LOG: LaunchLog = {
+  file: LOG_FILE,
+  problems: [
+    { problem: 'shader-missing', pattern: String.raw`\[Shaders\]: No Preset located at` },
+    { problem: 'shader-missing', pattern: String.raw`\[Shaders\]: Couldn't parse shader source` },
+    {
+      problem: 'shader-missing',
+      pattern: String.raw`\[Shaders\]: Could not read the #reference preset`
+    },
+    { problem: 'shader-missing', pattern: String.raw`\[Shaders\]: Cannot find path to texture` },
+    { problem: 'shader-missing', pattern: String.raw`\[(Vulkan|GL)\]: Failed to load LUTs?\b` },
+    { problem: 'shader-failed', pattern: String.raw`\[Vulkan\]: Failed to compile shader` },
+    { problem: 'shader-failed', pattern: String.raw`\[ERROR\] \[slang\]:` },
+    { problem: 'shader-failed', pattern: 'Failed to compile (vertex|fragment) shader' },
+    { problem: 'shader-failed', pattern: 'Failed to link program' },
+    { problem: 'shader-failed', pattern: 'Failed to load GLSL shader' },
+    { problem: 'shader-failed', pattern: String.raw`\[GL\]: Failed to parse GLSL shader` },
+    { problem: 'shader-failed', pattern: 'shader is not (modern|core compatible)' }
+  ]
+}
+
+/** The keys of `LAUNCH_SETTINGS` and the launch's log, which no session may set. */
+const LAUNCH_KEYS = (LAUNCH_SETTINGS + launchLogSettings(''))
+  .split('\n')
   .filter(Boolean)
   .map((line) => line.split(' = ')[0])
 
@@ -161,12 +213,6 @@ const FOLDER_OVERRIDES = [
  * with the host's, so there it never appears and its clearing finds nothing.
  */
 const STARTUP_TEMP = '/tmp/retroarch-tmp'
-
-/**
- * The file RetroArch logs to in `log_dir` when it logs to a file without a
- * time in its name (`retroarch_log_file_init` in `retroarch.c`).
- */
-const LOG_FILE = 'retroarch.log'
 
 /**
  * RetroArch's network commands (`command.c`'s list). A disc is changed with
@@ -357,11 +403,15 @@ export const retroarch: EmulatorDescriptor = {
     ]
   },
   sandbox: sandboxRecipe,
-  launchFiles: ({ session }) => [
-    { name: LAUNCH_APPEND, content: LAUNCH_SETTINGS + appendedSession(session) }
+  launchFiles: ({ session, launcherDir }) => [
+    {
+      name: LAUNCH_APPEND,
+      content: LAUNCH_SETTINGS + launchLogSettings(launcherDir) + appendedSession(session)
+    }
   ],
   sessionSettings: undefined,
   sessionIni: undefined,
+  launchLog: LAUNCH_LOG,
   settingsEdits: undefined,
   extras: undefined,
   commands: COMMANDS
