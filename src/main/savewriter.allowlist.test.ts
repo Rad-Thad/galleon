@@ -52,6 +52,8 @@ const ALLOWED: Record<string, string> = {
   'main/fetchfile.ts': 'the staged file a caller names, which for a save is `stageBeside`',
   'main/gameextras.ts':
     "a game's extras in the emulator's folder for them (PSP/GAME), beside its saves and never in them",
+  'main/inioverlay.ts':
+    "a session's settings journal in the app root; the emulator's own file only through `replaceSave`",
   'main/install.ts': 'an installed game under the ROMs folder',
   'main/integrity.ts': 'a download that failed its digest',
   'main/launchfiles.ts': "an emulator's launch files in the app root's config folder",

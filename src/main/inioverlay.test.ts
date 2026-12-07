@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict'
+import { afterEach, beforeEach, test } from 'node:test'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  applyOverlay,
+  overlayJournal,
+  overlayJournals,
+  recoverOverlays,
+  restoreOverlay
+} from './inioverlay.ts'
+
+/**
+ * An overlay over an emulator's own ini file: set for a session, put back
+ * after it or on the next start, and never over what the player changed.
+ */
+
+let root: string
+let ini: string
+let journal: string
+let backups: string
+
+const PLAYER =
+  '[Graphics]\r\nInternalResolution = 2\r\nVSync = True\r\n\r\n[Audio]\r\nVolume = 80\r\n'
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'galleon-inioverlay-'))
+  mkdirSync(join(root, 'emu'), { recursive: true })
+  ini = join(root, 'emu', 'emu.ini')
+  writeFileSync(ini, PLAYER)
+  journal = overlayJournal('emu', join(root, 'saves'))
+  backups = join(root, 'saves', 'settings', 'emu')
+})
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true })
+})
+
+const OVERLAY = [
+  {
+    path: '',
+    keys: [
+      { section: 'Graphics', key: 'InternalResolution', value: '3' },
+      { section: 'Graphics', key: 'ShaderChain', value: 'crt.slang' }
+    ]
+  }
+]
+
+function overlay(): typeof OVERLAY {
+  return OVERLAY.map((file) => ({ ...file, path: ini }))
+}
+
+const read = (): string => readFileSync(ini, 'utf8')
+
+test('a session’s keys are set, then the player’s file comes back byte for byte', async () => {
+  await applyOverlay(journal, overlay(), backups)
+  assert.equal(
+    read(),
+    '[Graphics]\r\nInternalResolution = 3\r\nVSync = True\r\nShaderChain = crt.slang\r\n\r\n[Audio]\r\nVolume = 80\r\n'
+  )
+  assert.ok(existsSync(journal))
+  // The file it replaced was kept first.
+  assert.ok(readdirSync(backups, { recursive: true }).length > 0)
+
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 2, kept: 0 })
+  assert.equal(read(), PLAYER)
+  assert.equal(existsSync(journal), false)
+})
+
+test('a key the player changed during the session is theirs and stays', async () => {
+  await applyOverlay(journal, overlay(), backups)
+  // As the emulator's own menu would write it on exit.
+  writeFileSync(ini, read().replace('InternalResolution = 3', 'InternalResolution = 5'))
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 1, kept: 1 })
+  assert.equal(read(), PLAYER.replace('InternalResolution = 2', 'InternalResolution = 5'))
+})
+
+test('a session that never ended is put back by the next start', async () => {
+  await applyOverlay(journal, overlay(), backups)
+  // The crash: no restore. The next start finds the journal.
+  const asked: string[] = []
+  const backupsFor = (id: string): string => {
+    asked.push(id)
+    return backups
+  }
+  assert.equal(await recoverOverlays(overlayJournals(join(root, 'saves')), backupsFor), 1)
+  // Each emulator's file is kept with that emulator's other settings copies.
+  assert.deepEqual(asked, ['emu'])
+  assert.equal(read(), PLAYER)
+  assert.equal(existsSync(journal), false)
+  // Nothing left to do on the start after.
+  assert.equal(await recoverOverlays(overlayJournals(join(root, 'saves')), () => backups), 0)
+})
+
+test('a journal a session left is restored before the next overlay is set', async () => {
+  await applyOverlay(journal, overlay(), backups)
+  await applyOverlay(
+    journal,
+    [{ path: ini, keys: [{ section: 'Audio', key: 'Volume', value: '50' }] }],
+    backups
+  )
+  // Only the new session's key differs from the player's file.
+  assert.equal(read(), PLAYER.replace('Volume = 80', 'Volume = 50'))
+  await restoreOverlay(journal, backups)
+  assert.equal(read(), PLAYER)
+})
+
+test('a crash between the journal and the file leaves the player’s file as it was', async () => {
+  mkdirSync(join(root, 'saves', 'settings-overlay'), { recursive: true })
+  writeFileSync(
+    journal,
+    JSON.stringify({
+      version: 1,
+      files: [
+        {
+          path: ini,
+          keys: [{ section: 'Graphics', key: 'InternalResolution', original: '2', set: '3' }]
+        }
+      ]
+    })
+  )
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 0, kept: 1 })
+  assert.equal(read(), PLAYER)
+  assert.equal(existsSync(journal), false)
+})
+
+test('a crash while the journal was written leaves nothing to undo', async () => {
+  mkdirSync(join(root, 'saves', 'settings-overlay'), { recursive: true })
+  writeFileSync(`${journal}.partial`, '{"version":1,"fil')
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 0, kept: 0 })
+  assert.equal(existsSync(`${journal}.partial`), false)
+  assert.equal(read(), PLAYER)
+})
+
+test('a damaged journal is dropped without touching the file', async () => {
+  mkdirSync(join(root, 'saves', 'settings-overlay'), { recursive: true })
+  writeFileSync(journal, 'not json')
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 0, kept: 0 })
+  writeFileSync(journal, JSON.stringify({ version: 2, files: [] }))
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 0, kept: 0 })
+  assert.equal(existsSync(journal), false)
+  assert.equal(read(), PLAYER)
+})
+
+test('a settings file that is not there stays missing, and nothing is journalled', async () => {
+  rmSync(ini)
+  await applyOverlay(journal, overlay(), backups)
+  assert.equal(existsSync(ini), false)
+  assert.equal(existsSync(journal), false)
+})
+
+test('keys already holding their values are not journalled, and stay after the session', async () => {
+  await applyOverlay(
+    journal,
+    [{ path: ini, keys: [{ section: 'Graphics', key: 'VSync', value: 'True' }] }],
+    backups
+  )
+  assert.equal(existsSync(journal), false)
+  assert.equal(read(), PLAYER)
+})
+
+test('a file removed during the session is not made again', async () => {
+  await applyOverlay(journal, overlay(), backups)
+  rmSync(ini)
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 0, kept: 0 })
+  assert.equal(existsSync(ini), false)
+  assert.equal(existsSync(journal), false)
+})
+
+test('a journal that cannot be restored is left for the next start', async () => {
+  await applyOverlay(journal, overlay(), backups)
+  // The file became a folder: it cannot be read as text.
+  rmSync(ini)
+  mkdirSync(ini)
+  assert.equal(await recoverOverlays(overlayJournals(join(root, 'saves')), () => backups), 0)
+  assert.ok(existsSync(journal))
+})

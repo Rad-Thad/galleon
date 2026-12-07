@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { editSetting } from './settingsedit.ts'
+import { editSetting, readSetting, removeSetting } from './settingsedit.ts'
 import type { SettingsEdit } from './types.ts'
 
 const SLOT: SettingsEdit = {
@@ -58,4 +58,46 @@ test('a missing section is added at the end when asked for', () => {
   const add = { ...SLOT, whenAbsent: 'add' } as const
   assert.equal(editSetting('[DSP]\nVolume = 0', add), '[DSP]\nVolume = 0\n[Core]\nSlotA = 8\n')
   assert.equal(editSetting('', add), '[Core]\nSlotA = 8\n')
+})
+
+const INI =
+  '[General]\nVolume = 5\n\n[Graphics]\r\nvsync = True\r\n VSync = False\r\n[Other]\nVSync = 1\n'
+
+test('reads the first matching key of its section, without regard to case', () => {
+  assert.equal(readSetting(INI, 'graphics', 'VSYNC'), 'True')
+  assert.equal(readSetting(INI, 'General', 'Volume'), '5')
+  assert.equal(readSetting(INI, 'Other', 'VSync'), '1')
+})
+
+test('a key or section that is not there reads as null', () => {
+  assert.equal(readSetting(INI, 'General', 'VSync'), null)
+  assert.equal(readSetting(INI, 'Audio', 'Volume'), null)
+  assert.equal(readSetting('', 'General', 'Volume'), null)
+})
+
+test('removing a key takes only its line, and the section stays', () => {
+  assert.equal(
+    removeSetting(INI, 'Graphics', 'vsync'),
+    '[General]\nVolume = 5\n\n[Graphics]\r\n VSync = False\r\n[Other]\nVSync = 1\n'
+  )
+  assert.equal(removeSetting('[General]\nVolume = 5\n', 'General', 'Volume'), '[General]\n')
+})
+
+test('removing a key that is not there changes nothing', () => {
+  assert.equal(removeSetting(INI, 'General', 'VSync'), null)
+  assert.equal(removeSetting(INI, 'Audio', 'Volume'), null)
+})
+
+test('a value read back after an edit is the value set', () => {
+  const edited = editSetting(INI, {
+    file: 'x.ini',
+    section: 'Audio',
+    key: 'Volume',
+    value: '9',
+    whenAbsent: 'add',
+    folder: undefined
+  })
+  assert.ok(edited)
+  assert.equal(readSetting(edited, 'Audio', 'Volume'), '9')
+  assert.equal(removeSetting(edited, 'Audio', 'Volume'), `${INI}[Audio]\r\n`)
 })

@@ -63,3 +63,49 @@ export function editSetting(text: string, edit: SettingsEdit): string | null {
   const nl = crlf ? '\r\n' : '\n'
   return `${ended}[${edit.section}]${nl}${edit.key} = ${edit.value}${nl}`
 }
+
+/**
+ * Where the first matching key of the first matching section is, as
+ * `editSetting` finds it: its line and its value, trimmed. Null when either is
+ * missing.
+ */
+function findSetting(
+  lines: readonly string[],
+  section: string,
+  key: string
+): { line: number; value: string } | null {
+  const wanted = section.toLowerCase()
+  const name = key.toLowerCase()
+  let inSection = false
+  for (let i = 0; i < lines.length; i++) {
+    const header = HEADER.exec(lines[i])
+    if (header) {
+      if (inSection) return null
+      inSection = header[1].trim().toLowerCase() === wanted
+      continue
+    }
+    if (!inSection) continue
+    const eq = lines[i].indexOf('=')
+    if (eq < 0 || lines[i].slice(0, eq).trim().toLowerCase() !== name) continue
+    return { line: i, value: lines[i].slice(eq + 1).trim() }
+  }
+  return null
+}
+
+/** The value a settings file gives a key, as `editSetting` reads it; null when absent. */
+export function readSetting(text: string, section: string, key: string): string | null {
+  return findSetting(text.split('\n'), section, key)?.value ?? null
+}
+
+/**
+ * The settings file's text without the key `readSetting` reads, or null when
+ * it is not there. Every other line comes back as it was; the section stays,
+ * even when nothing is left in it.
+ */
+export function removeSetting(text: string, section: string, key: string): string | null {
+  const lines = text.split('\n')
+  const found = findSetting(lines, section, key)
+  if (!found) return null
+  lines.splice(found.line, 1)
+  return lines.join('\n')
+}
