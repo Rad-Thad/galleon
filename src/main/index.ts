@@ -76,8 +76,6 @@ import {
 import { POWER_READ_CHECK, powerReadScenario, readSysfsPower } from './selftestpower.ts'
 import { POWER_HINT_CHECK, hintPage, powerHintScenario } from './selftesthint.ts'
 import { PAIRING_SCREEN_CHECK, pairingPage, pairingScreenScenario } from './selftestpairing.ts'
-import { overlayJournals, recoverOverlays } from './inioverlay.ts'
-import { settingsBackups } from './settingsedits.ts'
 import { PSP_DLC_CHECK, pspDlcScenario } from './selftestpspdlc.ts'
 import { GAMEMODE_CHECK, gameModePage, gameModeScenario } from './selftestgamemode.ts'
 import { KEYBOARD_CHECK, keyboardPage, keyboardScenario } from './selftestkeyboard.ts'
@@ -234,7 +232,7 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
     await rommix.offline.sweep(rommix.store.installed)
     // Before any game can start: the settings a session set in an emulator's
     // own file and never took out again, because it never reached its end.
-    await recoverOverlays(overlayJournals(), (id) => settingsBackups(id))
+    await rommix.recoverSessionSettings()
     await rommix.refreshEmulators()
     // Every power and card read goes through one root, so a fixture run takes
     // the same path as a run on the Nova; outside a self-test it is `/`.

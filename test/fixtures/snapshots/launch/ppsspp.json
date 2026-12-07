@@ -3,6 +3,10 @@
     "argv": ["/run/emulator", "--fullscreen", "--pause-menu-exit", "/roms/psp/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": {
+      "base": "config",
+      "path": "ppsspp/PSP/SYSTEM/ppsspp.ini"
+    },
     "settingsEdits": []
   }
 }

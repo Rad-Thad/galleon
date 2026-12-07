@@ -3,6 +3,7 @@
     "argv": ["/run/emulator", "/roms/dreamcast/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": [
       {
         "file": "flycast/emu.cfg",

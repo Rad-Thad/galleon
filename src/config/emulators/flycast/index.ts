@@ -163,6 +163,7 @@ export const flycast: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionIni: undefined,
   /**
    * ADR 0005 chose a VMU per game for the Dreamcast, the shape Argosy's
    * Dreamcast handler converts from (SPEC.md). `PerGameVmu` in `[config]` is

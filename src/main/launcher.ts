@@ -1,5 +1,5 @@
 import type { ChildProcess } from 'node:child_process'
-import { emulatorById } from '@config/emulators'
+import { checkedSessionSettings, emulatorById } from '@config/emulators'
 import type { ResolvedInstall } from '@config/emulators'
 import type { EmulatorState, LaunchResult, RommRom, SavePushPreview } from '@shared/types'
 import { spawnEmulator } from './childenv.ts'
@@ -9,6 +9,7 @@ import { processStart } from './emulatorsession.ts'
 import { extrasRoot, placeGameExtras } from './gameextras.ts'
 import { launcherDir, writeLaunchFiles } from './launchfiles.ts'
 import { applySettingsEdits, settingsBackups } from './settingsedits.ts'
+import { applyOverlay, overlayJournal, restoreOverlay, sessionIniPath } from './inioverlay.ts'
 import {
   execPrefix,
   killFlatpakApp,
@@ -411,6 +412,8 @@ export class Launcher {
 
     /** Whether RomM has been told this game is up, and so has to be untold. */
     let markedPlaying = false
+    /** Whether the emulator's own file may hold this session's settings. */
+    let overlaid = false
 
     try {
       /**
@@ -445,6 +448,8 @@ export class Launcher {
       // before anything else is touched, so a launch that cannot have them
       // fails before the saves have moved.
       try {
+        // Before the call, since a write that fails part-way has a journal.
+        overlaid = !sandboxed
         if (!sandboxed) await this.writeLaunchSettings(emulator, system, variant)
       } catch (cause) {
         return failure((cause as Error).message, command)
@@ -549,6 +554,12 @@ export class Launcher {
         sandboxed
       )
       sandboxed?.exited()
+      // The emulator has written its settings back by now, so what the
+      // session set can be taken out of them.
+      if (overlaid) {
+        overlaid = false
+        await this.restoreSessionSettings(emulator)
+      }
       // The emulator is gone, so the session's own push below is what remains,
       // and a restart that finds it cut off has nothing to wait for.
       this.store.notePlayed(this.boot, { romId: rom.id, since, settled: false })
@@ -702,6 +713,8 @@ export class Launcher {
         playSeconds
       }
     } finally {
+      // A launch that never reached its emulator takes its settings out too.
+      if (overlaid) await this.restoreSessionSettings(emulator)
       // Lowered after the session was reported and never before: RomM raises
       // this flag itself when it takes a play session, so an earlier clear
       // would be undone by the very call that says the session is over.
@@ -712,6 +725,22 @@ export class Launcher {
       // emulator exits: until then the session still owns the save files.
       this.current = null
       session.finish()
+    }
+  }
+
+  /**
+   * Put back the player's own values of what the session set in the
+   * emulator's file. A restore that fails leaves the journal, which the next
+   * launch of the emulator or the next start puts back; play is over either
+   * way, so it is logged rather than reported.
+   */
+  private async restoreSessionSettings(emulator: EmulatorState): Promise<void> {
+    try {
+      await restoreOverlay(overlayJournal(emulator.id), settingsBackups(emulator.id))
+    } catch (cause) {
+      log.error('launch', "could not put back the emulator's own settings", cause, {
+        emulator: emulator.id
+      })
     }
   }
 
@@ -755,6 +784,16 @@ export class Launcher {
       launcherDir(emulator.id),
       descriptor?.launchFiles?.({ system, variant, session }) ?? []
     )
+    const ini = descriptor?.sessionIni ? sessionIniPath(descriptor.sessionIni, emulator) : null
+    // Also with nothing to set, so what an earlier session left is put back
+    // before this one starts.
+    if (ini) {
+      await applyOverlay(
+        overlayJournal(emulator.id),
+        [{ path: ini, keys: checkedSessionSettings(session) }],
+        settingsBackups(emulator.id)
+      )
+    }
     await applySettingsEdits(
       emulator.configDir,
       descriptor?.settingsEdits?.({ system, variant }) ?? [],

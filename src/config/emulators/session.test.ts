@@ -211,15 +211,31 @@ test('every session setting a descriptor declares is valid, and passed on', () =
   }
 })
 
-test('only the emulators that can pass settings on take them for a session', () => {
+test('only the emulators that can pass settings on, or journal them, take them for a session', () => {
   const passing: string[] = []
+  const inIni: string[] = []
   for (const descriptor of EMULATORS) {
     const system = descriptor.systems[0]
     const probe =
       descriptor.id === 'retroarch' ? [{ section: '', key: 'probe', value: 'on' }] : PROBE
-    if (rendered(descriptor, system, probe) !== rendered(descriptor, system, []))
+    if (descriptor.sessionIni !== undefined) {
+      // Theirs go into their own file, journalled, and never the command line.
+      assert.equal(rendered(descriptor, system, PROBE), rendered(descriptor, system, []))
+      inIni.push(descriptor.id)
+    } else if (rendered(descriptor, system, probe) !== rendered(descriptor, system, []))
       passing.push(descriptor.id)
     else assert.equal(descriptor.sessionSettings, undefined, descriptor.id)
   }
   assert.deepEqual(passing.sort(), ['dolphin', 'flycast', 'retroarch'])
+  assert.deepEqual(inIni.sort(), ['armsx2', 'duckstation', 'ppsspp'])
+})
+
+test('a session ini lies under its base, never climbing out of it', () => {
+  for (const descriptor of EMULATORS) {
+    const ini = descriptor.sessionIni
+    if (!ini) continue
+    assert.ok(ini.base === 'config' || ini.base === 'data', descriptor.id)
+    assert.ok(ini.path !== '' && !ini.path.startsWith('/'), descriptor.id)
+    assert.ok(!ini.path.split('/').includes('..'), descriptor.id)
+  }
 })

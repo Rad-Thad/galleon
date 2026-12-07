@@ -7,7 +7,8 @@ import { EMULATORS } from './index.ts'
 /**
  * The snapshot of every config a launch generates, per emulator and system
  * (M7-02): the command line, the files Galleon writes for it, the settings it
- * gives the session and the keys it sets in the emulator's own files. A
+ * gives the session, the file that takes them for an emulator that reads its
+ * settings only there, and the keys it sets in the emulator's own files. A
  * change to any of them is a change to a snapshot, made on purpose:
  * `GALLEON_UPDATE_SNAPSHOTS=1` writes them afresh (then `npm run format`), and
  * the diff is reviewed.
@@ -33,6 +34,7 @@ function generated(descriptor: (typeof EMULATORS)[number]): Record<string, unkno
         }),
         launchFiles: descriptor.launchFiles?.({ system, variant, session }) ?? [],
         session: session ?? [],
+        sessionIni: descriptor.sessionIni ?? null,
         settingsEdits: descriptor.settingsEdits?.({ system, variant }) ?? []
       }
     }

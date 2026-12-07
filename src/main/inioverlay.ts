@@ -1,6 +1,12 @@
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { editSetting, readSetting, removeSetting } from '@config/emulators'
+import {
+  editSetting,
+  readSetting,
+  removeSetting,
+  type DirSpec,
+  type EmulatorState
+} from '@config/emulators'
 import { log } from './log.ts'
 import { rootPaths } from './root.ts'
 import { discardStaged, replaceSave, stageBeside } from './savewriter.ts'
@@ -210,4 +216,17 @@ export async function recoverOverlays(
     }
   }
   return recovered
+}
+
+/**
+ * Where an emulator's `sessionIni` is for this install, or null when the
+ * install has no folder of that kind.
+ */
+export function sessionIniPath(
+  spec: DirSpec,
+  emulator: Pick<EmulatorState, 'configDir' | 'dataDir'>
+): string | null {
+  const base =
+    spec.base === 'config' ? emulator.configDir : spec.base === 'data' ? emulator.dataDir : null
+  return base ? join(base, spec.path) : null
 }
