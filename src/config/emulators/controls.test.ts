@@ -2,14 +2,19 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   CONTROLS_READ_AT,
+  EDEN_PAD_HOTKEYS,
+  EDEN_SESSION_CLEARED,
   EMULATOR_CONTROLS,
   EXIT_COMBOS,
   RETROARCH_COMBOS,
   combosCollide,
+  edenCombo,
+  edenHotkeyKey,
   exitCollisions,
   retroarchComboValue
 } from './controls.ts'
 import { EMULATORS } from './index.ts'
+import { eden } from './eden/index.ts'
 import { retroarch } from './retroarch/index.ts'
 
 test('no emulator binding collides with the exit combo', () => {
@@ -33,18 +38,18 @@ test('every entry says where it was read, and every reading has an entry', () =>
   }
 })
 
-test('each entry gives a menu and a quit, and only RetroArch sets them for the session', () => {
+test('each entry gives a menu and a quit, and only RetroArch and Eden set them for the session', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
     assert.deepEqual(bindings.map(({ action }) => action).sort(), ['menu', 'quit'], id)
-    // Only RetroArch's session settings carry the table's controls (see its sessionSettings).
-    if (id !== 'retroarch')
+    // Only their session settings carry the table's controls (see each sessionSettings).
+    if (id !== 'retroarch' && id !== 'eden')
       assert.ok(
         bindings.every(({ setBy }) => setBy === 'emulator'),
         id
       )
   }
   // A pad gets no hotkey of its own in these on Linux.
-  for (const id of ['dolphin', 'duckstation', 'ppsspp', 'melonds', 'armsx2', 'shadps4']) {
+  for (const id of ['dolphin', 'duckstation', 'ppsspp', 'melonds', 'armsx2', 'shadps4', 'eden']) {
     assert.ok(
       EMULATOR_CONTROLS[id].every(({ buttons }) => buttons.length === 0),
       id
@@ -98,4 +103,43 @@ test("RetroArch's session sets its menu and quit combos from the table", () => {
   }) ?? [{ content: '' }]
   assert.ok(append.content.includes('input_menu_toggle_gamepad_combo = "2"\n'))
   assert.ok(append.content.includes('input_quit_gamepad_combo = "0"\n'))
+})
+
+test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {
+  assert.deepEqual(edenCombo('L+Plus+Minus'), { buttons: ['l1', 'start', 'select'], hold: false })
+  assert.deepEqual(edenCombo('Home+A'), { buttons: ['home', 'b'], hold: false })
+  assert.deepEqual(edenCombo(''), { buttons: [], hold: false })
+  assert.throws(() => edenCombo('Home+Capture'), /Eden has no button Capture/)
+  const colliding = Object.entries(EDEN_PAD_HOTKEYS)
+    .filter(([, sequence]) => exitCollisions(edenCombo(sequence)).length > 0)
+    .map(([name]) => name)
+  assert.deepEqual(colliding, ['Continue/Pause Emulation', 'Restart Emulation', 'Stop Emulation'])
+  // Exit Eden collides with nothing, and is cleared all the same.
+  assert.deepEqual([...EDEN_SESSION_CLEARED].sort(), [...colliding, 'Exit Eden'].sort())
+  // What the session leaves on the pad holds Home, which no exit presses.
+  for (const [name, sequence] of Object.entries(EDEN_PAD_HOTKEYS)) {
+    if (!EDEN_SESSION_CLEARED.includes(name))
+      assert.ok(edenCombo(sequence).buttons.includes('home'), name)
+  }
+})
+
+test("Eden's session sets each cleared hotkey empty, and not its default, under [UI]", () => {
+  assert.equal(
+    edenHotkeyKey('Continue/Pause Emulation'),
+    'Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq'
+  )
+  const settings = eden.sessionSettings?.({ system: 'switch' }) ?? []
+  assert.equal(settings.length, EDEN_SESSION_CLEARED.length * 2)
+  for (const name of EDEN_SESSION_CLEARED) {
+    const key = edenHotkeyKey(name)
+    assert.deepEqual(
+      settings.filter((setting) => setting.key.startsWith(key)),
+      [
+        { section: 'UI', key: `${key}\\default`, value: 'false' },
+        { section: 'UI', key, value: '' }
+      ],
+      name
+    )
+  }
+  assert.deepEqual(eden.sessionIni, { base: 'config', path: 'eden/qt-config.ini' })
 })

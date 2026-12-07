@@ -199,7 +199,8 @@ test('every session setting a descriptor declares is valid, and passed on', () =
         const settings = descriptor.sessionSettings?.({ system, variant })
         if (settings === undefined) continue
         assert.equal(sessionSettingsProblem(settings), null, `${descriptor.id} ${system}`)
-        if (settings.length === 0) continue
+        // An emulator with a session ini is given its settings there, by the launcher.
+        if (settings.length === 0 || descriptor.sessionIni !== undefined) continue
         const ctx = { ...base, system, variant }
         const without = JSON.stringify([
           descriptor.launch({ ...ctx, session: [] }),
@@ -236,7 +237,7 @@ test('only the emulators that can pass settings on, or journal them, take them f
     else assert.equal(descriptor.sessionSettings, undefined, descriptor.id)
   }
   assert.deepEqual(passing.sort(), ['dolphin', 'flycast', 'retroarch'])
-  assert.deepEqual(inIni.sort(), ['armsx2', 'duckstation', 'ppsspp'])
+  assert.deepEqual(inIni.sort(), ['armsx2', 'duckstation', 'eden', 'ppsspp'])
 })
 
 test('a session ini lies under its base, never climbing out of it', () => {

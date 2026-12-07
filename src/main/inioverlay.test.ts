@@ -11,6 +11,8 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readSetting } from '@config/emulators'
+import { eden } from '@config/emulators/eden/index.ts'
 import {
   applyOverlay,
   overlayJournal,
@@ -182,4 +184,30 @@ test('a journal that cannot be restored is left for the next start', async () =>
   mkdirSync(ini)
   assert.equal(await recoverOverlays(overlayJournals(join(root, 'saves')), () => backups), 0)
   assert.ok(existsSync(journal))
+})
+
+test("Eden's cleared hotkeys go in for the session and the player's come back after Eden rewrites its file", async () => {
+  const exit = 'Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq'
+  const pause = 'Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq'
+  // The player moved Exit Eden; Pause is still Eden's default, so absent.
+  const player = `[UI]\n${exit}\\default=false\n${exit}=Home+Y\ntheme=default\n`
+  writeFileSync(ini, player)
+  const keys = eden.sessionSettings?.({ system: 'switch' }) ?? []
+  await applyOverlay(journal, [{ path: ini, keys }], backups)
+  for (const key of [exit, pause]) {
+    assert.equal(readSetting(read(), 'UI', `${key}\\default`), 'false', key)
+    assert.equal(readSetting(read(), 'UI', key), '', key)
+  }
+  // Eden writes every value back as it closes, without spaces around `=`.
+  writeFileSync(ini, read().replaceAll(' = ', '='))
+  // Exit Eden's `\default` already held `false`, so it was never journalled.
+  assert.deepEqual(await restoreOverlay(journal, backups), {
+    restored: keys.length - 1,
+    kept: 0
+  })
+  assert.equal(readSetting(read(), 'UI', exit), 'Home+Y')
+  assert.equal(readSetting(read(), 'UI', `${exit}\\default`), 'false')
+  assert.equal(readSetting(read(), 'UI', pause), null)
+  assert.equal(readSetting(read(), 'UI', `${pause}\\default`), null)
+  assert.equal(readSetting(read(), 'UI', 'theme'), 'default')
 })

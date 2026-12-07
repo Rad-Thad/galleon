@@ -22,6 +22,7 @@ export type PadButton =
   | 'down'
   | 'left'
   | 'right'
+  | 'home'
 
 /** Buttons pressed together, either held for a while or just pressed. */
 export interface PadCombo {
@@ -109,6 +110,10 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  * its SDL input never sends on Linux, so a pad has neither there too. Nothing
  * a pad presses in them can leave a game behind Galleon's back, which is what
  * an empty quit records. Where each was read is `CONTROLS_READ_AT`.
+ *
+ * Eden's pad hotkeys hold Home with another button, or Start with Select, so
+ * the session clears the ones that would fire on the way to the exit, or that
+ * leave the game themselves (`EDEN_SESSION_CLEARED`), and the pad has neither.
  */
 export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> = {
   retroarch: [
@@ -138,6 +143,11 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
   shadps4: [
     { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
+  ],
+  // Its pause and its ways out are cleared for the session; see `EDEN_SESSION_CLEARED`.
+  eden: [
+    { action: 'menu', buttons: [], hold: false, setBy: 'session' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
   ]
 }
 
@@ -162,8 +172,100 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
     },
     melonds: { tag: '1.1', files: ['src/frontend/qt_sdl/Config.cpp'] },
     armsx2: { tag: 'v6', files: ['pcsx2/SIO/Pad/Pad.cpp'] },
-    shadps4: { tag: 'v.0.21.0', files: ['src/input/input_handler.cpp'] }
+    shadps4: { tag: 'v.0.21.0', files: ['src/input/input_handler.cpp'] },
+    eden: {
+      tag: 'v0.2.1',
+      files: [
+        'src/qt_common/config/uisettings.cpp',
+        'src/qt_common/config/qt_config.cpp',
+        'src/frontend_common/config.cpp',
+        'src/yuzu/hotkeys.cpp'
+      ]
+    }
   }
+
+/**
+ * Eden's pad hotkeys in its main window, by the name its settings file keeps
+ * each under, with the buttons it gives them by default, in its own words:
+ * Plus and Minus are Start and Select, and the face buttons are named by
+ * their place on a Switch pad. The capture button's screenshot is left out,
+ * since it is one button no exit holds.
+ */
+export const EDEN_PAD_HOTKEYS: Readonly<Record<string, string>> = {
+  'Audio Mute/Unmute': 'Home+Dpad_Right',
+  'Audio Volume Down': 'Home+Dpad_Down',
+  'Audio Volume Up': 'Home+Dpad_Up',
+  'Change Adapting Filter': 'Home+L',
+  'Change Docked Mode': 'Home+X',
+  'Change GPU Mode': 'Home+R',
+  'Continue/Pause Emulation': 'Home+Plus',
+  'Exit Eden': 'Home+Minus',
+  Fullscreen: 'Home+B',
+  'Load/Remove Amiibo': 'Home+A',
+  'Restart Emulation': 'R+Plus+Minus',
+  'Stop Emulation': 'L+Plus+Minus',
+  'Toggle Framerate Limit': 'Home+Y'
+}
+
+/**
+ * Eden's names for the buttons its hotkeys hold. A Switch pad's A is on the
+ * right and its B at the bottom, the other way round from the standard layout
+ * `PadButton` names, and the same for X and Y.
+ */
+const EDEN_BUTTONS: Readonly<Record<string, PadButton>> = {
+  A: 'b',
+  B: 'a',
+  X: 'y',
+  Y: 'x',
+  L: 'l1',
+  R: 'r1',
+  ZL: 'l2',
+  ZR: 'r2',
+  Plus: 'start',
+  Minus: 'select',
+  Home: 'home',
+  Dpad_Up: 'up',
+  Dpad_Down: 'down',
+  Dpad_Left: 'left',
+  Dpad_Right: 'right'
+}
+
+/** One of Eden's hotkey sequences as a combo; Eden fires it on the press. */
+export function edenCombo(sequence: string): PadCombo {
+  const buttons = sequence
+    .split('+')
+    .filter((name) => name !== '')
+    .map((name) => {
+      const button = EDEN_BUTTONS[name]
+      if (button === undefined) throw new Error(`Eden has no button ${name}`)
+      return button
+    })
+  return { buttons, hold: false }
+}
+
+/**
+ * The hotkeys Eden's session clears from the pad: the ones that hold Start,
+ * which an exit would press on its way (pausing, and stopping or restarting
+ * with Plus and Minus), and Exit Eden, which collides with nothing but leaves
+ * the game behind Galleon's back. Galleon's exit is then the pad's one way
+ * out, as in every other emulator.
+ */
+export const EDEN_SESSION_CLEARED: readonly string[] = [
+  'Continue/Pause Emulation',
+  'Exit Eden',
+  'Restart Emulation',
+  'Stop Emulation'
+]
+
+/**
+ * The key in Eden's `qt-config.ini`, under `[UI]`, that holds a main-window
+ * hotkey's pad sequence: its group and name with each `/` a level and each
+ * space `%20` (`Config::AdjustKey`).
+ */
+export function edenHotkeyKey(name: string): string {
+  const adjust = (part: string): string => part.replaceAll('/', '\\').replaceAll(' ', '%20')
+  return `Shortcuts\\${adjust('Main Window')}\\${adjust(name)}\\Controller_KeySeq`
+}
 
 /**
  * The number RetroArch's config stores for `combo`, or 0 for none; an error

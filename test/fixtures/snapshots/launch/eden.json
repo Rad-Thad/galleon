@@ -2,8 +2,52 @@
   "switch": {
     "argv": ["/run/emulator", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq",
+        "value": ""
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq",
+        "value": ""
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq",
+        "value": ""
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "eden/qt-config.ini"
+    },
     "settingsEdits": []
   }
 }
