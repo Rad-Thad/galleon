@@ -7138,3 +7138,16 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: the P/Q routine I wrote from memory had the shape of a GPL implementation (its table trick and loop), so its provenance could not be shown. Rewritten from ECMA-130's parity-check equations (the two parity symbols solved from the two syndromes, over log and exp tables); the discs came out byte-identical, which the evaluator's own syndrome check had predicted for a correct rewrite. The EDC is now the polynomial bit by bit. The parity tests now check syndromes, and swapping the two parity symbols fails four tests. Second pass in the PR.
 - Device / acceptance: none yet. M6-08 `passes: false`.
 - Next: M6-08 part 2b, the manifest entries at this PR's merge commit (`roms/psx/…`, the three files), THIRD_PARTY.md's entry, and the device bundle's payloads; then part 3, the `multidisc.playlist` scenario.
+
+## 2026-12-07 16:45 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #648 (M6-08 part 2a, the two-disc PS1 payload), merged at 310859dca87444c20990bff95dd5daf662bf3da8. Evaluator: FAIL (the ECC routine's shape was a GPL implementation's), then PASS after the rewrite from ECMA-130's equations, with byte-identical discs. CI on the final head: x64 8:25, arm64 2:57.
+- Worked on: M6-08 part 2b (tracking #639), this PR: the payload pinned at 310859d.
+  - `test/fixtures/roms/manifest.json`: the five files under `roms/psx/` (both discs' `.bin` and `.cue`, and the `.m3u`), by their `raw.githubusercontent.com` URLs at 310859d, with SHA-256, size, MIT and attribution.
+  - THIRD_PARTY.md, "Test payloads": `ps1-twodisc`, nothing linked.
+- Evidence: `fetch-fixtures.mjs` fetched all five through the manifest, the hashes checked; two fetched by hand from the pinned URLs match the committed files' SHA-256. `device-bundle.mjs --payloads` staged them under `payloads/roms/psx/` with the manifest and the new notice. check.sh green (coverage 97.55/94.68/95.88) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none yet. M6-08 `passes: false`.
+- Next: M6-08 part 3, the `multidisc.playlist` scenario. Its sandbox has to use `pcsx_rearmed` with no BIOS, because PS1's default core needs a real one. It passes only when RetroArch's log shows disc 2.

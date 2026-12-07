@@ -63,6 +63,46 @@
       "bytes": 131072,
       "licence": "MIT",
       "attribution": "galleon-snes-save by the Galleon contributors, https://github.com/Rad-Thad/galleon. Assembled by hand in its build.py; nothing else is linked in."
+    },
+    {
+      "path": "roms/psx/galleon-ps1-disc1.bin",
+      "url": "https://raw.githubusercontent.com/Rad-Thad/galleon/310859dca87444c20990bff95dd5daf662bf3da8/test/fixtures/homebrew/ps1-twodisc/galleon-ps1-disc1.bin",
+      "sha256": "f5b0b405f3f60bc808218f4e5910958dfe3e08d84ffa2769222bace9a07304e1",
+      "bytes": 150528,
+      "licence": "MIT",
+      "attribution": "galleon-ps1-twodisc by the Galleon contributors, https://github.com/Rad-Thad/galleon. Built by scripts/ps1disc.mjs; no library is linked."
+    },
+    {
+      "path": "roms/psx/galleon-ps1-disc1.cue",
+      "url": "https://raw.githubusercontent.com/Rad-Thad/galleon/310859dca87444c20990bff95dd5daf662bf3da8/test/fixtures/homebrew/ps1-twodisc/galleon-ps1-disc1.cue",
+      "sha256": "6160069a1b22179526cbe2c7af4e28bd45a0c668c10ef1ad15804a41078600d0",
+      "bytes": 83,
+      "licence": "MIT",
+      "attribution": "galleon-ps1-twodisc by the Galleon contributors, https://github.com/Rad-Thad/galleon. Built by scripts/ps1disc.mjs; no library is linked."
+    },
+    {
+      "path": "roms/psx/galleon-ps1-disc2.bin",
+      "url": "https://raw.githubusercontent.com/Rad-Thad/galleon/310859dca87444c20990bff95dd5daf662bf3da8/test/fixtures/homebrew/ps1-twodisc/galleon-ps1-disc2.bin",
+      "sha256": "d8040a8177fea1d126db83de7034f17c07f9bcef7d636bc9427c188657d03f79",
+      "bytes": 150528,
+      "licence": "MIT",
+      "attribution": "galleon-ps1-twodisc by the Galleon contributors, https://github.com/Rad-Thad/galleon. Built by scripts/ps1disc.mjs; no library is linked."
+    },
+    {
+      "path": "roms/psx/galleon-ps1-disc2.cue",
+      "url": "https://raw.githubusercontent.com/Rad-Thad/galleon/310859dca87444c20990bff95dd5daf662bf3da8/test/fixtures/homebrew/ps1-twodisc/galleon-ps1-disc2.cue",
+      "sha256": "bb41cf1fdd5e3b4d45064c56755ee1f1d811a62a2ec41816f0288ba6510344e7",
+      "bytes": 83,
+      "licence": "MIT",
+      "attribution": "galleon-ps1-twodisc by the Galleon contributors, https://github.com/Rad-Thad/galleon. Built by scripts/ps1disc.mjs; no library is linked."
+    },
+    {
+      "path": "roms/psx/galleon-ps1-twodisc.m3u",
+      "url": "https://raw.githubusercontent.com/Rad-Thad/galleon/310859dca87444c20990bff95dd5daf662bf3da8/test/fixtures/homebrew/ps1-twodisc/galleon-ps1-twodisc.m3u",
+      "sha256": "72399a70fd66e238e13f56b595911dc649b790086b70afd83813b7acce834a95",
+      "bytes": 44,
+      "licence": "MIT",
+      "attribution": "galleon-ps1-twodisc by the Galleon contributors, https://github.com/Rad-Thad/galleon. Built by scripts/ps1disc.mjs; no library is linked."
     }
   ]
 }
