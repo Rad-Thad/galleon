@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { GameExtras } from '@config/emulators'
-import { extrasAmong, placeExtras, removeExtras } from './gameextras.ts'
+import { extrasAmong, placeExtras, putInPlace, removeExtras } from './gameextras.ts'
 
 const RULE: GameExtras = {
   extensions: ['.edat'],
@@ -104,7 +104,7 @@ test("the player's own file of the same name is never replaced, and outlives the
     assert.deepEqual(result.present, [join(folder, 'DLC1.EDAT')])
     assert.equal(await readFile(join(folder, 'DLC1.EDAT'), 'utf8'), 'bought on a PSP')
 
-    await removeExtras(result.placed)
+    await removeExtras(g.root, result.placed)
     assert.deepEqual(await readdir(folder), ['DLC1.EDAT'])
     assert.equal(await readFile(join(folder, 'DLC1.EDAT'), 'utf8'), 'bought on a PSP')
   } finally {
@@ -118,11 +118,11 @@ test('removal takes what was placed and the folder it leaves empty, and nothing 
     const result = await placeExtras({ ...g, rule: RULE })
     assert.ok(result.ok)
     await writeFile(join(g.root, 'another-game.txt'), 'kept')
-    await removeExtras(result.placed)
+    await removeExtras(g.root, result.placed)
     assert.deepEqual(await readdir(g.root), ['another-game.txt'])
     // Removing again is not an error: the game may be uninstalled after the
     // player cleared the folder by hand.
-    await removeExtras(result.placed)
+    await removeExtras(g.root, result.placed)
   } finally {
     await rm(g.base, { recursive: true, force: true })
   }
@@ -172,5 +172,80 @@ test('an extra whose recorded name leaves the game folder is not copied', async 
     assert.deepEqual((await readdir(join(g.root, 'ULUS10041'))).sort(), ['DLC1.EDAT', 'dlc2.edat'])
   } finally {
     await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('a placement that fails part-way leaves nothing it wrote, not even a partial copy', async () => {
+  const g = await game()
+  try {
+    // An extra that cannot be copied, after one that can: a folder by the name.
+    await mkdir(join(g.gameDir, 'zz', 'BROKEN.EDAT'), { recursive: true })
+    await assert.rejects(placeExtras({ ...g, files: [...g.files, 'zz/BROKEN.EDAT'], rule: RULE }))
+    // The folder went with what was in it, so the next placement starts clean
+    // and takes nothing of Galleon's for the player's own.
+    assert.deepEqual(await readdir(g.root), [])
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('a partial copy a crash left behind is cleared, by placing and by removal', async () => {
+  const g = await game()
+  try {
+    const folder = join(g.root, 'ULUS10041')
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, '.DLC1.EDAT.galleon-tmp'), 'half')
+    const result = await placeExtras({ ...g, rule: RULE })
+    assert.ok(result.ok)
+    assert.deepEqual((await readdir(folder)).sort(), ['DLC1.EDAT', 'dlc2.edat'])
+
+    await writeFile(join(folder, '.dlc2.edat.galleon-tmp'), 'half')
+    await removeExtras(g.root, result.placed)
+    assert.deepEqual(await readdir(g.root), [])
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('removal touches nothing outside a game folder under the extras folder', async () => {
+  const g = await game()
+  try {
+    // What a damaged index entry might name: a save beside the extras folder,
+    // a file in the extras folder itself, one two folders down.
+    const save = join(g.root, '..', 'SAVEDATA', 'ULUS10041', 'DATA.BIN')
+    const loose = join(g.root, 'loose.edat')
+    const deep = join(g.root, 'ULUS10041', 'sub', 'deep.edat')
+    for (const path of [save, loose, deep]) {
+      await mkdir(join(path, '..'), { recursive: true })
+      await writeFile(path, 'kept')
+    }
+    await removeExtras(g.root, [save, loose, deep, join(g.root, 'ULUS10041', '..', '..', 'x')])
+    for (const path of [save, loose, deep]) assert.equal(await readFile(path, 'utf8'), 'kept')
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('on a filesystem with no links a copy is renamed into place, and still never over a file', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'gameextras-'))
+  try {
+    const noLinks = async (): Promise<void> => {
+      throw Object.assign(new Error('no links here'), { code: 'EPERM' })
+    }
+    await writeFile(join(dir, 'a.partial'), 'new')
+    assert.equal(await putInPlace(join(dir, 'a.partial'), join(dir, 'A.EDAT'), noLinks), true)
+    assert.equal(await readFile(join(dir, 'A.EDAT'), 'utf8'), 'new')
+
+    await writeFile(join(dir, 'b.partial'), 'new')
+    await writeFile(join(dir, 'B.EDAT'), 'the player’s')
+    assert.equal(await putInPlace(join(dir, 'b.partial'), join(dir, 'B.EDAT'), noLinks), false)
+    assert.equal(await readFile(join(dir, 'B.EDAT'), 'utf8'), 'the player’s')
+
+    const broken = async (): Promise<void> => {
+      throw Object.assign(new Error('the card went'), { code: 'EIO' })
+    }
+    await assert.rejects(putInPlace(join(dir, 'b.partial'), join(dir, 'C.EDAT'), broken), /card/)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
   }
 })

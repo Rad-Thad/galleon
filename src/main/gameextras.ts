@@ -1,5 +1,5 @@
-import { copyFile, mkdir, rename, rm, rmdir, stat } from 'node:fs/promises'
-import { basename, dirname, extname, join } from 'node:path'
+import { copyFile, link, mkdir, readdir, rename, rm, rmdir, stat } from 'node:fs/promises'
+import { basename, dirname, extname, join, resolve } from 'node:path'
 import type { GameExtras } from '@config/emulators'
 import { log } from './log.ts'
 import { readDiscIdFromFile, type DiscIdFailure } from './pspdisc.ts'
@@ -54,9 +54,9 @@ async function folderName(
  * Copy the extras among `files` (relative to `gameDir`) into `root`, under
  * the folder `rule` names for the game `launchPath` starts.
  *
- * Each file is written whole under a temporary name and renamed, so the
- * emulator never finds half a file, and a file of the same name already
- * there is left alone and reported as present.
+ * Each file is written whole under a temporary name and then linked into
+ * place, so the emulator never finds half a file, and a file of the same name
+ * already there is left alone and reported as present.
  */
 export async function placeExtras(options: {
   gameDir: string
@@ -81,20 +81,33 @@ export async function placeExtras(options: {
   if (!folder) return { ok: false, reason: 'no-folder' }
   await mkdir(folder, { recursive: true })
 
+  // What a crash left half-written last time is this module's own, and goes.
+  await sweepPartials(folder)
+
   const placed: string[] = []
   const present: string[] = []
-  for (const file of extras) {
-    const source = await safeJoin(gameDir, file)
-    const target = join(folder, basename(file))
-    if (!source || basename(file).startsWith('.')) continue
-    if (await exists(target)) {
-      present.push(target)
-      continue
+  try {
+    for (const file of extras) {
+      const source = await safeJoin(gameDir, file)
+      if (!source || basename(file).startsWith('.')) continue
+      const target = join(folder, basename(file))
+      const partial = join(folder, `.${basename(file)}${PARTIAL}`)
+      await copyFile(source, partial)
+      try {
+        if (await putInPlace(partial, target)) placed.push(target)
+        else present.push(target)
+      } finally {
+        await rm(partial, { force: true })
+      }
     }
-    const partial = join(folder, `.${basename(file)}.galleon-tmp`)
-    await copyFile(source, partial)
-    await rename(partial, target)
-    placed.push(target)
+  } catch (error) {
+    // All or nothing: a placement that failed part-way returns no paths, so
+    // whatever it had written would never be removed with the game, and the
+    // next placement would take it for the player's own.
+    await removeExtras(root, placed)
+    await sweepPartials(folder)
+    await rmdir(folder).catch(() => undefined)
+    throw error
   }
   log.info('extras', 'placed the game extras', {
     folder,
@@ -107,15 +120,58 @@ export async function placeExtras(options: {
 /**
  * Remove what `placeExtras` wrote, then each folder it leaves empty.
  *
- * A folder still holding something after that holds something this did not
- * put there, and stays.
+ * Only files directly in a game's folder under `root` are touched: the paths
+ * come back from the game's index entry, and a damaged entry must not be able
+ * to reach a save or anything else of the player's. A folder still holding
+ * something afterwards holds something this did not put there, and stays.
  */
-export async function removeExtras(placed: readonly string[]): Promise<void> {
-  for (const path of placed) await rm(path, { force: true })
-  for (const dir of new Set(placed.map((path) => dirname(path)))) {
+export async function removeExtras(root: string, placed: readonly string[]): Promise<void> {
+  const top = resolve(root)
+  const ours = placed.map((path) => resolve(path)).filter((path) => dirname(dirname(path)) === top)
+  for (const path of ours) await rm(path, { force: true })
+  for (const dir of new Set(ours.map((path) => dirname(path)))) {
+    await sweepPartials(dir)
     await rmdir(dir).catch(() => undefined)
   }
 }
+
+/** The suffix of a file being copied in, never one the emulator reads. */
+const PARTIAL = '.galleon-tmp'
+
+async function sweepPartials(dir: string): Promise<void> {
+  const names = await readdir(dir).catch(() => [])
+  for (const name of names) {
+    if (name.startsWith('.') && name.endsWith(PARTIAL)) await rm(join(dir, name), { force: true })
+  }
+}
+
+/**
+ * Move a finished copy to `target` unless something is there; false when it is.
+ *
+ * A link rather than a rename, because a rename replaces a file that appeared
+ * at the target since it was looked at, and a link refuses. A filesystem with
+ * no links (FAT, as some cards are) gets the rename after a look instead.
+ */
+export async function putInPlace(
+  partial: string,
+  target: string,
+  hardLink: (from: string, to: string) => Promise<void> = link
+): Promise<boolean> {
+  try {
+    await hardLink(partial, target)
+    return true
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'EEXIST') return false
+    if (!NO_LINKS.has(code ?? '')) throw error
+  }
+  if (await exists(target)) return false
+  await rename(partial, target)
+  return true
+}
+
+/** What a filesystem that cannot hard-link answers `link` with. */
+const NO_LINKS = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'])
 
 async function exists(path: string): Promise<boolean> {
   try {
