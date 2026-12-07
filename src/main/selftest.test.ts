@@ -172,6 +172,11 @@ describe('taking the request', () => {
         .playlist,
       { emulator: 'retroarch', payload: 'a.m3u', variant: 'pcsx_rearmed' }
     )
+    assert.equal(
+      request({ playlist: { emulator: 'retroarch', payload: 'a.m3u', variant: null } }).playlist
+        ?.variant,
+      null
+    )
   })
 
   test('the Steam target is a game id of digits, or none', () => {

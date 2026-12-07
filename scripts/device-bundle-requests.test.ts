@@ -335,7 +335,12 @@ describe('device-bundle: requests and payloads', () => {
       'roms/gc/galleon-gc-hello.dol',
       'roms/psp/galleon-psp-hello.pbp',
       'roms/dreamcast/galleon-dc-hello.elf',
-      'roms/nds/galleon-nds-hello.nds'
+      'roms/nds/galleon-nds-hello.nds',
+      'roms/psx/galleon-ps1-disc1.bin',
+      'roms/psx/galleon-ps1-disc1.cue',
+      'roms/psx/galleon-ps1-disc2.bin',
+      'roms/psx/galleon-ps1-disc2.cue',
+      'roms/psx/galleon-ps1-twodisc.m3u'
     ])
     const out = mkdtempSync(join(tmpdir(), 'bundle-out-'))
     writeBundle({ root: ROOT, out, sha: SHA, builtAt: BUILT_AT, payloads: from, manifest })
@@ -371,6 +376,13 @@ describe('device-bundle: requests and payloads', () => {
     }
     // Only RetroArch's cartridge writes a save of its own.
     assert.deepEqual(request.savingPayloads, ['retroarch'])
+    // The two-disc playlist, in the core whose own BIOS boots it.
+    assert.deepEqual(request.playlist, {
+      emulator: 'retroarch',
+      payload: 'roms/psx/galleon-ps1-twodisc.m3u',
+      variant: 'pcsx_rearmed'
+    })
+    assert.ok(request.checks.includes('multidisc.playlist'))
     // While the app ran, every payload was in its ROM folder as pinned.
     const held = JSON.parse(readFileSync(join(seen, 'roms.json'), 'utf8'))
     assert.deepEqual(held, Object.fromEntries(entries.map((entry) => [entry.path, entry.sha256])))
@@ -394,6 +406,8 @@ describe('device-bundle: requests and payloads', () => {
     const request = JSON.parse(readFileSync(join(seen, 'request.json'), 'utf8'))
     assert.deepEqual(request.payloads, {})
     assert.ok(!request.checks.includes('launch.retroarch'))
+    assert.equal(request.playlist, undefined)
+    assert.ok(!request.checks.includes('multidisc.playlist'))
     assert.ok(!existsSync(join(testDir, 'home', 'roms')))
     const check = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8')).checks[0]
     assert.deepEqual(

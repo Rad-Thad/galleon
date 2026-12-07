@@ -584,6 +584,36 @@ describe("RetroArch's recipe", () => {
     )
   })
 
+  test('takes the core of the variant asked for, the one the launch names', () => {
+    // Only the variant's core is on the machine, so a recipe that took the
+    // system's default would find its core missing.
+    const onlyVariant = (path: string) =>
+      path.endsWith('swanstation_libretro.so') ? null : present(path)
+    const planned = (variant?: string) =>
+      planSandbox({
+        descriptor: retroarch!,
+        install,
+        system: 'psx',
+        romPath: '/payload/two.m3u',
+        variant,
+        home: HOME,
+        owner,
+        flatpakUserDir: USER_FLATPAKS,
+        realPath: onlyVariant
+      })
+    const chosen = planned('pcsx_rearmed')
+    assert.equal(chosen.kind, 'run')
+    if (chosen.kind !== 'run') return
+    assert.ok(chosen.argv.includes('pcsx_rearmed_libretro.so'))
+    // In English, whatever the session's locale, so the confirming line reads as expected.
+    assert.equal(appended(chosen.files).user_language, '0')
+    const plain = planned()
+    assert.equal(plain.kind, 'skip')
+    if (plain.kind !== 'skip') return
+    assert.equal(plain.detail, 'needed-file-missing')
+    assert.equal(plain.facts?.missingFile, 'swanstation_libretro.so')
+  })
+
   test('starts on a config of its own, with the sandbox folders in the one config the launch appends', () => {
     const result = retroPlan()
     assert.equal(result.kind, 'run')

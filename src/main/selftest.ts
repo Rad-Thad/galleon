@@ -301,17 +301,17 @@ export function isFakeRomm(value: unknown): value is FakeRomm {
   )
 }
 
-/** A `playlist` the request may carry: plain strings, the variant optional. */
+/** A `playlist` the request may carry: plain strings, the variant optional or null. */
 function isPlaylist(
   value: unknown
-): value is { emulator: string; payload: string; variant?: string } {
+): value is { emulator: string; payload: string; variant?: string | null } {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const { emulator, payload, variant } = value as Record<string, unknown>
   return (
     typeof emulator === 'string' &&
     emulator !== '' &&
     typeof payload === 'string' &&
-    (variant === undefined || typeof variant === 'string')
+    (variant === undefined || variant === null || typeof variant === 'string')
   )
 }
 

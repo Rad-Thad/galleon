@@ -203,7 +203,8 @@ const COMMANDS: EmulatorCommands = {
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
   // The flatpak's cores are found only through its own config: a core built
   // for the host, named by a native RetroArch's, may not load in its runtime.
-  const owner = { system: ctx.system, ...ctx.owner }
+  // The core is the one the launch names (`launch` takes the same variant).
+  const owner = { system: ctx.system, ...ctx.owner, variant: ctx.variant }
   if (ctx.installKind === 'flatpak' && !owner.configDir) return null
   const core = requiredCore(
     owner,
@@ -232,6 +233,9 @@ function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
     log_to_file: 'true',
     log_to_file_timestamp: 'false',
     log_verbosity: 'true',
+    // English, whatever the session's locale: the line `COMMANDS.log`
+    // confirms a command by is translated into the interface's language.
+    user_language: '0',
     // The listener `commands` speaks to. RetroArch binds it on every
     // interface, so it is turned on here, for the sandbox's run, and nowhere
     // else.
