@@ -360,6 +360,7 @@ export function SetupScreen(): JSX.Element {
         <TextField
           label={t('connect.serverAddress')}
           field="server"
+          keyboard="url"
           value={baseUrl}
           onChange={setBaseUrl}
           placeholder="https://romm.example.org"

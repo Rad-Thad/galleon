@@ -102,11 +102,14 @@ export function useKeyboard(
       // the keyboard is now driving the UI.
       if (!intent) return
 
+      // Noted before the key acts, so what the key does is decided knowing it
+      // came from the keyboard: Enter on a text box gives it the caret rather
+      // than the pad's on-screen keyboard. See `currentInputKind`.
+      noteInput('keyboard')
       if ('move' in intent) move(intent.move, event.repeat)
       else if ('activate' in intent) activate()
       else fireAction(intent.action)
 
-      noteInput('keyboard')
       event.preventDefault()
     }
 

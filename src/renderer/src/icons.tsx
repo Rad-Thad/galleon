@@ -2,8 +2,10 @@ import type { JSX } from 'react'
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowBigUp,
   ArrowUp,
   Ban,
+  Delete,
   Building2,
   Check,
   ChevronDown,
@@ -18,6 +20,7 @@ import {
   Download,
   Eraser,
   File,
+  Keyboard,
   Monitor,
   Flag,
   FolderOpen,
@@ -185,6 +188,10 @@ export const ICONS = {
    * look like the row that closes a program.
    */
   powerOff: PowerOff,
+  /** The on-screen keyboard, and its keys that type nothing. */
+  keyboard: Keyboard,
+  shift: ArrowBigUp,
+  backspace: Delete,
   /** Leaving Game Mode for the desktop session. */
   desktop: Monitor,
   /** The scanned manual a game shipped with. */
