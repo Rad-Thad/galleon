@@ -7276,3 +7276,16 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none (`ci` feature).
 - Next: M7-12 (controls on the Nova in every emulator), or what `next.mjs` and the picking rules give first.
+
+## 2026-12-07 19:30 UTC session cse_0178hDCDJfbHmHsVA74st1bf (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #659 (M7-11 part 2c), merged at 84e42251a5ec7acfb8461ae7a4b71a4040e9c360. Evaluator: PASS. CI: x64 6:49, arm64 1:54. M7-11 passes; #652 closed.
+- Worked on: M7-12 part 1 (tracking #660, opened this run), this PR: the bindings table as data, the exit-combo collision rule, and RetroArch's entry.
+  - `src/config/emulators/controls.ts`: `EMULATOR_CONTROLS` (an emulator's own pad controls by descriptor id, each `session`-set or the emulator's own), `EXIT_COMBOS` (Start held, and Select with Start held, kept clear whether or not M1-28 turns it on), `combosCollide` (either combo holds every button of the other) and RetroArch's `INPUT_COMBO_*` list (`input/input_defines.h`, read as spec; the same order in v1.21.0 and v1.22.2, the owner's).
+  - RetroArch's entry: its menu on L3+R3 (on Linux it has no pad combo for its menu at all, `config.def.h`), its quit combo off. Its `sessionSettings` now sets `input_menu_toggle_gamepad_combo` and `input_quit_gamepad_combo` from the table, through the appended config (M7-02), so the table and what RetroArch is told cannot drift. The launch snapshots carry the two lines.
+- Evidence: `controls.test.ts` 5 pass: no binding collides with an exit combo; only emulators Galleon offers; the collision rule's cases; RetroArch's combos with Start (3, 4, 7, 8) collide and every value round-trips; RetroArch's session sets both from the table. `launchsnapshots.test.ts` regenerated (only the two lines added). check.sh green (coverage 97.59/94.67/95.86, `controls.ts` 100/100/100) except `test:install` (the VM's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none yet. M7-12 `passes: false`.
+- Next: M7-12 part 2, the entries of the other emulators (Dolphin, PPSSPP, DuckStation, Flycast, melonDS, ARMSX2, Eden, shadPS4; RetroDECK and EmuDeck run those), each from the emulator's source at a pinned tag, with a test that every offered emulator has one; then part 3, Galleon's controls guide and the `Acceptance session:` steps, after which M7-12 is ready for the acceptance session.

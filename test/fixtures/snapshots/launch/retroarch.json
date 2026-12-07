@@ -12,10 +12,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -32,10 +43,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -52,10 +74,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -72,10 +105,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -92,10 +136,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -112,10 +167,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -132,10 +198,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -152,10 +229,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -172,10 +260,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -192,10 +291,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -212,10 +322,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -232,10 +353,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -252,10 +384,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -272,10 +415,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -292,10 +446,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -312,10 +477,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -332,10 +508,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -352,10 +539,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -372,10 +570,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -392,10 +601,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -412,10 +632,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -432,10 +663,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -452,10 +694,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -472,10 +725,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -492,10 +756,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -512,10 +787,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -532,10 +818,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -552,10 +849,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -572,10 +880,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -592,10 +911,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -612,10 +942,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -632,10 +973,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -652,10 +1004,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -672,10 +1035,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -692,10 +1066,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -712,10 +1097,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -732,10 +1128,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -752,10 +1159,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -772,10 +1190,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -792,10 +1221,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -812,10 +1252,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -832,10 +1283,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -852,10 +1314,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -872,10 +1345,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -892,10 +1376,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -912,10 +1407,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -932,10 +1438,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -952,10 +1469,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -972,10 +1500,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -992,10 +1531,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1012,10 +1562,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1032,10 +1593,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1052,10 +1624,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1072,10 +1655,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1092,10 +1686,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1112,10 +1717,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1132,10 +1748,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1152,10 +1779,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1172,10 +1810,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1192,10 +1841,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1212,10 +1872,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1232,10 +1903,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1252,10 +1934,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1272,10 +1965,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1292,10 +1996,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1312,10 +2027,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1332,10 +2058,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1352,10 +2089,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1372,10 +2120,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1392,10 +2151,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1412,10 +2182,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1432,10 +2213,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1452,10 +2244,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1472,10 +2275,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1492,10 +2306,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1512,10 +2337,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1532,10 +2368,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1552,10 +2399,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1572,10 +2430,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1592,10 +2461,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1612,10 +2492,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1632,10 +2523,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1652,10 +2554,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1672,10 +2585,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1692,10 +2616,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1712,10 +2647,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1732,10 +2678,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1752,10 +2709,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1772,10 +2740,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1792,10 +2771,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1812,10 +2802,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1832,10 +2833,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1852,10 +2864,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1872,10 +2895,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1892,10 +2926,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1912,10 +2957,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1932,10 +2988,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1952,10 +3019,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1972,10 +3050,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1992,10 +3081,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2012,10 +3112,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2032,10 +3143,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2052,10 +3174,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2072,10 +3205,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2092,10 +3236,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2112,10 +3267,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2132,10 +3298,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2152,10 +3329,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2172,10 +3360,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2192,10 +3391,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2212,10 +3422,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2232,10 +3453,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2252,10 +3484,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2272,10 +3515,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2292,10 +3546,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2312,10 +3577,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -2332,10 +3608,21 @@
     "launchFiles": [
       {
         "name": "retroarch-append.cfg",
-        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\n"
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\nlog_dir = \"/galleon/launch\"\nlog_to_file = \"true\"\nlog_to_file_timestamp = \"false\"\nlog_verbosity = \"true\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\n"
       }
     ],
-    "session": [],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   }
