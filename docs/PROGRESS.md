@@ -6844,3 +6844,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M3-04; `passes` stays false until `network.resume` passes on the Deck.
 - Next: M3-04 is complete in CI. Gate 1's Deck number for G1-4 sits a tenth of a millisecond over at a refresh rate just under 60 Hz; `needs-human` #617 asks how 16.7 ms is read on such a display (safe default: as written, from 2026-12-10 00:15 UTC).
+
+## 2026-12-07 00:35 UTC session cse_0178hDCA6NL7oxrJcTbntfLB (routine run)
+
+- Device results: DEVICE-RESULTS 4688f81d51e67047638a527de19120f7910261d5@deck complete (main after #614; no app change since bdd0a58). No safety failure, no regression, nothing newly passing; `--apply` not run. `grid.scroll@held` again p95 16.8 ms, dropped 1.0%, idle p95 16.8, 59.855 Hz: the same reading #617 asks about.
+- Previous unit: #616 (M3-04 part 5, `network.resume`), merged at aa2346886b24cdc4075232c952c4f1ace6baa50f. Evaluator: PASS on the second pass. CI: x64 12:17, arm64 2:23. #592 parked with what to read on the next Deck run.
+- Opened `needs-human` #617: how G1-4's 16.7 ms is read on the Deck's 59.855 Hz display (recommendation: one refresh of the display measured when longer than 16.7 ms; safe default: as written, from 2026-12-10 00:15 UTC).
+- Device / acceptance: M3-04 READY-FOR-DEVICE; its informational acceptance item now has steps (ACCEPTANCE.md, 26 minutes). #505's safe default applies on 2026-12-07, #579's on 2026-12-09, #617's on 2026-12-10.
+- Next: the x64 leg has run over the 10-minute target on the last four PRs (10:27 to 12:17), under the 20-minute limit; trimming it is the next unit (CLAUDE.md, CI time budget). Then #505's safe default once its date passes.
+- Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held.
