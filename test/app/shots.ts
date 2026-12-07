@@ -280,6 +280,39 @@ async function setup(): Promise<void> {
 }
 
 /**
+ * The on-screen keyboard over the sign-in screen (M3-06), opened with the pad
+ * on the address, which carries an address already so the text line shows.
+ */
+async function setupKeyboard(): Promise<void> {
+  const server = await startFakeRomm()
+  const app = await startApp({
+    baseUrl: server.baseUrl,
+    token: server.token,
+    signedOut: true,
+    viewport: NOVA,
+    home: join(HOMES, 'setup-keyboard')
+  })
+  try {
+    await attempt('setup-keyboard', async () => {
+      await app.waitFor(`document.querySelector('[data-field="server"]')`, 'the sign-in screen')
+      await app.choose('[data-field="server"]')
+      await app.waitFor(`document.activeElement?.tagName === 'INPUT'`, 'the caret in the address')
+      await app.type('https://romm.example.org')
+      await app.press('Escape')
+      await app.waitFor(`document.activeElement?.tagName !== 'INPUT'`, 'the caret to come back')
+      const pad = await app.plugInPad()
+      await pad.tap(0)
+      await app.waitFor(`document.querySelector('.osk')`, 'the keyboard')
+      await shoot(app, 'setup-keyboard')
+      await pad.unplug()
+    })
+  } finally {
+    await app.stop()
+    await server.close().catch(() => undefined)
+  }
+}
+
+/**
  * The pairing screen as the owner approves it (M1-22): the instruction, QR
  * code, code and address together; then the same screen once RomM said no,
  * with the way to a new code.
@@ -864,6 +897,7 @@ if (wanted('settings-startup')) await startOnBoot()
 if (wanted('quit-gamemode')) await quitGameMode()
 if (wanted('library-steam') || wanted('running-steam')) await steamRunning()
 await setup()
+if (wanted('setup-keyboard')) await setupKeyboard()
 if (wanted('setup-pairing')) await pairingScreens()
 if (wanted('setup-rommix')) await rommixOffer()
 contactSheet()

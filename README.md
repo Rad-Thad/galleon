@@ -212,6 +212,10 @@ device is lost.
 
 Search is bound on Home and in the Library; elsewhere the button does nothing.
 
+A text box picked with the pad opens Galleon's own keyboard: the D-pad moves
+between keys, A types, B deletes (and, with nothing left, closes it), Start is
+Done. Picked from a keyboard, the box takes the keys directly.
+
 X cancels the download the highlight is on in Downloads, or the one on a
 game's page, wherever a Cancel button is offered for it; everywhere else it
 opens Settings.
