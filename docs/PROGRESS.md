@@ -7395,3 +7395,18 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e (#660): ADR 0019's session mapping folder in Flycast's descriptor, with its unit tests and its device check.
+
+## 2026-12-07 23:20 UTC session cse_0178hDCBo4pw5qKepQGH6Hbf (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #672 (M7-12 part 2d, ADR 0019), merged at 325f520422fe3422ff329f40c5da73cfa276b251. Evaluator: PASS on the second review (the first failed a false reason for clearing the menu, a kept `btn_escape` bind and missing unknowns). CI: x64 7:33, arm64 1:10.
+- Worked on: M7-12 part 2e-a (tracking #660), this PR: `src/config/emulators/flycast/mapping.ts`, the pure half of ADR 0019.
+  - `flycastMappingFileName` and `flycastPadNamesFromLog`: the file Flycast looks for a pad's mapping in, and the pads its log says it opened.
+  - `flycastSessionMapping`: the session's copy of a player's mapping file, every `btn_menu` and `btn_escape` bind left out on every port, and with the sticks' numbers the menu as an L3+R3 combo held in any order (the file's version raised to 4, the first that reads combos, only then). Files older than the bind lists (version below 3) are not rewritten.
+  - Read as spec at Flycast v2.7, `InputMapping::set_button` replaces only a combo of the same size, so the player's binds on one stick alone are kept; the evaluator's note on #672 that they would go does not hold, and a test pins it.
+  - Nothing calls it yet; the descriptor's session folder, the SDL mapping and the device check come next.
+- Evidence: `mapping.test.ts` 8 pass. check.sh in the PR.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2e-b (#660): Flycast's default rebuilt from Steam's `SDL_GAMECONTROLLERCONFIG`, matched to a pad by GUID, and the sticks' numbers from it.
