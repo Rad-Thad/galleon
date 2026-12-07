@@ -690,6 +690,16 @@ describe('uninstalling', () => {
     assert.equal(existsSync(join(folder, 'OWN.EDAT')), true)
   })
 
+  test('a game recorded again keeps the extras placed for it', async () => {
+    const made = manager()
+    const extras = { root: '/c/emu/PSP/GAME', placed: ['/c/emu/PSP/GAME/ULUS10041/DLC1.EDAT'] }
+    const first = entry({ romId: 9, path: join(made.root, 'g.iso'), system: 'psp' })
+    made.store.addInstalled({ ...first, extras })
+    made.library.record({ ...first, sizeBytes: 5 })
+    assert.deepEqual(made.store.getInstalled(9)?.extras, extras)
+    assert.equal(made.store.getInstalled(9)?.sizeBytes, 5)
+  })
+
   test('uninstalling something that is not in the index is not an error', async () => {
     const { library } = manager()
 

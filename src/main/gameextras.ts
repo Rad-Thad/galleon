@@ -135,8 +135,8 @@ export async function placeExtras(options: {
  * Remove what `placeExtras` wrote, then each folder it leaves empty.
  *
  * Only files directly in a game's folder under `root` are touched: the paths
- * come back from the game's index entry, and a damaged entry must not be able
- * to reach a save or anything else of the player's. A folder still holding
+ * come back from the game's index entry, and a damaged path must not be able
+ * to reach past the extras folder that entry names, into a save beside it. A folder still holding
  * something afterwards holds something this did not put there, and stays.
  */
 export async function removeExtras(root: string, placed: readonly string[]): Promise<void> {
@@ -252,7 +252,14 @@ export async function placeGameExtras(options: {
     const current = index.getInstalled(romId)
     if (!current) return
     const all = [...new Set([...earlier, ...placed])].sort()
-    const { extras: _previous, ...rest } = current
+    const { extras: previous, ...rest } = current
+    // Unchanged is not written: the whole index is rewritten for any change.
+    if (
+      (previous?.root ?? root) === root &&
+      JSON.stringify(previous?.placed ?? []) === JSON.stringify(all)
+    ) {
+      return
+    }
     index.addInstalled(all.length > 0 ? { ...rest, extras: { root, placed: all } } : rest)
   }
 

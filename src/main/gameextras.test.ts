@@ -349,8 +349,10 @@ test('the claim is made while the files are still absent', async () => {
       root: g.root,
       launchPath: g.launchPath
     })
-    // First write: both named, neither there yet. Second: both there.
-    assert.deepEqual(seen, [false, false, true, true])
+    // One write: both named, neither there yet. Narrowing changes nothing,
+    // so it writes nothing.
+    assert.deepEqual(seen, [false, false])
+    assert.equal(idx.writes.length, 1)
   } finally {
     await rm(g.base, { recursive: true, force: true })
   }
@@ -404,6 +406,54 @@ test('a launch whose placement fails keeps the record it had, and names nothing 
       }),
       null
     )
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('a failed placement leaves what earlier launches placed recorded', async () => {
+  const g = await game()
+  try {
+    const idx = index(g)
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    const before = idx.getInstalled(7)?.extras
+    assert.equal(before?.placed.length, 2)
+    await mkdir(join(g.gameDir, 'zz', 'BROKEN.EDAT'), { recursive: true })
+    const entry = idx.getInstalled(7)
+    if (entry) idx.addInstalled({ ...entry, files: [...entry.files, 'zz/BROKEN.EDAT'] })
+    await assert.rejects(
+      placeGameExtras({ index: idx, romId: 7, rule: RULE, root: g.root, launchPath: g.launchPath })
+    )
+    assert.deepEqual(idx.getInstalled(7)?.extras, before)
+    // And they are still on disk: a failure takes back only what it wrote.
+    assert.deepEqual((await readdir(join(g.root, 'ULUS10041'))).sort(), ['DLC1.EDAT', 'dlc2.edat'])
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('a launch with nothing new to place writes nothing to the index', async () => {
+  const g = await game()
+  try {
+    const idx = index(g)
+    const files = g.files.filter((file) => !/\.edat$/i.test(file))
+    const entry = idx.getInstalled(7)
+    if (entry) idx.addInstalled({ ...entry, files })
+    idx.writes.length = 0
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    assert.equal(idx.writes.length, 0)
   } finally {
     await rm(g.base, { recursive: true, force: true })
   }
