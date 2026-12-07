@@ -13,9 +13,10 @@ import type { SaveSync } from './saves.ts'
 import type { Store } from './store.ts'
 
 /**
- * A launch of a game with extras, outside a sandbox: they are in the
- * emulator's own folder for them before it starts, the game's index entry
- * names them, and a placement that fails does not stop the game.
+ * A launch of a game with extras: they are in the emulator's folder for them
+ * before it starts (the install's, or the sandbox's own in the self-test),
+ * the game's index entry names them, and a placement that fails does not stop
+ * the game.
  *
  * PPSSPP is named because its descriptor is the one that declares extras;
  * nothing of it is started; the command is a shell that reports what it finds.
@@ -160,6 +161,66 @@ test('a sandboxed launch leaves the install’s folder alone', async () => {
       emulator: emulator(m.configDir)
     })
     assert.equal(existsSync(join(m.configDir, 'ppsspp')), false)
+  } finally {
+    rmSync(m.root, { recursive: true, force: true })
+  }
+})
+
+test('a sandboxed launch places the DLC in the sandbox’s folder, never the install’s', async () => {
+  const m = made()
+  try {
+    const sandboxRoot = join(m.root, 'sandbox', 'config', 'ppsspp', 'PSP', 'GAME')
+    m.launcher.sandbox = () => ({
+      kind: 'run',
+      argv: [
+        '/bin/sh',
+        '-c',
+        `ls "${join(sandboxRoot, 'ULUS10041')}" > "${join(m.root, 'seen')}" 2>&1`
+      ],
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin' },
+      cwd: m.root,
+      exited: () => {},
+      signal: () => assert.fail('nothing asked it to stop'),
+      extrasRoot: sandboxRoot
+    })
+    await m.launcher.launch({
+      rom: { id: 7, fs_name: 'Test Game.iso' } as RommRom,
+      romPath: m.launchPath,
+      system: 'psp',
+      emulator: emulator(m.configDir)
+    })
+    assert.equal(readFileSync(join(m.root, 'seen'), 'utf8').trim(), 'DLC1.EDAT')
+    assert.equal(existsSync(join(m.configDir, 'ppsspp')), false)
+    assert.deepEqual(m.index.get(7)?.extras, {
+      root: sandboxRoot,
+      placed: [join(sandboxRoot, 'ULUS10041', 'DLC1.EDAT')]
+    })
+  } finally {
+    rmSync(m.root, { recursive: true, force: true })
+  }
+})
+
+test('a sandbox with no folder for extras places none', async () => {
+  const m = made()
+  try {
+    m.launcher.sandbox = () => ({
+      kind: 'run',
+      argv: ['/bin/sh', '-c', `: > "${join(m.root, 'seen')}"`],
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin' },
+      cwd: m.root,
+      exited: () => {},
+      signal: () => assert.fail('nothing asked it to stop'),
+      extrasRoot: null
+    })
+    await m.launcher.launch({
+      rom: { id: 7, fs_name: 'Test Game.iso' } as RommRom,
+      romPath: m.launchPath,
+      system: 'psp',
+      emulator: emulator(m.configDir)
+    })
+    assert.ok(existsSync(join(m.root, 'seen')))
+    assert.equal(existsSync(join(m.configDir, 'ppsspp')), false)
+    assert.equal(m.index.get(7)?.extras, undefined)
   } finally {
     rmSync(m.root, { recursive: true, force: true })
   }

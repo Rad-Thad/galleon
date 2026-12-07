@@ -7016,3 +7016,16 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M6-06 part 3 (#629).
 - Notes: the container restarted once mid-run; the run lock and the tree survived, and an evaluator that was mid-review finished after it. Evaluators run in worktrees under `.claude/worktrees/`, which the clone's `.git/info/exclude` now hides from the stop hook.
+
+## 2026-12-07 10:45 UTC session cse_0178hDCCMhNSADY62uFHGKJb (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #631 closed: `ci-times.mjs` gives the x64 10-PR median 9:50 (arm64 1:38), under the 10-minute target since #632.
+- Worked on: M6-06 part 3a (tracking #629), this PR: a sandboxed launch places the game's extras in the sandbox's own folder.
+  - `SandboxedStart.extrasRoot` (`launcher.ts`): the sandbox's folder for the game's extras, or null. The launcher places into it for a sandboxed launch and into the install's folder (`extrasRoot` of the emulator) otherwise; never the install's from the self-test.
+  - `childSandbox` (`selftestchildsave.ts`) resolves it from the descriptor's `extras` against the sandboxed state (the sandbox's config and data roots), and gives it only when it lies inside the sandbox.
+- Evidence: `launcherextras.test.ts` 6 pass (new: a sandboxed run, a shell for the emulator, finds `DLC1.EDAT` under the sandbox's `ULUS10041` and nothing under the install's folder, and the entry records the sandbox's root; a sandbox with no folder places none). `selftestchildsave.test.ts` 17 pass (new: PPSSPP's extras root is the sandbox's `config/ppsspp/PSP/GAME`; RetroArch's is null). `launchersandbox.test.ts` 3 pass. check.sh green (coverage 97.60/94.73/95.94) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M6-06 `passes: false`, and not READY-FOR-DEVICE yet: the `psp.dlc` scenario, its run.sh step and its proof in CI come in part 3c.
+- Next: M6-06 part 3b, the capped Range read of a disc's PARAM.SFO from the server; then 3c, the `psp.dlc` scenario and run.sh step.

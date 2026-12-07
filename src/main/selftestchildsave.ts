@@ -2,6 +2,7 @@ import { isAbsolute, relative, resolve } from 'node:path'
 import { emulatorById } from '@config/emulators'
 import type { EmulatorState, SandboxFolders, SavePaths } from '@config/emulators'
 import type { SandboxedStart } from './launcher.ts'
+import { extrasRoot } from './gameextras.ts'
 import { log } from './log.ts'
 import { descriptorContext, type SaveConfinement, type SaveTarget } from './saves.ts'
 import { fileSystemEnvironment } from './saveenv.ts'
@@ -67,10 +68,12 @@ export function saveFolders(paths: SavePaths): string[] {
  * `prepareSandbox` has laid the sandbox out.
  */
 export function savesInSandbox(paths: SavePaths, folders: SandboxFolders): boolean {
-  return saveFolders(paths).every((dir) => {
-    const rel = relative(folders.root, resolve(dir))
-    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
-  })
+  return saveFolders(paths).every((dir) => inSandbox(dir, folders))
+}
+
+function inSandbox(dir: string, folders: SandboxFolders): boolean {
+  const rel = relative(folders.root, resolve(dir))
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
 }
 
 /**
@@ -166,6 +169,10 @@ export function childSandbox(
     }
     if (!savesInSandbox(paths, plan.folders)) return skip('saves-outside-sandbox')
     const strays = straysToClear(plan)
+    // The game's extras go where the sandboxed emulator reads them, asked as
+    // the launch asks it of an install, and only ever inside the sandbox.
+    const rule = descriptor.extras
+    const extras = rule ? extrasRoot(rule, confined.emulator) : null
     log.info('selftest', 'the child plays in the sandbox', {
       emulator: emulator.id,
       biosFiles: prepared.biosFiles
@@ -179,7 +186,8 @@ export function childSandbox(
         clearStrays(strays)
       },
       // As the launch checks stop theirs: a flatpak's emulator, not its bwrap.
-      signal: (group, signal) => signalEmulator(group, signal)
+      signal: (group, signal) => signalEmulator(group, signal),
+      extrasRoot: extras && inSandbox(extras, plan.folders) ? extras : null
     }
   }
 }
