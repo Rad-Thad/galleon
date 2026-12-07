@@ -6923,3 +6923,13 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: controller input did not stop a typing under way, and Start was still pressed after it. Now the run's abort sets a stop flag in the page that the typing loop reads at each step, nothing is pressed after an abort, and the check skips `aborted-by-user`. The second pass is in the PR.
 - Device / acceptance: READY-FOR-DEVICE M3-06.
 - Next: the next in `next.mjs`. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+
+## 2026-12-07 04:25 UTC session cse_0178hDCAAjktACfU5LUDPHKj (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`).
+- Previous unit: #625 (M3-06 part 2, `keyboard.osk`), merged at 9f38a352bac8344cf602b6a44493592ec0e9d83f. Evaluator: FAIL, then PASS. CI: x64 10:49 and, after the abort fix, 10:47; arm64 1:38 and 1:44. READY-FOR-DEVICE M3-06; #623 commented, its claim removed.
+- This run merged #619 (M3-04 `passes`), #621 and #622 (M3-05), #624 and #625 (M3-06), and closed #505 (moot: RetroArch's core is on the Deck) and #592 (M3-04 passes).
+- Parked: M3-09 (tracking #626) on `claude/M3-09-quit-and-play`, no PR: `update.verify` shows and captures the staged update's notice and judges the quit-and-Play sentence under Steam (unit-tested). Its CI proof needs a release source only a self-test honours, served by the test server; the steps are on #626. No `agent-working` label is held.
+- Device / acceptance: the next Deck nightly should show `gamemode.detect` (and the Deck's Game Mode marks) and `keyboard.osk` for the first time. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M3-09 (#626) from its parked branch.
+- Notes: evaluators run in their own worktree; one switched the shared tree mid-run earlier today. Local `test:app` as root needs Electron through a `--no-sandbox` wrapper (`ELECTRON_EXEC_PATH`).
