@@ -87,7 +87,7 @@ import { fileSystemEnvironment } from './saveenv.ts'
 import { BIOS_TARGETS_CHECK, biosTargetsScenario } from './selftestbios.ts'
 import { MANUAL_CHECK, manualPage, manualScenario } from './selftestmanual.ts'
 import { STARTUP_CHECK, startupScenario, startupStart, watchHome } from './selfteststartup.ts'
-import { UPDATE_CHECK, updateScenario } from './selftestupdate.ts'
+import { UPDATE_CHECK, readyPage, updateScenario, updateSource } from './selftestupdate.ts'
 import { ADD_TO_STEAM_FLAG, addToSteamCommand } from './steam/addtosteamcli.ts'
 import { buildStamp } from './update.ts'
 import { missingCardTest, missingCardTestUnder, readVolumes } from './volumes.ts'
@@ -313,9 +313,24 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
           [
             UPDATE_CHECK,
             updateScenario({
-              rehearse: (dir, signal) => rommix.updates.rehearse(dir, signal),
+              rehearse: (dir, signal) =>
+                rommix.updates.rehearse(dir, signal, updateSource(process.env, true)),
               home: resolveRoot(),
-              installed: process.env.APPIMAGE ?? null
+              installed: process.env.APPIMAGE ?? null,
+              // The status as it is once an image is staged; nothing is
+              // staged for real, so no restart could pick anything up.
+              showReady: readyPage(
+                window.webContents,
+                () => ({
+                  ...rommix.updates.status,
+                  state: 'ready',
+                  latest: rommix.updates.status.latest ?? rommix.updates.status.current,
+                  readyPath: null
+                }),
+                () => rommix.updates.status,
+                rommix.updates.status.restartBlocked
+              ),
+              resultsDir: selfTest.request.resultsDir
             })
           ],
           [
