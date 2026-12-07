@@ -410,7 +410,23 @@ export const example: EmulatorDescriptor = {
    * ]
    * ```
    */
-  settingsEdits: undefined
+  settingsEdits: undefined,
+
+  /**
+   * Files a game carries that the emulator reads from a folder of its own
+   * rather than beside the game, such as a PSP game's DLC, which belongs on
+   * the memory stick under the game's title id. Each is copied to
+   * `dir/<folder>/` and removed with the game:
+   *
+   * ```ts
+   * extras: {
+   *   extensions: ['.edat'],
+   *   dir: { base: 'config', path: 'example/PSP/GAME' },
+   *   folder: 'psp-title-id'
+   * }
+   * ```
+   */
+  extras: undefined
 }
 
 /**

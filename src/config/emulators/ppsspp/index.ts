@@ -97,5 +97,15 @@ export const ppsspp: EmulatorDescriptor = {
   launch: ({ exec, romPath }) => [...exec, '--fullscreen', '--pause-menu-exit', romPath],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
-  settingsEdits: undefined
+  settingsEdits: undefined,
+  /**
+   * DLC: the `.EDAT` files a PSP row carries beside its disc. PPSSPP finds a
+   * game's DLC on its memory stick under `PSP/GAME/<title id>`, as a PSP does,
+   * and nowhere beside the disc.
+   */
+  extras: {
+    extensions: ['.edat'],
+    dir: { base: 'config', path: 'ppsspp/PSP/GAME' },
+    folder: 'psp-title-id'
+  }
 }

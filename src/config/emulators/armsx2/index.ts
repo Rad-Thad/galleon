@@ -177,5 +177,6 @@ export const armsx2: EmulatorDescriptor = {
    * the game formats it on first use. The default card is `Mcd001.ps2`
    * (`FileMcd_GetDefaultName`), a file, so a file without the key gets it.
    */
-  settingsEdits: () => [{ file: 'ARMSX2/inis/PCSX2.ini', ...ARMSX2_FOLDER_CARD }]
+  settingsEdits: () => [{ file: 'ARMSX2/inis/PCSX2.ini', ...ARMSX2_FOLDER_CARD }],
+  extras: undefined
 }

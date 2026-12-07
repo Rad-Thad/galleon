@@ -149,5 +149,6 @@ export const flycast: EmulatorDescriptor = {
    * and `no` and reads its keys with their case (`core/cfg/option.cpp`,
    * `core/cfg/ini.h`, `getVmuPath` in `core/oslib/oslib.cpp`).
    */
-  settingsEdits: () => [{ file: 'flycast/emu.cfg', ...FLYCAST_PER_GAME_VMU }]
+  settingsEdits: () => [{ file: 'flycast/emu.cfg', ...FLYCAST_PER_GAME_VMU }],
+  extras: undefined
 }
