@@ -7237,3 +7237,13 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none (`ci` feature). M7-11 `passes: false`.
 - Next: M7-11 part 2b, a channel for a session's core options in RetroArch, with an ADR: a launcher-owned options file named by `core_options_path` with `global_core_options` on, built from the player's own effective options (game, folder, per-core or global file, as `runloop_init_core_options_path` picks) with the session's on top. Then part 2c: the launcher drops the options `hardcoreRefuses` while `hardcoreOn`, with a notice in all four catalogues; `passes` flips.
+
+## 2026-12-07 17:15 UTC session cse_0178hDCDabYKHpt22dsBaPPE (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #656 (M7-11 part 2a, rcheevos' hardcore table and `hardcoreOn`), merged at ac5955d6523ad82892fa37bdce5d94d039c0d197. Evaluator: PASS. Its notes: the CSV branch is exact where rcheevos would expand wildcards in the value, which no table entry or real value reaches; line 2 is not met until parts 2b and 2c.
+- CI wall time: #656 x64 7:25, arm64 1:52.
+- Parked: M7-11 part 2b (#652). It needs an ADR on a core-options channel, and launch code that reads the player's effective options file the way RetroArch picks it. The steps are on #652; no `agent-working` label is held.
+- Stopped with M7-11 parts 2b and 2c and M7-12 still eligible. Each is a design-first unit and better started fresh.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-11 part 2b (#652), starting with ADR 0018 on core options in a session.
