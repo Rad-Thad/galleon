@@ -7420,5 +7420,6 @@ Lines the tooling reads (exact forms):
 - Parked: M7-12 part 2e-b (#660). The steps are on #660; no `agent-working` label is held.
 - Stopped with M7-12 part 2e-b onward still eligible. Rebuilding Flycast's default layout from Steam's SDL mapping is better started fresh.
 - Notes: init.sh found Docker's daemon down on the VM; `dockerd` started by hand answered.
+- This entry's first push failed the PR-body gate for want of a `Feature: none (<why>)` line, and editing the body does not run CI again, so the note was pushed again.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2e-b (#660).
