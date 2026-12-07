@@ -23,8 +23,27 @@ export interface ReadyShown {
   steam: boolean
   /** Whether the notice said to quit and press Play again. */
   quitExplained: boolean
+  /** Whether the panel offered to restart into the update. */
+  restartOffered: boolean
+  /** Whether the panel offered to quit in its place. */
+  quitOffered: boolean
   /** The notice as a PNG, or null. */
   png: Buffer | null
+}
+
+/** The variable that names a release to rehearse in place of the canary. */
+export const UPDATE_SOURCE_VARIABLE = 'GALLEON_UPDATE_SOURCE'
+
+/**
+ * The release `update.verify` rehearses, or null for the canary channel.
+ *
+ * Honoured only in a self-test, like the armadaOS root (ADR 0015): it lets CI
+ * serve a release of its own, and outside a self-test it would be a way to
+ * hand the updater an image nobody published.
+ */
+export function updateSource(env: NodeJS.ProcessEnv, selfTest: boolean): string | null {
+  if (!selfTest) return null
+  return env[UPDATE_SOURCE_VARIABLE]?.trim() || null
 }
 
 /** Where in the test home the rehearsal writes, emptied after the check. */
@@ -91,11 +110,15 @@ export function updateScenario(deps: UpdateDeps): Scenario {
     if (!shown) return result('fail', 'ready-not-shown')
     metrics.steam = shown.steam ? 1 : 0
     metrics.quitExplained = shown.quitExplained ? 1 : 0
+    metrics.restartOffered = shown.restartOffered ? 1 : 0
+    metrics.quitOffered = shown.quitOffered ? 1 : 0
     if (shown.png && deps.resultsDir) {
       writeWhole(join(deps.resultsDir, READY_SHOT), shown.png)
       evidence.push(READY_SHOT)
     }
     if (shown.steam && !shown.quitExplained) return result('fail', 'quit-not-explained')
+    if (shown.steam && shown.restartOffered) return result('fail', 'restart-offered')
+    if (shown.steam && !shown.quitOffered) return result('fail', 'quit-not-offered')
     if (!shown.png) return result('fail', 'ready-not-captured')
     return result('pass', null)
   }
@@ -112,8 +135,50 @@ async function fingerprint(path: string | null): Promise<string | null> {
   }
 }
 
-/** How long Settings is given to draw the staged update's notice. */
+/** How long Settings, its System tab and then the notice are each given to draw. */
 export const READY_WAIT_MS = 10_000
+
+/** The page script's wait for one element, `look`, up to `READY_WAIT_MS`. */
+function waiting(look: string): string {
+  return `(async () => {
+    const until = Date.now() + ${READY_WAIT_MS}
+    while (Date.now() < until) {
+      const found = (${look})()
+      if (found) return found
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    return null
+  })()`
+}
+
+/** Settings, then its System tab, where `UpdatePanel` is. True once both opened. */
+export const OPEN_SYSTEM_SCRIPT = `(async () => {
+  const menu = await ${waiting(`() => document.querySelector('.topbar__nav [data-route="settings"]')`)}
+  if (!menu) return false
+  menu.click()
+  const tab = await ${waiting(`() => document.querySelector('[data-screen="settings"] [data-tab="system"]')`)}
+  if (!tab) return false
+  tab.click()
+  return true
+})()`
+
+/** The staged update's notice, measured, with its text; null when it never drew. */
+export const NOTICE_SCRIPT = `(async () => {
+  const notice = await ${waiting(`() => document.querySelector('[data-update-ready]')`)}
+  if (!notice) return null
+  notice.scrollIntoView({ block: 'center' })
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
+  await frame()
+  await frame()
+  const r = notice.getBoundingClientRect()
+  return {
+    x: Math.floor(r.x), y: Math.floor(r.y),
+    width: Math.ceil(r.width), height: Math.ceil(r.height),
+    text: notice.textContent ?? '',
+    restart: Boolean(document.querySelector('[data-screen="settings"] [data-action="update-restart"]')),
+    quit: Boolean(document.querySelector('[data-screen="settings"] [data-action="update-quit"]'))
+  }
+})()`
 
 /**
  * The page's side of `showReady`: Settings, its System tab, and the notice of
@@ -121,6 +186,10 @@ export const READY_WAIT_MS = 10_000
  * updater's own status would be; `restore` sends the real one back however
  * it went. `quitText` is the sentence a Steam-started app shows in place of a
  * restart (`UpdateStatus.restartBlocked`), null when the app can restart.
+ *
+ * The staged status is sent only once Settings is open: the page asks for the
+ * updater's status once as it starts, and an answer arriving after a push
+ * would draw the real status over the staged one.
  */
 export function readyPage(
   contents: Pick<WebContents, 'send' | 'executeJavaScript' | 'capturePage'>,
@@ -129,51 +198,31 @@ export function readyPage(
   quitText: string | null
 ): () => Promise<ReadyShown | null> {
   return async () => {
+    if (!(await contents.executeJavaScript(OPEN_SYSTEM_SCRIPT, true))) return null
     contents.send('update:status', staged())
     try {
-      const rect = (await contents.executeJavaScript(
-        `(async () => {
-          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-          const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
-          const until = Date.now() + ${READY_WAIT_MS}
-          const waitFor = async (look) => {
-            while (Date.now() < until) {
-              const found = look()
-              if (found) return found
-              await sleep(50)
-            }
-            return null
-          }
-          const menu = await waitFor(() => document.querySelector('.topbar__nav [data-route="settings"]'))
-          if (!menu) return null
-          menu.click()
-          const tab = await waitFor(() => document.querySelector('[data-tab="system"]'))
-          if (!tab) return null
-          tab.click()
-          const notice = await waitFor(() => document.querySelector('[data-update-ready]'))
-          if (!notice) return null
-          notice.scrollIntoView({ block: 'center' })
-          await frame()
-          await frame()
-          const r = notice.getBoundingClientRect()
-          return {
-            x: Math.floor(r.x), y: Math.floor(r.y),
-            width: Math.ceil(r.width), height: Math.ceil(r.height),
-            text: notice.textContent ?? ''
-          }
-        })()`,
-        true
-      )) as { x: number; y: number; width: number; height: number; text: string } | null
+      const rect = (await contents.executeJavaScript(NOTICE_SCRIPT, true)) as {
+        x: number
+        y: number
+        width: number
+        height: number
+        text: string
+        restart: boolean
+        quit: boolean
+      } | null
       if (!rect) return null
       let png: Buffer | null = null
       if (rect.width > 0 && rect.height > 0) {
-        const { text: _text, ...area } = rect
+        const { x, y, width, height } = rect
+        const area = { x, y, width, height }
         const image = (await contents.capturePage(area)).toPNG()
         png = image.length ? image : null
       }
       return {
         steam: quitText !== null,
         quitExplained: quitText !== null && rect.text.includes(quitText),
+        restartOffered: rect.restart,
+        quitOffered: rect.quit,
         png
       }
     } finally {

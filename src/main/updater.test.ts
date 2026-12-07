@@ -672,6 +672,21 @@ describe('rehearsing the update for the self-test', () => {
     assert.deepEqual(readdirSync(dir), [])
   })
 
+  test('a release source given to the rehearsal is read in place of the canary', async () => {
+    const dir = scratch()
+    const { updater: subject } = updater()
+    const asked = serveCanary([image, 'SHA256SUMS'], sumsFor(BODY))
+
+    const rehearsal = await subject.rehearse(dir, undefined, 'http://127.0.0.1:9/api/canary.json')
+
+    assert.equal(rehearsal.failure, null)
+    assert.equal(asked[0], 'http://127.0.0.1:9/api/canary.json')
+    assert.equal(
+      asked.some((url) => url.endsWith('/releases/tags/canary')),
+      false
+    )
+  })
+
   test('a channel with no image for this machine, or no sums file, is named', async () => {
     const { updater: subject } = updater()
     serveCanary(['galleon-steam.sh', 'SHA256SUMS'], '')

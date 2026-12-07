@@ -219,7 +219,11 @@ export function UpdatePanel(): JSX.Element {
         ) : null}
 
         {state === 'ready' && !update?.restartBlocked ? (
-          <FocusButton icon="restart" onSelect={() => void window.rommix.updates.restart()}>
+          <FocusButton
+            icon="restart"
+            action="update-restart"
+            onSelect={() => void window.rommix.updates.restart()}
+          >
             {t('update.restartNow')}
           </FocusButton>
         ) : null}
@@ -230,6 +234,7 @@ export function UpdatePanel(): JSX.Element {
           <FocusButton
             icon="quit"
             variant="danger"
+            action="update-quit"
             onSelect={() => void window.rommix.system.quit()}
           >
             {t('app.quitRomMix')}

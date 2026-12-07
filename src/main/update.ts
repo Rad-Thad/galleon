@@ -823,9 +823,11 @@ export class Updater {
    *
    * `signal` ends it between any two steps and mid-transfer, so a self-test
    * stopped by the player is not held up by a whole image still downloading.
+   * `source` stands in for the canary release where the self-test was given
+   * one (`updateSource`); nothing else in the updater reads it.
    */
-  async rehearse(dir: string, signal?: AbortSignal): Promise<Rehearsal> {
-    const response = await this.ask(CANARY_API, 'application/vnd.github+json', signal)
+  async rehearse(dir: string, signal?: AbortSignal, source?: string | null): Promise<Rehearsal> {
+    const response = await this.ask(source ?? CANARY_API, 'application/vnd.github+json', signal)
     const asset = imageOf((await response.json()) as GithubRelease)
     if (!asset) return { failure: 'no-image', name: null, bytes: 0 }
     if (!asset.checksums) return { failure: 'no-checksums', name: asset.name, bytes: 0 }
