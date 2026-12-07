@@ -7370,3 +7370,15 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2d (#660), Flycast, starting with an ADR on how the session learns the pad's SDL name. Then RetroDECK and EmuDeck, the test that every offered emulator has an entry, and part 3 (the guide and the acceptance steps).
+
+## 2026-12-07 22:15 UTC session cse_0178hDCDLuGgy855TGhLppUE (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #670 (M7-12 part 2c, Eden), merged at a66c3c33e4abea3590ede5a44e7a9605dabdb6b6. Evaluator: PASS on the second review. CI: x64 8:24, arm64 2:17.
+  - The first review failed it: an empty sequence came back from Eden's own save on close as its default.
+  - Two earlier x64 runs failed only the PR-body gate, because the `Feature:` line was missing at first, and a rerun reads the body the run started with.
+- Parked: M7-12 part 2d (#660), Flycast, ADR first. The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 part 2d onward still eligible. The run's context had grown long, and part 2d starts with an ADR, which is better taken fresh.
+- Notes: Docker Hub answered 429 to init.sh's RomM pull on the VM; this unit needed no Docker.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2d (#660).
