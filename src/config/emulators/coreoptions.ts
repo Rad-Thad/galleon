@@ -61,7 +61,7 @@ export function readCoreOptionsConfig(
   const globalFile = values.get('core_options_path') || ''
   const flag = (key: string, fallback: boolean): boolean => {
     const value = values.get(key)
-    return value === undefined ? fallback : value.toLowerCase() === 'true'
+    return value === undefined ? fallback : ['true', '1'].includes(value.toLowerCase())
   }
   return {
     configDir,

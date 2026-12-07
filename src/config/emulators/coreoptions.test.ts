@@ -55,6 +55,8 @@ test("the player's config, read for where core options live", () => {
     ),
     { configDir: '/home/p/rc', globalFile: '/home/p/opts.cfg', gameSpecific: false, global: true }
   )
+  // RetroArch reads "1" as true too.
+  assert.equal(read('global_core_options = "1"\n').global, true)
   // Set to `default` or nothing, the folder of the config itself.
   assert.equal(read('rgui_config_directory = "default"\n').configDir, '/home/p/.config/retroarch')
   assert.equal(read('rgui_config_directory = ""\n').configDir, '/home/p/.config/retroarch')
