@@ -196,6 +196,9 @@ export class RommClient {
   /** Set only by the device self-test. See `offerSynthetic`. */
   private synthetic = false
 
+  /** Set only by the device self-test. See `sendThrough`. */
+  private send: ((url: string, init?: RequestInit) => Promise<Response>) | null = null
+
   constructor(private readonly store: Store) {
     this.registry = new DeviceRegistry(store, (path, init) => this.json(path, init))
   }
@@ -223,6 +226,15 @@ export class RommClient {
    */
   pinTo(baseUrl: string): void {
     this.pinned = baseUrl
+  }
+
+  /**
+   * Send every request through `send` from now on, or through `fetch` again
+   * with null: `network.resume`'s faults (`selftestfaults.ts`), which break
+   * connections as a network does and so reach every rule above unchanged.
+   */
+  sendThrough(send: ((url: string, init?: RequestInit) => Promise<Response>) | null): void {
+    this.send = send
   }
 
   /**
@@ -315,7 +327,7 @@ export class RommClient {
      */
     const attempt = async (): Promise<Response> => {
       try {
-        const res = await fetch(`${base}${path}`, {
+        const res = await (this.send ?? fetch)(`${base}${path}`, {
           // A server that accepts the connection and then says nothing
           // otherwise holds the screen for as long as the runtime's own default
           // allows, behind a button that has already been pressed. The deadline

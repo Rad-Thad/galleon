@@ -49,6 +49,8 @@ export interface Asked {
   authorization: string | null
   /** The range asked for, where one was — how a resumed transfer shows itself. */
   range: string | null
+  /** The `If-Range` sent with it, where one was. */
+  ifRange: string | null
   body: string
 }
 
@@ -742,20 +744,27 @@ function serveBytes(req: IncomingMessage, res: ServerResponse, bytes: Buffer): v
 const STEADY_CHUNK = 64 * 1024
 const STEADY_CHUNK_MS = 20
 
+/** The entity tag the big game is served under, so a resume can name it. */
+export const STEADY_ETAG = '"bigone-1"'
+
 /**
  * A file of `size` zeros, sent at a steady rate for as long as the other end
  * listens. A range with an end, the probe that asks whether the file can be
- * resumed, is answered at once.
+ * resumed, is answered at once. A range whose `If-Range` names another file
+ * is answered whole, as RFC 9110 says.
  */
 function serveSteadily(req: IncomingMessage, res: ServerResponse, size: number): void {
-  const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '')
+  const ifRange = req.headers['if-range']
+  const stale = ifRange !== undefined && ifRange !== STEADY_ETAG
+  const range = stale ? null : /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '')
   const from = range ? Number(range[1]) : 0
   if (range?.[2]) {
     const to = Number(range[2])
     res.writeHead(206, {
       'Content-Type': 'application/octet-stream',
       'Content-Length': to - from + 1,
-      'Content-Range': `bytes ${from}-${to}/${size}`
+      'Content-Range': `bytes ${from}-${to}/${size}`,
+      ETag: STEADY_ETAG
     })
     res.end(Buffer.alloc(to - from + 1))
     return
@@ -764,6 +773,7 @@ function serveSteadily(req: IncomingMessage, res: ServerResponse, size: number):
     'Content-Type': 'application/octet-stream',
     'Content-Length': size - from,
     'Accept-Ranges': 'bytes',
+    ETag: STEADY_ETAG,
     ...(from > 0 ? { 'Content-Range': `bytes ${from}-${size - 1}/${size}` } : {})
   })
   const chunk = Buffer.alloc(STEADY_CHUNK)
@@ -1023,6 +1033,7 @@ export async function startFakeRomm(options: FakeRommOptions = {}): Promise<Fake
         path,
         authorization: req.headers.authorization ?? null,
         range: req.headers.range ?? null,
+        ifRange: (req.headers['if-range'] as string | undefined) ?? null,
         body: Buffer.concat(chunks).toString()
       })
 
