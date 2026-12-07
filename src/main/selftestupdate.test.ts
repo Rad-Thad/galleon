@@ -3,7 +3,14 @@ import { afterEach, describe, test } from 'node:test'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { REHEARSAL_DIR, UPDATE_CHECK, updateScenario, type UpdateDeps } from './selftestupdate.ts'
+import {
+  READY_SHOT,
+  REHEARSAL_DIR,
+  UPDATE_CHECK,
+  updateScenario,
+  type ReadyShown,
+  type UpdateDeps
+} from './selftestupdate.ts'
 import type { CheckResult, SelfTestRequest } from './selftest.ts'
 import type { Rehearsal } from './update.ts'
 
@@ -152,5 +159,62 @@ describe('update.verify', () => {
     const installed = join(scratch(), 'Galleon-aarch64.AppImage')
     writeFileSync(installed, 'the installed version')
     assert.equal((await check({ installed })).result, 'pass')
+  })
+})
+
+describe('update.verify, the staged update on screen (M3-09)', () => {
+  const shown = (over: Partial<ReadyShown> = {}): ReadyShown => ({
+    steam: true,
+    quitExplained: true,
+    png: Buffer.from('png'),
+    ...over
+  })
+
+  test('under Steam it passes once the notice says to quit and press Play, and keeps the shot', async () => {
+    const results = scratch()
+    const result = await check({ showReady: async () => shown(), resultsDir: results })
+    assert.deepEqual([result.result, result.reason], ['pass', null])
+    assert.deepEqual(result.evidence, [READY_SHOT])
+    assert.ok(existsSync(join(results, READY_SHOT)))
+    assert.equal(result.metrics.steam, 1)
+    assert.equal(result.metrics.quitExplained, 1)
+  })
+
+  test('under Steam a notice that does not say so fails', async () => {
+    const result = await check({
+      showReady: async () => shown({ quitExplained: false }),
+      resultsDir: scratch()
+    })
+    assert.deepEqual([result.result, result.reason], ['fail', 'quit-not-explained'])
+  })
+
+  test('outside Steam a restart is offered instead, recorded and not judged', async () => {
+    const result = await check({
+      showReady: async () => shown({ steam: false, quitExplained: false }),
+      resultsDir: scratch()
+    })
+    assert.deepEqual([result.result, result.reason], ['pass', null])
+    assert.equal(result.metrics.steam, 0)
+  })
+
+  test('a notice never drawn, or not captured, fails', async () => {
+    assert.equal((await check({ showReady: async () => null })).reason, 'ready-not-shown')
+    assert.equal(
+      (await check({ showReady: async () => shown({ png: null }), resultsDir: scratch() })).reason,
+      'ready-not-captured'
+    )
+  })
+
+  test('a rehearsal that failed never stages anything', async () => {
+    let asked = false
+    const result = await check({
+      rehearse: async () => ({ ...GOOD, failure: 'no-image' }),
+      showReady: async () => {
+        asked = true
+        return shown()
+      }
+    })
+    assert.equal(result.reason, 'no-image')
+    assert.equal(asked, false)
   })
 })

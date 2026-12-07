@@ -168,7 +168,7 @@ export function UpdatePanel(): JSX.Element {
       ) : null}
 
       {state === 'ready' && update?.latest ? (
-        <div className="notice notice--ok">
+        <div className="notice notice--ok" data-update-ready>
           <div>
             {/* Where Steam owns the process, "restart" is quit and press Play,
                 and saying so is the difference between one press and a session
