@@ -356,6 +356,13 @@ nds_payload='roms/nds/galleon-nds-hello.nds'
 if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$nds_payload"; then
   set -- "$@" --payload "melonds=$nds_payload" --check launch.melonds --check exit.melonds
 fi
+# The two-disc playlist, in RetroArch with PCSX ReARMed: its own BIOS boots
+# the homebrew discs, where the system's default core needs the owner's dump.
+playlist_payload='roms/psx/galleon-ps1-twodisc.m3u'
+if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$playlist_payload"; then
+  set -- "$@" --playlist "retroarch=$playlist_payload" --playlist-variant pcsx_rearmed \
+    --check multidisc.playlist
+fi
 if [ -n "$target_gameid" ]; then
   set -- "$@" --check steam.launch --steam-target "$target_gameid"
 fi

@@ -501,6 +501,11 @@ export interface SandboxContext {
    * recipe looks for a marker beside both.
    */
   readonly installTarget: string
+  /**
+   * The way of running the system the launch asks for (a `LaunchVariant`'s
+   * id), or undefined for the emulator's own choice.
+   */
+  readonly variant?: string
   readonly folders: SandboxFolders
   /**
    * The owner's own install, to read from and never to write: where a recipe

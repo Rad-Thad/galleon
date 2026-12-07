@@ -12,6 +12,7 @@ asked for: they are what keep a device run from leaving a trace.
   selftestrequest.py write --home H --sha S [--version V] --budget SECONDS
       [--deadline EPOCH_SECONDS] --results D [--handshake D] --check ID ... [--profile NAME ...]
       [--payload EMULATOR=PATH ...] [--saving EMULATOR ...] [--screenshot NAME ...]
+      [--playlist EMULATOR=PATH [--playlist-variant VARIANT]]
       [--steam-target GAMEID] [--fake-romm-url URL --fake-romm-token-file PATH]
   selftestrequest.py remove --home H    the request and the app's taken copy
 
@@ -54,13 +55,15 @@ def _fake_romm(url, token_file, control_url):
 
 
 def request(sha, version, budget, results, handshake, checks, profiles, payloads, saving, screenshots,
-            deadline=None, steam_target=None, fake_romm=None):
+            deadline=None, steam_target=None, fake_romm=None, playlist=None):
     """The request as the app expects it, or RequestError naming what is wrong.
 
     `deadline` is when the app's run must end, in seconds since the epoch; the
     app writes its summary by whichever comes first of it and the budget.
     `fake_romm` is the fake RomM's (base URL, token file, control URL), or
     None; the control URL may be None, since only saves.journal steers it.
+    `playlist` is multidisc.playlist's (emulator, payload path, variant), the
+    variant None for the emulator's own choice, or None for no playlist.
     """
     if not SHA.fullmatch(sha):
         raise RequestError("the sha is not a full commit")
@@ -81,6 +84,12 @@ def request(sha, version, budget, results, handshake, checks, profiles, payloads
     unknown = [emulator for emulator in saving if emulator not in payloads]
     if unknown:
         raise RequestError(f"saving payloads without a payload: {', '.join(unknown)}")
+    if playlist is not None:
+        emulator, path, variant = playlist
+        if not emulator or not path or "\0" in path or os.path.isabs(path):
+            raise RequestError("the playlist is not an emulator and a payload in the test home")
+        if variant is not None and not variant:
+            raise RequestError("the playlist's variant is empty")
     if fake_romm is not None:
         url, token_file, control_url = fake_romm
         if not _loopback(url):
@@ -109,6 +118,11 @@ def request(sha, version, budget, results, handshake, checks, profiles, payloads
         record["version"] = version
     if steam_target is not None:
         record["steamTarget"] = steam_target
+    if playlist is not None:
+        emulator, path, variant = playlist
+        record["playlist"] = {"emulator": emulator, "payload": path}
+        if variant is not None:
+            record["playlist"]["variant"] = variant
     if deadline is not None:
         record["deadline"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(deadline))
     return record
@@ -168,6 +182,8 @@ def main(argv=None):
     put.add_argument("--saving", action="append", default=[])
     put.add_argument("--screenshot", action="append", default=[])
     put.add_argument("--steam-target")
+    put.add_argument("--playlist", type=_payload)
+    put.add_argument("--playlist-variant")
     put.add_argument("--fake-romm-url")
     put.add_argument("--fake-romm-token-file")
     put.add_argument("--fake-romm-control-url")
@@ -185,7 +201,11 @@ def main(argv=None):
             fake_romm = (args.fake_romm_url, args.fake_romm_token_file, args.fake_romm_control_url)
         record = request(args.sha, args.version, args.budget, args.results, args.handshake,
                          args.check, args.profile, dict(args.payload), args.saving, args.screenshot,
-                         args.deadline, args.steam_target, fake_romm)
+                         args.deadline, args.steam_target, fake_romm,
+                         None if args.playlist is None
+                         else (*args.playlist, args.playlist_variant))
+        if args.playlist is None and args.playlist_variant is not None:
+            raise RequestError("a playlist variant without a playlist")
         write(args.home, record)
     except (RequestError, OSError) as error:
         print(f"selftestrequest.py: {error}", file=sys.stderr)

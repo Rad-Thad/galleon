@@ -104,6 +104,29 @@ class SelfTestRequestTest(unittest.TestCase):
         self.assertEqual(self.write()[0], 0)
         self.assertNotIn("steamTarget", self.read())
 
+    def test_the_playlist_is_written_with_its_variant_only_when_given(self):
+        self.assertEqual(self.write("--playlist", "retroarch=roms/psx/two.m3u",
+                                    "--playlist-variant", "pcsx_rearmed")[0], 0)
+        self.assertEqual(self.read()["playlist"], {
+            "emulator": "retroarch", "payload": "roms/psx/two.m3u", "variant": "pcsx_rearmed"})
+        self.assertEqual(self.write("--playlist", "retroarch=roms/psx/two.m3u")[0], 0)
+        # Left out rather than null, for the emulator's own choice.
+        self.assertEqual(self.read()["playlist"], {
+            "emulator": "retroarch", "payload": "roms/psx/two.m3u"})
+
+    def test_no_playlist_leaves_the_field_out(self):
+        self.assertEqual(self.write()[0], 0)
+        self.assertNotIn("playlist", self.read())
+
+    def test_a_playlist_outside_the_home_or_a_lone_variant_is_refused(self):
+        for extra in (("--playlist", "retroarch=/roms/two.m3u"),
+                      ("--playlist", "retroarch=roms/psx/two.m3u", "--playlist-variant", ""),
+                      ("--playlist-variant", "pcsx_rearmed")):
+            with self.subTest(extra=extra):
+                code, _ = self.write(*extra)
+                self.assertEqual(code, selftestrequest.ERROR_EXIT)
+                self.assertFalse(os.path.exists(os.path.join(self.home, selftestrequest.NAME)))
+
     def test_refuses_what_the_app_would_refuse_and_writes_nothing(self):
         cases = [
             ("--sha", "abc"),

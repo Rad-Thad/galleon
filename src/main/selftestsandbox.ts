@@ -187,6 +187,7 @@ export function planSandbox(request: SandboxRequest): SandboxPlan {
   const folders = sandboxFolders(home, descriptor.id)
   const recipe = descriptor.sandbox({
     system,
+    ...(variant === undefined ? {} : { variant }),
     installKind: install.kind,
     installRef: install.ref,
     installTarget: target,

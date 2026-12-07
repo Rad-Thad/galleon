@@ -7165,3 +7165,22 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none yet. M6-08 `passes: false`, not READY-FOR-DEVICE. RetroArch's recipe does not yet choose the core by the variant, so the sandbox would start PS1's default core, which needs a real BIOS. That comes with part 3b.
 - Next: M6-08 part 3b. The recipe takes the plan's variant for the core. run.sh and the request writer gain `--playlist` with the PS1 payload, RetroArch and `pcsx_rearmed`, and run.sh asks for `multidisc.playlist`. Then READY-FOR-DEVICE M6-08.
+
+## 2026-12-07 18:05 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #650 (M6-08 part 3a, the `multidisc.playlist` scenario), merged at adec531854dd2852c951bf3cd52ff4ae526522ee. Evaluator: PASS (it read RetroArch v1.21.0 as spec for the log line and file). CI: x64 8:01, arm64 1:34.
+- Worked on: M6-08 part 3b (tracking #639), this PR: the check asked for on the device.
+  - `SandboxContext.variant`: `planSandbox` tells the recipe the variant, and RetroArch's recipe takes that variant's core, as `launch` does. It also pins `user_language` to English, since the line `COMMANDS.log` confirms the disc by is translated (the evaluator's note on #650).
+  - The request writer (`selftestrequest.py`): `--playlist EMULATOR=PATH` and `--playlist-variant`. The variant is left out when not given, and a path outside the home, an empty variant, or a variant without a playlist is refused. The app also takes a null variant.
+  - run.sh: with the playlist copied, it asks for `multidisc.playlist` with RetroArch and `pcsx_rearmed`, whose own BIOS boots the homebrew. TESTING.md says so.
+- Evidence:
+  - `selftestsandbox.test.ts` 89 pass. New: with only `pcsx_rearmed`'s core on the machine, the variant plans a run and no variant skips on `swanstation_libretro.so` missing; this fails with the variant taken out of the recipe. `user_language` is "0".
+  - `test_selftestrequest.py` 18 pass (three new).
+  - `device-bundle-requests.test.ts` 17 pass: run.sh's request names the playlist and the check with the five PS1 files copied, and neither when the payloads are not the pinned bytes.
+  - `selftest.test.ts` takes a null variant.
+  - check.sh green (coverage 97.56/94.65/95.90) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- READY-FOR-DEVICE M6-08. `multidisc.playlist` runs on the next Deck nightly. It needs RetroArch's flatpak with the `pcsx_rearmed` core installed. Without it the check is a skip (`cannot-sandbox`, `needed-file-missing`), which never counts as a pass. #639 stays open until a Deck run shows it passing.
+- Next: the next eligible unit from `next.mjs` (M7-11 or M7-12).
