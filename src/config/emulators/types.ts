@@ -755,8 +755,8 @@ interface EmulatorFields {
   readonly extras: GameExtras | undefined
 
   /**
-   * Commands the running emulator takes from Galleon as datagrams on
-   * loopback, where its sandbox turns them on (see `EmulatorCommands`).
+   * Commands the running emulator takes from Galleon as datagrams, where its
+   * sandbox turns them on (see `EmulatorCommands`).
    */
   readonly commands: EmulatorCommands | undefined
 }
@@ -765,11 +765,12 @@ interface EmulatorFields {
 export type EmulatorAction = 'next-disc'
 
 /**
- * Commands a running emulator listens for on a loopback UDP port.
+ * Commands a running emulator listens for on a UDP port.
  *
- * Only the sandbox turns the listener on, so nothing beyond the self-test's
- * own emulator ever hears them. An action can take several datagrams, sent in
- * order.
+ * Galleon sends them only to loopback. The emulator's listener may answer on
+ * every interface, so only the sandbox recipe turns it on, for the
+ * self-test's own run, never a player's launch. An action can take several
+ * datagrams, sent in order.
  */
 export interface EmulatorCommands {
   readonly port: number

@@ -428,9 +428,9 @@ export const example: EmulatorDescriptor = {
    */
   extras: undefined,
   /**
-   * Commands the running emulator takes as datagrams on a loopback port,
-   * which only its sandbox recipe turns on. The datagrams for each action are
-   * sent in order:
+   * Commands the running emulator takes as datagrams on a UDP port, which
+   * Galleon sends to loopback and only its sandbox recipe turns on. The
+   * datagrams for each action are sent in order:
    *
    * ```ts
    * commands: { port: 55400, actions: { 'next-disc': ['NEXT_DISC'] } }

@@ -140,6 +140,15 @@ const FOLDER_OVERRIDES = [
 const STARTUP_TEMP = '/tmp/retroarch-tmp'
 
 /**
+ * RetroArch's network commands (`command.c`'s list). A disc is changed with
+ * the tray open, as on the console: open it, take the next disc, close it.
+ */
+const COMMANDS: EmulatorCommands = {
+  port: 55355,
+  actions: { 'next-disc': ['DISK_EJECT_TOGGLE', 'DISK_NEXT', 'DISK_EJECT_TOGGLE'] }
+}
+
+/**
  * RetroArch started on a config of the sandbox's own, with the folders it
  * writes to named in an appended one.
  *
@@ -155,15 +164,6 @@ const STARTUP_TEMP = '/tmp/retroarch-tmp'
  * folder variable inherited from the session would win over the appended
  * config, so none reaches it.
  */
-/**
- * RetroArch's network commands (`command.c`'s list). A disc is changed with
- * the tray open, as on the console: open it, take the next disc, close it.
- */
-const COMMANDS: EmulatorCommands = {
-  port: 55355,
-  actions: { 'next-disc': ['DISK_EJECT_TOGGLE', 'DISK_NEXT', 'DISK_EJECT_TOGGLE'] }
-}
-
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
   // The flatpak's cores are found only through its own config: a core built
   // for the host, named by a native RetroArch's, may not load in its runtime.
@@ -191,7 +191,9 @@ function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
     screenshot_directory: joinPath(folders.data, 'screenshots'),
     cache_directory: joinPath(folders.data, 'cache'),
     log_dir: joinPath(folders.data, 'logs'),
-    // The listener `commands` speaks to, on loopback, in the sandbox only.
+    // The listener `commands` speaks to. RetroArch binds it on every
+    // interface, so it is turned on here, for the sandbox's run, and nowhere
+    // else.
     network_cmd_enable: 'true',
     network_cmd_port: String(COMMANDS.port)
   }
