@@ -319,8 +319,13 @@ jobs:
         run: |
           shellcheck install.sh
           npm run test:install
+      # In shards side by side, each on a screen of its own: the suite is
+      # mostly waiting on windows, not on the runner's cores (see
+      # scripts/test-app.sh).
       - if: matrix.arch == 'x64'
         run: npm run test:app
+        env:
+          TEST_APP_SHARDS: 3
 
       # The armadaOS-only checks against the fixture root (M9-02), on both
       # legs: they stand in for the Nova, an arm64 device, until its one run
