@@ -7247,3 +7247,17 @@ Lines the tooling reads (exact forms):
 - Stopped with M7-11 parts 2b and 2c and M7-12 still eligible. Each is a design-first unit and better started fresh.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-11 part 2b (#652), starting with ADR 0018 on core options in a session.
+
+## 2026-12-07 17:45 UTC session cse_0178hDCDJfbHmHsVA74st1bf (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #656 (M7-11 part 2a), merged at ac5955d6523ad82892fa37bdce5d94d039c0d197; CI in its entry.
+- Worked on: M7-11 part 2b (tracking #652), this PR: a channel for a session's libretro core options in RetroArch, ADR 0018.
+  - A session setting in the `core-option` section (`CORE_OPTION_SECTION`) is a core option. With any, the launch writes `retroarch-core-options.cfg` into its own folder: the file RetroArch would have read for the game and core (`playerOptionsFile`: game, folder, per-core, then global, from the player's `retroarch.cfg` through `readCoreOptionsConfig`, as `runloop_init_core_options_path` in `runloop.c` picks, read as spec), with the session's options on top (`sessionOptionsFile`). The appended config names it in `core_options_path`, with `global_core_options` on and `game_specific_options` off. No session may set those three keys.
+  - `launchFiles` takes an optional `player` (home, config folder, file reader, ROM path); the launcher passes it. Core options without it, or for a core whose library name is unknown, are refused.
+  - The player's files are only read (the launcher test checks the game's `.opt` is unchanged).
+- Evidence: `coreoptions.test.ts` 8 pass; `launchercoreoptions.test.ts` 1 pass; session, registry and snapshot tests unchanged. check.sh green (coverage 97.58/94.66/95.84, `coreoptions.ts` 100/96.88/100) except `test:install` (the session's `rm` guard, failing the same on main; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none (`ci` feature). M7-11 `passes: false`.
+- Next: M7-11 part 2c: the launcher drops each session core option `hardcoreRefuses` names while `hardcoreOn`, with one notice in all four catalogues and a log line; tests with hardcore on and off; `passes` flips.
