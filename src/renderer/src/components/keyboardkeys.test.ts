@@ -48,5 +48,7 @@ describe('the on-screen keyboard', () => {
     assert.ok(can('url', 'https://romm.example.org:8080/a_b-c?x=1&y=%20~'))
     assert.ok(can('text', "Owner's Picks, 2-player @home!"))
     assert.ok(can('number', '192.168.0.10'))
+    assert.ok(can('text', '/home/deck/.var/app/My_Folder (2)'))
+    assert.ok(can('text', 'P@ss#w0rd$%^&*()+=;:"~\\'))
   })
 })

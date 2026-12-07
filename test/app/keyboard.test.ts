@@ -200,6 +200,31 @@ describe('the on-screen keyboard at sign-in', () => {
   })
 })
 
+describe('a box picked from a keyboard or the mouse after the pad', () => {
+  for (const [how, pick] of [
+    ['Enter', (app: App) => app.choose('[data-field="username"]')],
+    ['a click', (app: App) => app.click('[data-field="username"]')]
+  ] as const) {
+    test(`${how} gives the box the caret, not the on-screen keyboard`, async () => {
+      const app = apps[0]
+      const pad = await app.plugInPad()
+      // The pad was the last thing used, as on a device whose own pad is built in.
+      await reachField(app, pad, 'username')
+      const before = await fieldValue(app, 'username')
+      await pick(app)
+      await app.waitFor(
+        `document.activeElement?.dataset?.field === 'username'`,
+        'the caret in the box'
+      )
+      assert.equal(await app.read<boolean>(`!!document.querySelector('.osk')`), false)
+      await app.type('typed')
+      assert.equal(await fieldValue(app, 'username'), `${before}typed`)
+      await app.press('Escape')
+      await app.waitFor(`document.activeElement?.tagName !== 'INPUT'`, 'the caret to come back')
+    })
+  }
+})
+
 describe('the on-screen keyboard in the library', () => {
   test('Y from Home opens the search on the keyboard, and the pad narrows the library', async () => {
     const scenario = await startScenario()

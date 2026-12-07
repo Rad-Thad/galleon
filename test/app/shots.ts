@@ -156,6 +156,21 @@ async function signedIn(): Promise<void> {
       await shoot(app, 'library')
     })
 
+    // The on-screen keyboard's text layout over the library's search (M3-06),
+    // opened as the pad opens it: Y to the box, with a pad held.
+    if (wanted('library-keyboard'))
+      await attempt('library-keyboard', async () => {
+        await app.goTo('library')
+        await app.waitFor(`document.querySelector('[data-rom]')`, 'the library to fill')
+        const pad = await app.plugInPad()
+        await pad.tap(3)
+        await app.waitFor(`document.querySelector('.osk[data-osk-layout="text"]')`, 'the keyboard')
+        await shoot(app, 'library-keyboard')
+        await pad.tap(9)
+        await app.waitFor(`!document.querySelector('.osk')`, 'the keyboard to close')
+        await pad.unplug()
+      })
+
     // The Switch game, the one the scenario's stand-in emulator can start.
     await attempt('game', async () => {
       await app.goTo('library')

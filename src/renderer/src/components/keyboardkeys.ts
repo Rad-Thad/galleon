@@ -38,7 +38,11 @@ export const LAYOUTS: Record<KeyboardLayout, Key[][]> = {
     chars('qwertyuiop'),
     chars("asdfghjkl'"),
     chars('zxcvbnm,.-'),
-    [{ kind: 'shift' }, ...chars('@_!?&'), { kind: 'space' }, { kind: 'delete' }, { kind: 'done' }]
+    // The symbols a password or a folder is likely to hold, so neither is a
+    // box the pad cannot fill.
+    chars('@#$%&*()+='),
+    chars('/_!?:;"~^\\'),
+    [{ kind: 'shift' }, { kind: 'space' }, { kind: 'delete' }, { kind: 'done' }]
   ],
   url: [
     chars(DIGITS),

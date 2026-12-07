@@ -102,6 +102,8 @@ interface FocusContextValue {
    * "pad" and the press that picks are the same one.
    */
   currentInputKind(): InputKind
+  /** Record what the input being handled came from. See `useKeyboard`, `useGamepad`. */
+  noteInput(kind: InputKind): void
 }
 
 const FocusContext = createContext<FocusContextValue | null>(null)
@@ -849,7 +851,8 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
       onAction,
       reportAction,
       setInputSuspended,
-      currentInputKind
+      currentInputKind,
+      noteInput
     }),
     [
       register,
@@ -864,7 +867,8 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
       onAction,
       reportAction,
       setInputSuspended,
-      currentInputKind
+      currentInputKind,
+      noteInput
     ]
   )
 
@@ -975,7 +979,8 @@ export function useFocusable(options: {
   id?: string
 }): UseFocusableResult {
   const { onSelect, enabled = true, autoFocus = false, actionLabel } = options
-  const { register, isFocused, subscribeFocus, setFocus, reportAction } = useFocusContext()
+  const { register, isFocused, subscribeFocus, setFocus, reportAction, noteInput } =
+    useFocusContext()
   const layer = useContext(LayerContext)
   const zone = useContext(ZoneContext)
   const group = useContext(GroupContext)
@@ -1069,6 +1074,10 @@ export function useFocusable(options: {
         // and a click that ran its `onSelect` anyway was the one input that
         // could still reach it.
         if (!enabled) return
+        // A mouse is held beside a keyboard, never a pad: noted first, so a
+        // click on a text box gives it the caret rather than the on-screen
+        // keyboard, whatever was pressed before.
+        noteInput('keyboard')
         selectRef.current?.()
       },
       tabIndex: -1
