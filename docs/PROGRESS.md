@@ -7072,3 +7072,13 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none (`ci` feature). M7-02 `passes: false`: lines 1 and 3 are open.
 - Next: M7-02 part 2, each emulator's overlay with snapshot tests per system.
+
+## 2026-12-07 13:35 UTC session cse_0178hDCCMhNSADY62uFHGKJb (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #642 (M7-02 part 1, the ini overlay journal), merged at f4765c198577013cc9c7a120d7790c1f796ed93a. Evaluator: PASS. CI: x64 6:59, arm64 1:41. Its first head did not run CI: the branch was cut before #640's merge and conflicted in PROGRESS.md; main was merged in.
+- This run closed #631 (the x64 10-PR median at 9:50) and merged #637 and #638 (M6-06 parts 3a to 3c; READY-FOR-DEVICE M6-06, `psp.dlc`), #640 (M6-08 part 1) and #642 (M7-02 part 1). x64 on this run's PRs: 6:49, 8:15, 6:56, 6:59.
+- Parked: M6-08 (#639; part 2, the two-disc PS1 payload, then the `multidisc.playlist` scenario) and M7-02 (#641; part 2, each emulator's overlay with snapshot tests, with the evaluator's notes on the issue). No `agent-working` label held.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-02 part 2 (#641) or M6-08 part 2 (#639), whichever `next.mjs` and the picking rules give first.
+- Notes: Docker's daemon had a stale pid file after a container restart; removing the pid file and socket let `dockerd` start. Docker Hub then rate-limited the MariaDB pull, so `init.sh` did not bring up Docker RomM on the VM; CI runs those suites.
