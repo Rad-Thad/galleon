@@ -328,7 +328,9 @@ export interface LaunchContext {
  * It lasts for that session only: it goes on the command line, or into a
  * file of Galleon's own the emulator appends to its config, and the player's
  * own settings files are left as they are. `section` is what the emulator's
- * own syntax names before the key: `''` for RetroArch, whose config has none.
+ * own syntax names before the key: `''` for RetroArch, whose config has none,
+ * and `CORE_OPTION_SECTION` for a libretro core option, which RetroArch reads
+ * from an options file of the launch's own (ADR 0018).
  */
 export interface SessionSetting {
   section: string
@@ -773,7 +775,15 @@ interface EmulatorFields {
    */
   readonly launchFiles:
     | ((
-        ctx: Pick<LaunchContext, 'system' | 'variant' | 'session' | 'launcherDir'>
+        ctx: Pick<LaunchContext, 'system' | 'variant' | 'session' | 'launcherDir'> & {
+          /**
+           * The player's install and the game, for a file built from the
+           * player's own settings, such as a session's core options (ADR
+           * 0018). Absent where none are read; a session that needs them is
+           * then refused rather than built without the player's settings.
+           */
+          player?: Pick<SaveContext, 'home' | 'configDir' | 'env' | 'romPath'>
+        }
       ) => readonly LaunchFile[])
     | undefined
 

@@ -1,11 +1,24 @@
 import { coreForSystem, systemsWithCore } from '../../systems.ts'
-import { libretroCore, libretroSavePaths, readLibretroConfig } from '../libretro.ts'
+import {
+  CORE_OPTION_SECTION,
+  playerOptionsFile,
+  readCoreOptionsConfig,
+  sessionOptionsFile
+} from '../coreoptions.ts'
+import {
+  coreLibraryName,
+  libretroCore,
+  libretroSavePaths,
+  readLibretroConfig
+} from '../libretro.ts'
 import { joinPath } from '../savepaths.ts'
+import type { SaveContext } from '../savepaths.ts'
 import { checkedSessionSettings } from '../session.ts'
 import type {
   CoreContext,
   EmulatorCommands,
   EmulatorDescriptor,
+  LaunchFile,
   LaunchLog,
   LaunchVariant,
   RequiredCore,
@@ -168,19 +181,40 @@ const LAUNCH_LOG: LaunchLog = {
   ]
 }
 
-/** The keys of `LAUNCH_SETTINGS` and the launch's log, which no session may set. */
-const LAUNCH_KEYS = (LAUNCH_SETTINGS + launchLogSettings(''))
+/** The file a session's core options are read from, in the launch folder (ADR 0018). */
+const SESSION_CORE_OPTIONS = 'retroarch-core-options.cfg'
+
+/**
+ * What points RetroArch at `SESSION_CORE_OPTIONS`: the global options file is
+ * the one read, and game, folder and per-core files are not looked for
+ * (`runloop_init_core_options_path` in `runloop.c`), since the player's own
+ * are already in it.
+ */
+function coreOptionsSettings(launcherDir: string): string {
+  return (
+    `core_options_path = "${joinPath(launcherDir, SESSION_CORE_OPTIONS)}"\n` +
+    'global_core_options = "true"\ngame_specific_options = "false"\n'
+  )
+}
+
+/**
+ * The keys of `LAUNCH_SETTINGS`, the launch's log and the core options file,
+ * which no session may set.
+ */
+const LAUNCH_KEYS = (LAUNCH_SETTINGS + launchLogSettings('') + coreOptionsSettings(''))
   .split('\n')
   .filter(Boolean)
   .map((line) => line.split(' = ')[0])
 
 /**
- * A session's settings as lines of the appended config, after
+ * A session's frontend settings as lines of the appended config, after
  * `LAUNCH_SETTINGS`. RetroArch's config has no sections, and what every launch
- * needs is not for a session to change.
+ * needs is not for a session to change. Core options go elsewhere
+ * (`sessionCoreOptions`).
  */
-function appendedSession(session: readonly SessionSetting[] | undefined): string {
-  return checkedSessionSettings(session)
+function appendedSession(session: readonly SessionSetting[]): string {
+  return session
+    .filter(({ section }) => section !== CORE_OPTION_SECTION)
     .map(({ section, key, value }) => {
       if (section !== '' || LAUNCH_KEYS.includes(key)) {
         throw new Error(`session settings refused: not for RetroArch: ${key}`)
@@ -188,6 +222,47 @@ function appendedSession(session: readonly SessionSetting[] | undefined): string
       return `${key} = "${value}"\n`
     })
     .join('')
+}
+
+/**
+ * The options file for a session's core options (ADR 0018): the file
+ * RetroArch would have read for this game and core, from the player's own
+ * config, with the session's options on top. Without a config RetroArch has
+ * no options file of the player's to read either.
+ */
+function sessionCoreOptions(
+  options: readonly SessionSetting[],
+  system: string,
+  variant: string | undefined,
+  player: Pick<SaveContext, 'home' | 'configDir' | 'env' | 'romPath'> | undefined
+): string {
+  const library = coreLibraryName(chosenCore(system, variant))
+  if (player === undefined || library === null) {
+    throw new Error(`session settings refused: no core options for ${library ?? system}`)
+  }
+  const ctx = { system, home: player.home, configDir: player.configDir, env: player.env }
+  const configPath = configCandidates(ctx).find((path) => player.env.text(path) !== null)
+  if (configPath === undefined) return sessionOptionsFile(null, options)
+  const config = readCoreOptionsConfig(player.env.text(configPath) ?? '', configPath, player.home)
+  const source = playerOptionsFile(player.env, config, library, player.romPath)
+  return sessionOptionsFile(player.env.text(source), options)
+}
+
+/** A session's appended config, and its core options file when it has core options. */
+function sessionFiles(
+  ctx: Parameters<NonNullable<EmulatorDescriptor['launchFiles']>>[0]
+): readonly LaunchFile[] {
+  const session = checkedSessionSettings(ctx.session)
+  const options = session.filter(({ section }) => section === CORE_OPTION_SECTION)
+  const append = LAUNCH_SETTINGS + launchLogSettings(ctx.launcherDir) + appendedSession(session)
+  if (options.length === 0) return [{ name: LAUNCH_APPEND, content: append }]
+  return [
+    { name: LAUNCH_APPEND, content: append + coreOptionsSettings(ctx.launcherDir) },
+    {
+      name: SESSION_CORE_OPTIONS,
+      content: sessionCoreOptions(options, ctx.system, ctx.variant, ctx.player)
+    }
+  ]
 }
 
 /**
@@ -403,12 +478,7 @@ export const retroarch: EmulatorDescriptor = {
     ]
   },
   sandbox: sandboxRecipe,
-  launchFiles: ({ session, launcherDir }) => [
-    {
-      name: LAUNCH_APPEND,
-      content: LAUNCH_SETTINGS + launchLogSettings(launcherDir) + appendedSession(session)
-    }
-  ],
+  launchFiles: sessionFiles,
   sessionSettings: undefined,
   sessionIni: undefined,
   launchLog: LAUNCH_LOG,

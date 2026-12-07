@@ -19,6 +19,7 @@ import {
   signalProcessGroup,
   stopFlatpakApp
 } from './host.ts'
+import { fileSystemEnvironment } from './saveenv.ts'
 import { realHome } from './xdg.ts'
 import { log } from './log.ts'
 import { PlayReporter } from './playtime.ts'
@@ -458,7 +459,7 @@ export class Launcher {
       try {
         // Before the call, since a write that fails part-way has a journal.
         overlaid = !sandboxed
-        if (!sandboxed) await this.writeLaunchSettings(emulator, system, variant)
+        if (!sandboxed) await this.writeLaunchSettings(emulator, system, variant, romPath)
       } catch (cause) {
         return failure((cause as Error).message, command)
       }
@@ -793,7 +794,8 @@ export class Launcher {
   private async writeLaunchSettings(
     emulator: EmulatorState,
     system: string,
-    variant: string | undefined
+    variant: string | undefined,
+    romPath: string
   ): Promise<void> {
     const descriptor = emulatorById(emulator.id)
     const session = descriptor?.sessionSettings?.({ system, variant })
@@ -803,7 +805,13 @@ export class Launcher {
         system,
         variant,
         session,
-        launcherDir: launcherDir(emulator.id)
+        launcherDir: launcherDir(emulator.id),
+        player: {
+          home: realHome(),
+          configDir: emulator.configDir,
+          env: fileSystemEnvironment(),
+          romPath
+        }
       }) ?? []
     )
     // A log an earlier launch left is not this session's to read.
