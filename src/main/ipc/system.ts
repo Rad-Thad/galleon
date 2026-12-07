@@ -13,6 +13,7 @@ import type {
 } from '@shared/types'
 import type { RomMixApp } from '../app.ts'
 import { drivesOf } from '../disk.ts'
+import { inGameMode } from '../gamemode.ts'
 import { power, powerActions } from '../power.ts'
 import { askPowerHint } from '../powerhint.ts'
 import { readArmadaStatus, readPowerState } from '../powerstate.ts'
@@ -330,6 +331,9 @@ export function registerSystemIpc(rommix: RomMixApp, handle: Handle, host = '/')
    */
   handle('system:powerActions', (): Promise<PowerAction[]> => powerActions())
 
+  /** Whether quitting goes back to Steam's Game Mode. See `inGameMode`. */
+  handle('system:gameMode', (): boolean => inGameMode())
+
   /**
    * Whether the power profile hint is due. Asked when the interface comes
    * back to the front, which is when Steam or the player may have switched
@@ -379,7 +383,8 @@ export function registerSystemIpc(rommix: RomMixApp, handle: Handle, host = '/')
     // otherwise the emulator is orphaned, RomM goes on reporting the game as up,
     // and the session's saves are neither pushed nor written down. Sleep is the
     // one that genuinely skips it: a session that comes back from sleep comes
-    // back to the game it left.
+    // back to the game it left. Switching to the desktop ends the session
+    // Galleon runs in, so it counts with the two that end the process.
     if (action !== 'suspend') await rommix.shutdown()
     await power(action)
   })

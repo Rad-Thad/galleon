@@ -93,6 +93,8 @@ export const es: Catalog = {
   'app.turnOff': 'Apagar',
   'app.quit': 'Salir',
   'app.quitRomMix': 'Salir de Galleon',
+  'app.backToSteam': 'Volver a Steam',
+  'app.switchToDesktop': 'Cambiar al escritorio',
   'app.gettingReady': 'Preparando',
   'app.gameRunning': 'Juego en marcha',
   'app.emulatorHasFocus': 'El emulador tiene el control. Ciérralo para volver.',

@@ -18,6 +18,7 @@ import {
   Download,
   Eraser,
   File,
+  Monitor,
   Flag,
   FolderOpen,
   FolderTree,
@@ -184,6 +185,8 @@ export const ICONS = {
    * look like the row that closes a program.
    */
   powerOff: PowerOff,
+  /** Leaving Game Mode for the desktop session. */
+  desktop: Monitor,
   /** The scanned manual a game shipped with. */
   manual: BookOpen,
   /** One of a game's RetroAchievements. */

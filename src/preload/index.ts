@@ -192,6 +192,7 @@ const bridge: RomMixBridge = {
     quit: () => ipcRenderer.invoke('system:quit'),
     powerActions: () => ipcRenderer.invoke('system:powerActions'),
     power: (action: PowerAction) => ipcRenderer.invoke('system:power', action),
+    gameMode: () => ipcRenderer.invoke('system:gameMode'),
     powerHint: () => ipcRenderer.invoke('system:powerHint'),
     perfState: () => ipcRenderer.invoke('system:perfState'),
     perfSummary: (summary: PerfSummary) => ipcRenderer.invoke('system:perfSummary', summary),

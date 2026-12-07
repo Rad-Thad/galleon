@@ -90,6 +90,8 @@ export const fr: Catalog = {
   'app.turnOff': 'Éteindre',
   'app.quit': 'Quitter',
   'app.quitRomMix': 'Quitter Galleon',
+  'app.backToSteam': 'Retour à Steam',
+  'app.switchToDesktop': 'Passer au bureau',
   'app.gettingReady': 'Préparation',
   'app.gameRunning': 'Jeu en cours',
   'app.emulatorHasFocus': "L'émulateur a la main. Quittez-le pour revenir.",

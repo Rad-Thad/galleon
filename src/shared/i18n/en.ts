@@ -102,6 +102,8 @@ export const en = {
   'app.turnOff': 'Turn off',
   'app.quit': 'Quit',
   'app.quitRomMix': 'Quit Galleon',
+  'app.backToSteam': 'Back to Steam',
+  'app.switchToDesktop': 'Switch to Desktop',
   'app.gettingReady': 'Getting ready',
   'app.gameRunning': 'Game running',
   'app.emulatorHasFocus': 'The emulator has focus. Quit it to come back.',

@@ -11,8 +11,12 @@ import type { EmulatorState } from '../../config/emulators/types.ts'
  * For the session where RomMix is the whole of it — a television with no
  * desktop behind it — where the alternative to these is the power button on the
  * case. See `power`.
+ *
+ * `desktop` is Game Mode's own way out, Switch to Desktop: under Steam the
+ * machine's power belongs to Steam's menu, and it is offered instead of the
+ * other three. See `inGameMode`.
  */
-export type PowerAction = 'suspend' | 'reboot' | 'poweroff'
+export type PowerAction = 'suspend' | 'reboot' | 'poweroff' | 'desktop'
 
 /** Where RomMix keeps everything it owns. */
 export interface RootLocation {

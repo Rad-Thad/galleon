@@ -190,7 +190,8 @@ export function ReportProblemButton(): JSX.Element {
 const POWER: { action: PowerAction; label: MessageKey; icon: IconName }[] = [
   { action: 'suspend', label: 'app.sleep', icon: 'sleep' },
   { action: 'reboot', label: 'app.restartMachine', icon: 'restart' },
-  { action: 'poweroff', label: 'app.turnOff', icon: 'powerOff' }
+  { action: 'poweroff', label: 'app.turnOff', icon: 'powerOff' },
+  { action: 'desktop', label: 'app.switchToDesktop', icon: 'desktop' }
 ]
 
 /**
@@ -209,10 +210,15 @@ const POWER: { action: PowerAction; label: MessageKey; icon: IconName }[] = [
  * question the dialog asks still reads as a question with two answers. Report a
  * problem ends that row, for the same reason it is offered here at all: see
  * `ReportProblemButton`.
+ *
+ * Under Steam's Game Mode there is something behind it: quitting returns to
+ * Steam, and says so, and the machine's power is Steam's to offer. The main
+ * process then offers only Switch to Desktop (see `powerActions`).
  */
 function QuitActions({ onCancel }: { onCancel: () => void }): JSX.Element {
   const { t } = useI18n()
   const [actions, setActions] = useState<PowerAction[]>([])
+  const [gameMode, setGameMode] = useState(false)
   useAction('back', onCancel)
 
   // Asked when the dialog opens: the answer is a probe of the machine, and the
@@ -224,6 +230,10 @@ function QuitActions({ onCancel }: { onCancel: () => void }): JSX.Element {
       .powerActions()
       .then(setActions)
       .catch(() => setActions([]))
+    void window.rommix.system
+      .gameMode()
+      .then(setGameMode)
+      .catch(() => setGameMode(false))
   }, [])
 
   return (
@@ -232,8 +242,13 @@ function QuitActions({ onCancel }: { onCancel: () => void }): JSX.Element {
         <FocusButton icon="keep" onSelect={onCancel} autoFocus>
           {t('app.stay')}
         </FocusButton>
-        <FocusButton icon="quit" variant="danger" onSelect={() => void window.rommix.system.quit()}>
-          {t('app.quitRomMix')}
+        <FocusButton
+          icon={gameMode ? 'back' : 'quit'}
+          variant="danger"
+          action="quit"
+          onSelect={() => void window.rommix.system.quit()}
+        >
+          {t(gameMode ? 'app.backToSteam' : 'app.quitRomMix')}
         </FocusButton>
       </div>
 

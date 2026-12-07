@@ -93,6 +93,8 @@ export const de: Catalog = {
   'app.turnOff': 'Ausschalten',
   'app.quit': 'Beenden',
   'app.quitRomMix': 'Galleon beenden',
+  'app.backToSteam': 'Zurück zu Steam',
+  'app.switchToDesktop': 'Zum Desktop wechseln',
   'app.gettingReady': 'Wird vorbereitet',
   'app.gameRunning': 'Spiel läuft',
   'app.emulatorHasFocus': 'Der Emulator hat den Fokus. Beenden Sie ihn, um zurückzukommen.',

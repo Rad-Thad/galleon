@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { SHARED_LIBRARY } from '@shared/types'
@@ -812,6 +812,45 @@ async function startOnBoot(): Promise<void> {
   }
 }
 
+/**
+ * The quit dialog under Steam's Game Mode (M3-05): Back to Steam, and Switch
+ * to Desktop in place of the machine's own power actions. The session switch
+ * is a stand-in that does nothing, so the offer has something to find.
+ */
+async function quitGameMode(): Promise<void> {
+  const bin = mkdtempSync(join(tmpdir(), 'galleon-shots-gamemode-'))
+  writeFileSync(join(bin, 'steamos-session-select'), '#!/bin/sh\nexit 0\n')
+  chmodSync(join(bin, 'steamos-session-select'), 0o755)
+  const scenario = await startScenario({
+    viewport: NOVA,
+    home: join(HOMES, 'quit-gamemode'),
+    env: {
+      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      SteamGameId: '3141592653',
+      XDG_SESSION_DESKTOP: 'gamescope',
+      GAMESCOPE_WAYLAND_DISPLAY: 'gamescope-0'
+    }
+  })
+  const { app } = scenario
+  try {
+    await attempt('quit-gamemode', async () => {
+      await app.goTo('library')
+      for (let presses = 0; presses < 4; presses += 1) {
+        if (await app.read<boolean>(`!!document.querySelector('.overlay')`)) break
+        await app.press('Escape')
+      }
+      await app.waitFor(
+        `document.querySelector('.overlay [data-action="power-desktop"]')`,
+        'the quit dialog with Switch to Desktop'
+      )
+      await shoot(app, 'quit-gamemode')
+    })
+  } finally {
+    await scenario.stop()
+    rmSync(bin, { recursive: true, force: true })
+  }
+}
+
 rmSync(OUT, { recursive: true, force: true })
 mkdirSync(OUT, { recursive: true })
 await signedIn()
@@ -822,6 +861,7 @@ if (wanted('game-card-missing')) await cardMissing()
 if (wanted('settings-library-move')) await libraryMove()
 if (wanted('settings-stock')) await stockLibrary()
 if (wanted('settings-startup')) await startOnBoot()
+if (wanted('quit-gamemode')) await quitGameMode()
 if (wanted('library-steam') || wanted('running-steam')) await steamRunning()
 await setup()
 if (wanted('setup-pairing')) await pairingScreens()

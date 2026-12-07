@@ -1235,6 +1235,7 @@ const bridge: RomMixBridge = {
     // dialog draws only what comes back from here.
     powerActions: () => later([]),
     power: () => refuse(),
+    gameMode: () => later(false),
     // No Armada in a browser tab, so never a profile to hint about.
     powerHint: () => later({ show: false, profile: 'unknown' }),
     perfState: () =>

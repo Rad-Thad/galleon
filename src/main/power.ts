@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { PowerAction } from '@shared/types'
+import { inGameMode } from './gamemode.ts'
 import { binaryPath } from './host.ts'
 import { t } from './i18n.ts'
 import { log } from './log.ts'
@@ -25,16 +26,27 @@ import { log } from './log.ts'
  * Where there is no `systemctl` — a distribution without systemd, a container
  * — RomMix offers nothing rather than a button that cannot work. See
  * `powerActions`.
+ *
+ * Under Steam's Game Mode none of the three is offered: Steam's own menu
+ * sleeps, restarts and turns off the machine, and it does so knowing what else
+ * is running. What is offered there is Switch to Desktop, asked of
+ * `steamos-session-select`, the command SteamOS-style sessions provide so
+ * that leaving Game Mode ends the session the way it expects to end. Where the
+ * session has no such command, nothing is offered.
  */
 
 const execFileAsync = promisify(execFile)
 
-/** What each action is called when asking logind for it. */
-const VERBS: Record<PowerAction, string> = {
+/** What each machine action is called when asking logind for it. */
+const VERBS: Record<Exclude<PowerAction, 'desktop'>, string> = {
   suspend: 'suspend',
   reboot: 'reboot',
   poweroff: 'poweroff'
 }
+
+/** The command Game Mode's session switches with, and what it is asked for. */
+const SESSION_SELECT = 'steamos-session-select'
+const DESKTOP_SESSION = 'desktop'
 
 /**
  * The actions this machine can be asked for, which is all of them or none.
@@ -43,13 +55,18 @@ const VERBS: Record<PowerAction, string> = {
  * the same service, and polkit's answer to each is not knowable without asking
  * — which for `poweroff` means finding out by turning the machine off.
  */
-export async function powerActions(): Promise<PowerAction[]> {
+export async function powerActions(env: NodeJS.ProcessEnv = process.env): Promise<PowerAction[]> {
+  if (inGameMode(env)) {
+    const select = await binaryPath([SESSION_SELECT])
+    if (!select) log.debug('power', 'Game Mode with no session switch, so nothing is offered')
+    return select ? ['desktop'] : []
+  }
   const systemctl = await binaryPath(['systemctl'])
   if (!systemctl) {
     log.debug('power', 'no systemctl, so nothing is offered')
     return []
   }
-  return Object.keys(VERBS) as PowerAction[]
+  return Object.keys(VERBS) as (keyof typeof VERBS)[]
 }
 
 /**
@@ -69,9 +86,11 @@ export async function powerActions(): Promise<PowerAction[]> {
  * invisible if it is only in the log.
  */
 export async function power(action: PowerAction): Promise<void> {
-  log.info('power', 'asking logind', { action })
+  const [command, args] =
+    action === 'desktop' ? [SESSION_SELECT, [DESKTOP_SESSION]] : ['systemctl', [VERBS[action]]]
+  log.info('power', 'asking', { action, command })
   try {
-    await execFileAsync('systemctl', [VERBS[action]], { timeout: 10000 })
+    await execFileAsync(command, args, { timeout: 10000 })
   } catch (cause) {
     const reason = ((cause as { stderr?: string }).stderr || (cause as Error).message).trim()
     log.warn('power', 'refused', { action, reason })
