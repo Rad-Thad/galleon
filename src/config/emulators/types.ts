@@ -753,6 +753,28 @@ interface EmulatorFields {
    * copied there under the game's own folder and removed with the game.
    */
   readonly extras: GameExtras | undefined
+
+  /**
+   * Commands the running emulator takes from Galleon as datagrams, where its
+   * sandbox turns them on (see `EmulatorCommands`).
+   */
+  readonly commands: EmulatorCommands | undefined
+}
+
+/** What Galleon may ask of a running emulator. */
+export type EmulatorAction = 'next-disc'
+
+/**
+ * Commands a running emulator listens for on a UDP port.
+ *
+ * Galleon sends them only to loopback. The emulator's listener may answer on
+ * every interface, so only the sandbox recipe turns it on, for the
+ * self-test's own run, never a player's launch. An action can take several
+ * datagrams, sent in order.
+ */
+export interface EmulatorCommands {
+  readonly port: number
+  readonly actions: Readonly<Partial<Record<EmulatorAction, readonly string[]>>>
 }
 
 /**

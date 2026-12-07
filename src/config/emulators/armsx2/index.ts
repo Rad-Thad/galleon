@@ -178,5 +178,6 @@ export const armsx2: EmulatorDescriptor = {
    * (`FileMcd_GetDefaultName`), a file, so a file without the key gets it.
    */
   settingsEdits: () => [{ file: 'ARMSX2/inis/PCSX2.ini', ...ARMSX2_FOLDER_CARD }],
-  extras: undefined
+  extras: undefined,
+  commands: undefined
 }

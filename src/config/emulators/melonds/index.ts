@@ -110,5 +110,6 @@ export const melonds: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   settingsEdits: undefined,
-  extras: undefined
+  extras: undefined,
+  commands: undefined
 }

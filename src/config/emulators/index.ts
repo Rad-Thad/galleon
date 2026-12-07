@@ -245,6 +245,8 @@ export type {
   EmulatorDispatch,
   EmulatorId,
   EmulatorState,
+  EmulatorAction,
+  EmulatorCommands,
   GameExtras,
   InstallSpec,
   LaunchContext,
