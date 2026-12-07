@@ -9,11 +9,14 @@ const FULLSCREEN = 'Dolphin.Display.Fullscreen=True'
  * A session's settings as `-C <System>.<Section>.<Key>=<Value>`, each its own
  * argument, which Dolphin holds for that start only and never saves. A
  * setting's `section` is `<System>.<Section>`. What every launch sets is not
- * for a session to change.
+ * for a session to change, in any case, since Dolphin matches sections and
+ * keys case-blind. A value with `=` is refused: Dolphin reads it only up to
+ * the next one (`CommandLineConfigLayerLoader`).
  */
 function sessionArgs(session: readonly SessionSetting[] | undefined): string[] {
   return checkedSessionSettings(session).flatMap(({ section, key, value }) => {
-    if (!/^[^.]+\.[^.]+$/.test(section) || FULLSCREEN.startsWith(`${section}.${key}=`)) {
+    const own = FULLSCREEN.toLowerCase().startsWith(`${section}.${key}=`.toLowerCase())
+    if (!/^[^.]+\.[^.]+$/.test(section) || own || value.includes('=')) {
       throw new Error(`session settings refused: not for Dolphin: ${section}.${key}`)
     }
     return ['-C', `${section}.${key}=${value}`]

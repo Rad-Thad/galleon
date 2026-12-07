@@ -41,6 +41,14 @@ test('settings that would read back wrong or start a setting of their own are re
   assert.equal(one({ section: '', key: 'a', value: 'x\nb = "y"' }), 'bad-character:a')
   assert.equal(one({ section: '', key: 'a', value: 'x"' }), 'bad-character:a')
   assert.equal(one({ section: 'S\r', key: 'a', value: 'x' }), 'bad-section:S\r')
+  assert.equal(one({ section: '', key: 'a b', value: 'x' }), 'bad-key:a b')
+  assert.equal(
+    sessionSettingsProblem([
+      { section: 'GFX.Settings', key: 'MSAA', value: '1' },
+      { section: 'GFX.settings', key: 'msaa', value: '2' }
+    ]),
+    'duplicate-key:msaa'
+  )
   assert.equal(
     sessionSettingsProblem([
       { section: 'S', key: 'a', value: '1' },
@@ -125,6 +133,12 @@ test('Dolphin refuses a section without its system, and the fullscreen every lau
     launch([{ section: 'Dolphin.Display', key: 'Fullscreen', value: 'False' }]),
     /not for Dolphin: Dolphin.Display.Fullscreen/
   )
+  assert.throws(
+    launch([{ section: 'Dolphin.display', key: 'fullscreen', value: 'False' }]),
+    /not for Dolphin/
+  )
+  // Dolphin would read only `a`.
+  assert.throws(launch([{ section: 'GFX.Settings', key: 'k', value: 'a=b' }]), /not for Dolphin/)
 })
 
 test("Flycast takes a session's settings as -config values before the game", () => {
@@ -150,6 +164,13 @@ test("Flycast refuses the window section, which it writes back into the player's
   const launch = (session: SessionSetting[]) => () => flycast.launch({ ...base, session })
   assert.throws(launch([{ section: 'window', key: 'fullscreen', value: 'yes' }]), /not for Flycast/)
   assert.throws(launch([{ section: '', key: 'a', value: '1' }]), /not for Flycast/)
+  assert.throws(launch([{ section: 'Window', key: 'fullscreen', value: 'yes' }]), /not for Flycast/)
+  // A comma would start a `window` setting of its own; a quote drops what came before.
+  assert.throws(
+    launch([{ section: 'config', key: 'rend.Resolution', value: '960,window:fullscreen=yes' }]),
+    /not for Flycast/
+  )
+  assert.throws(launch([{ section: 'config', key: 'a', value: "it's" }]), /not for Flycast/)
 })
 
 /** A setting no emulator would mistake for one of its own. */

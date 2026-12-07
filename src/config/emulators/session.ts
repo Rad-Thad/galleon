@@ -4,9 +4,10 @@ import type { SessionSetting } from './types.ts'
  * Why a session's settings cannot be given to an emulator as they stand, or
  * null when they can.
  *
- * Each emulator reads a key once, so a key named twice would leave which
- * value won to the emulator, and a session put back afterwards would restore
- * the wrong one. A value with spaces around it never reads back as the value
+ * Each emulator reads a key once, so a key named twice, in any case, would
+ * leave which value won to the emulator, and a session put back afterwards
+ * would restore the wrong one. A key with a space in it never reads back as
+ * that key. A value with spaces around it never reads back as the value
  * set, so a journalled key holding it would look changed by the player and
  * never be put back. Line breaks, and the quote RetroArch wraps a value in,
  * would end the line early and start another setting of their own.
@@ -14,7 +15,7 @@ import type { SessionSetting } from './types.ts'
 export function sessionSettingsProblem(settings: readonly SessionSetting[]): string | null {
   const seen = new Set<string>()
   for (const { section, key, value } of settings) {
-    if (key === '' || key !== key.trim()) return `bad-key:${key}`
+    if (key === '' || /\s/.test(key)) return `bad-key:${key}`
     if (section !== section.trim()) return `bad-section:${section}`
     if (value !== value.trim()) return `untrimmed-value:${key}`
     for (const part of [section, key, value]) {
@@ -24,7 +25,8 @@ export function sessionSettingsProblem(settings: readonly SessionSetting[]): str
     // command line (`Section.Key=Value`, `section:key=value`).
     if (/[=:]/.test(key)) return `bad-key:${key}`
     if (/[=:]/.test(section)) return `bad-section:${section}`
-    const id = `${section}\u0000${key}`
+    // Case-blind, as Dolphin matches its sections and keys.
+    const id = `${section}\u0000${key}`.toLowerCase()
     if (seen.has(id)) return `duplicate-key:${key}`
     seen.add(id)
   }

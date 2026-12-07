@@ -7,11 +7,14 @@ import type { EmulatorDescriptor, SandboxContext, SandboxRecipe, SessionSetting 
  * arguments each, which Flycast holds as virtual values it never writes to
  * `emu.cfg` (`core/cfg/cl.cpp`). The `window` section is refused: Flycast
  * writes the window's own state back into `emu.cfg` when it closes, whatever
- * started it (see `flycast.launch`).
+ * started it (see `flycast.launch`). A `,` would end the setting and start
+ * another, and a `'` opens a quote that drops what was read before it
+ * (`parseConfigOption`), so neither is given.
  */
 function sessionArgs(session: readonly SessionSetting[] | undefined): string[] {
   return checkedSessionSettings(session).flatMap(({ section, key, value }) => {
-    if (section === '' || section === 'window') {
+    const quoting = [section, key, value].some((part) => /[,']/.test(part))
+    if (section === '' || section.toLowerCase() === 'window' || quoting) {
       throw new Error(`session settings refused: not for Flycast: ${section}:${key}`)
     }
     return ['-config', `${section}:${key}=${value}`]
