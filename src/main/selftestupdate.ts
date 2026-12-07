@@ -162,7 +162,6 @@ export const OPEN_SYSTEM_SCRIPT = `(async () => {
   return true
 })()`
 
-/** The staged update's notice, measured, with its text; null when it never drew. */
 /**
  * How many frames in a row the notice has to keep its place before it is
  * measured: the tab's focus scrolls the page smoothly, and a box measured
