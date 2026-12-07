@@ -49,6 +49,12 @@ import type {
 import type { GameFile } from './gamefiles.ts'
 import type { PairingPoll, PairingStarted } from './pairing.ts'
 
+/** What `keyboard.osk` asks the page to open: which typing, on which layout. */
+export interface KeyboardPreview {
+  name: 'search' | 'address'
+  layout: 'text' | 'url' | 'number'
+}
+
 /** Payload for `server:connect`. */
 export interface ConnectPayload {
   baseUrl: string
@@ -529,5 +535,10 @@ export interface RomMixBridge {
      * which reads what it offers and presses nothing.
      */
     onQuitPreview(listener: (open: boolean) => void): () => void
+    /**
+     * The on-screen keyboard opened over a value of its own, or put away, by
+     * the self-test's `keyboard.osk`, which types into it with a scripted pad.
+     */
+    onKeyboardPreview(listener: (preview: KeyboardPreview | null) => void): () => void
   }
 }

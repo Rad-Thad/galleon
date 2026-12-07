@@ -77,6 +77,7 @@ import { POWER_READ_CHECK, powerReadScenario, readSysfsPower } from './selftestp
 import { POWER_HINT_CHECK, hintPage, powerHintScenario } from './selftesthint.ts'
 import { PAIRING_SCREEN_CHECK, pairingPage, pairingScreenScenario } from './selftestpairing.ts'
 import { GAMEMODE_CHECK, gameModePage, gameModeScenario } from './selftestgamemode.ts'
+import { KEYBOARD_CHECK, keyboardPage, keyboardScenario } from './selftestkeyboard.ts'
 import { gameModeMarks, inGameMode } from './gamemode.ts'
 import { IDLE_CHECK, idlePage, idleScenario, readTicks } from './selftestidle.ts'
 import { SHORTCUT_ROUNDTRIP_CHECK, shortcutRoundtripScenario } from './selftestshortcut.ts'
@@ -367,6 +368,13 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
               gameMode: () => inGameMode(),
               marks: () => gameModeMarks(),
               ...gameModePage(window.webContents),
+              resultsDir: selfTest.request.resultsDir
+            })
+          ],
+          [
+            KEYBOARD_CHECK,
+            keyboardScenario({
+              ...keyboardPage(window.webContents),
               resultsDir: selfTest.request.resultsDir
             })
           ],

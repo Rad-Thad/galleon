@@ -6908,3 +6908,18 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: Enter or a click on a box after any pad press opened the keyboard instead of the caret (`useKeyboard` noted the keyboard after acting; a click noted nothing), and the text layout had no `/` for the folder boxes and few password symbols. Both fixed and tested; the second pass is in the PR.
 - Device / acceptance: M3-06 `passes: false`; part 2 is the `keyboard.osk` device check.
 - Next: M3-06 part 2, `keyboard.osk` (#623).
+
+## 2026-12-07 03:45 UTC session cse_0178hDCAAjktACfU5LUDPHKj (routine run)
+
+- Device results: none new since 559ded2.
+- Previous units:
+  - #624 (M3-06 part 1, the on-screen keyboard), merged at 128919eaf47468b78eb635d699012ee578a12b4b. Evaluator: FAIL, then PASS. CI: x64 10:17, arm64 1:44.
+  - #622 (M3-05 part 2, `gamemode.detect`), merged at d4d1d80a314304be08ca83b9c19a383217a2235a after main was merged into it (#624 had touched PROGRESS.md). Evaluator: PASS. CI: x64 10:04 and, after the merge, 9:57; arm64 1:35 and 1:39. READY-FOR-DEVICE M3-05; #620 commented, its claim removed.
+- Worked on: M3-06 part 2 (tracking #623), this PR: the `keyboard.osk` device check.
+  - `src/main/selftestkeyboard.ts`: two fixed typings (`TYPINGS`: a search on `text`, an address on `.invalid` on `url`). Each opens the keyboard by a push (`selftest:keyboard`) over a value of its own (`KeyboardPreview` in the page), so no setting is written and the server is asked nothing. A scripted pad, marked `SELF_TEST_PAD` and listed beside any real pad, walks the d-pad to each key by where the keys are drawn and presses A, then Start; the text line is read and the panel alone captured. Fails `<name>-not-shown`, `-mistyped`, `-not-closed`, `-not-captured`.
+  - run.sh asks for it; TESTING.md describes it.
+- Evidence: `selftestkeyboard.test.ts` 6 pass (pass with two shots; a mistyping names which; not shown, not closed, not captured; a throw still puts the keyboard away; an abort stops before the next typing). test:app `selftestkeyboard.test.ts` passes in the built app's self-test (twice, about 21 s each): both typed exactly and closed, more presses than characters, both PNGs, and no `search_term` reached the fake server. Its first run skipped `aborted-by-user`: the scripted pad had no `SELF_TEST_PAD` mark, so the run's own abort watch saw it; marked as `idle.cpu`'s pad is. check.sh green (3636 unit tests, coverage 97.57/94.72/95.93) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: READY-FOR-DEVICE M3-06.
+- Next: the next in `next.mjs`. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.

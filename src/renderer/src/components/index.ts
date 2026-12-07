@@ -49,6 +49,7 @@ export {
   type GameTile
 } from './games'
 export { Hints, Overlay, PageTitle, QuitOverlay, ReportProblemButton, Spinner } from './overlay'
+export { KeyboardPreview, OnScreenKeyboard } from './keyboard'
 export { PairingOverlay, PairingPreview } from './pairing'
 export { QrCode, ScanToOpen } from './qr'
 export { ThemeChoice } from './theme'
