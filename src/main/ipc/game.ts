@@ -10,15 +10,17 @@ import { launchContext, launcherKey, launchOptions, romFor } from '../gamecontex
 import type { Handle } from './handler.ts'
 
 /**
- * What a launch of `system` with the recorded `chosen` variant gives the
- * emulator for its session, copied so the answer crosses IPC as plain data.
+ * What a launch of `system` gives the emulator for its session, with the
+ * variant the launch runs (`LaunchOptions.effective`, not the recorded choice,
+ * which is null until the player has been asked). Copied so the answer
+ * crosses IPC as plain data.
  */
 export function appliedSettings(
   descriptor: Pick<EmulatorDescriptor, 'sessionSettings'> | null | undefined,
   system: string,
-  chosen: string | null
+  variant: string | undefined
 ): LaunchChoice['applied'] {
-  const settings = descriptor?.sessionSettings?.({ system, variant: chosen ?? undefined }) ?? []
+  const settings = descriptor?.sessionSettings?.({ system, variant }) ?? []
   return settings.map(({ section, key, value }) => ({ section, key, value }))
 }
 
@@ -35,7 +37,11 @@ export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
    */
   handle('game:variants', async (romId: number): Promise<LaunchChoice> => {
     const { installed, emulator } = await launchContext(rommix, romId)
-    const { descriptor, options, chosen } = launchOptions(rommix, emulator, installed.system)
+    const { descriptor, options, chosen, effective } = launchOptions(
+      rommix,
+      emulator,
+      installed.system
+    )
 
     return {
       system: installed.system,
@@ -45,7 +51,7 @@ export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
       setupNotes: (descriptor?.setupNotes ?? []).map((note) => localize(note, i18n())),
       options: options.map((option) => ({ ...option })),
       chosen,
-      applied: appliedSettings(descriptor, installed.system, chosen)
+      applied: appliedSettings(descriptor, installed.system, effective)
     }
   })
 

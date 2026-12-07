@@ -55,6 +55,11 @@ export function useGameLaunch(options: {
   const [choosing, setChoosing] = useState<LaunchChoice | null>(null)
   const [variants, setVariants] = useState<LaunchChoice['options']>([])
   const [applied, setApplied] = useState<LaunchChoice['applied']>([])
+  /**
+   * Sessions played from this page: one played with another variant from
+   * "Run with" records that choice, and what is applied follows it.
+   */
+  const [sessions, setSessions] = useState(0)
   const [setup, setSetup] = useState<{ emulatorId: string; notes: string[] } | null>(null)
 
   // Read out before the effect, so what it depends on and what it closes over
@@ -91,7 +96,7 @@ export function useGameLaunch(options: {
         setApplied([])
         setSetup(null)
       })
-  }, [romId, installedFor])
+  }, [romId, installedFor, sessions])
 
   const noticeKey = setup ? `setup:${setup.emulatorId}` : null
   const dismissed = !noticeKey || (settings?.dismissedNotices ?? []).includes(noticeKey)
@@ -145,6 +150,7 @@ export function useGameLaunch(options: {
       // Reported centrally.
     } finally {
       await afterSession()
+      setSessions((count) => count + 1)
       setBusy(false)
     }
   }
