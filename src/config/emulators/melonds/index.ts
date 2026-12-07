@@ -109,6 +109,7 @@ export const melonds: EmulatorDescriptor = {
   launch: ({ exec, romPath }) => [...exec, '-f', romPath],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
+  sessionSettings: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

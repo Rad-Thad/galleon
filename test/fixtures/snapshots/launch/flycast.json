@@ -1,0 +1,16 @@
+{
+  "dreamcast": {
+    "argv": ["/run/emulator", "/roms/dreamcast/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": [
+      {
+        "file": "flycast/emu.cfg",
+        "section": "config",
+        "key": "PerGameVmu",
+        "value": "yes",
+        "whenAbsent": "leave"
+      }
+    ]
+  }
+}

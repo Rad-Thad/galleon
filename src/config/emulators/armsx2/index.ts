@@ -167,6 +167,7 @@ export const armsx2: EmulatorDescriptor = {
   ],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
+  sessionSettings: undefined,
   /**
    * Slot 1 a folder card, so a PS2 save is one folder per game, the shape
    * Argosy syncs (ADR 0005). PCSX2 has no key for a card's type: a card is a

@@ -399,6 +399,25 @@ export const example: EmulatorDescriptor = {
    */
   launchFiles: undefined,
   /**
+   * Settings Galleon gives the emulator for one session of a system, such as
+   * a shader or an aspect ratio tuned for the device. They never go into the
+   * emulator's own settings files: `launch` puts them on the command line from
+   * `session`, in the emulator's own syntax, or `launchFiles` writes them into
+   * a file of Galleon's the emulator appends to its config. A descriptor that
+   * declares them passes every one of them on:
+   *
+   * ```ts
+   * sessionSettings: ({ system }) =>
+   *   system === 'snes' ? [{ section: 'Video', key: 'Shader', value: 'crt' }] : [],
+   * launch: ({ exec, romPath, session = [] }) => [
+   *   ...exec,
+   *   ...session.flatMap(({ section, key, value }) => ['--set', `${section}.${key}=${value}`]),
+   *   romPath
+   * ]
+   * ```
+   */
+  sessionSettings: undefined,
+  /**
    * Keys of the emulator's own settings file that a launch needs, set before
    * every launch in the file it already has, and only that key's value. For
    * a setting a save depends on that the command line cannot give, e.g. a

@@ -1,0 +1,36 @@
+{
+  "gc": {
+    "argv": [
+      "/run/emulator",
+      "-b",
+      "-C",
+      "Dolphin.Display.Fullscreen=True",
+      "-e",
+      "/roms/gc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": [
+      {
+        "file": "dolphin-emu/Dolphin.ini",
+        "section": "Core",
+        "key": "SlotA",
+        "value": "8",
+        "whenAbsent": "leave"
+      }
+    ]
+  },
+  "wii": {
+    "argv": [
+      "/run/emulator",
+      "-b",
+      "-C",
+      "Dolphin.Display.Fullscreen=True",
+      "-e",
+      "/roms/wii/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  }
+}

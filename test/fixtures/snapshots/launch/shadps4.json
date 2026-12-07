@@ -1,0 +1,8 @@
+{
+  "ps4": {
+    "argv": ["/run/emulator", "-f", "true", "/roms/ps4/eboot.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  }
+}

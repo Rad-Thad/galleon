@@ -314,6 +314,26 @@ export interface LaunchContext {
    * written before every launch, so `launch` can name them.
    */
   launcherDir: string
+  /**
+   * The settings this session gives the emulator (`sessionSettings`), which
+   * `launch` puts on the command line in the emulator's own syntax. Absent or
+   * empty when there are none.
+   */
+  session?: readonly SessionSetting[]
+}
+
+/**
+ * One setting Galleon gives an emulator for a single session (M7-02).
+ *
+ * It lasts for that session only: it goes on the command line, or into a
+ * file of Galleon's own the emulator appends to its config, and the player's
+ * own settings files are left as they are. `section` is what the emulator's
+ * own syntax names before the key: `''` for RetroArch, whose config has none.
+ */
+export interface SessionSetting {
+  section: string
+  key: string
+  value: string
 }
 
 /**
@@ -737,7 +757,17 @@ interface EmulatorFields {
    * are never edited to get the behaviour RomMix needs.
    */
   readonly launchFiles:
-    ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => readonly LaunchFile[]) | undefined
+    | ((ctx: Pick<LaunchContext, 'system' | 'variant' | 'session'>) => readonly LaunchFile[])
+    | undefined
+
+  /**
+   * What a session of this system gives the emulator (see `SessionSetting`),
+   * which `launch` or `launchFiles` passes on from `LaunchContext.session`.
+   * Undefined for an emulator that takes none; a descriptor that declares
+   * them has to pass every one of them on.
+   */
+  readonly sessionSettings:
+    ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => readonly SessionSetting[]) | undefined
 
   /**
    * Keys of the emulator's own settings that a launch needs, set in the file

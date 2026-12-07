@@ -65,6 +65,7 @@ const FIELD_ORDER = [
   'launch',
   'sandbox',
   'launchFiles',
+  'sessionSettings',
   'settingsEdits',
   'extras',
   'commands'

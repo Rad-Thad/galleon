@@ -1,0 +1,8 @@
+{
+  "psx": {
+    "argv": ["/run/emulator", "-batch", "-fullscreen", "-nogui", "--", "/roms/psx/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  }
+}

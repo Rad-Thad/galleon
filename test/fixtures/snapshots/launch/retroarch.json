@@ -1,0 +1,2225 @@
+{
+  "nes": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mesen_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/nes/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "famicom": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mesen_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/famicom/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "fds": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mesen_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/fds/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snes": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/snes/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snes/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/snes/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snesna": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/snesna/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snesna/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/snesna/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sfc": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sfc/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sfc/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sfc/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sgb": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mesen-s_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sgb/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "satellaview": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/satellaview/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "satellaview/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/satellaview/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sufami": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sufami/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sufami/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "snes9x_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sufami/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n64": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mupen64plus_next_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/n64/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n64dd": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mupen64plus_next_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/n64dd/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gc": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "dolphin_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gc/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gc/dolphin": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "dolphin_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gc/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wii": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "dolphin_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/wii/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wii/dolphin": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "dolphin_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/wii/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gb": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "gambatte_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gb/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gbc": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "gambatte_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gbc/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gba": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mgba_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gba/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gba/mgba": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mgba_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gba/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "nds": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "melonds_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/nds/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "virtualboy": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_vb_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/virtualboy/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pokemini": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "pokemini_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/pokemini/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gameandwatch": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "gw_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gameandwatch/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "mastersystem": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/mastersystem/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "genesis": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/genesis/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megadrive": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/megadrive/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megadrivejp": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/megadrivejp/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "segacd": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/segacd/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megacd": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/megacd/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megacdjp": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/megacdjp/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sega32x": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "picodrive_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sega32x/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sega32xjp": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "picodrive_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sega32xjp/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sega32xna": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "picodrive_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sega32xna/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "saturn": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "yabasanshiro_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/saturn/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dreamcast": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "flycast_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/dreamcast/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dreamcast/flycast": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "flycast_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/dreamcast/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gamegear": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/gamegear/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sg-1000": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/sg-1000/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "naomi": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "flycast_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/naomi/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "naomi/flycast": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "flycast_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/naomi/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atomiswave": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "flycast_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atomiswave/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atomiswave/flycast": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "flycast_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atomiswave/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psx": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "swanstation_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/psx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psx/swanstation": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "swanstation_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/psx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psx/pcsx_rearmed": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "pcsx_rearmed_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/psx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psx/mednafen_psx_hw": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_psx_hw_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/psx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ps2": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "pcsx2_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/ps2/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psp": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "ppsspp_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/psp/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psp/ppsspp": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "ppsspp_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/psp/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dos": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "dosbox_pure_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/dos/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcengine": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/pcengine/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tg16": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/tg16/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcenginecd": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/pcenginecd/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tg-cd": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/tg-cd/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "supergrafx": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_supergrafx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/supergrafx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcfx": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_pcfx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/pcfx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pc88": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "quasi88_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/pc88/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pc98": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "np2kai_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/pc98/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "neogeo": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "fbneo_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/neogeo/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "neogeocd": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "fbneo_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/neogeocd/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ngp": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_ngp_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/ngp/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ngpc": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_ngp_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/ngpc/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atari2600": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "stella_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atari2600/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atari5200": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "a5200_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atari5200/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atari7800": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "prosystem_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atari7800/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atari800": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "atari800_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atari800/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarist": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "hatari_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atarist/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarijaguar": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "virtualjaguar_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atarijaguar/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarilynx": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "handy_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/atarilynx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "puae_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/amiga/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga600": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "puae_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/amiga600/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga1200": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "puae_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/amiga1200/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amigacd32": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "puae_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/amigacd32/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "c64": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "vice_x64_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/c64/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "vic20": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "vice_xvic_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/vic20/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "plus4": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "vice_xplus4_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/plus4/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amstradcpc": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "cap32_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/amstradcpc/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "zxspectrum": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "fuse_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/zxspectrum/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "zx81": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "81_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/zx81/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "msx": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "bluemsx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/msx/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "msx2": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "bluemsx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/msx2/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "apple2": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "applewin_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/apple2/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "macintosh": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "minivmac_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/macintosh/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "bbcmicro": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "b2_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/bbcmicro/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "x1": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "x1_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/x1/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "x68000": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "px68k_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/x68000/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "moto": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "theodore_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/moto/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "3do": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "opera_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/3do/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "colecovision": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "bluemsx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/colecovision/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "intellivision": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "freeintv_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/intellivision/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "vectrex": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "vecx_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/vectrex/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "odyssey2": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "o2em_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/odyssey2/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "cdimono1": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "same_cdi_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/cdimono1/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "channelf": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "freechaf_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/channelf/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "arcadia": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "amiarcadia_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/arcadia/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "supervision": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "potator_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/supervision/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wonderswan": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_wswan_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/wonderswan/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wonderswancolor": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mednafen_wswan_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/wonderswancolor/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megaduck": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "sameduck_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/megaduck/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "arcade": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "fbneo_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/arcade/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "mame": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "mame_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/mame/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "fbneo": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "fbneo_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/fbneo/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "j2me": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "squirreljme_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/j2me/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "scummvm": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "scummvm_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/scummvm/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "doom": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "prboom_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/doom/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "quake": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "tyrquake_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/quake/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "easyrpg": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "easyrpg_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/easyrpg/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pico8": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "retro8_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/pico8/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tic80": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "tic80_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/tic80/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "uzebox": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "uzem_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/uzebox/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wasm4": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "wasm4_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/wasm4/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  },
+  "vircon32": {
+    "argv": [
+      "/run/emulator",
+      "-f",
+      "-L",
+      "vircon32_libretro.so",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
+      "/roms/vircon32/game.bin"
+    ],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "quit_on_close_content = \"2\"\nconfig_save_on_exit = \"false\"\n"
+      }
+    ],
+    "session": [],
+    "settingsEdits": []
+  }
+}

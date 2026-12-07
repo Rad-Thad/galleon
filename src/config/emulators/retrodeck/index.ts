@@ -175,6 +175,7 @@ export const retrodeck: EmulatorDescriptor = {
   launch: ({ exec, system, romPath }) => [...exec, '-s', system, romPath],
   sandbox: undefined,
   launchFiles: undefined,
+  sessionSettings: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined
