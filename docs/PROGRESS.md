@@ -6853,3 +6853,15 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: M3-04 READY-FOR-DEVICE; its informational acceptance item now has steps (ACCEPTANCE.md, 26 minutes). #505's safe default applies on 2026-12-07, #579's on 2026-12-09, #617's on 2026-12-10.
 - Next: the x64 leg has run over the 10-minute target on the last four PRs (10:27 to 12:17), under the 20-minute limit; trimming it is the next unit (CLAUDE.md, CI time budget). Then #505's safe default once its date passes.
 - Notes: the run stopped at a clean boundary, with the session's context heavily used. Everything is merged except this entry, and no claim is held.
+
+## 2026-12-07 01:40 UTC session cse_0178hDCAAjktACfU5LUDPHKj (routine run)
+
+- Device results: DEVICE-RESULTS 559ded2df6afb58b72d09fb64229bb3d509e642e@deck complete (main after #616). No safety failure, no regression. `network.resume` passes on its first Deck run: four legs, `ranges` `- bytes=2091965- bytes=4188233- bytes=11529157-`, statuses `200 206 206 206`, `If-Range` on all three, logged waits `1000 2000`. `grid.scroll@held` again p95 16.8 ms at 59.855 Hz (#617).
+- Worked on: M3-04 (tracking #592): `passes` flipped by `device-results.mjs --apply`.
+- Result: this PR.
+- Evidence: `node scripts/agent/device-results.mjs --apply` changed only M3-04's `passes`.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: PASSES M3-04 device:559ded2df6afb58b72d09fb64229bb3d509e642e@deck. Its informational acceptance item (sleep the Nova during a download) stays in ACCEPTANCE.md.
+- Next: trimming the x64 leg (over the 10-minute target on the last four PRs). #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Notes: #505 (the SNES core on the Deck) closed without a default: `launch.retroarch` and `exit.retroarch` have passed on every Deck run since f5b9485@deck (2026-12-05), so the core is there and the question was moot. Earlier entries kept listing its date; nothing waits on it.
