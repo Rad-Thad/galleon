@@ -6,6 +6,7 @@ import { spawnEmulator } from './childenv.ts'
 import { installCore, missingCore } from './cores.ts'
 import { complaint, readExit, stageFor, type ExitReport } from './emulatorexit.ts'
 import { processStart } from './emulatorsession.ts'
+import { extrasRoot, placeGameExtras } from './gameextras.ts'
 import { launcherDir, writeLaunchFiles } from './launchfiles.ts'
 import { applySettingsEdits, settingsBackups } from './settingsedits.ts'
 import {
@@ -442,6 +443,10 @@ export class Launcher {
         return failure((cause as Error).message, command)
       }
 
+      // The game's extras, such as its DLC, where the emulator reads them. A
+      // game plays without them, so a failure here is logged and play goes on.
+      if (!sandboxed) await this.placeExtras(emulator, rom.id, romPath)
+
       // Pull remote saves before the emulator opens them. A failure here is
       // reported but does not block play — the local save is still valid.
       //
@@ -699,6 +704,25 @@ export class Launcher {
       // emulator exits: until then the session still owns the save files.
       this.current = null
       session.finish()
+    }
+  }
+
+  /** See `placeGameExtras`. */
+  private async placeExtras(
+    emulator: EmulatorState,
+    romId: number,
+    romPath: string
+  ): Promise<void> {
+    const rule = emulatorById(emulator.id)?.extras
+    const root = rule ? extrasRoot(rule, emulator) : null
+    if (!rule || !root) return
+    try {
+      await placeGameExtras({ index: this.store, romId, rule, root, launchPath: romPath })
+    } catch (cause) {
+      log.error('launch', 'could not place the game extras, starting without them', cause, {
+        romId,
+        root
+      })
     }
   }
 

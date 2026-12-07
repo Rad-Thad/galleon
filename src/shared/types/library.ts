@@ -75,6 +75,14 @@ export interface InstalledRom {
    * neither playable nor something to download again.
    */
   cardMissing?: true
+  /**
+   * The extras Galleon placed for this game in its emulator's own folder for
+   * them (see `GameExtras`), and the folder: what is removed with the game.
+   *
+   * Only what Galleon itself wrote, so removing the game never takes a file
+   * of the player's that happens to share a name.
+   */
+  extras?: { root: string; placed: string[] }
 }
 
 /** What a "sync downloaded games" pass changed. */

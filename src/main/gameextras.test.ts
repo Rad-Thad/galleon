@@ -1,12 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { GameExtras } from '@config/emulators'
-import { extrasAmong, placeExtras, putInPlace, removeExtras } from './gameextras.ts'
+import type { InstalledRom } from '@shared/types'
+import {
+  extrasAmong,
+  extrasRoot,
+  placeExtras,
+  placeGameExtras,
+  putInPlace,
+  removeExtras,
+  type ExtrasIndex
+} from './gameextras.ts'
 
 const RULE: GameExtras = {
   extensions: ['.edat'],
@@ -247,5 +256,205 @@ test('on a filesystem with no links a copy is renamed into place, and still neve
     await assert.rejects(putInPlace(join(dir, 'b.partial'), join(dir, 'C.EDAT'), broken), /card/)
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('the extras folder hangs off the install found, and off nothing else', () => {
+  const emulator = { configDir: '/c', dataDir: '/d' }
+  assert.equal(extrasRoot(RULE, emulator), '/c/emu/PSP/GAME')
+  assert.equal(extrasRoot({ ...RULE, dir: { base: 'data', path: 'x' } }, emulator), '/d/x')
+  assert.equal(extrasRoot(RULE, { configDir: null, dataDir: '/d' }), null)
+  assert.equal(extrasRoot({ ...RULE, dir: { base: 'home', path: 'x' } }, emulator), null)
+})
+
+/** An index holding one installed game, which records every write it is given. */
+function index(g: Game): ExtrasIndex & { writes: InstalledRom[] } {
+  let current: InstalledRom | undefined = {
+    romId: 7,
+    name: 'Test Game',
+    path: g.gameDir,
+    launchPath: g.launchPath,
+    coverPath: null,
+    files: g.files,
+    system: 'psp',
+    platformName: 'PlayStation Portable',
+    sizeBytes: 0,
+    installedAt: '2026-12-07T00:00:00.000Z',
+    isDirectory: true,
+    emulatorId: 'emu'
+  } as InstalledRom
+  const writes: InstalledRom[] = []
+  return {
+    writes,
+    getInstalled: (romId) => (romId === 7 ? current : undefined),
+    addInstalled: (entry) => {
+      writes.push(entry)
+      current = entry
+    }
+  }
+}
+
+test('what a launch places is recorded, never the player’s own, and kept across launches', async () => {
+  const g = await game()
+  try {
+    const folder = join(g.root, 'ULUS10041')
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'DLC1.EDAT'), 'the player’s')
+    const idx = index(g)
+    const result = await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    assert.ok(result?.ok)
+    // The claim named only the file not yet there.
+    assert.deepEqual(idx.writes[0].extras, { root: g.root, placed: [join(folder, 'dlc2.edat')] })
+    assert.deepEqual(idx.getInstalled(7)?.extras, {
+      root: g.root,
+      placed: [join(folder, 'dlc2.edat')]
+    })
+
+    // A second launch keeps the record, and adds nothing.
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    assert.deepEqual(idx.getInstalled(7)?.extras?.placed, [join(folder, 'dlc2.edat')])
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('the claim is made while the files are still absent', async () => {
+  const g = await game()
+  try {
+    const idx = index(g)
+    const seen: boolean[] = []
+    const add = idx.addInstalled
+    idx.addInstalled = (entry) => {
+      for (const path of entry.extras?.placed ?? []) {
+        seen.push(existsSync(path))
+      }
+      add(entry)
+    }
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    // One write: both named, neither there yet. Narrowing changes nothing,
+    // so it writes nothing.
+    assert.deepEqual(seen, [false, false])
+    assert.equal(idx.writes.length, 1)
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('another emulator folder takes the record over once the old extras are gone', async () => {
+  const g = await game()
+  try {
+    const idx = index(g)
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    const other = join(g.base, 'flatpak', 'emu', 'PSP', 'GAME')
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: other,
+      launchPath: g.launchPath
+    })
+    assert.deepEqual(await readdir(g.root), [])
+    assert.equal(idx.getInstalled(7)?.extras?.root, other)
+    assert.deepEqual(await readdir(join(other, 'ULUS10041')), ['DLC1.EDAT', 'dlc2.edat'].sort())
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('a launch whose placement fails keeps the record it had, and names nothing new', async () => {
+  const g = await game()
+  try {
+    const idx = index(g)
+    await mkdir(join(g.gameDir, 'zz', 'BROKEN.EDAT'), { recursive: true })
+    const entry = idx.getInstalled(7)
+    if (entry) idx.addInstalled({ ...entry, files: [...entry.files, 'zz/BROKEN.EDAT'] })
+    await assert.rejects(
+      placeGameExtras({ index: idx, romId: 7, rule: RULE, root: g.root, launchPath: g.launchPath })
+    )
+    assert.equal(idx.getInstalled(7)?.extras, undefined)
+    assert.equal(
+      await placeGameExtras({
+        index: idx,
+        romId: 8,
+        rule: RULE,
+        root: g.root,
+        launchPath: g.launchPath
+      }),
+      null
+    )
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('a failed placement leaves what earlier launches placed recorded', async () => {
+  const g = await game()
+  try {
+    const idx = index(g)
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    const before = idx.getInstalled(7)?.extras
+    assert.equal(before?.placed.length, 2)
+    await mkdir(join(g.gameDir, 'zz', 'BROKEN.EDAT'), { recursive: true })
+    const entry = idx.getInstalled(7)
+    if (entry) idx.addInstalled({ ...entry, files: [...entry.files, 'zz/BROKEN.EDAT'] })
+    await assert.rejects(
+      placeGameExtras({ index: idx, romId: 7, rule: RULE, root: g.root, launchPath: g.launchPath })
+    )
+    assert.deepEqual(idx.getInstalled(7)?.extras, before)
+    // And they are still on disk: a failure takes back only what it wrote.
+    assert.deepEqual((await readdir(join(g.root, 'ULUS10041'))).sort(), ['DLC1.EDAT', 'dlc2.edat'])
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
+  }
+})
+
+test('a launch with nothing new to place writes nothing to the index', async () => {
+  const g = await game()
+  try {
+    const idx = index(g)
+    const files = g.files.filter((file) => !/\.edat$/i.test(file))
+    const entry = idx.getInstalled(7)
+    if (entry) idx.addInstalled({ ...entry, files })
+    idx.writes.length = 0
+    await placeGameExtras({
+      index: idx,
+      romId: 7,
+      rule: RULE,
+      root: g.root,
+      launchPath: g.launchPath
+    })
+    assert.equal(idx.writes.length, 0)
+  } finally {
+    await rm(g.base, { recursive: true, force: true })
   }
 })

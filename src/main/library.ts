@@ -16,6 +16,7 @@ import {
   type DirListing,
   type InstallResult
 } from './install.ts'
+import { removeExtras } from './gameextras.ts'
 import { log } from './log.ts'
 import type { OfflineCache } from './offline.ts'
 import { RommClient, RommError } from './romm/index.ts'
@@ -463,7 +464,7 @@ export class Library extends EventEmitter {
     // on `installed` is handed the whole index — so an entry at a time is a
     // rewrite of the index and a redraw of every screen, per game.
     if (adopted.length > 0) {
-      this.store.addInstalledMany(adopted)
+      this.store.addInstalledMany(adopted.map((entry) => this.keepingExtras(entry)))
       log.info('library', 'adopted ROMs already on disk', {
         count: adopted.length,
         romIds: adopted.map((entry) => entry.romId)
@@ -636,6 +637,9 @@ export class Library extends EventEmitter {
     } else {
       await rm(entry.path, { recursive: true, force: true })
     }
+    // What the game put in its emulator's own folders goes with it: the DLC
+    // of a game that is not there is clutter nothing will ever name again.
+    if (entry.extras) await removeExtras(entry.extras.root, entry.extras.placed)
     this.forgetListings()
     this.store.removeInstalled(romId)
     // The game is gone from the disk, so what RomM said about it is answering
@@ -654,8 +658,21 @@ export class Library extends EventEmitter {
    */
   record(entry: InstalledRom): void {
     this.forgetListings()
-    this.store.addInstalled(entry)
+    this.store.addInstalled(this.keepingExtras(entry))
     this.emit('installed')
+  }
+
+  /**
+   * A fresh entry for a game, keeping the extras recorded for it before.
+   *
+   * Recording a game again (a download over it, adoption after its platform
+   * moved to another emulator) describes the game's own files, and the extras
+   * placed for it are still where they were: dropping their record would
+   * leave them for good, read as the player's own.
+   */
+  private keepingExtras(entry: InstalledRom): InstalledRom {
+    const extras = entry.extras ?? this.store.getInstalled(entry.romId)?.extras
+    return extras ? { ...entry, extras } : entry
   }
 
   /**
