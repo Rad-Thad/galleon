@@ -7343,3 +7343,17 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none.
 - Next: M7-12 part 2c (#660), design first: Flycast's menu on Select and Eden's Home combos (see the entry above #665's).
+
+## 2026-12-07 21:35 UTC session cse_0178hDCB1METcV1PMRcyAQu1 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #667 (flaky #666 fixed: `useAction` registers at commit), merged at f73dc77d19297fc9daf25cc13e4cfc1ab881e7d7. Evaluator: PASS. CI: x64 7:13, arm64 1:25. #666 closed.
+- Result: this run merged 3 pull requests:
+  - #664 (M7-12 part 2a): Dolphin, DuckStation and PPSSPP.
+  - #665 (M7-12 part 2b): melonDS, ARMSX2 and shadPS4.
+  - #667: the root-cause fix for flaky #666, opened this run from #665's x64 leg.
+- Parked: M7-12 part 2c (#660). It is design first: Flycast's menu on Select, and Eden's Home and Plus+Minus combos. The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 parts 2c and 3 still eligible. The run's context had grown long, and part 2c starts with an ADR, which is better taken fresh.
+- Notes: local `test:app` on the VM needs `ELECTRON_EXEC_PATH` pointing at a wrapper that adds `--no-sandbox`, because the VM runs as root. Without it, `headless.sh` tries to borrow Electron from nixpkgs and fails.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2c (#660).
