@@ -150,5 +150,6 @@ export const flycast: EmulatorDescriptor = {
    * `core/cfg/ini.h`, `getVmuPath` in `core/oslib/oslib.cpp`).
    */
   settingsEdits: () => [{ file: 'flycast/emu.cfg', ...FLYCAST_PER_GAME_VMU }],
-  extras: undefined
+  extras: undefined,
+  commands: undefined
 }

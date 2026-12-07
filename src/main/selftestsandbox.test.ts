@@ -552,6 +552,15 @@ describe("RetroArch's recipe", () => {
     )
   }
 
+  test('turns on the network commands the descriptor declares, on its port', () => {
+    const result = retroPlan()
+    assert.equal(result.kind, 'run')
+    if (result.kind !== 'run') return
+    const settings = appended(result.files)
+    assert.equal(settings.network_cmd_enable, 'true')
+    assert.equal(settings.network_cmd_port, String(emulatorById('retroarch')?.commands?.port))
+  })
+
   test('starts on a config of its own, with the sandbox folders in the one config the launch appends', () => {
     const result = retroPlan()
     assert.equal(result.kind, 'run')

@@ -7043,3 +7043,17 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - READY-FOR-DEVICE M6-06: `psp.dlc` runs on the next Deck nightly. It needs a PSP row with `.EDAT` files and a plain `.iso` on the owner's server; without one it is a `skip`, which never counts as a pass.
 - Next: the next eligible unit from `next.mjs`.
+
+## 2026-12-07 12:10 UTC session cse_0178hDCCMhNSADY62uFHGKJb (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #638 (M6-06 parts 3b and 3c, `RommClient.fileRangeRead` and the `psp.dlc` device check), merged at 18b6dca481e64e5878da0ea3920ac0933c644300. Evaluator: PASS. CI: x64 8:15, arm64 3:13. READY-FOR-DEVICE M6-06 (#629 stays open until a Deck run shows `psp.dlc` passing; its claim removed).
+- Worked on: M6-08 part 1 (tracking #639, opened this run), this PR: commands to a running emulator over UDP on loopback.
+  - `EmulatorCommands` (`types.ts`): a descriptor's `commands`, the loopback port and the datagrams for each `EmulatorAction` (`next-disc` for now), sent in order. Every descriptor and the example say it (`undefined` except RetroArch).
+  - RetroArch: `next-disc` is `DISK_EJECT_TOGGLE`, `DISK_NEXT`, `DISK_EJECT_TOGGLE`; its sandbox recipe turns on `network_cmd_enable` on that port. Nothing outside the sandbox turns the listener on.
+  - `emulatorcommands.ts`, `sendAction`: the datagrams to 127.0.0.1 only, with `COMMAND_GAP_MS` between them since the emulator reads its commands once a frame; false and nothing sent for an action the emulator does not declare.
+- Evidence: `emulatorcommands.test.ts` 5 pass against a fake listener (three datagrams in order from 127.0.0.1 with the two pauses; an undeclared or empty action sends nothing; the descriptor's port used by default; a send to an impossible port rejects; RetroArch's sequence). `selftestsandbox.test.ts` 87 pass (new: the appended config turns on `network_cmd_enable` on the descriptor's port). `registry.test.ts` takes `commands` in the field list. check.sh green (coverage 97.61/94.66/95.90, `emulatorcommands.ts` 100/93.75/100) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M6-08 `passes: false`, not READY-FOR-DEVICE.
+- Next: M6-08 part 2, a redistributable two-disc PS1 homebrew payload; then part 3, the `multidisc.playlist` scenario.

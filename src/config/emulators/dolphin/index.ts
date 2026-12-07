@@ -144,5 +144,6 @@ export const dolphin: EmulatorDescriptor = {
    */
   settingsEdits: ({ system }) =>
     system === 'gc' ? [{ file: 'dolphin-emu/Dolphin.ini', ...DOLPHIN_SLOT_A }] : [],
-  extras: undefined
+  extras: undefined,
+  commands: undefined
 }

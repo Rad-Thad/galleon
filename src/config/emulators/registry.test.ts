@@ -66,7 +66,8 @@ const FIELD_ORDER = [
   'sandbox',
   'launchFiles',
   'settingsEdits',
-  'extras'
+  'extras',
+  'commands'
 ] as const
 
 /**
