@@ -1311,6 +1311,8 @@ export const en = {
   'launch.badSettingsFile':
     "The emulator's settings file {name} cannot be changed: it is outside the emulator's config folder",
   'launch.syncWarning': 'Save sync warning: {details}',
+  'launch.hardcoreHeldBack':
+    'RetroAchievements hardcore mode is on, so settings it does not allow were left out of this game.',
   'launch.shaderMissing':
     'A shader set for this game could not be found, so it played without one.',
   'launch.shaderFailed': 'A shader set for this game failed to load, so it played without one.',

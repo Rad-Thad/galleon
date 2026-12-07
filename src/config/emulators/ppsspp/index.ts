@@ -98,6 +98,7 @@ export const ppsspp: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionHeldBack: undefined,
   sessionIni: { base: 'config', path: 'ppsspp/PSP/SYSTEM/ppsspp.ini' },
   launchLog: undefined,
   settingsEdits: undefined,

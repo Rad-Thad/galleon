@@ -168,6 +168,7 @@ export const armsx2: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionHeldBack: undefined,
   sessionIni: { base: 'config', path: 'ARMSX2/inis/PCSX2.ini' },
   launchLog: undefined,
   /**

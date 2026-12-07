@@ -322,6 +322,20 @@ export interface LaunchContext {
   session?: readonly SessionSetting[]
 }
 
+/** What `launchFiles` and `sessionHeldBack` are told about a launch. */
+export type LaunchFilesContext = Pick<
+  LaunchContext,
+  'system' | 'variant' | 'session' | 'launcherDir'
+> & {
+  /**
+   * The player's install and the game, for a file built from the player's
+   * own settings, such as a session's core options (ADR 0018). Absent where
+   * none are read; a session that needs them is then refused rather than
+   * built without the player's settings.
+   */
+  player?: Pick<SaveContext, 'home' | 'configDir' | 'env' | 'romPath'>
+}
+
 /**
  * One setting Galleon gives an emulator for a single session (M7-02).
  *
@@ -773,19 +787,7 @@ interface EmulatorFields {
    * emulator's, written fresh before every launch so the emulator's own files
    * are never edited to get the behaviour RomMix needs.
    */
-  readonly launchFiles:
-    | ((
-        ctx: Pick<LaunchContext, 'system' | 'variant' | 'session' | 'launcherDir'> & {
-          /**
-           * The player's install and the game, for a file built from the
-           * player's own settings, such as a session's core options (ADR
-           * 0018). Absent where none are read; a session that needs them is
-           * then refused rather than built without the player's settings.
-           */
-          player?: Pick<SaveContext, 'home' | 'configDir' | 'env' | 'romPath'>
-        }
-      ) => readonly LaunchFile[])
-    | undefined
+  readonly launchFiles: ((ctx: LaunchFilesContext) => readonly LaunchFile[]) | undefined
 
   /**
    * What a session of this system gives the emulator (see `SessionSetting`),
@@ -795,6 +797,15 @@ interface EmulatorFields {
    */
   readonly sessionSettings:
     ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => readonly SessionSetting[]) | undefined
+
+  /**
+   * The settings of a session this launch leaves out, from what the player's
+   * own install says, such as core options RetroAchievements' hardcore mode
+   * forbids while the player has it on (M7-11). The descriptor leaves them
+   * out of what it passes on too; the launcher tells the player. Undefined
+   * for an emulator that never leaves one out.
+   */
+  readonly sessionHeldBack: ((ctx: LaunchFilesContext) => readonly SessionSetting[]) | undefined
 
   /**
    * The emulator's own settings file that takes `sessionSettings`, for an

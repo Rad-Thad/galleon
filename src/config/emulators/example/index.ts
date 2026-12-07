@@ -418,6 +418,13 @@ export const example: EmulatorDescriptor = {
    */
   sessionSettings: undefined,
   /**
+   * The session's settings a launch leaves out because the player's own
+   * install forbids them, which the descriptor leaves out of what it passes
+   * on too; the launcher tells the player. RetroArch's holds back core options
+   * RetroAchievements' hardcore mode does not allow.
+   */
+  sessionHeldBack: undefined,
+  /**
    * Where `sessionSettings` go for an emulator that reads its settings only
    * from its own file. Galleon journals each key it sets there and puts the
    * player's value back when the session ends:

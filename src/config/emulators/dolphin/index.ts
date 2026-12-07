@@ -158,6 +158,7 @@ export const dolphin: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionHeldBack: undefined,
   sessionIni: undefined,
   launchLog: undefined,
   /**

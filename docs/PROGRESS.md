@@ -7261,3 +7261,18 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none (`ci` feature). M7-11 `passes: false`.
 - Next: M7-11 part 2c: the launcher drops each session core option `hardcoreRefuses` names while `hardcoreOn`, with one notice in all four catalogues and a log line; tests with hardcore on and off; `passes` flips.
+
+## 2026-12-07 18:40 UTC session cse_0178hDCDJfbHmHsVA74st1bf (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #658 (M7-11 part 2b, ADR 0018's core-options channel), merged at 261dd3a2cbe3cdebb28d8be92a564d8e03b8d8c3. Evaluator: PASS (its `"1"` note fixed in the PR). CI: x64 7:45, arm64 1:42.
+- Worked on: M7-11 part 2c (tracking #652), this PR: hardcore's forbidden core options are left out of a session.
+  - `EmulatorDescriptor.sessionHeldBack` (with `LaunchFilesContext`, shared with `launchFiles`): the session's settings a launch leaves out because the player's install forbids them. Every descriptor declares it; RetroArch's is `hardcoreHeldBack`: while `hardcoreOn` (the player's `retroarch.cfg`), each session core option `hardcoreRefuses` names for the launch's core.
+  - RetroArch's `sessionFiles` leaves them out (with none left, no options file is pointed at). The launcher logs the keys and adds one notice, `launch.hardcoreHeldBack`, new in all four catalogues; a `sessionIni` overlay leaves them out too.
+  - The game page's "applied" list (`appliedSettings`) no longer lists what the launch would leave out.
+- Evidence: `coreoptions.test.ts` 9 pass (held back with hardcore on, kept with achievements off or hardcore off, an allowed value kept, another core's table not applied, the PCSX ReARMed `<55` rule); `launchercoreoptions.test.ts` 2 pass (hardcore on: the option left out of the file and the notice in the result; off: kept, no notice; the game's `.opt` unchanged both times); `gameapplied.test.ts` 3 pass; registry field order green.
+- PASSES M7-11 ci: line 1 `launchlog.test.ts` and `launcherlog.test.ts` (#653); line 2 `hardcore.test.ts` (#656), `coreoptions.test.ts` (#658 and this PR) and `launchercoreoptions.test.ts` (this PR).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none (`ci` feature).
+- Next: M7-12 (controls on the Nova in every emulator), or what `next.mjs` and the picking rules give first.

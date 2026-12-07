@@ -183,3 +183,59 @@ test("core options are refused without the player's install, or for a core of un
     )
   }
 })
+
+test('with hardcore on, the core options it forbids are held back and left out', () => {
+  const hardcore = 'cheevos_enable = "true"\ncheevos_hardcore_mode_enable = "true"\n'
+  const ctx = (cfg: string, session: SessionSetting[]) => ({
+    system: 'snes',
+    session,
+    launcherDir: '/galleon/launch',
+    player: { home: '/home/p', configDir: null, env: machine({ [CFG]: cfg }), romPath: '/r/g.sfc' }
+  })
+  const session = [
+    { section: '', key: 'video_smooth', value: 'true' },
+    option('snes9x_region', 'pal'),
+    option('snes9x_layer_2', 'disabled'),
+    option('snes9x_audio_interpolation', 'none')
+  ]
+  assert.deepEqual(
+    retroarch.sessionHeldBack?.(ctx(hardcore, session)).map((setting) => setting.key),
+    ['snes9x_region', 'snes9x_layer_2']
+  )
+  const [append, options] = retroarch.launchFiles?.(ctx(hardcore, session)) ?? []
+  assert.ok(append.content.includes('video_smooth = "true"\n'))
+  assert.equal(options.content, 'snes9x_audio_interpolation = "none"\n')
+  // A value hardcore allows is kept.
+  assert.deepEqual(
+    retroarch.sessionHeldBack?.(ctx(hardcore, [option('snes9x_region', 'ntsc')])),
+    []
+  )
+  // With only forbidden options, no options file is pointed at at all.
+  const only = retroarch.launchFiles?.(ctx(hardcore, [option('snes9x_region', 'pal')])) ?? []
+  assert.equal(only.length, 1)
+  assert.ok(!only[0].content.includes('core_options_path'))
+  // Hardcore asked for but achievements off, or achievements without hardcore: nothing held.
+  for (const cfg of [
+    'cheevos_hardcore_mode_enable = "true"\n',
+    'cheevos_enable = "true"\ncheevos_hardcore_mode_enable = "false"\n'
+  ]) {
+    assert.deepEqual(retroarch.sessionHeldBack?.(ctx(cfg, session)), [])
+    const [, kept] = retroarch.launchFiles?.(ctx(cfg, session)) ?? []
+    assert.ok(kept.content.includes('snes9x_region = "pal"'))
+  }
+  // Other cores' tables are not this one's.
+  assert.deepEqual(
+    retroarch.sessionHeldBack?.({ ...ctx(hardcore, [option('pcsx_rearmed_psxclock', '50')]) }),
+    []
+  )
+  assert.deepEqual(
+    retroarch
+      .sessionHeldBack?.({
+        ...ctx(hardcore, [option('pcsx_rearmed_psxclock', '50')]),
+        system: 'psx',
+        variant: 'pcsx_rearmed'
+      })
+      .map((setting) => setting.key),
+    ['pcsx_rearmed_psxclock']
+  )
+})

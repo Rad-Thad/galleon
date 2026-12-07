@@ -5,8 +5,10 @@ import {
   readCoreOptionsConfig,
   sessionOptionsFile
 } from '../coreoptions.ts'
+import { hardcoreRefuses } from '../hardcore.ts'
 import {
   coreLibraryName,
+  hardcoreOn,
   libretroCore,
   libretroSavePaths,
   readLibretroConfig
@@ -19,6 +21,7 @@ import type {
   EmulatorCommands,
   EmulatorDescriptor,
   LaunchFile,
+  LaunchFilesContext,
   LaunchLog,
   LaunchVariant,
   RequiredCore,
@@ -248,11 +251,36 @@ function sessionCoreOptions(
   return sessionOptionsFile(player.env.text(source), options)
 }
 
-/** A session's appended config, and its core options file when it has core options. */
-function sessionFiles(
-  ctx: Parameters<NonNullable<EmulatorDescriptor['launchFiles']>>[0]
-): readonly LaunchFile[] {
-  const session = checkedSessionSettings(ctx.session)
+/**
+ * The session's core options RetroAchievements' hardcore mode forbids, while
+ * the player's config has it on (M7-11). Loading a core with one set would
+ * turn hardcore off for the game, so a launch leaves them out instead.
+ * Without the player's install there is nothing to read; `sessionFiles`
+ * refuses core options then anyway.
+ */
+function hardcoreHeldBack(ctx: LaunchFilesContext): readonly SessionSetting[] {
+  const options = checkedSessionSettings(ctx.session).filter(
+    ({ section }) => section === CORE_OPTION_SECTION
+  )
+  const { player } = ctx
+  if (options.length === 0 || player === undefined) return []
+  const config = readLibretroConfig(
+    player.env,
+    configCandidates({ system: ctx.system, ...player }),
+    player.home
+  )
+  if (!hardcoreOn(config)) return []
+  const core = chosenCore(ctx.system, ctx.variant)
+  return options.filter(({ key, value }) => hardcoreRefuses(core, key, value))
+}
+
+/**
+ * A session's appended config, and its core options file when it has core
+ * options, without those `hardcoreHeldBack` leaves out.
+ */
+function sessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
+  const held = hardcoreHeldBack(ctx)
+  const session = checkedSessionSettings(ctx.session).filter((setting) => !held.includes(setting))
   const options = session.filter(({ section }) => section === CORE_OPTION_SECTION)
   const append = LAUNCH_SETTINGS + launchLogSettings(ctx.launcherDir) + appendedSession(session)
   if (options.length === 0) return [{ name: LAUNCH_APPEND, content: append }]
@@ -480,6 +508,7 @@ export const retroarch: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: sessionFiles,
   sessionSettings: undefined,
+  sessionHeldBack: hardcoreHeldBack,
   sessionIni: undefined,
   launchLog: LAUNCH_LOG,
   settingsEdits: undefined,

@@ -147,6 +147,7 @@ export const duckstation: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionHeldBack: undefined,
   sessionIni: { base: 'data', path: 'duckstation/settings.ini' },
   launchLog: undefined,
   settingsEdits: undefined,
