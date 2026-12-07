@@ -1258,7 +1258,8 @@ const bridge: RomMixBridge = {
     }
   },
   selfTest: {
-    onPairingPreview: noSubscription
+    onPairingPreview: noSubscription,
+    onQuitPreview: noSubscription
   }
 }
 

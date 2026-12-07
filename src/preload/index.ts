@@ -201,7 +201,9 @@ const bridge: RomMixBridge = {
   },
   selfTest: {
     onPairingPreview: (listener: (pairing: PairingStarted | null) => void) =>
-      subscribe<PairingStarted | null>('selftest:pairing', listener)
+      subscribe<PairingStarted | null>('selftest:pairing', listener),
+    onQuitPreview: (listener: (open: boolean) => void) =>
+      subscribe<boolean>('selftest:quit', listener)
   }
 }
 

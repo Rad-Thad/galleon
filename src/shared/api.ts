@@ -524,5 +524,10 @@ export interface RomMixBridge {
      * Pushed only by the self-test's `pairing.screen`; see `selftestpairing.ts`.
      */
     onPairingPreview(listener: (pairing: PairingStarted | null) => void): () => void
+    /**
+     * The quit dialog opened or put away by the self-test's `gamemode.detect`,
+     * which reads what it offers and presses nothing.
+     */
+    onQuitPreview(listener: (open: boolean) => void): () => void
   }
 }
