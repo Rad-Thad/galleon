@@ -1,5 +1,6 @@
 import { stat } from 'node:fs/promises'
 import type { DownloadItem, PendingDownload, RommRom } from '@shared/types'
+import { isStopped } from '@shared/types'
 import { WAKE_RETRY_MS } from './connection.ts'
 import { log } from './log.ts'
 import type { CheckResult, Scenario } from './selftest.ts'
@@ -330,7 +331,7 @@ export function resumeScenario(deps: ResumeDeps): Scenario {
     if (slept && wokeAt === null) deps.wake.signalled(false)
     try {
       const state = item()?.state
-      if (state === 'queued' || state === 'downloading' || state === 'stalled') {
+      if (state === 'queued' || state === 'downloading' || (state && isStopped(state))) {
         await deps.downloads.cancel(id)
       }
       await deps.downloads.whenIdle()

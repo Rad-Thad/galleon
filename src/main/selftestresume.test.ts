@@ -140,6 +140,8 @@ interface World {
   retries: boolean
   /** Whether cancelling takes the `.part` away. */
   removesPart: boolean
+  /** Whether a leg after the wake is refused, which leaves the row paused. */
+  refusedAfterWake: boolean
   /** Whether the game is already on the device, and whether ranges work. */
   installed: boolean
   ranged: boolean
@@ -155,6 +157,7 @@ function world(over: Partial<World> = {}): World {
     resumes: true,
     retries: true,
     removesPart: true,
+    refusedAfterWake: false,
     installed: false,
     ranged: true,
     games: [BIG],
@@ -183,6 +186,7 @@ async function run(w: World): Promise<{ check: CheckResult; safety: Safety; line
   const pending: PendingDownload[] = []
   let controller: AbortController | null = null
   let sleeping = false
+  let woken = false
   let running: Promise<void> = Promise.resolve()
 
   /** The server: the game's bytes from a range, in pieces, for as long as they are read. */
@@ -194,6 +198,7 @@ async function run(w: World): Promise<{ check: CheckResult; safety: Safety; line
     const body = new ReadableStream<Uint8Array>({
       pull: (stream) => stream.enqueue(new Uint8Array(256 * 1024))
     })
+    if (woken && w.refusedAfterWake) return new Response('busy', { status: 503 })
     return new Response(body, {
       status: from > 0 ? 206 : 200,
       headers: w.etag ? { ETag: ETAG } : {}
@@ -216,6 +221,10 @@ async function run(w: World): Promise<{ check: CheckResult; safety: Safety; line
           headers:
             have > 0 ? { Range: `bytes=${have}-`, ...(w.etag ? { 'If-Range': ETAG } : {}) } : {}
         })
+        if (!res.ok) {
+          item().state = 'paused'
+          return
+        }
         const reader = res.body!.getReader()
         for (;;) {
           if (controller.signal.aborted) {
@@ -281,6 +290,7 @@ async function run(w: World): Promise<{ check: CheckResult; safety: Safety; line
     },
     clockJumped: () => {
       sleeping = false
+      woken = true
       lines.push('woke from a sleep {"by":"clocks"}')
       void afterWake()
     }
@@ -358,6 +368,13 @@ test('a break that is not taken up fails as the row it leaves', async () => {
   const { check } = await run(world({ retries: false }))
   assert.equal(check.result, 'fail')
   assert.equal(check.reason, 'download-error')
+})
+
+test('a leg refused after the wake fails, and the paused row it leaves is still called off', async () => {
+  const { check, safety } = await run(world({ refusedAfterWake: true }))
+  assert.equal(check.result, 'fail')
+  assert.equal(check.reason, RESUME_FAILED.notResumedAfterWake)
+  assert.equal(safety.romsLeft, 0)
 })
 
 test('a part left behind is counted against the run', async () => {
