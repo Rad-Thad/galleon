@@ -62,6 +62,8 @@ export const EXIT_COMBOS: readonly PadCombo[] = [
  * since a hold starts as a press.
  */
 export function combosCollide(one: PadCombo, other: PadCombo): boolean {
+  // A control that is off presses nothing.
+  if (one.buttons.length === 0 || other.buttons.length === 0) return false
   const within = (inner: PadCombo, outer: PadCombo): boolean =>
     inner.buttons.every((button) => outer.buttons.includes(button))
   return within(one, other) || within(other, one)

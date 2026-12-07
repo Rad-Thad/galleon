@@ -14,8 +14,6 @@ import { retroarch } from './retroarch/index.ts'
 test('no emulator binding collides with the exit combo', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
     for (const binding of bindings) {
-      // A control that is off has no buttons, and nothing to collide with.
-      if (binding.buttons.length === 0) continue
       assert.deepEqual(exitCollisions(binding), [], `${id} ${binding.action}`)
     }
   }
@@ -36,6 +34,8 @@ test('a combo collides when either holds every button of the other', () => {
   assert.equal(combosCollide(combo(['l1', 'r1', 'start', 'select']), EXIT_COMBOS[0]), true)
   assert.equal(combosCollide(combo(['select'], true), EXIT_COMBOS[1]), true)
   assert.equal(combosCollide(combo(['l3', 'r3']), EXIT_COMBOS[0]), false)
+  // A control that is off presses nothing.
+  assert.equal(combosCollide(combo([]), EXIT_COMBOS[0]), false)
   assert.equal(combosCollide(combo(['down', 'select']), EXIT_COMBOS[1]), false)
   assert.deepEqual(exitCollisions(combo(['start'], true)), [EXIT_COMBOS[0], EXIT_COMBOS[1]])
 })
