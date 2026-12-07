@@ -7124,3 +7124,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Evaluator: FAIL first: the page asked with the recorded choice (`chosen`, null until the player is asked) while the launch uses `effective`, so a variant-dependent table would have listed another variant's settings. Fixed, with the test changed to match; the second pass is in the PR.
 - Next: M6-08 part 2 (#639), the two-disc PS1 payload, or whatever `next.mjs` and the picking rules give first.
+
+## 2026-12-07 16:10 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #647 (M7-02 part 3, the game page's "Applied by the launcher" row), merged at 1b51058614d32ced687174c53c84c89046312259. Evaluator: FAIL (the page asked with the recorded choice, the launch with `effective`), then PASS. CI on the final head: x64 7:30, arm64 1:31. PASSES M7-02 ci; #641 closed.
+- Worked on: M6-08 part 2a (tracking #639), this PR: the two-disc PS1 payload, built from this repository alone.
+  - `scripts/ps1disc.mjs` writes `test/fixtures/homebrew/ps1-twodisc/`: two discs (`galleon-ps1-disc{1,2}.bin` and `.cue`) and `galleon-ps1-twodisc.m3u`. Each disc is an ISO 9660 volume in raw MODE2/2352 sectors (form 1 subheaders, EDC, P/Q parity per ECMA-130) whose `SYSTEM.CNF` boots `GALLEON.EXE`, a PS-EXE of a few MIPS instructions encoded in the builder: the GPU set to 320x240, the screen filled blue (disc 1) or green (disc 2), the display on, then a loop. No toolchain and no library, so it is MIT throughout; the dates are fixed and two builds give the same bytes.
+  - `build.sh` and the README beside it. It boots under a high-level BIOS (PCSX ReARMed's); a real BIOS also wants the licence text in the system area, which is not ours to write.
+- Evidence: `ps1disc.test.ts` 6 pass (the EDC against a bitwise reference CRC; a sector's sync, BCD address, mode, subheaders, EDC, and parity that is stable when recomputed and changes in both P and Q with one data byte; per disc the volume descriptor, the root directory's `SYSTEM.CNF;1` and `GALLEON.EXE;1`, the BOOT line, the PS-EXE header and text, and every sector's EDC; each program's fill colour and its jump to itself; the committed files equal the builder's). check.sh green (coverage 97.55/94.67/95.88, `ps1disc.mjs` 97.63/96.55/100) except `test:install` (the session's `rm` guard; CI runs it). Not booted here: no PS1 emulator on the VM. The device check in part 3 is what proves it boots.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none yet. M6-08 `passes: false`.
+- Next: M6-08 part 2b, the manifest entries at this PR's merge commit (`roms/psx/…`, the three files), THIRD_PARTY.md's entry, and the device bundle's payloads; then part 3, the `multidisc.playlist` scenario.
