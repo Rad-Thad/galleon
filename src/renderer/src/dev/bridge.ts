@@ -1115,7 +1115,16 @@ const bridge: RomMixBridge = {
                 { id: 'picodrive', label: 'PicoDrive', note: say('demo.variantFaster') }
               ]
             : [{ id: 'default', label: say('demo.variantDefault') }],
-        chosen: null
+        chosen: null,
+        // For the SNES only, so the Details tab's line and its absence can
+        // both be seen.
+        applied:
+          system === 'snes'
+            ? [
+                { section: '', key: 'video_shader_enable', value: 'true' },
+                { section: '', key: 'aspect_ratio_index', value: '0' }
+              ]
+            : []
       })
     },
     launch: () => refuse('demo.noEmulator')

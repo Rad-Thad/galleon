@@ -7110,3 +7110,17 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: a catch-up that saw the orphan gone before the watch did cleared the watch and stranded the held recovery until the next start. `watchOrphans` now retries it when it clears the watch, with a test; the second pass is in the PR.
 - Device / acceptance: none (`ci` feature). M7-02 `passes: false`: line 3, the game page's list of what the launcher applied, is open.
 - Next: M7-02 part 3, the game page's "applied by the launcher" list (line 3), then `passes`.
+
+## 2026-12-07 15:45 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #646 (M7-02 part 2b, PPSSPP, DuckStation and ARMSX2 take a session's settings in their own file), merged at 95efcb6be7bf206390dd10edfef638a6ee9d29ba. Evaluator: FAIL (a catch-up clearing the orphan watch stranded a held recovery), then PASS. CI on the final head: x64 8:10, arm64 1:40.
+- Worked on: M7-02 part 3 (tracking #641), this PR: the game page lists what the launcher applies (acceptance line 3), and `passes`.
+  - `LaunchChoice.applied`: `game:variants` answers with the descriptor's `sessionSettings` for the game's system and recorded variant (`appliedSettings`, `ipc/game.ts`).
+  - The Details tab has an "Applied by the launcher" row listing each as `<section> <key>: <value>` (the key alone where the emulator has no sections), and no row when nothing is applied. Two new keys, translated in all four catalogues.
+  - The preview stub's SNES games show two RetroArch settings, so the row and its absence can both be seen.
+- Evidence: `DetailsTab.test.tsx` 2 pass (the row's text with and without a section; no row for an empty or missing list). `gameapplied.test.ts` 2 pass (the system and recorded variant asked; nothing for an emulator without session settings). Screenshot: `shots:nova` cannot start Electron on this VM (trace trap, and the nix fallback failed), so I took the Details tab of the stub's Super Boss Gaiden at 1280x960 in `preview:app` with Playwright and looked at it. The row sits in the second column after "On disk", its gear icon dim like the others, the label wraps to two lines, both settings are readable on two lines, and nothing is clipped. check.sh green (coverage 97.55/94.66/95.87) except `test:install` (the session's `rm` guard; CI runs it).
+- PASSES M7-02 ci: line 1 `launchsnapshots.test.ts` (#645, #646); line 2 `inioverlay.test.ts` (#642) and `launcheroverlay.test.ts`, `apprecoverysettings.test.ts` (#646); line 3 this PR.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Next: M6-08 part 2 (#639), the two-disc PS1 payload, or whatever `next.mjs` and the picking rules give first.

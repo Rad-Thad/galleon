@@ -1,3 +1,4 @@
+import type { EmulatorDescriptor } from '@config/emulators'
 import { localize } from '@shared/i18n'
 import type { LaunchChoice, LaunchResult, RommRom } from '@shared/types'
 import type { RomMixApp } from '../app.ts'
@@ -7,6 +8,19 @@ import { RommError } from '../romm/index.ts'
 import { shouldRefreshAchievements } from '../retroachievements.ts'
 import { launchContext, launcherKey, launchOptions, romFor } from '../gamecontext.ts'
 import type { Handle } from './handler.ts'
+
+/**
+ * What a launch of `system` with the recorded `chosen` variant gives the
+ * emulator for its session, copied so the answer crosses IPC as plain data.
+ */
+export function appliedSettings(
+  descriptor: Pick<EmulatorDescriptor, 'sessionSettings'> | null | undefined,
+  system: string,
+  chosen: string | null
+): LaunchChoice['applied'] {
+  const settings = descriptor?.sessionSettings?.({ system, variant: chosen ?? undefined }) ?? []
+  return settings.map(({ section, key, value }) => ({ section, key, value }))
+}
 
 /** Starting a game, and stopping the emulator that is running one. */
 export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
@@ -30,7 +44,8 @@ export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
       // Resolved here, so the renderer is handed sentences rather than keys.
       setupNotes: (descriptor?.setupNotes ?? []).map((note) => localize(note, i18n())),
       options: options.map((option) => ({ ...option })),
-      chosen
+      chosen,
+      applied: appliedSettings(descriptor, installed.system, chosen)
     }
   })
 

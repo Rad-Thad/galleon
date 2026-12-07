@@ -2149,7 +2149,7 @@
     ],
     "verification": "ci",
     "depends_on": ["M1-08"],
-    "passes": false
+    "passes": true
   },
   {
     "id": "M7-03",
