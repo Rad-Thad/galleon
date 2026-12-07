@@ -48,7 +48,11 @@ export interface KeyboardDeps {
   /** Open the keyboard for one typing, or put it away. */
   show: (typing: Typing | null) => Promise<void>
   /** Drive the scripted pad: walk to each key, press A, then Start. The PNG is the panel before Start. */
-  type: (typing: Typing, waitMs: number) => Promise<Typed & { png: Buffer | null }>
+  type: (
+    typing: Typing,
+    waitMs: number,
+    signal: AbortSignal
+  ) => Promise<Typed & { png: Buffer | null }>
   resultsDir: string
   waitMs?: number
 }
@@ -75,10 +79,11 @@ export function keyboardScenario(deps: KeyboardDeps): Scenario {
       await deps.show(typing)
       let typed: Typed & { png: Buffer | null }
       try {
-        typed = await deps.type(typing, deps.waitMs ?? TYPE_WAIT_MS)
+        typed = await deps.type(typing, deps.waitMs ?? TYPE_WAIT_MS, signal)
       } finally {
         await deps.show(null)
       }
+      if (signal.aborted) return result('skip', SKIP.aborted)
       metrics[`${typing.name}.typed`] = typed.text === typing.text ? 1 : 0
       metrics[`${typing.name}.presses`] = typed.presses
       metrics[`${typing.name}.ms`] = typed.ms
@@ -104,6 +109,12 @@ export function keyboardScenario(deps: KeyboardDeps): Scenario {
  */
 const FIRST_PRESS_MS = 100
 
+/**
+ * Set in the page when the run is stopped, so a typing under way ends at its
+ * next step rather than pressing on into a person's hands.
+ */
+const STOP_FLAG = '__galleonKeyboardStop'
+
 /** The standard mapping's buttons, as the app's pad reading numbers them. */
 const PAD = { A: 0, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 }
 
@@ -122,6 +133,7 @@ function typingScript(text: string, waitMs: number): string {
     const frame = () => new Promise((done) => requestAnimationFrame(() => done(true)))
     const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
     const real = navigator.getGamepads
+    window.${STOP_FLAG} = false
     const pad = {
       ${SELF_TEST_PAD}: true,
       id: 'Galleon self-test pad',
@@ -157,7 +169,7 @@ function typingScript(text: string, waitMs: number): string {
     try {
       navigator.getGamepads = () => [pad, ...Array.from(real.call(navigator)).filter(Boolean)]
       await frame(); await frame()
-      while (Date.now() < until && !document.querySelector('.osk [data-focused="true"]')) await sleep(50)
+      while (!window.${STOP_FLAG} && Date.now() < until && !document.querySelector('.osk [data-focused="true"]')) await sleep(50)
       if (!document.querySelector('.osk')) return { text, presses, closed, ms: 0, png }
       let rest = ${JSON.stringify(text)}
       const plan = []
@@ -167,7 +179,7 @@ function typingScript(text: string, waitMs: number): string {
       for (const char of rest) plan.push(char === ' ' ? 'space' : 'char:' + char)
       for (const name of plan) {
         for (;;) {
-          if (Date.now() > until) throw 'timeout'
+          if (window.${STOP_FLAG} || Date.now() > until) throw 'stopped'
           const here = document.querySelector('.osk [data-focused="true"]')
           const there = document.querySelector('.osk [data-key="' + name + '"]')
           if (!here || !there) throw 'no-key'
@@ -247,14 +259,29 @@ export function keyboardPage(
         typing ? { name: typing.name, layout: typing.layout } : null
       )
     },
-    type: async (typing, waitMs) => {
-      const typed = (await contents.executeJavaScript(typingScript(typing.text, waitMs), true)) as {
-        text: string | null
-        presses: number
-        closed: boolean
-        ms: number
-        png: boolean
+    type: async (typing, waitMs, signal) => {
+      const stop = (): void => {
+        void contents.executeJavaScript(`window.${STOP_FLAG} = true`, true).catch(() => undefined)
       }
+      signal.addEventListener('abort', stop, { once: true })
+      // The flag is cleared as the typing starts, so a stop that came first is
+      // answered here instead.
+      if (signal.aborted) {
+        signal.removeEventListener('abort', stop)
+        return { text: null, presses: 0, closed: false, ms: 0, png: null }
+      }
+      let typed: { text: string | null; presses: number; closed: boolean; ms: number; png: boolean }
+      try {
+        typed = (await contents.executeJavaScript(
+          typingScript(typing.text, waitMs),
+          true
+        )) as typeof typed
+      } finally {
+        signal.removeEventListener('abort', stop)
+      }
+      // Stopped by a person: nothing more is pressed, and the caller puts the
+      // keyboard away.
+      if (signal.aborted) return { ...typed, closed: false, png: null }
       let png: Buffer | null = null
       if (typed.png) {
         const rect = (await contents.executeJavaScript(

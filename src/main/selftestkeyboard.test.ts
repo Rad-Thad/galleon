@@ -108,6 +108,22 @@ describe('keyboard.osk', () => {
     assert.deepEqual(f.shown, ['search', null])
   })
 
+  test('an abort during a typing ends the check there, with the keyboard put away', async () => {
+    const controller = new AbortController()
+    const f = fake()
+    let seen: AbortSignal | null = null
+    f.deps.type = async (typing, _waitMs, signal) => {
+      seen = signal
+      controller.abort()
+      // The page answers the stop with whatever it had typed so far.
+      return { text: typing.text.slice(0, 3), presses: 5, closed: false, ms: 100, png: null }
+    }
+    const check = await run(f.deps, controller.signal)
+    assert.equal(seen, controller.signal, 'the typing is handed the run’s signal')
+    assert.deepEqual([check.result, check.reason], ['skip', 'aborted-by-user'])
+    assert.deepEqual(f.shown, ['search', null])
+  })
+
   test('an abort skips, and stops before the next typing', async () => {
     const controller = new AbortController()
     const f = fake((typing) => {
