@@ -8,7 +8,7 @@ import { installDom } from '../test/dom.ts'
 // Types are erased, so importing those above costs nothing at run time.
 const window = installDom()
 
-const { act, useEffect } = await import('react')
+const { act, useEffect, useLayoutEffect, useState } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { FocusProvider, useAction, useFocusable, useFocusContext, useFocusWithin } =
   await import('./focus.tsx')
@@ -203,6 +203,55 @@ describe('X, which is also the menu', () => {
     press('x')
 
     assert.deepEqual(heard, ['menu'])
+  })
+})
+
+/** Answers the shoulder button, the way the tab strip on a game does. */
+function Strip({ heard }: { heard: string[] }): null {
+  useAction('tabRight', () => heard.push('tabRight'))
+  return null
+}
+
+/**
+ * Presses as it is drawn: a layout effect runs when the screen is committed,
+ * before it is painted, so nothing pressed after the screen shows can be
+ * earlier than this.
+ */
+function PressOnDraw(): null {
+  useLayoutEffect(() => {
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab' }))
+  }, [])
+  return null
+}
+
+describe('a screen that has just appeared', () => {
+  test('answers a press the moment it is drawn', () => {
+    // A screen arrives after its data does, long after the provider is up; a
+    // press that lands between the screen being drawn and its handler being
+    // registered would be dropped, on a pad as much as in a test.
+    const heard: string[] = []
+    let show = (): void => undefined
+    function Host(): JSX.Element | null {
+      const [shown, setShown] = useState(false)
+      useEffect(() => {
+        show = () => setShown(true)
+      }, [])
+      return shown ? (
+        <>
+          <Strip heard={heard} />
+          <PressOnDraw />
+        </>
+      ) : null
+    }
+    mount(
+      <FocusProvider>
+        <Host />
+      </FocusProvider>
+    )
+
+    act(() => show())
+
+    assert.deepEqual(heard, ['tabRight'])
   })
 })
 
