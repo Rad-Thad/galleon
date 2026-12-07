@@ -7082,3 +7082,17 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-02 part 2 (#641) or M6-08 part 2 (#639), whichever `next.mjs` and the picking rules give first.
 - Notes: Docker's daemon had a stale pid file after a container restart; removing the pid file and socket let `dockerd` start. Docker Hub then rate-limited the MariaDB pull, so `init.sh` did not bring up Docker RomM on the VM; CI runs those suites.
+
+## 2026-12-07 14:35 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Worked on: M7-02 part 2a (tracking #641), this PR: a session's settings on the command line or in Galleon's own appended file, and the snapshot of every generated launch config per system (acceptance line 1).
+  - `SessionSetting` and the descriptor's `sessionSettings` (`types.ts`): what a session of a system gives the emulator, passed to `launch` and `launchFiles` as `LaunchContext.session`. Undefined in every descriptor for now; M7-03 to M7-09 fill them.
+  - RetroArch appends them to `retroarch-append.cfg` after `LAUNCH_SETTINGS`, refusing a section and the keys every launch sets. Dolphin gives each as `-C <System>.<Section>.<Key>=<Value>` before `-e`, refusing a section without its system and the fullscreen every launch sets. Flycast gives each as `-config <section>:<key>=<value>` before the content, refusing `window`, which it writes back into `emu.cfg` when it closes.
+  - `sessionSettingsProblem` (`session.ts`), checked as they become a command line or a file: keys unique per section, values trimmed, no line break or `"`, no `=` or `:` in a key or section (the evaluator's notes on #641).
+  - The launcher passes the descriptor's settings to both. The self-test's sandboxed launch does not yet; that comes with the tuning checks (M7-03).
+- Evidence: `session.test.ts` 11 pass (the guard's refusals; each renderer's output and refusals; every declared setting valid and passed on; only RetroArch, Dolphin and Flycast pass a probe setting on, and every other descriptor declares none). `launchsnapshots.test.ts` 11 pass: one snapshot per emulator under `test/fixtures/snapshots/launch/`, per system and variant, of the argv, launch files, session settings and settings edits (`GALLEON_UPDATE_SNAPSHOTS=1` rewrites them). check.sh green (coverage 97.62/94.66/95.91, `session.ts` 100/100/100) except `test:install` (the session's `rm` guard; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none (`ci` feature). M7-02 `passes: false`: line 3 (the game page's list) is open, and PPSSPP, DuckStation and ARMSX2 take theirs through the ini journal in part 2b.
+- Next: M7-02 part 2b, the journalled ini for PPSSPP, DuckStation and ARMSX2 wired into the launcher (applyOverlay before, restoreOverlay after), with the evaluator's notes on #641 (sandbox-only paths for a self-test child, an emulator still running); then part 3, the game page's list.

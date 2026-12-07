@@ -1,6 +1,7 @@
 import { coreForSystem, systemsWithCore } from '../../systems.ts'
 import { libretroCore, libretroSavePaths, readLibretroConfig } from '../libretro.ts'
 import { joinPath } from '../savepaths.ts'
+import { checkedSessionSettings } from '../session.ts'
 import type {
   CoreContext,
   EmulatorCommands,
@@ -8,7 +9,8 @@ import type {
   LaunchVariant,
   RequiredCore,
   SandboxContext,
-  SandboxRecipe
+  SandboxRecipe,
+  SessionSetting
 } from '../types.ts'
 
 const RETROARCH_APP_ID = 'org.libretro.RetroArch'
@@ -114,6 +116,27 @@ const LAUNCH_APPEND = 'retroarch-append.cfg'
  * is never edited by a launch.
  */
 const LAUNCH_SETTINGS = 'quit_on_close_content = "2"\nconfig_save_on_exit = "false"\n'
+
+/** The keys of `LAUNCH_SETTINGS`, which no session may set. */
+const LAUNCH_KEYS = LAUNCH_SETTINGS.split('\n')
+  .filter(Boolean)
+  .map((line) => line.split(' = ')[0])
+
+/**
+ * A session's settings as lines of the appended config, after
+ * `LAUNCH_SETTINGS`. RetroArch's config has no sections, and what every launch
+ * needs is not for a session to change.
+ */
+function appendedSession(session: readonly SessionSetting[] | undefined): string {
+  return checkedSessionSettings(session)
+    .map(({ section, key, value }) => {
+      if (section !== '' || LAUNCH_KEYS.includes(key)) {
+        throw new Error(`session settings refused: not for RetroArch: ${key}`)
+      }
+      return `${key} = "${value}"\n`
+    })
+    .join('')
+}
 
 /**
  * Variables RetroArch reads after its config, each replacing a folder the
@@ -312,7 +335,10 @@ export const retroarch: EmulatorDescriptor = {
     ]
   },
   sandbox: sandboxRecipe,
-  launchFiles: () => [{ name: LAUNCH_APPEND, content: LAUNCH_SETTINGS }],
+  launchFiles: ({ session }) => [
+    { name: LAUNCH_APPEND, content: LAUNCH_SETTINGS + appendedSession(session) }
+  ],
+  sessionSettings: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: COMMANDS

@@ -235,6 +235,7 @@ export { baseName, dirName, joinPath } from './savepaths.ts'
 export { SAVE_CONVENTIONS } from './saves.ts'
 export { STATE_SYNC, statesSync } from './states.ts'
 export { editSetting, readSetting, removeSetting } from './settingsedit.ts'
+export { checkedSessionSettings, sessionSettingsProblem } from './session.ts'
 
 export type {
   CoreContext,
@@ -261,6 +262,7 @@ export type {
   SandboxFolders,
   SandboxRecipe,
   SaveFileConventions,
+  SessionSetting,
   SettingsEdit,
   SettingsFolder
 } from './types.ts'

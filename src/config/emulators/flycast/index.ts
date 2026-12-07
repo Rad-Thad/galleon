@@ -1,5 +1,22 @@
 import { shared } from '../savepaths.ts'
-import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types.ts'
+import { checkedSessionSettings } from '../session.ts'
+import type { EmulatorDescriptor, SandboxContext, SandboxRecipe, SessionSetting } from '../types.ts'
+
+/**
+ * A session's settings as `-config <section>:<key>=<value>`, one pair of
+ * arguments each, which Flycast holds as virtual values it never writes to
+ * `emu.cfg` (`core/cfg/cl.cpp`). The `window` section is refused: Flycast
+ * writes the window's own state back into `emu.cfg` when it closes, whatever
+ * started it (see `flycast.launch`).
+ */
+function sessionArgs(session: readonly SessionSetting[] | undefined): string[] {
+  return checkedSessionSettings(session).flatMap(({ section, key, value }) => {
+    if (section === '' || section === 'window') {
+      throw new Error(`session settings refused: not for Flycast: ${section}:${key}`)
+    }
+    return ['-config', `${section}:${key}=${value}`]
+  })
+}
 
 /**
  * Flycast started in its sandbox.
@@ -134,13 +151,15 @@ export const flycast: EmulatorDescriptor = {
    * its window's state back into `emu.cfg` when the window closes
    * (`sdl_window_destroy` in `core/sdl/sdl.cpp`), so even a transient
    * `-config window:fullscreen` would change the user's own setting, and in
-   * Game Mode gamescope shows the window full screen anyway. Flycast has no
+   * Game Mode gamescope shows the window full screen anyway. A session's
+   * settings come before the content. Flycast has no
    * `--` to end its options; the ROM path is absolute, so it never begins
    * with a dash.
    */
-  launch: ({ exec, romPath }) => [...exec, romPath],
+  launch: ({ exec, romPath, session }) => [...exec, ...sessionArgs(session), romPath],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
+  sessionSettings: undefined,
   /**
    * ADR 0005 chose a VMU per game for the Dreamcast, the shape Argosy's
    * Dreamcast handler converts from (SPEC.md). `PerGameVmu` in `[config]` is

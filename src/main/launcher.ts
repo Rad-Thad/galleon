@@ -314,7 +314,8 @@ export class Launcher {
       system,
       romPath,
       variant,
-      launcherDir: launcherDir(emulator.id)
+      launcherDir: launcherDir(emulator.id),
+      session: descriptor.sessionSettings?.({ system, variant })
     })
   }
 
@@ -739,16 +740,20 @@ export class Launcher {
     }
   }
 
-  /** The files the descriptor's `launch` reads, and the settings edits it needs. */
+  /**
+   * The files the descriptor's `launch` reads, this session's settings among
+   * them, and the settings edits it needs.
+   */
   private async writeLaunchSettings(
     emulator: EmulatorState,
     system: string,
     variant: string | undefined
   ): Promise<void> {
     const descriptor = emulatorById(emulator.id)
+    const session = descriptor?.sessionSettings?.({ system, variant })
     await writeLaunchFiles(
       launcherDir(emulator.id),
-      descriptor?.launchFiles?.({ system, variant }) ?? []
+      descriptor?.launchFiles?.({ system, variant, session }) ?? []
     )
     await applySettingsEdits(
       emulator.configDir,

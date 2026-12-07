@@ -1,0 +1,20 @@
+{
+  "ps2": {
+    "argv": ["/run/emulator", "-batch", "-fullscreen", "-nogui", "--", "/roms/ps2/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": [
+      {
+        "file": "ARMSX2/inis/PCSX2.ini",
+        "section": "MemoryCards",
+        "key": "Slot1_Filename",
+        "value": "Shared.ps2",
+        "whenAbsent": "add",
+        "folder": {
+          "path": "ARMSX2/memcards/Shared.ps2",
+          "files": ["_pcsx2_superblock"]
+        }
+      }
+    ]
+  }
+}

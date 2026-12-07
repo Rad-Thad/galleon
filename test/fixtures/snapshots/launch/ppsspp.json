@@ -1,0 +1,8 @@
+{
+  "psp": {
+    "argv": ["/run/emulator", "--fullscreen", "--pause-menu-exit", "/roms/psp/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  }
+}

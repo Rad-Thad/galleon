@@ -1,5 +1,24 @@
 import { joinPath, shared } from '../savepaths.ts'
-import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types.ts'
+import { checkedSessionSettings } from '../session.ts'
+import type { EmulatorDescriptor, SandboxContext, SandboxRecipe, SessionSetting } from '../types.ts'
+
+/** Every launch's own `-C` value; see `dolphin.launch`. */
+const FULLSCREEN = 'Dolphin.Display.Fullscreen=True'
+
+/**
+ * A session's settings as `-C <System>.<Section>.<Key>=<Value>`, each its own
+ * argument, which Dolphin holds for that start only and never saves. A
+ * setting's `section` is `<System>.<Section>`. What every launch sets is not
+ * for a session to change.
+ */
+function sessionArgs(session: readonly SessionSetting[] | undefined): string[] {
+  return checkedSessionSettings(session).flatMap(({ section, key, value }) => {
+    if (!/^[^.]+\.[^.]+$/.test(section) || FULLSCREEN.startsWith(`${section}.${key}=`)) {
+      throw new Error(`session settings refused: not for Dolphin: ${section}.${key}`)
+    }
+    return ['-C', `${section}.${key}=${value}`]
+  })
+}
 
 /**
  * Dolphin started in its sandbox, on a user folder there.
@@ -124,16 +143,18 @@ export const dolphin: EmulatorDescriptor = {
    * name beginning with a dash is still read as the file. Dolphin reads a
    * `.m3u` itself and changes discs from it (`Core/Boot/Boot.cpp`).
    */
-  launch: ({ exec, romPath }) => [
+  launch: ({ exec, romPath, session }) => [
     ...exec,
     '-b',
     '-C',
-    'Dolphin.Display.Fullscreen=True',
+    FULLSCREEN,
+    ...sessionArgs(session),
     '-e',
     romPath
   ],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
+  sessionSettings: undefined,
   /**
    * Slot A a GCI folder, so a GameCube save is one file per game, the shape
    * Argosy syncs (ADR 0005). Dolphin's default already is one

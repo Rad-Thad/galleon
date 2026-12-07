@@ -97,6 +97,7 @@ export const ppsspp: EmulatorDescriptor = {
   launch: ({ exec, romPath }) => [...exec, '--fullscreen', '--pause-menu-exit', romPath],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
+  sessionSettings: undefined,
   settingsEdits: undefined,
   /**
    * DLC: the `.EDAT` files a PSP row carries beside its disc. PPSSPP finds a

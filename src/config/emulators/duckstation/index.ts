@@ -146,6 +146,7 @@ export const duckstation: EmulatorDescriptor = {
   launch: ({ exec, romPath }) => [...exec, '-batch', '-fullscreen', '-nogui', '--', romPath],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
+  sessionSettings: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

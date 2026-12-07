@@ -1,0 +1,1757 @@
+{
+  "nes": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen_libretro.so",
+      "/roms/nes/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "nes/mesen": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen_libretro.so",
+      "/roms/nes/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "famicom": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen_libretro.so",
+      "/roms/famicom/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "famicom/mesen": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen_libretro.so",
+      "/roms/famicom/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "fds": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen_libretro.so",
+      "/roms/fds/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "fds/mesen": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen_libretro.so",
+      "/roms/fds/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snes": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "snes9x_libretro.so",
+      "/roms/snes/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snes/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "snes9x_libretro.so",
+      "/roms/snes/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snesna": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "snes9x_libretro.so",
+      "/roms/snesna/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "snesna/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "snes9x_libretro.so",
+      "/roms/snesna/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sfc": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "snes9x_libretro.so",
+      "/roms/sfc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sfc/snes9x": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "snes9x_libretro.so",
+      "/roms/sfc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sgb": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen-s_libretro.so",
+      "/roms/sgb/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sgb/mesen-s": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mesen-s_libretro.so",
+      "/roms/sgb/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n64": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mupen64plus_next_libretro.so",
+      "/roms/n64/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n64/mupen64plus_next": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mupen64plus_next_libretro.so",
+      "/roms/n64/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n64/rmg": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/rosaliesmupengui.sh",
+      "--fullscreen",
+      "--nogui",
+      "--quit-after-emulation",
+      "/roms/n64/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gc": {
+    "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/gc/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gc/dolphin": {
+    "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/gc/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wii": {
+    "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/wii/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wii/dolphin": {
+    "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/wii/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wiiu": {
+    "argv": ["/run/emulator", "/opt/install/cemu.sh", "-f", "-g", "/roms/wiiu/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wiiu/cemu": {
+    "argv": ["/run/emulator", "/opt/install/cemu.sh", "-f", "-g", "/roms/wiiu/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "switch": {
+    "argv": ["/run/emulator", "/opt/install/eden.sh", "-f", "-g", "/roms/switch/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "switch/eden": {
+    "argv": ["/run/emulator", "/opt/install/eden.sh", "-f", "-g", "/roms/switch/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "switch/citron": {
+    "argv": ["/run/emulator", "/opt/install/citron.sh", "-f", "-g", "/roms/switch/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "switch/ryujinx": {
+    "argv": ["/run/emulator", "/opt/install/ryujinx.sh", "--fullscreen", "/roms/switch/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "switch/yuzu": {
+    "argv": ["/run/emulator", "/opt/install/yuzu.sh", "-f", "-g", "/roms/switch/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gb": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "gambatte_libretro.so",
+      "/roms/gb/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gb/gambatte": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "gambatte_libretro.so",
+      "/roms/gb/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gb/mgba": {
+    "argv": ["/run/emulator", "/opt/install/mgba.sh", "-f", "/roms/gb/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gbc": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "gambatte_libretro.so",
+      "/roms/gbc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gbc/gambatte": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "gambatte_libretro.so",
+      "/roms/gbc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gbc/mgba": {
+    "argv": ["/run/emulator", "/opt/install/mgba.sh", "-f", "/roms/gbc/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gba": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mgba_libretro.so",
+      "/roms/gba/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gba/mgba": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mgba_libretro.so",
+      "/roms/gba/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gba/mgba-standalone": {
+    "argv": ["/run/emulator", "/opt/install/mgba.sh", "-f", "/roms/gba/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "nds": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "melondsds_libretro.so",
+      "/roms/nds/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "nds/melondsds": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "melondsds_libretro.so",
+      "/roms/nds/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "nds/melonds": {
+    "argv": ["/run/emulator", "/opt/install/melonds.sh", "/roms/nds/game.bin", "-f"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n3ds": {
+    "argv": ["/run/emulator", "/opt/install/azahar.sh", "/roms/n3ds/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n3ds/azahar": {
+    "argv": ["/run/emulator", "/opt/install/azahar.sh", "/roms/n3ds/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n3ds/lime3ds": {
+    "argv": ["/run/emulator", "/opt/install/lime3ds.sh", "/roms/n3ds/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "n3ds/citra": {
+    "argv": ["/run/emulator", "/opt/install/citra.sh", "/roms/n3ds/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "virtualboy": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_vb_libretro.so",
+      "/roms/virtualboy/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "virtualboy/mednafen_vb": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_vb_libretro.so",
+      "/roms/virtualboy/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "mastersystem": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/mastersystem/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "mastersystem/genesis_plus_gx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/mastersystem/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "genesis": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/genesis/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "genesis/genesis_plus_gx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/genesis/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megadrive": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/megadrive/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megadrive/genesis_plus_gx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/megadrive/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "segacd": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/segacd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "segacd/genesis_plus_gx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/segacd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megacd": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/megacd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "megacd/genesis_plus_gx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/megacd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gamegear": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/gamegear/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "gamegear/genesis_plus_gx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "genesis_plus_gx_libretro.so",
+      "/roms/gamegear/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sega32x": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "picodrive_libretro.so",
+      "/roms/sega32x/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "sega32x/picodrive": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "picodrive_libretro.so",
+      "/roms/sega32x/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "saturn": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "kronos_libretro.so",
+      "/roms/saturn/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "saturn/kronos": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "kronos_libretro.so",
+      "/roms/saturn/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "saturn/mednafen_saturn": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_saturn_libretro.so",
+      "/roms/saturn/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "saturn/yabause": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "yabause_libretro.so",
+      "/roms/saturn/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dreamcast": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "flycast_libretro.so",
+      "/roms/dreamcast/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dreamcast/flycast": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "flycast_libretro.so",
+      "/roms/dreamcast/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dreamcast/flycast-standalone": {
+    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/dreamcast/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "naomi": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "flycast_libretro.so",
+      "/roms/naomi/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "naomi/flycast": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "flycast_libretro.so",
+      "/roms/naomi/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "naomi/flycast-standalone": {
+    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "naomi2": {
+    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi2/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "naomi2/flycast-standalone": {
+    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi2/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atomiswave": {
+    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/atomiswave/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atomiswave/flycast-standalone": {
+    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/atomiswave/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/duckstation.sh",
+      "-batch",
+      "-fullscreen",
+      "-nogui",
+      "/roms/psx/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psx/duckstation": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/duckstation.sh",
+      "-batch",
+      "-fullscreen",
+      "-nogui",
+      "/roms/psx/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ps2": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/pcsx2-qt.sh",
+      "-batch",
+      "-fullscreen",
+      "-nogui",
+      "/roms/ps2/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ps2/pcsx2": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/pcsx2-qt.sh",
+      "-batch",
+      "-fullscreen",
+      "-nogui",
+      "/roms/ps2/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ps3": {
+    "argv": ["/run/emulator", "/opt/install/rpcs3.sh", "--no-gui", "/roms/ps3/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ps3/rpcs3": {
+    "argv": ["/run/emulator", "/opt/install/rpcs3.sh", "--no-gui", "/roms/ps3/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psp": {
+    "argv": ["/run/emulator", "/opt/install/ppsspp.sh", "-f", "-g", "/roms/psp/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "psp/ppsspp": {
+    "argv": ["/run/emulator", "/opt/install/ppsspp.sh", "-f", "-g", "/roms/psp/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "xbox": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/xemu-emu.sh",
+      "-full-screen",
+      "-dvd_path",
+      "/roms/xbox/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "xbox/xemu": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/xemu-emu.sh",
+      "-full-screen",
+      "-dvd_path",
+      "/roms/xbox/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "xbox360": {
+    "argv": ["/run/emulator", "/opt/install/xenia.sh", "Z:/roms/xbox360/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "xbox360/xenia": {
+    "argv": ["/run/emulator", "/opt/install/xenia.sh", "Z:/roms/xbox360/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dos": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "dosbox_pure_libretro.so",
+      "/roms/dos/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "dos/dosbox_pure": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "dosbox_pure_libretro.so",
+      "/roms/dos/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcengine": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/pcengine/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcengine/mednafen_pce": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/pcengine/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tg16": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/tg16/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tg16/mednafen_pce": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/tg16/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcenginecd": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/pcenginecd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcenginecd/mednafen_pce": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/pcenginecd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tg-cd": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/tg-cd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tg-cd/mednafen_pce": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pce_libretro.so",
+      "/roms/tg-cd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcfx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pcfx_libretro.so",
+      "/roms/pcfx/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pcfx/mednafen_pcfx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_pcfx_libretro.so",
+      "/roms/pcfx/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pc98": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "np2kai_libretro.so",
+      "/roms/pc98/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pc98/np2kai": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "np2kai_libretro.so",
+      "/roms/pc98/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "neogeo": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/neogeo/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "neogeo/fbneo": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/neogeo/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "neogeocd": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/neogeocd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "neogeocd/fbneo": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/neogeocd/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ngp": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_ngp_libretro.so",
+      "/roms/ngp/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ngp/mednafen_ngp": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_ngp_libretro.so",
+      "/roms/ngp/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ngpc": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_ngp_libretro.so",
+      "/roms/ngpc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "ngpc/mednafen_ngp": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_ngp_libretro.so",
+      "/roms/ngpc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atari2600": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "stella_libretro.so",
+      "/roms/atari2600/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atari2600/stella": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "stella_libretro.so",
+      "/roms/atari2600/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarilynx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_lynx_libretro.so",
+      "/roms/atarilynx/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarilynx/mednafen_lynx": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_lynx_libretro.so",
+      "/roms/atarilynx/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarijaguar": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "virtualjaguar_libretro.so",
+      "/roms/atarijaguar/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarijaguar/virtualjaguar": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "virtualjaguar_libretro.so",
+      "/roms/atarijaguar/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "atarijaguar/bigpemu": {
+    "argv": ["/run/emulator", "/opt/install/bigpemu.sh", "/roms/atarijaguar/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amiga/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga/puae": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amiga/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga600": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amiga600/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga600/puae": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amiga600/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga1200": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amiga1200/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amiga1200/puae": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amiga1200/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amigacd32": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amigacd32/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amigacd32/puae": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "puae_libretro.so",
+      "/roms/amigacd32/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "c64": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "vice_x64_libretro.so",
+      "/roms/c64/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "c64/vice_x64": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "vice_x64_libretro.so",
+      "/roms/c64/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "vic20": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "vice_xvic_libretro.so",
+      "/roms/vic20/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "vic20/vice_xvic": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "vice_xvic_libretro.so",
+      "/roms/vic20/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "plus4": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "vice_xplus4_libretro.so",
+      "/roms/plus4/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "plus4/vice_xplus4": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "vice_xplus4_libretro.so",
+      "/roms/plus4/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amstradcpc": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "cap32_libretro.so",
+      "/roms/amstradcpc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "amstradcpc/cap32": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "cap32_libretro.so",
+      "/roms/amstradcpc/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "zxspectrum": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fuse_libretro.so",
+      "/roms/zxspectrum/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "zxspectrum/fuse": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fuse_libretro.so",
+      "/roms/zxspectrum/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "x68000": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "px68k_libretro.so",
+      "/roms/x68000/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "x68000/px68k": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "px68k_libretro.so",
+      "/roms/x68000/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "3do": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "opera_libretro.so",
+      "/roms/3do/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "3do/opera": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "opera_libretro.so",
+      "/roms/3do/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "intellivision": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "freeintv_libretro.so",
+      "/roms/intellivision/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "intellivision/freeintv": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "freeintv_libretro.so",
+      "/roms/intellivision/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "cdimono1": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "same_cdi_libretro.so",
+      "/roms/cdimono1/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "cdimono1/same_cdi": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "same_cdi_libretro.so",
+      "/roms/cdimono1/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wonderswan": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_wswan_libretro.so",
+      "/roms/wonderswan/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wonderswan/mednafen_wswan": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_wswan_libretro.so",
+      "/roms/wonderswan/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wonderswancolor": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_wswan_libretro.so",
+      "/roms/wonderswancolor/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "wonderswancolor/mednafen_wswan": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mednafen_wswan_libretro.so",
+      "/roms/wonderswancolor/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "arcade": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/arcade/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "arcade/fbneo": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/arcade/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "fbneo": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/fbneo/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "fbneo/fbneo": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "fbneo_libretro.so",
+      "/roms/fbneo/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "mame": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mame2003_plus_libretro.so",
+      "/roms/mame/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "mame/mame2003_plus": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "mame2003_plus_libretro.so",
+      "/roms/mame/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "model3": {
+    "argv": ["/run/emulator", "/opt/install/supermodel.sh", "/roms/model3/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "model3/supermodel": {
+    "argv": ["/run/emulator", "/opt/install/supermodel.sh", "/roms/model3/game.bin"],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "doom": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "prboom_libretro.so",
+      "/roms/doom/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "doom/prboom": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "prboom_libretro.so",
+      "/roms/doom/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "scummvm": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/scummvm.sh",
+      "--path=/roms/scummvm/game.bin",
+      "--auto-detect"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "scummvm/scummvm": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/scummvm.sh",
+      "--path=/roms/scummvm/game.bin",
+      "--auto-detect"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "easyrpg": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "easyrpg_libretro.so",
+      "/roms/easyrpg/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "easyrpg/easyrpg": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "easyrpg_libretro.so",
+      "/roms/easyrpg/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pico8": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "retro8_libretro.so",
+      "/roms/pico8/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "pico8/retro8": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "retro8_libretro.so",
+      "/roms/pico8/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tic80": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "tic80_libretro.so",
+      "/roms/tic80/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  },
+  "tic80/tic80": {
+    "argv": [
+      "/run/emulator",
+      "/opt/install/retroarch.sh",
+      "-L",
+      "tic80_libretro.so",
+      "/roms/tic80/game.bin"
+    ],
+    "launchFiles": [],
+    "session": [],
+    "settingsEdits": []
+  }
+}
