@@ -32,7 +32,7 @@ export const LOAD = 0x80010000
 const SYSTEM_AREA = 16
 /** The discs are padded to this many sectors, so a reader that looks a little past the files finds sectors. */
 export const DISC_SECTORS = 64
-/** 2026-01-01 00:00:00 UTC, the date of everything on the discs. */
+/** The date of everything on the discs, fixed so a rebuild gives the same bytes. */
 const DATE = { year: 2026, month: 1, day: 1 }
 
 /** Each disc's colour, as GP0's fill command takes it (0x02, then blue, green, red). */
@@ -62,8 +62,8 @@ export function program(disc) {
     lui(T0, 0x1f80),
     ...put(GP1, 0x00000000), // reset the GPU
     ...put(GP1, 0x08000001), // 320x240, NTSC, 15-bit colour
-    ...put(GP1, 0x06c60260), // the usual horizontal display range
-    ...put(GP1, 0x07042018), // the usual vertical display range
+    ...put(GP1, 0x06c60260), // a 320-pixel-wide horizontal display range
+    ...put(GP1, 0x07042018), // a 240-line vertical display range
     ...put(GP1, 0x05000000), // the display starts at the top left of VRAM
     ...put(GP0, 0xe3000000), // drawing area from the top left
     ...put(GP0, 0xe403bd3f), // to (319, 239)
@@ -218,54 +218,83 @@ export function volume(disc) {
 
 // -- CD-ROM sectors ------------------------------------------------------------
 
-const EDC_TABLE = Array.from({ length: 256 }, (_, i) => {
-  let value = i
-  for (let k = 0; k < 8; k++) value = (value >>> 1) ^ (value & 1 ? 0xd8018001 : 0)
-  return value >>> 0
-})
-
 /** ECMA-130's error detection code over `bytes`. */
 export function edc(bytes) {
+  // The polynomial x^32 + x^31 + x^16 + x^15 + x^4 + x^3 + x + 1, least
+  // significant bit first.
   let value = 0
-  for (const byte of bytes) value = (value >>> 8) ^ EDC_TABLE[(value ^ byte) & 0xff]
+  for (const byte of bytes) {
+    value ^= byte
+    for (let bit = 0; bit < 8; bit++) value = value & 1 ? (value >>> 1) ^ 0xd8018001 : value >>> 1
+  }
   return value >>> 0
 }
 
-const ECC_F = new Uint8Array(256)
-const ECC_B = new Uint8Array(256)
-for (let i = 0; i < 256; i++) {
-  const doubled = ((i << 1) ^ (i & 0x80 ? 0x11d : 0)) & 0xff
-  ECC_F[i] = doubled
-  ECC_B[i ^ doubled] = i
+// GF(2^8) with the field polynomial x^8 + x^4 + x^3 + x^2 + 1 and the
+// primitive element alpha = x, which is ECMA-130's (annex A).
+const EXP = new Uint8Array(512)
+const LOG = new Uint8Array(256)
+for (let power = 0, x = 1; power < 255; power++) {
+  EXP[power] = x
+  EXP[power + 255] = x
+  LOG[x] = power
+  x <<= 1
+  if (x & 0x100) x ^= 0x11d
+}
+const mul = (a, b) => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]])
+const div = (a, b) => (a === 0 ? 0 : EXP[LOG[a] + 255 - LOG[b]])
+
+/**
+ * The two parity symbols that end a codeword `symbols` long whose first
+ * symbols are `data`. ECMA-130's parity-check matrix asks two sums of the
+ * whole codeword c to be zero: the sum of every symbol, and the sum of each
+ * c[i] times alpha to the power (length - 1 - i). With the parity symbols p0
+ * and p1 last, that is p0 + p1 = A and alpha p0 + p1 = B, where A and B are
+ * the same sums over the data, so p0 = (A + B) / (alpha + 1) and p1 = A + p0.
+ */
+export function parity(data, symbols) {
+  let a = 0
+  let b = 0
+  data.forEach((symbol, i) => {
+    a ^= symbol
+    b ^= mul(symbol, EXP[symbols - 1 - i])
+  })
+  const p0 = div(a ^ b, EXP[1] ^ 1)
+  return [p0, a ^ p0]
 }
 
-/** One of the two Reed-Solomon product code passes, P or Q. */
-function eccBlock(sector, majorCount, minorCount, majorMult, minorInc, dest) {
-  const size = majorCount * minorCount
-  for (let major = 0; major < majorCount; major++) {
-    let index = (major >> 1) * majorMult + (major & 1)
-    let a = 0
-    let b = 0
-    for (let minor = 0; minor < minorCount; minor++) {
-      const byte = sector[0x0c + index]
-      index += minorInc
-      if (index >= size) index -= size
-      a ^= byte
-      b ^= byte
-      a = ECC_F[a]
-    }
-    a = ECC_B[ECC_F[a] ^ b]
-    sector[dest + major] = a
-    sector[dest + major + majorCount] = a ^ b
-  }
-}
-
-/** The P and Q parity of a mode 2 form 1 sector, computed with its header as zero. */
+/**
+ * The P and Q parity of a mode 2 form 1 sector, computed with its header as
+ * zero (ECMA-130, annex A).
+ *
+ * The bytes from the header on are read as 16-bit words, and the high and low
+ * bytes of each word belong to separate codewords. P: 43 columns of 24 words,
+ * column c holding words c, c + 43, ..., each followed by its two parity
+ * words, which go in the two rows after the data. Q: 26 diagonals of 43 words
+ * over those 1118 words, P included, diagonal d holding word (43 d + 44 k)
+ * mod 1118 for k = 0..42, followed by its two parity words after P's.
+ */
 export function writeEcc(sector) {
   const header = Buffer.from(sector.subarray(0x0c, 0x10))
   sector.fill(0, 0x0c, 0x10)
-  eccBlock(sector, 86, 24, 2, 86, 0x81c)
-  eccBlock(sector, 52, 43, 86, 88, 0x8c8)
+  const byteOf = (word, half) => 0x0c + 2 * word + half
+  for (let half = 0; half < 2; half++) {
+    for (let column = 0; column < 43; column++) {
+      const data = Array.from({ length: 24 }, (_, row) => sector[byteOf(column + 43 * row, half)])
+      const [p0, p1] = parity(data, 26)
+      sector[byteOf(1032 + column, half)] = p0
+      sector[byteOf(1032 + 43 + column, half)] = p1
+    }
+    for (let diagonal = 0; diagonal < 26; diagonal++) {
+      const data = Array.from(
+        { length: 43 },
+        (_, k) => sector[byteOf((43 * diagonal + 44 * k) % 1118, half)]
+      )
+      const [q0, q1] = parity(data, 45)
+      sector[byteOf(1118 + diagonal, half)] = q0
+      sector[byteOf(1118 + 26 + diagonal, half)] = q1
+    }
+  }
   header.copy(sector, 0x0c)
 }
 

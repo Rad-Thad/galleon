@@ -40,20 +40,56 @@ function records(dir: Buffer): Map<string, { extent: number; size: number }> {
   return out
 }
 
-test('the error detection code is the CRC ECMA-130 names, bit by bit', () => {
-  // The reference: the polynomial x^32+x^31+x^16+x^15+x^4+x^3+x+1, reflected.
-  const slow = (bytes: Buffer): number => {
-    let crc = 0
-    for (const byte of bytes) {
-      crc ^= byte
-      for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0xd8018001 : crc >>> 1
-    }
-    return crc >>> 0
-  }
+test('the error detection code leaves nothing over a message that ends in it', () => {
+  // A reflected CRC with no initial value and no final mask divides a message
+  // followed by its own CRC, least significant byte first, exactly.
   const sample = Buffer.from(Array.from({ length: 2056 }, (_, i) => (i * 37 + 11) & 0xff))
-  assert.equal(edc(sample), slow(sample))
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32LE(edc(sample))
+  assert.notEqual(edc(sample), 0)
+  assert.equal(edc(Buffer.concat([sample, crc])), 0)
   assert.equal(edc(Buffer.alloc(0)), 0)
 })
+
+/** GF(2^8) multiplication over 0x11D, shift and add, without tables. */
+function gfMul(a: number, b: number): number {
+  let out = 0
+  for (; b > 0; b >>= 1) {
+    if (b & 1) out ^= a
+    a <<= 1
+    if (a & 0x100) a ^= 0x11d
+  }
+  return out
+}
+
+/** Both of ECMA-130's syndromes of one codeword: zero for a valid one. */
+function syndromes(word: number[]): [number, number] {
+  let s0 = 0
+  let s1 = 0
+  for (const symbol of word) {
+    s0 ^= symbol
+    s1 = gfMul(s1, 2) ^ symbol // Horner: sum of c[i] alpha^(n-1-i)
+  }
+  return [s0, s1]
+}
+
+/** Every P and Q codeword of a raw sector, its header read as zero. */
+function codewords(raw: Buffer): number[][] {
+  const s = Buffer.from(raw)
+  s.fill(0, 12, 16)
+  const at = (word: number, half: number): number => s[12 + 2 * word + half]
+  const out: number[][] = []
+  for (let half = 0; half < 2; half++) {
+    for (let c = 0; c < 43; c++) {
+      out.push(Array.from({ length: 26 }, (_, r) => at(c + 43 * r, half)))
+    }
+    for (let d = 0; d < 26; d++) {
+      const word = Array.from({ length: 43 }, (_, k) => at((43 * d + 44 * k) % 1118, half))
+      out.push([...word, at(1118 + d, half), at(1144 + d, half)])
+    }
+  }
+  return out
+}
 
 test('a sector carries the sync, its address, mode 2, form 1 subheaders, EDC and parity', () => {
   const payloadData = Buffer.alloc(DATA, 0x5a)
@@ -65,16 +101,16 @@ test('a sector carries the sync, its address, mode 2, form 1 subheaders, EDC and
   assert.deepEqual([...s.subarray(16, 24)], [0, 0, 0x08, 0, 0, 0, 0x08, 0])
   assert.deepEqual(s.subarray(24, 24 + DATA), payloadData)
   assert.equal(s.readUInt32LE(0x818), edc(s.subarray(16, 0x818)))
-  // The parity is a function of the header-less sector: computed again it
-  // changes nothing, and a changed data byte changes both P and Q.
-  const again = Buffer.from(s)
-  writeEcc(again)
-  assert.deepEqual(again, s)
+  // Every P and Q codeword checks, and one changed byte breaks one.
+  for (const word of codewords(s)) assert.deepEqual(syndromes(word), [0, 0])
   const changed = Buffer.from(s)
   changed[100] ^= 1
+  assert.ok(codewords(changed).some((word) => syndromes(word).some((v) => v !== 0)))
   writeEcc(changed)
-  assert.notDeepEqual(changed.subarray(0x81c, 0x8c8), s.subarray(0x81c, 0x8c8))
-  assert.notDeepEqual(changed.subarray(0x8c8, SECTOR), s.subarray(0x8c8, SECTOR))
+  for (const word of codewords(changed)) assert.deepEqual(syndromes(word), [0, 0])
+  // The header plays no part in the parity.
+  const moved = rawSector(17, payloadData, false)
+  assert.deepEqual(moved.subarray(0x81c), s.subarray(0x81c))
   // The last sector of a file says so.
   assert.equal(rawSector(16, payloadData, true)[18], 0x89)
   // Minutes past the first: LBA 4350 is 00:59:75 + 150 = 01:00:00.
@@ -109,10 +145,11 @@ for (const disc of [1, 2] as const) {
     assert.equal(exe.size, DATA + header.readUInt32LE(0x1c))
     assert.deepEqual(Buffer.concat([header, data(image, exe.extent + 1)]), executable(disc))
 
-    // Every sector's EDC holds.
+    // Every sector's EDC and parity hold.
     for (let lba = 0; lba < DISC_SECTORS; lba++) {
       const s = image.subarray(lba * SECTOR, (lba + 1) * SECTOR)
       assert.equal(s.readUInt32LE(0x818), edc(s.subarray(16, 0x818)), `sector ${lba}`)
+      for (const word of codewords(s)) assert.deepEqual(syndromes(word), [0, 0], `sector ${lba}`)
     }
   })
 }
@@ -141,7 +178,9 @@ test("the program fills the screen with its disc's colour and then loops on itse
 
 test('the committed payload is what the builder makes, and the playlist names both discs', () => {
   for (const [name, bytes] of Object.entries(payload())) {
-    assert.deepEqual(readFileSync(join(HERE, name)), bytes, name)
+    // `equals` rather than a deep comparison, whose diff of two whole discs
+    // would be too large to print.
+    assert.ok(readFileSync(join(HERE, name)).equals(bytes), `${name} differs from a fresh build`)
   }
   assert.equal(
     readFileSync(join(HERE, NAMES.m3u), 'latin1'),
