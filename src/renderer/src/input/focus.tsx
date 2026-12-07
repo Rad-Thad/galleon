@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -1124,14 +1125,20 @@ export function useFocusWithin(ref: RefObject<HTMLElement | null>): boolean {
   )
 }
 
-/** Register a handler for a controller action while the component is mounted. */
+/**
+ * Register a handler for a controller action while the component is mounted.
+ *
+ * Registered as the component is committed rather than after it is painted: a
+ * control on screen is one the player can press, and a press landing between
+ * the paint and a later registration would go to nothing.
+ */
 export function useAction(action: Action, handler: () => void, enabled = true): void {
   const { onAction } = useFocusContext()
   const layer = useContext(LayerContext)
   const handlerRef = useRef(handler)
   handlerRef.current = handler
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return
     return onAction(action, () => handlerRef.current(), layer)
   }, [action, enabled, onAction, layer])

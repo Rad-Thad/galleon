@@ -7328,3 +7328,18 @@ Lines the tooling reads (exact forms):
   - Flycast (v2.7, `core/sdl/sdl_gamepad.cpp`) opens its menu on Select, which Select+Start held presses on the way. Its mappings are files named after the controller (`make_mapping_filename`), so a session overlay has to know the pad's name.
   - Eden (v0.2.1, `src/qt_common/config/uisettings.cpp`) pauses on Home+Plus, which holds Start; stops on L+Plus+Minus and restarts on R+Plus+Minus, both holding Select+Start; and quits on Home+Minus, which collides with neither but is a way out behind Galleon's back. `PadButton` has no Home yet.
   - After them, RetroDECK and EmuDeck, which run these emulators, then the test that every offered emulator has an entry.
+
+## 2026-12-07 21:00 UTC session cse_0178hDCB1METcV1PMRcyAQu1 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #665 (M7-12 part 2b), merged at 2399a6946ac763c4825076e6cd45eff87cff2b3d. Evaluator: PASS. CI: x64 7:41 (on the rerun of its failed job), arm64 1:39. Its first x64 attempt failed `test:app` "the tabs on a game" and passed on the rerun, so it is flaky and has issue #666.
+- Worked on: #666, this PR. A press on a screen that had just appeared could go unanswered.
+  - Cause: `useAction` registered its handler in a passive effect, which React runs after the screen is painted. A press landing in that gap reached `fireAction` with no handler, and was dropped. The game page fetches its data before drawing the tab strip, so its strip was the screen most exposed, under CI's load. A player pressing RB as the page appears hits the same gap.
+  - Fix: `useAction` registers in a layout effect, when the component is committed and before it is painted, so a control on screen always answers.
+- Evidence:
+  - `focus.test.tsx` "a screen that has just appeared answers a press the moment it is drawn": failed before the fix (`actual: []`), passes after. The press is sent from a sibling's layout effect, the earliest moment anything can see the screen. 7 pass in the file.
+  - `test:app` `interface.test.ts` 105/105 on the VM before the fix (it passes on CI's rerun too, so the VM never showed it). The full suite and check.sh after the fix are in the PR.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none.
+- Next: M7-12 part 2c (#660), design first: Flycast's menu on Select and Eden's Home combos (see the entry above #665's).
