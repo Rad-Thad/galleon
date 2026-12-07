@@ -103,8 +103,9 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  * Its quit combo stays off, so Galleon's exit is the one way out and the
  * session's saves are accounted for.
  *
- * Dolphin and DuckStation bind their menu and quit hotkeys to the keyboard
- * only, so a pad has neither. PPSSPP binds its pause screen on a pad to codes
+ * Dolphin, DuckStation, ARMSX2 and shadPS4 bind their menu and quit hotkeys
+ * to the keyboard only, and melonDS leaves every pad binding unset, so a pad
+ * has neither. PPSSPP binds its pause screen on a pad to codes
  * its SDL input never sends on Linux, so a pad has neither there too. Nothing
  * a pad presses in them can leave a game behind Galleon's back, which is what
  * an empty quit records. Where each was read is `CONTROLS_READ_AT`.
@@ -123,6 +124,18 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ],
   ppsspp: [
+    { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
+  ],
+  melonds: [
+    { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
+  ],
+  armsx2: [
+    { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
+  ],
+  shadps4: [
     { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ]
@@ -146,7 +159,10 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
         'SDL/SDLJoystick.cpp',
         'UI/EmuScreen.cpp'
       ]
-    }
+    },
+    melonds: { tag: '1.1', files: ['src/frontend/qt_sdl/Config.cpp'] },
+    armsx2: { tag: 'v6', files: ['pcsx2/SIO/Pad/Pad.cpp'] },
+    shadps4: { tag: 'v.0.21.0', files: ['src/input/input_handler.cpp'] }
   }
 
 /**

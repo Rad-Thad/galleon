@@ -7313,3 +7313,18 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2b. Flycast (v2.7, `core/sdl/sdl_gamepad.cpp`) opens its menu on Select by default, which collides with Select+Start held; it needs a session mapping or a recorded decision before its entry can go in. Then melonDS, ARMSX2, Eden, shadPS4, RetroDECK and EmuDeck, and the test that every offered emulator has an entry.
+
+## 2026-12-07 20:55 UTC session cse_0178hDCB1METcV1PMRcyAQu1 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #664 (M7-12 part 2a), merged at cf3f8a9196131777fb41bbce6887ce8fdeb75c42. Evaluator: PASS. CI: x64 7:25, arm64 1:41.
+- Worked on: M7-12 part 2b (tracking #660), this PR: melonDS, ARMSX2 and shadPS4 in the bindings table.
+  - Each read as spec at a release tag (`CONTROLS_READ_AT`). melonDS leaves every pad binding unset (`Instance*.Joystick` defaults to none). ARMSX2's default hotkeys are all on the keyboard (`Pad::SetDefaultHotkeyConfig`). shadPS4's are all on the keyboard too (`input_handler.cpp`), and its default pad map has no hotkey. So all three entries have an empty menu and quit, set by the emulator.
+- Evidence: `controls.test.ts` 7 pass (the no-hotkey test now names the six).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2c, design first. Two emulators have defaults the table's test would refuse, each needing a way to move a default for the session:
+  - Flycast (v2.7, `core/sdl/sdl_gamepad.cpp`) opens its menu on Select, which Select+Start held presses on the way. Its mappings are files named after the controller (`make_mapping_filename`), so a session overlay has to know the pad's name.
+  - Eden (v0.2.1, `src/qt_common/config/uisettings.cpp`) pauses on Home+Plus, which holds Start; stops on L+Plus+Minus and restarts on R+Plus+Minus, both holding Select+Start; and quits on Home+Minus, which collides with neither but is a way out behind Galleon's back. `PadButton` has no Home yet.
+  - After them, RetroDECK and EmuDeck, which run these emulators, then the test that every offered emulator has an entry.

@@ -43,8 +43,8 @@ test('each entry gives a menu and a quit, and only RetroArch sets them for the s
         id
       )
   }
-  // A pad gets no hotkey of its own in Dolphin, DuckStation or PPSSPP on Linux.
-  for (const id of ['dolphin', 'duckstation', 'ppsspp']) {
+  // A pad gets no hotkey of its own in these on Linux.
+  for (const id of ['dolphin', 'duckstation', 'ppsspp', 'melonds', 'armsx2', 'shadps4']) {
     assert.ok(
       EMULATOR_CONTROLS[id].every(({ buttons }) => buttons.length === 0),
       id
