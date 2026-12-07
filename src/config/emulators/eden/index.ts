@@ -202,5 +202,6 @@ export const eden: EmulatorDescriptor = {
   launch: ({ exec, romPath }) => [...exec, '-f', '-g', romPath],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
-  settingsEdits: undefined
+  settingsEdits: undefined,
+  extras: undefined
 }

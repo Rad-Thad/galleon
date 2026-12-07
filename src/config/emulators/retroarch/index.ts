@@ -298,5 +298,6 @@ export const retroarch: EmulatorDescriptor = {
   },
   sandbox: sandboxRecipe,
   launchFiles: () => [{ name: LAUNCH_APPEND, content: LAUNCH_SETTINGS }],
-  settingsEdits: undefined
+  settingsEdits: undefined,
+  extras: undefined
 }

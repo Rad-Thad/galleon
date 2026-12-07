@@ -50,6 +50,8 @@ const ALLOWED: Record<string, string> = {
   'main/cores.ts': 'RetroArch cores in the emulators folder',
   'main/downloads.ts': 'a ROM download that was cancelled or failed',
   'main/fetchfile.ts': 'the staged file a caller names, which for a save is `stageBeside`',
+  'main/gameextras.ts':
+    "a game's extras in the emulator's folder for them (PSP/GAME), beside its saves and never in them",
   'main/install.ts': 'an installed game under the ROMs folder',
   'main/integrity.ts': 'a download that failed its digest',
   'main/launchfiles.ts': "an emulator's launch files in the app root's config folder",

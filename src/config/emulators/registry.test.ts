@@ -65,7 +65,8 @@ const FIELD_ORDER = [
   'launch',
   'sandbox',
   'launchFiles',
-  'settingsEdits'
+  'settingsEdits',
+  'extras'
 ] as const
 
 /**
@@ -1109,6 +1110,20 @@ test('PPSSPP is found as the catalog flatpak first, then on PATH', () => {
   )
   assert.deepEqual(ppsspp.install[0], { kind: 'flatpak', appId: 'org.ppsspp.PPSSPP' })
   assert.equal(ppsspp.findRule, 'PPSSPP')
+})
+
+test("PPSSPP's DLC goes on the memory stick its saves are on, under PSP/GAME", () => {
+  assert.deepEqual(ppsspp.extras, {
+    extensions: ['.edat'],
+    dir: { base: 'config', path: 'ppsspp/PSP/GAME' },
+    folder: 'psp-title-id'
+  })
+  // One memory stick: the same base, and the same PSP folder as SAVEDATA.
+  assert.equal(ppsspp.dirs.saves?.base, ppsspp.extras?.dir.base)
+  assert.equal(
+    ppsspp.dirs.saves?.path.replace(/\/SAVEDATA$/, ''),
+    ppsspp.extras?.dir.path.replace(/\/GAME$/, '')
+  )
 })
 
 test('PPSSPP runs PSP games only', () => {

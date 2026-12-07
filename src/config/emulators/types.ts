@@ -746,6 +746,31 @@ interface EmulatorFields {
    */
   readonly settingsEdits:
     ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => readonly SettingsEdit[]) | undefined
+
+  /**
+   * Files a game carries that this emulator reads from a folder of its own
+   * rather than from beside the game, such as DLC on a memory stick. They are
+   * copied there under the game's own folder and removed with the game.
+   */
+  readonly extras: GameExtras | undefined
+}
+
+/**
+ * Where a game's extras go: `dir/<folder>/<file>`.
+ *
+ * `folder` says what names the game's folder, since the emulator finds the
+ * extras by it and nothing else:
+ *
+ *  - `psp-title-id`: the title id in the disc's `PARAM.SFO`, which is the
+ *    folder a PSP looks for a game's DLC in. It has to be the id of this very
+ *    release, so it is read from the disc rather than guessed from its name.
+ */
+export interface GameExtras {
+  /** The extensions that make a file an extra, lower case, with the dot. */
+  readonly extensions: readonly string[]
+  /** The folder the games' folders go in, resolved as `dirs` are. */
+  readonly dir: DirSpec
+  readonly folder: 'psp-title-id'
 }
 
 /**

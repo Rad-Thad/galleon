@@ -6976,3 +6976,16 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: sharded runs cleared each other's failure pictures (the driver keyed a run by the runner's pid). Fixed as above; the second pass is in the PR. First head's CI: x64 8:06 (`test:app` 3:18 against 6:13), arm64 1:26.
 - Device / acceptance: none.
 - Next: M6-06 part 2 (#629). #631 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes.
+
+## 2026-12-07 08:29 UTC session cse_0178hDCAMX9zkWCrhXVFebCP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #632 (#631, `test:app` in three shards on x64), merged at f429ca24c1c3fa5f41f5ff09fb24de2397d3b7a2. Evaluator: FAIL (sharded runs cleared each other's failure pictures), then PASS. CI: x64 7:05, arm64 1:36 on the final head. #631 stays open until the 10-PR median is under 10 minutes; its claim removed.
+- Worked on: M6-06 part 2a (tracking #629), this PR: where a game's extras go, and placing and removing them.
+  - `src/config/emulators/types.ts`: `extras` on every descriptor (`GameExtras`: the extensions that make a file an extra, the folder resolved as `dirs` are, and what names the game's folder in it; `psp-title-id` is the disc's own title id). PPSSPP's: `.edat` under `ppsspp/PSP/GAME` on `config`, the memory stick its `SAVEDATA` is on; every other descriptor and the example say `undefined` (the example shows one).
+  - `src/main/gameextras.ts`: `placeExtras` copies only the extras, whole (a temporary name, then a rename), into `<dir>/<title id>/`; a file of the same name already there is the player's and is left alone and reported `present`; it returns the paths it wrote, which are all `removeExtras` ever deletes, with the folder it leaves empty. Skips `no-extras`, `no-folder`, `title-id-<reason>` (part 1's reasons).
+- Evidence: `gameextras.test.ts` 8 pass (only the `.EDAT`/`.edat` files, by name from a subfolder too, under ULUS10041 with the download untouched; placing again writes nothing; the player's own file kept through placing and removal; removal leaves the extras folder and other games' files; no extras makes no folder; a CSO places nothing, `title-id-not-iso`; a recorded name leaving the game folder is not copied). `registry.test.ts` 95 pass (PPSSPP's extras on the same base and PSP folder as its saves; `extras` in the field list).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M6-06 `passes: false`.
+- Next: M6-06 part 2b: placing at launch with the emulator's resolved folder (the sandbox's in a self-test), recording the placed paths with the game and removing them on uninstall; then part 3, `psp.dlc`.

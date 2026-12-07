@@ -143,5 +143,6 @@ export const dolphin: EmulatorDescriptor = {
    * writes as its number (`Core/HW/EXI/EXI_Device.h`).
    */
   settingsEdits: ({ system }) =>
-    system === 'gc' ? [{ file: 'dolphin-emu/Dolphin.ini', ...DOLPHIN_SLOT_A }] : []
+    system === 'gc' ? [{ file: 'dolphin-emu/Dolphin.ini', ...DOLPHIN_SLOT_A }] : [],
+  extras: undefined
 }
