@@ -495,6 +495,11 @@ export interface RomMixBridge {
     powerActions(): Promise<PowerAction[]>
     power(action: PowerAction): Promise<void>
     /**
+     * Whether Steam's Game Mode is the session, where quitting goes back to
+     * Steam. See `inGameMode`.
+     */
+    gameMode(): Promise<boolean>
+    /**
      * Whether the power profile hint is due, which also records the profile
      * read as seen. See `decidePowerHint`.
      */

@@ -98,3 +98,60 @@ test('a systemctl that says nothing still fails with something to read', async (
     return true
   })
 })
+
+/** What a Game Mode launch carries (docs/DEVICE-FACTS.md), for `powerActions`. */
+const GAME_MODE = {
+  SteamGameId: '13497234567891234567',
+  XDG_SESSION_DESKTOP: 'gamescope',
+  GAMESCOPE_WAYLAND_DISPLAY: 'gamescope-0'
+}
+
+/** A machine with both commands, each writing down what it was asked. */
+function machineWithSessionSelect(script = 'exit 0'): string {
+  const dir = machineWithSystemctl('exit 0')
+  const select = join(dir, 'steamos-session-select')
+  writeFileSync(select, `#!/bin/sh\necho "$1" > "${join(dir, 'selected')}"\n${script}\n`)
+  chmodSync(select, 0o755)
+  return dir
+}
+
+test('in Game Mode only Switch to Desktop is offered, never logind’s three', async () => {
+  machineWithSessionSelect()
+
+  assert.deepEqual(await powerActions(GAME_MODE), ['desktop'])
+})
+
+test('in Game Mode with no session switch, nothing is offered', async () => {
+  // systemctl is there, and still not offered: the machine is Steam's to sleep.
+  machineWithSystemctl('exit 0')
+
+  assert.deepEqual(await powerActions(GAME_MODE), [])
+})
+
+test('outside Game Mode the session switch is never offered', async () => {
+  machineWithSessionSelect()
+
+  assert.deepEqual(await powerActions({ SteamGameId: GAME_MODE.SteamGameId }), [
+    'suspend',
+    'reboot',
+    'poweroff'
+  ])
+})
+
+test('Switch to Desktop asks the session switch for the desktop, and logind nothing', async () => {
+  const dir = machineWithSessionSelect()
+
+  await power('desktop')
+
+  assert.equal(readFileSync(join(dir, 'selected'), 'utf8').trim(), 'desktop')
+  assert.throws(() => readFileSync(join(dir, 'asked')), { code: 'ENOENT' })
+})
+
+test('a session switch that refuses says why', async () => {
+  machineWithSessionSelect('echo "no desktop session" >&2\nexit 1')
+
+  await assert.rejects(power('desktop'), (error: Error) => {
+    assert.equal(error.message, t('error.power', { reason: 'no desktop session' }))
+    return true
+  })
+})

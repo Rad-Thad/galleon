@@ -6865,3 +6865,18 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: PASSES M3-04 device:559ded2df6afb58b72d09fb64229bb3d509e642e@deck. Its informational acceptance item (sleep the Nova during a download) stays in ACCEPTANCE.md.
 - Next: trimming the x64 leg (over the 10-minute target on the last four PRs). #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Notes: #505 (the SNES core on the Deck) closed without a default: `launch.retroarch` and `exit.retroarch` have passed on every Deck run since f5b9485@deck (2026-12-05), so the core is there and the question was moot. Earlier entries kept listing its date; nothing waits on it.
+
+## 2026-12-07 02:00 UTC session cse_0178hDCAAjktACfU5LUDPHKj (routine run)
+
+- Device results: none new since 559ded2 (in the last entry).
+- Previous unit: #619 (M3-04 `passes`), merged at 90175ad21bcf10f7813db651930bcd1c80b3dbc0. Evaluator: PASS. CI: x64 10:12, arm64 1:02. #592 closed.
+- Worked on: M3-05 part 1 (tracking #620), this PR: the quit dialog under Game Mode.
+  - `src/main/gamemode.ts`: `inGameMode(env)`, pure: Steam started Galleon (`SteamGameId` or `SteamAppId`) and the session is gamescope (`GAMESCOPE_WAYLAND_DISPLAY`, or `XDG_SESSION_DESKTOP`/`XDG_CURRENT_DESKTOP` naming it). Steam in Desktop Mode, or gamescope with no Steam, is not Game Mode.
+  - `powerActions(env)`: in Game Mode only `desktop` (Switch to Desktop, `steamos-session-select desktop`), and only where that command is found; never logind's three. `power('desktop')` asks it, after `rommix.shutdown()` like the two that end the process. Outside Game Mode nothing changes.
+  - The dialog: `system:gameMode` names the quit button Back to Steam (icon `back`) in Game Mode; a `desktop` icon; `app.backToSteam` and `app.switchToDesktop` in all four catalogues. README says so.
+- Evidence: `gamemode.test.ts` 7 pass; `power.test.ts` 10 pass (5 new: Game Mode offers only `desktop`; none without the command; never outside Game Mode; `desktop` asks the session switch and not logind; a refusal says why). test:app `gamemode.test.ts` 2 pass: with the Deck's Game Mode environment the dialog offers Back to Steam and `power-desktop` only; with `XDG_SESSION_DESKTOP=KDE` Quit Galleon and suspend, reboot, poweroff; stand-in `systemctl` and `steamos-session-select` on PATH never ran. `npm run shots:nova`: looked at `quit-gamemode.png` (new: Stay, Back to Steam with a left arrow; Switch to Desktop with a monitor, then Report a problem; nothing clipped) and `quit.png` (unchanged: Quit Galleon; Sleep, Restart, Turn off, Report a problem). check.sh green (3616 unit tests, coverage 97.71/94.70/95.94) except `test:install`, which fails here only on the session's `rm` guard; CI runs it.
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: M3-05 stays `passes: false`; part 2 is the `gamemode.detect` self-test scenario.
+- Next: M3-05 part 2, `gamemode.detect` (#620).
+- Notes: `ci-times.mjs` reads x64 median 9:30 over the last 10 PRs, under the 10-minute target; feature PRs alone run 10:12 to 12:17, the bulk in `test:app` (5:49), whose waits are the scenarios' own timing windows. Not taken as a unit while the median holds.
