@@ -7357,3 +7357,16 @@ Lines the tooling reads (exact forms):
 - Notes: local `test:app` on the VM needs `ELECTRON_EXEC_PATH` pointing at a wrapper that adds `--no-sandbox`, because the VM runs as root. Without it, `headless.sh` tries to borrow Electron from nixpkgs and fails.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2c (#660).
+
+## 2026-12-07 22:05 UTC session cse_0178hDCDLuGgy855TGhLppUE (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2c (tracking #660), PR #670: Eden in the bindings table.
+  - Read as spec at v0.2.1. Several of Eden's default pad hotkeys hold Start, so an exit would fire them on its way: Continue/Pause on Home+Plus, and Stop and Restart with Plus+Minus. Exit Eden on Home+Minus leaves the game behind Galleon's back. The session clears all four through the journalled ini overlay (`sessionIni: eden/qt-config.ini`, `[UI]`). The hotkeys that remain all hold Home, which no exit presses.
+  - A cleared hotkey is set to `None`, a sequence that holds no button, with `\default=false`. It is not set empty. The evaluator found that Eden saves its hotkeys on close in sorted order, paired by position with its defaults, so an empty value paired with an empty default comes back as `\default=true`, and that would hide the player's own binding once the overlay put it back. `None` matches no default, so it comes back as set. A test models Eden's close.
+  - Flycast is not in this PR. Its menu is on Select, and moving it needs a mapping file named after the pad SDL reports. With Steam's virtual-gamepad info, that name is known only on the device. Flycast v2.7's `Dreamcast.MappingsPath` (a list option, settable through `-config`) is searched before its own folder, which makes a session mapping folder possible once the name is known.
+- Evidence: `controls.test.ts` 9 pass, `inioverlay.test.ts` 13. check.sh green (3827 pass, coverage 97.60/94.66/95.86) except `test:install` (the VM's rm guard, which fails the same on main; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2d (#660), Flycast, starting with an ADR on how the session learns the pad's SDL name. Then RetroDECK and EmuDeck, the test that every offered emulator has an entry, and part 3 (the guide and the acceptance steps).

@@ -11,6 +11,9 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { editSetting, readSetting } from '@config/emulators'
+import { EDEN_CLEARED_SEQUENCE, edenHotkeyKey } from '@config/emulators/controls.ts'
+import { eden } from '@config/emulators/eden/index.ts'
 import {
   applyOverlay,
   overlayJournal,
@@ -182,4 +185,70 @@ test('a journal that cannot be restored is left for the next start', async () =>
   mkdirSync(ini)
   assert.equal(await recoverOverlays(overlayJournals(join(root, 'saves')), () => backups), 0)
   assert.ok(existsSync(journal))
+})
+
+/**
+ * What Eden, at the tag `CONTROLS_READ_AT` names, writes for a hotkey as it
+ * closes: its value, and whether that equals the default its place in the
+ * list pairs it with, which for three of the four the session clears is
+ * another hotkey's empty one
+ * (`HotkeyRegistry::SaveHotkeys`, `QtConfig::SaveShortcutValues`).
+ */
+function edenCloses(text: string): string {
+  const paired: Record<string, string> = {
+    'Continue/Pause Emulation': '',
+    'Exit Eden': '',
+    'Restart Emulation': '',
+    'Stop Emulation': 'L+Plus+Minus'
+  }
+  let out = text
+  for (const [name, fallback] of Object.entries(paired)) {
+    const key = edenHotkeyKey(name)
+    const value = readSetting(out, 'UI', key) ?? fallback
+    const edit = (k: string, v: string): void => {
+      out =
+        editSetting(out, {
+          file: '',
+          section: 'UI',
+          key: k,
+          value: v,
+          whenAbsent: 'add',
+          folder: undefined
+        }) ?? out
+    }
+    edit(`${key}\\default`, String(value === fallback))
+    edit(key, value)
+  }
+  return out.replaceAll(' = ', '=')
+}
+
+test("Eden's cleared hotkeys go in for the session and the player's come back after Eden closes", async () => {
+  const exit = edenHotkeyKey('Exit Eden')
+  const pause = edenHotkeyKey('Continue/Pause Emulation')
+  // The player moved Exit Eden; Pause is still Eden's default, so absent.
+  const player = `[UI]\n${exit}\\default=false\n${exit}=Home+Y\ntheme=default\n`
+  writeFileSync(ini, player)
+  const keys = eden.sessionSettings?.({ system: 'switch' }) ?? []
+  await applyOverlay(journal, [{ path: ini, keys }], backups)
+  for (const key of [exit, pause]) {
+    assert.equal(readSetting(read(), 'UI', `${key}\\default`), 'false', key)
+    assert.equal(readSetting(read(), 'UI', key), EDEN_CLEARED_SEQUENCE, key)
+  }
+  writeFileSync(ini, edenCloses(read()))
+  // Exit Eden's `\default` already held `false`, so it was never journalled.
+  assert.deepEqual(await restoreOverlay(journal, backups), {
+    restored: keys.length - 1,
+    kept: 0
+  })
+  assert.equal(readSetting(read(), 'UI', exit), 'Home+Y')
+  assert.equal(readSetting(read(), 'UI', `${exit}\\default`), 'false')
+  assert.equal(readSetting(read(), 'UI', pause), null)
+  assert.equal(readSetting(read(), 'UI', `${pause}\\default`), null)
+  assert.equal(readSetting(read(), 'UI', 'theme'), 'default')
+})
+
+test('an empty sequence would come back from Eden as its default, hiding the player’s binding', () => {
+  const exit = edenHotkeyKey('Exit Eden')
+  const closed = edenCloses(`[UI]\n${exit}\\default=false\n${exit}=\n`)
+  assert.equal(readSetting(closed, 'UI', `${exit}\\default`), 'true')
 })
