@@ -7203,3 +7203,24 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none (`ci` feature). M7-11 `passes: false`: line 2, the hardcore-forbidden table, is open.
 - Next: M7-11 part 2. The table of settings RetroAchievements hardcore forbids, cited from rcheevos' docs, blocking those session keys in hardcore mode.
+
+## 2026-12-07 19:20 UTC session cse_0178hDCDuZoD7WCjbcNPaAP4 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions; #542 waits on ten clean Deck runs.
+- Previous unit: #653 (M7-11 part 1, RetroArch's log read for shader errors), merged at 4129a210a2acc14b89d9f3ca44f803bc6357f0f4. Evaluator: PASS. CI: x64 9:36, arm64 1:43.
+- Result: this run merged 9 pull requests:
+  - #645, #646 and #647: M7-02 parts 2a, 2b and 3. M7-02 passes; #641 closed.
+  - #648 and #649: the two-disc PS1 payload, built by `scripts/ps1disc.mjs` and pinned.
+  - #650 and #651: M6-08's `multidisc.playlist`. READY-FOR-DEVICE M6-08 (#639).
+  - #653: M7-11 part 1.
+  - x64 on this run's PRs ran 7:30 to 10:09; the 10-PR median is 7:50.
+- Evaluator FAILs this run, each fixed before merge:
+  - Flycast's `,` and `'` and Dolphin's case-blind keys (#645).
+  - A held settings recovery stranded by a catch-up (#646).
+  - The game page asking with the recorded variant instead of the launch's (#647).
+  - An ECC routine shaped like a GPL implementation, rewritten from ECMA-130's equations with byte-identical discs (#648).
+- Parked: M7-11 part 2 (#652). rcheevos' hardcore table covers libretro core options, which the session overlay cannot set yet. The design question and the steps are on #652; no `agent-working` label is held.
+- Stopped with M7-11 part 2 and M7-12 still eligible. The run's context had grown long, and each of those starts with a design question (how a session sets core options; where the bindings table lives). They are better taken fresh by the next run than half-done here.
+- Device / acceptance: READY-FOR-DEVICE M6-08 is new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-11 part 2 (#652), starting with an ADR on core options in a session, or M7-12's bindings table, whichever `next.mjs` and the picking rules give first.
+- Notes: `shots:nova` cannot start Electron on this VM (trace trap; the nix fallback failed). #647's Details tab was looked at in `preview:app` with Playwright instead.
