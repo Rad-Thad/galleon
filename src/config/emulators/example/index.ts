@@ -462,7 +462,13 @@ export const example: EmulatorDescriptor = {
    * datagrams for each action are sent in order:
    *
    * ```ts
-   * commands: { port: 55400, actions: { 'next-disc': ['NEXT_DISC'] } }
+   * commands: {
+   *   port: 55400,
+   *   actions: { 'next-disc': ['NEXT_DISC'] },
+   *   // Where the sandboxed emulator logs, and the line that confirms each
+   *   // action, so the self-test can tell it worked.
+   *   log: { file: 'data/example.log', confirms: { 'next-disc': 'disc (\\d+) of (\\d+)' } }
+   * }
    * ```
    */
   commands: undefined

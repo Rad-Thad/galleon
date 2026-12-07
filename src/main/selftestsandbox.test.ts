@@ -561,6 +561,29 @@ describe("RetroArch's recipe", () => {
     assert.equal(settings.network_cmd_port, String(emulatorById('retroarch')?.commands?.port))
   })
 
+  test('logs to the file its commands are confirmed in, informational lines included', () => {
+    const result = retroPlan()
+    assert.equal(result.kind, 'run')
+    if (result.kind !== 'run') return
+    const settings = appended(result.files)
+    assert.equal(settings.log_to_file, 'true')
+    assert.equal(settings.log_to_file_timestamp, 'false')
+    assert.equal(settings.log_verbosity, 'true')
+    const log = emulatorById('retroarch')?.commands?.log
+    assert.ok(log)
+    assert.equal(join(result.folders.root, log.file), join(settings.log_dir, 'retroarch.log'))
+    // The line `disk_control_set_index` logs, with and without a label.
+    const confirms = new RegExp(log.confirms['next-disc'] ?? '')
+    assert.deepEqual(
+      [...('[INFO] [Disc]: Setting disc in tray: 2/2 - disc2'.match(confirms) ?? [])].slice(1),
+      ['2', '2']
+    )
+    assert.deepEqual(
+      [...('[INFO] [Disc]: Setting disc in tray: 1/3'.match(confirms) ?? [])].slice(1),
+      ['1', '3']
+    )
+  })
+
   test('starts on a config of its own, with the sandbox folders in the one config the launch appends', () => {
     const result = retroPlan()
     assert.equal(result.kind, 'run')

@@ -68,8 +68,8 @@ export interface EmulatorScenarioDeps {
   savingPayloads?: readonly string[]
   /** The probe's view of the installed emulators. */
   emulators: () => Promise<EmulatorState[]>
-  /** `planSandbox` for this emulator, system and payload. */
-  plan: (state: EmulatorState, system: string, romPath: string) => SandboxPlan
+  /** `planSandbox` for this emulator, system and payload, and the variant when one is named. */
+  plan: (state: EmulatorState, system: string, romPath: string, variant?: string) => SandboxPlan
   /** `launchCycle` with the device's process, window list and owner's BIOS. */
   cycle: (
     emulator: string,
@@ -535,7 +535,7 @@ function besideRom(
 
 /** `EmulatorScenarioDeps.plan` on the device: the owner's install, read and never written. */
 export function devicePlan(home: string): EmulatorScenarioDeps['plan'] {
-  return (state, system, romPath) => {
+  return (state, system, romPath, variant) => {
     const owner = ownerInstall()
     const descriptor = emulatorById(state.id)
     if (!descriptor || !state.install) {
@@ -546,6 +546,7 @@ export function devicePlan(home: string): EmulatorScenarioDeps['plan'] {
       install: state.install,
       system,
       romPath,
+      variant,
       home,
       owner: {
         home: owner.home,

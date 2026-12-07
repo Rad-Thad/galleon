@@ -36,6 +36,7 @@ import {
   emulatorScenarios,
   placeSaveBeside
 } from './selftestemulators.ts'
+import { MULTIDISC_CHECK, multidiscScenario } from './selftestmultidisc.ts'
 import {
   deviceWatchPlayer,
   WATCH_LIVE_CHECK,
@@ -541,6 +542,16 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
               windows: () => cycleWindows(),
               work: resolveRoot(),
               version: app.getVersion()
+            })
+          ],
+          [
+            MULTIDISC_CHECK,
+            multidiscScenario({
+              home: resolveRoot(),
+              playlist: selfTest.request.playlist,
+              emulators: () => rommix.ensureEmulators(),
+              plan: devicePlan(resolveRoot()),
+              cycle: deviceCycle(process.env, undefined, () => rommix.reclaimScreen())
             })
           ],
           ...emulatorScenarios(selfTest.request.checks, {

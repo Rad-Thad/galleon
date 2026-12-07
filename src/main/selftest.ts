@@ -54,6 +54,12 @@ export interface SelfTestRequest {
   /** Emulators whose payload writes a save; see `launchCycle`'s `expectSave`. */
   savingPayloads: string[]
   /**
+   * The multi-disc playlist `multidisc.playlist` starts: the emulator, the
+   * playlist's path as a payload's, and the way of running the system to
+   * use, or null when the harness named none.
+   */
+  playlist: { emulator: string; payload: string; variant: string | null } | null
+  /**
    * The game id of the shortcut `steam.launch` starts, as `steam://rungameid/`
    * takes it, or null when the harness made none.
    */
@@ -225,6 +231,14 @@ export function parseRequest(raw: unknown): Taken {
   if (r.savingPayloads !== undefined && !isStringArray(r.savingPayloads)) {
     return refuse('request-saving-payloads')
   }
+  const rawPlaylist = r.playlist ?? null
+  if (rawPlaylist !== null && !isPlaylist(rawPlaylist)) return refuse('request-playlist')
+  // Only these fields, as with `fakeRomm`.
+  const playlist = rawPlaylist && {
+    emulator: rawPlaylist.emulator,
+    payload: rawPlaylist.payload,
+    variant: rawPlaylist.variant ?? null
+  }
   const steamTarget = r.steamTarget ?? null
   // Digits only: it becomes part of a URL Steam acts on.
   if (steamTarget !== null && (typeof steamTarget !== 'string' || !/^\d+$/.test(steamTarget))) {
@@ -254,6 +268,7 @@ export function parseRequest(raw: unknown): Taken {
       profiles: r.profiles ?? [],
       payloads: payloads as Record<string, string>,
       savingPayloads: r.savingPayloads ?? [],
+      playlist,
       steamTarget,
       fakeRomm,
       readOnlyServer: true,
@@ -283,6 +298,20 @@ export function isFakeRomm(value: unknown): value is FakeRomm {
     typeof tokenFile === 'string' &&
     isAbsolute(tokenFile) &&
     !tokenFile.includes('\0')
+  )
+}
+
+/** A `playlist` the request may carry: plain strings, the variant optional. */
+function isPlaylist(
+  value: unknown
+): value is { emulator: string; payload: string; variant?: string } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const { emulator, payload, variant } = value as Record<string, unknown>
+  return (
+    typeof emulator === 'string' &&
+    emulator !== '' &&
+    typeof payload === 'string' &&
+    (variant === undefined || typeof variant === 'string')
   )
 }
 
