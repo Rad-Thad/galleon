@@ -11,7 +11,7 @@
       {
         "section": "UI",
         "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq",
-        "value": ""
+        "value": "None"
       },
       {
         "section": "UI",
@@ -21,7 +21,7 @@
       {
         "section": "UI",
         "key": "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq",
-        "value": ""
+        "value": "None"
       },
       {
         "section": "UI",
@@ -31,7 +31,7 @@
       {
         "section": "UI",
         "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq",
-        "value": ""
+        "value": "None"
       },
       {
         "section": "UI",
@@ -41,7 +41,7 @@
       {
         "section": "UI",
         "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq",
-        "value": ""
+        "value": "None"
       }
     ],
     "sessionIni": {

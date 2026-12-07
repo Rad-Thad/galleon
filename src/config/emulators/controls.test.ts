@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   CONTROLS_READ_AT,
+  EDEN_CLEARED_SEQUENCE,
   EDEN_PAD_HOTKEYS,
   EDEN_SESSION_CLEARED,
   EMULATOR_CONTROLS,
@@ -123,7 +124,7 @@ test("Eden's session clears each pad hotkey an exit would fire, and its own way 
   }
 })
 
-test("Eden's session sets each cleared hotkey empty, and not its default, under [UI]", () => {
+test("Eden's session sets each cleared hotkey to no button, and not its default, under [UI]", () => {
   assert.equal(
     edenHotkeyKey('Continue/Pause Emulation'),
     'Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq'
@@ -136,10 +137,14 @@ test("Eden's session sets each cleared hotkey empty, and not its default, under 
       settings.filter((setting) => setting.key.startsWith(key)),
       [
         { section: 'UI', key: `${key}\\default`, value: 'false' },
-        { section: 'UI', key, value: '' }
+        { section: 'UI', key, value: EDEN_CLEARED_SEQUENCE }
       ],
       name
     )
   }
+  // It holds no button, and equals no default Eden could pair it with on close.
+  assert.throws(() => edenCombo(EDEN_CLEARED_SEQUENCE), /Eden has no button/)
+  assert.notEqual(EDEN_CLEARED_SEQUENCE, '')
+  assert.ok(!Object.values(EDEN_PAD_HOTKEYS).includes(EDEN_CLEARED_SEQUENCE))
   assert.deepEqual(eden.sessionIni, { base: 'config', path: 'eden/qt-config.ini' })
 })

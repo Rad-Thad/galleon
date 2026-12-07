@@ -1,4 +1,4 @@
-import { EDEN_SESSION_CLEARED, edenHotkeyKey } from '../controls.ts'
+import { EDEN_CLEARED_SEQUENCE, EDEN_SESSION_CLEARED, edenHotkeyKey } from '../controls.ts'
 import { joinPath } from '../savepaths.ts'
 import { switchSavePaths } from '../switch-saves.ts'
 import type { EmulatorDescriptor, SandboxContext, SandboxRecipe, SessionSetting } from '../types.ts'
@@ -43,19 +43,18 @@ function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
 }
 
 /**
- * The pad hotkeys a session clears (M7-12), each as an empty sequence marked
- * as not Eden's default: Eden reads a key's own value only when its
- * `\default` says so, and registers nothing for an empty sequence
- * (`Config::ReadStringSetting`, `HotkeyRegistry::LoadHotkeys`). Eden writes
- * the same values back when it closes, so the overlay finds them as it set
- * them and puts the player's back.
+ * The pad hotkeys a session clears (M7-12), each set to a sequence that holds
+ * no button (see `EDEN_CLEARED_SEQUENCE`) and marked as not Eden's default:
+ * Eden reads a key's own value only when its `\default` says so
+ * (`Config::ReadStringSetting`). Eden writes both back unchanged as it closes,
+ * so the overlay finds them as it set them and puts the player's back.
  */
 function controlSettings(): readonly SessionSetting[] {
   return EDEN_SESSION_CLEARED.flatMap((name) => {
     const key = edenHotkeyKey(name)
     return [
       { section: 'UI', key: `${key}\\default`, value: 'false' },
-      { section: 'UI', key, value: '' }
+      { section: 'UI', key, value: EDEN_CLEARED_SEQUENCE }
     ]
   })
 }

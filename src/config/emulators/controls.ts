@@ -179,7 +179,8 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
         'src/qt_common/config/uisettings.cpp',
         'src/qt_common/config/qt_config.cpp',
         'src/frontend_common/config.cpp',
-        'src/yuzu/hotkeys.cpp'
+        'src/yuzu/hotkeys.cpp',
+        'src/yuzu/main_window.cpp'
       ]
     }
   }
@@ -256,6 +257,18 @@ export const EDEN_SESSION_CLEARED: readonly string[] = [
   'Restart Emulation',
   'Stop Emulation'
 ]
+
+/**
+ * What a cleared hotkey's sequence is set to: a name that is no button, which
+ * Eden's parser skips, so the hotkey holds no button and never fires
+ * (`ControllerShortcut::SetKey`). Not empty: Eden saves its hotkeys as it
+ * closes paired with defaults in a different order (`SaveHotkeys` rebuilds
+ * them sorted, `SaveShortcutValues` pairs them by place), and an empty value
+ * paired with an empty default is written back as Eden's default, which would
+ * then hide the player's own binding once the overlay put it back. This
+ * matches no default at all, so Eden writes it back as set.
+ */
+export const EDEN_CLEARED_SEQUENCE = 'None'
 
 /**
  * The key in Eden's `qt-config.ini`, under `[UI]`, that holds a main-window
