@@ -35,6 +35,8 @@ export function useGameLaunch(options: {
   busy: boolean
   /** The ways this game can be run, for deciding whether "Run with" is worth showing. */
   variants: LaunchChoice['options']
+  /** What the launcher gives the emulator for this game's session. */
+  applied: LaunchChoice['applied']
   /** The choice being put to the user, or null while nothing is being asked. */
   choosing: LaunchChoice | null
   setChoosing: (choice: LaunchChoice | null) => void
@@ -52,6 +54,12 @@ export function useGameLaunch(options: {
   const [busy, setBusy] = useState(false)
   const [choosing, setChoosing] = useState<LaunchChoice | null>(null)
   const [variants, setVariants] = useState<LaunchChoice['options']>([])
+  const [applied, setApplied] = useState<LaunchChoice['applied']>([])
+  /**
+   * Sessions played from this page: one played with another variant from
+   * "Run with" records that choice, and what is applied follows it.
+   */
+  const [sessions, setSessions] = useState(0)
   const [setup, setSetup] = useState<{ emulatorId: string; notes: string[] } | null>(null)
 
   // Read out before the effect, so what it depends on and what it closes over
@@ -67,6 +75,7 @@ export function useGameLaunch(options: {
     const mine = (run.current += 1)
     if (installedFor === null) {
       setVariants([])
+      setApplied([])
       setSetup(null)
       return
     }
@@ -78,14 +87,16 @@ export function useGameLaunch(options: {
         // leave the previous game's warning over this one.
         if (run.current !== mine) return
         setVariants(choice.options)
+        setApplied(choice.applied)
         setSetup({ emulatorId: choice.emulatorId, notes: choice.setupNotes })
       })
       .catch(() => {
         if (run.current !== mine) return
         setVariants([])
+        setApplied([])
         setSetup(null)
       })
-  }, [romId, installedFor])
+  }, [romId, installedFor, sessions])
 
   const noticeKey = setup ? `setup:${setup.emulatorId}` : null
   const dismissed = !noticeKey || (settings?.dismissedNotices ?? []).includes(noticeKey)
@@ -139,6 +150,7 @@ export function useGameLaunch(options: {
       // Reported centrally.
     } finally {
       await afterSession()
+      setSessions((count) => count + 1)
       setBusy(false)
     }
   }
@@ -171,6 +183,7 @@ export function useGameLaunch(options: {
   return {
     busy,
     variants,
+    applied,
     choosing,
     setChoosing,
     startPlay,

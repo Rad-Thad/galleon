@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import { emulatorById } from '@config/emulators'
 import { folderOf } from '@shared/gamefiles'
 import { SHARED_LIBRARY } from '@shared/types'
-import type { InstalledRom, RommRom } from '@shared/types'
+import type { InstalledRom, LaunchChoice, RommRom } from '@shared/types'
 import { Icon, type IconName } from '../../../icons'
 import { useI18n } from '../../../state'
 
@@ -26,7 +26,8 @@ type Fact = { icon: IconName; label: string; value: string | null }
 export function DetailsTab({
   rom,
   entry,
-  played
+  played,
+  applied = []
 }: {
   rom: RommRom
   entry?: InstalledRom
@@ -35,6 +36,8 @@ export function DetailsTab({
    * server is still being asked and where it could not be.
    */
   played?: number | null
+  /** What the launcher gives the emulator for this game's session. */
+  applied?: LaunchChoice['applied']
 }): JSX.Element {
   const { t, formatBytes, formatDate, formatDateTime, formatDuration } = useI18n()
   const meta = rom.metadatum
@@ -115,6 +118,17 @@ export function DetailsTab({
       icon: 'download',
       label: t('details.downloaded'),
       value: entry ? at(entry.installedAt) : null
+    },
+    // Said here because none of it is in the emulator's own settings, where
+    // the player would otherwise look for why the game plays as it does.
+    {
+      icon: 'settings',
+      label: t('details.appliedByLauncher'),
+      value: list(
+        applied.map(({ section, key, value }) =>
+          t('details.appliedSetting', { setting: section ? `${section} ${key}` : key, value })
+        )
+      )
     }
   ]
 

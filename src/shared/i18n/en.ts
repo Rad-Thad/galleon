@@ -732,6 +732,8 @@ export const en = {
   'details.systemFolder': 'System folder',
   'details.downloadedFor': 'Downloaded for',
   'details.onDisk': 'On disk',
+  'details.appliedByLauncher': 'Applied by the launcher',
+  'details.appliedSetting': '{setting}: {value}',
   'details.downloaded': 'Downloaded',
   'details.romMixFolder': "Galleon's own folder",
   'details.empty': 'RomM knows nothing more about this game.',

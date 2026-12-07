@@ -739,6 +739,8 @@ export const de: Catalog = {
   'details.systemFolder': 'Systemordner',
   'details.downloadedFor': 'Heruntergeladen für',
   'details.onDisk': 'Auf der Platte',
+  'details.appliedByLauncher': 'Vom Launcher gesetzt',
+  'details.appliedSetting': '{setting}: {value}',
   'details.downloaded': 'Heruntergeladen',
   'details.romMixFolder': 'Der eigene Ordner von Galleon',
   'details.empty': 'RomM weiß nichts weiter über dieses Spiel.',

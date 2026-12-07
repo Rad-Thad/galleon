@@ -725,6 +725,8 @@ export const es: Catalog = {
   'details.systemFolder': 'Carpeta del sistema',
   'details.downloadedFor': 'Descargado para',
   'details.onDisk': 'En el disco',
+  'details.appliedByLauncher': 'Aplicado por el lanzador',
+  'details.appliedSetting': '{setting}: {value}',
   'details.downloaded': 'Descargado',
   'details.romMixFolder': 'La carpeta propia de Galleon',
   'details.empty': 'RomM no sabe nada más sobre este juego.',

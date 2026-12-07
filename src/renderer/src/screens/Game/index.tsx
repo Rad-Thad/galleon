@@ -251,7 +251,8 @@ export function GameScreen({
     play,
     openChooser,
     setupNotes,
-    dismissSetup
+    dismissSetup,
+    applied
   } = useGameLaunch({
     romId,
     entry,
@@ -820,7 +821,9 @@ export function GameScreen({
         />
 
         <div className="panel__body">
-          {activeTab === 'details' ? <DetailsTab rom={rom} entry={entry} played={played} /> : null}
+          {activeTab === 'details' ? (
+            <DetailsTab rom={rom} entry={entry} played={played} applied={applied} />
+          ) : null}
           {activeTab === 'saves' ? (
             <SavesTab assets={assets} entry={entry} onDelete={(asset) => setDeleting(asset)} />
           ) : null}

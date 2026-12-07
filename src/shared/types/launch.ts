@@ -19,6 +19,12 @@ export interface LaunchChoice {
   options: { id: string; label: string; note?: string }[]
   /** The recorded choice, or null if the user has not been asked yet. */
   chosen: string | null
+  /**
+   * The settings a launch gives the emulator for this game's session, with
+   * the variant it runs, so the game's page can say what the launcher
+   * applies. See `EmulatorDescriptor.sessionSettings`.
+   */
+  applied: { section: string; key: string; value: string }[]
 }
 
 export interface LaunchResult {
