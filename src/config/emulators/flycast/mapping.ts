@@ -72,6 +72,10 @@ function parseIni(text: string): IniSections {
     // One space after `=` is for reading, not part of the value.
     let value = trimmed.slice(equals + 1)
     if (value.startsWith(' ')) value = value.slice(1)
+    if (value.startsWith('"')) {
+      const end = value.lastIndexOf('"')
+      if (end > 0) value = value.slice(1, end)
+    }
     current.set(key, value)
   }
   return sections
@@ -88,16 +92,32 @@ function writeIni(sections: IniSections): string {
   return out.join('\n')
 }
 
+/** One of Flycast's inputs in a bind: a button's number, or an axis's with its direction. */
+const INPUT = /^\d+[+-]?$/
+
 /**
- * A section's `bind0`, `bind1`... in order. Flycast stops at the first
- * missing one, so any after a gap are never read and are not kept.
+ * Whether Flycast reads `bind` as a bind of the section `name`, the inputs
+ * before the first `:` and a key after it (`InputMapping::load`).
  */
-function readBinds(section: Map<string, string> | undefined): string[] {
+function validBind(name: string, bind: string): boolean {
+  const [inputs, key] = bind.split(':')
+  if (key === undefined || key === '' || inputs === '') return false
+  return name === 'digital' || inputs.split(',').every((input) => INPUT.test(input))
+}
+
+/**
+ * A section's `bind0`, `bind1`... in order. Flycast stops reading at the
+ * first missing or malformed one, so any after it are never read and are
+ * not kept, and a bind added at the end is always read.
+ */
+function readBinds(sections: IniSections, name: string): string[] {
+  const section = sections.get(name)
   const binds: string[] = []
-  for (let index = 0; section?.has(`bind${index}`); index++) {
-    binds.push(section.get(`bind${index}`) as string)
+  for (let index = 0; ; index++) {
+    const bind = section?.get(`bind${index}`)
+    if (bind === undefined || bind === '' || !validBind(name, bind)) return binds
+    binds.push(bind)
   }
-  return binds
 }
 
 function writeBinds(sections: IniSections, name: string, binds: readonly string[]): void {
@@ -129,7 +149,7 @@ export interface FlycastSticks {
  * layout older than the bind lists, which the session does not rewrite.
  *
  * Every bind to the menu or to Flycast's escape is left out, on every port,
- * digital and combo alike. With `sticks`, the menu goes on both sticks
+ * digital, analog and combo alike. With `sticks`, the menu goes on both sticks
  * pressed in, as a combo held in any order, for the pad in port 0, which
  * replaces any combo of the player's on exactly those two buttons: Flycast
  * keeps one bind per set of buttons (`InputMapping::set_button`). The
@@ -146,10 +166,13 @@ export function flycastSessionMapping(text: string, sticks?: FlycastSticks): str
     const key = bind.split(':')[1] ?? ''
     return !SESSION_DROPPED_KEYS.includes(bindKey(key).key)
   }
-  writeBinds(sections, 'digital', readBinds(sections.get('digital')).filter(kept))
+  // An axis can be bound to the menu or the escape too, as a trigger is.
+  for (const name of ['digital', 'analog']) {
+    writeBinds(sections, name, readBinds(sections, name).filter(kept))
+  }
 
   if (version >= FIRST_COMBO_VERSION || sticks !== undefined) {
-    let combos = readBinds(sections.get('combo')).filter(kept)
+    let combos = readBinds(sections, 'combo').filter(kept)
     if (sticks !== undefined) {
       const menuButtons = [String(sticks.l3), String(sticks.r3)].sort()
       combos = combos.filter((bind) => {

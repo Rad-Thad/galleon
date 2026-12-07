@@ -136,3 +136,41 @@ test('binds after a gap, which Flycast never reads, are not kept', () => {
   assert.deepEqual(binds(copy, 'digital'), ['bind0 = 0:btn_a'])
   assert.ok(!copy.includes('comment'))
 })
+
+test('an axis bound to the menu or the escape is left out too, as a trigger can be', () => {
+  const file = [
+    '[analog]',
+    'bind0 = 2+:btn_escape',
+    'bind1 = 0-:axis_left',
+    'bind2 = 5+:btn_menu1',
+    '[emulator]',
+    'version = 4'
+  ].join('\n')
+  const copy = flycastSessionMapping(file, { l3: 9, r3: 10 }) as string
+  assert.deepEqual(binds(copy, 'analog'), ['bind0 = 0-:axis_left'])
+})
+
+test('a quoted value is read without its quotes, as Flycast reads it', () => {
+  const file = [
+    '[digital]',
+    'bind0 = "6:btn_menu"',
+    'bind1 = 0:btn_a',
+    '[emulator]',
+    'version = "4"'
+  ].join('\n')
+  const copy = flycastSessionMapping(file) as string
+  assert.deepEqual(binds(copy, 'digital'), ['bind0 = 0:btn_a'])
+})
+
+test('a combo list stops where Flycast stops reading it, so the menu combo is always read', () => {
+  const file = [
+    '[combo]',
+    'bind0 = 4,5:btn_fforward:1',
+    'bind1 = 4,x:btn_pause:1',
+    'bind2 = 6,7:btn_screenshot:1',
+    '[emulator]',
+    'version = 4'
+  ].join('\n')
+  const copy = flycastSessionMapping(file, { l3: 9, r3: 10 }) as string
+  assert.deepEqual(binds(copy, 'combo'), ['bind0 = 4,5:btn_fforward:1', 'bind1 = 9,10:btn_menu:0'])
+})
