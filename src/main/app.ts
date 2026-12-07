@@ -14,6 +14,8 @@ import { FIND_RULES_FILE, loadFindRules, type FindRules } from './findrules.ts'
 import { setLanguage } from './i18n.ts'
 import { Launcher } from './launcher.ts'
 import { log } from './log.ts'
+import { overlayJournals, recoverOverlays } from './inioverlay.ts'
+import { settingsBackups } from './settingsedits.ts'
 import { contentTypeOf, OfflineCache, rememberInstalledGames } from './offline.ts'
 import { runMigrations } from './migrations.ts'
 import { RommClient } from './romm/index.ts'
@@ -617,6 +619,31 @@ export class RomMixApp {
     return orphaned
   }
 
+  /** Whether journalled session settings wait on an orphaned emulator. */
+  private overlaysHeld = false
+
+  /**
+   * Put back what sessions that never reached their end set in emulators' own
+   * files (see `recoverOverlays`), as Galleon starts and before any game can.
+   *
+   * Not while an emulator an earlier Galleon started still runs: it writes its
+   * settings back as it closes, the session's values among them, and they
+   * would stay. The orphan watch tries again once those emulators have gone,
+   * unless a game is up by then; the journals then wait for the next start, or
+   * for their own emulator's next launch, which restores its journal first.
+   */
+  async recoverSessionSettings(): Promise<void> {
+    if (this.launcher.playing !== null) return
+    if (!(await this.orphansGone())) {
+      this.overlaysHeld = true
+      log.info('launch', "an emulator's own settings wait for it to close")
+      this.watchOrphans(true)
+      return
+    }
+    this.overlaysHeld = false
+    await recoverOverlays(overlayJournals(), (id) => settingsBackups(id))
+  }
+
   /** Looks for orphaned emulators going while any is left. See `watchOrphans`. */
   private orphanWatch: ReturnType<typeof setInterval> | null = null
 
@@ -634,7 +661,9 @@ export class RomMixApp {
     if (this.orphanWatch) return
     this.orphanWatch = setInterval(() => {
       void this.orphansGone().then((gone) => {
-        if (gone) void this.catchUp()
+        if (!gone) return
+        if (this.overlaysHeld) void this.recoverSessionSettings()
+        void this.catchUp()
       })
     }, ORPHAN_POLL_MS)
     this.orphanWatch.unref()

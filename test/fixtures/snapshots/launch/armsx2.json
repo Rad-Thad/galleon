@@ -3,6 +3,10 @@
     "argv": ["/run/emulator", "-batch", "-fullscreen", "-nogui", "--", "/roms/ps2/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": {
+      "base": "config",
+      "path": "ARMSX2/inis/PCSX2.ini"
+    },
     "settingsEdits": [
       {
         "file": "ARMSX2/inis/PCSX2.ini",

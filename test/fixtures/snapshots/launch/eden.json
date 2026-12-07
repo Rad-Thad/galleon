@@ -3,6 +3,7 @@
     "argv": ["/run/emulator", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   }
 }

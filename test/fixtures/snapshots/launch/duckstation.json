@@ -3,6 +3,10 @@
     "argv": ["/run/emulator", "-batch", "-fullscreen", "-nogui", "--", "/roms/psx/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": {
+      "base": "data",
+      "path": "duckstation/settings.ini"
+    },
     "settingsEdits": []
   }
 }

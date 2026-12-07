@@ -3,6 +3,7 @@
     "argv": ["/run/emulator", "-f", "/roms/nds/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   }
 }

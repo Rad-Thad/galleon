@@ -9,6 +9,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "nes/mesen": {
@@ -21,6 +22,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "famicom": {
@@ -33,6 +35,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "famicom/mesen": {
@@ -45,6 +48,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "fds": {
@@ -57,6 +61,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "fds/mesen": {
@@ -69,6 +74,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snes": {
@@ -81,6 +87,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snes/snes9x": {
@@ -93,6 +100,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snesna": {
@@ -105,6 +113,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snesna/snes9x": {
@@ -117,6 +126,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sfc": {
@@ -129,6 +139,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sfc/snes9x": {
@@ -141,6 +152,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sgb": {
@@ -153,6 +165,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sgb/mesen-s": {
@@ -165,6 +178,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n64": {
@@ -177,6 +191,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n64/mupen64plus_next": {
@@ -189,6 +204,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n64/rmg": {
@@ -202,72 +218,84 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gc": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/gc/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gc/dolphin": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/gc/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wii": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/wii/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wii/dolphin": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/wii/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wiiu": {
     "argv": ["/run/emulator", "/opt/install/cemu.sh", "-f", "-g", "/roms/wiiu/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wiiu/cemu": {
     "argv": ["/run/emulator", "/opt/install/cemu.sh", "-f", "-g", "/roms/wiiu/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "switch": {
     "argv": ["/run/emulator", "/opt/install/eden.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "switch/eden": {
     "argv": ["/run/emulator", "/opt/install/eden.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "switch/citron": {
     "argv": ["/run/emulator", "/opt/install/citron.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "switch/ryujinx": {
     "argv": ["/run/emulator", "/opt/install/ryujinx.sh", "--fullscreen", "/roms/switch/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "switch/yuzu": {
     "argv": ["/run/emulator", "/opt/install/yuzu.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gb": {
@@ -280,6 +308,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gb/gambatte": {
@@ -292,12 +321,14 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gb/mgba": {
     "argv": ["/run/emulator", "/opt/install/mgba.sh", "-f", "/roms/gb/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gbc": {
@@ -310,6 +341,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gbc/gambatte": {
@@ -322,12 +354,14 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gbc/mgba": {
     "argv": ["/run/emulator", "/opt/install/mgba.sh", "-f", "/roms/gbc/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gba": {
@@ -340,6 +374,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gba/mgba": {
@@ -352,12 +387,14 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gba/mgba-standalone": {
     "argv": ["/run/emulator", "/opt/install/mgba.sh", "-f", "/roms/gba/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "nds": {
@@ -370,6 +407,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "nds/melondsds": {
@@ -382,36 +420,42 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "nds/melonds": {
     "argv": ["/run/emulator", "/opt/install/melonds.sh", "/roms/nds/game.bin", "-f"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n3ds": {
     "argv": ["/run/emulator", "/opt/install/azahar.sh", "/roms/n3ds/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n3ds/azahar": {
     "argv": ["/run/emulator", "/opt/install/azahar.sh", "/roms/n3ds/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n3ds/lime3ds": {
     "argv": ["/run/emulator", "/opt/install/lime3ds.sh", "/roms/n3ds/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n3ds/citra": {
     "argv": ["/run/emulator", "/opt/install/citra.sh", "/roms/n3ds/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "virtualboy": {
@@ -424,6 +468,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "virtualboy/mednafen_vb": {
@@ -436,6 +481,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "mastersystem": {
@@ -448,6 +494,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "mastersystem/genesis_plus_gx": {
@@ -460,6 +507,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "genesis": {
@@ -472,6 +520,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "genesis/genesis_plus_gx": {
@@ -484,6 +533,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megadrive": {
@@ -496,6 +546,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megadrive/genesis_plus_gx": {
@@ -508,6 +559,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "segacd": {
@@ -520,6 +572,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "segacd/genesis_plus_gx": {
@@ -532,6 +585,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megacd": {
@@ -544,6 +598,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megacd/genesis_plus_gx": {
@@ -556,6 +611,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gamegear": {
@@ -568,6 +624,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gamegear/genesis_plus_gx": {
@@ -580,6 +637,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sega32x": {
@@ -592,6 +650,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sega32x/picodrive": {
@@ -604,6 +663,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "saturn": {
@@ -616,6 +676,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "saturn/kronos": {
@@ -628,6 +689,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "saturn/mednafen_saturn": {
@@ -640,6 +702,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "saturn/yabause": {
@@ -652,6 +715,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dreamcast": {
@@ -664,6 +728,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dreamcast/flycast": {
@@ -676,12 +741,14 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dreamcast/flycast-standalone": {
     "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/dreamcast/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "naomi": {
@@ -694,6 +761,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "naomi/flycast": {
@@ -706,36 +774,42 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "naomi/flycast-standalone": {
     "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "naomi2": {
     "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi2/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "naomi2/flycast-standalone": {
     "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi2/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atomiswave": {
     "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/atomiswave/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atomiswave/flycast-standalone": {
     "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/atomiswave/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psx": {
@@ -749,6 +823,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psx/duckstation": {
@@ -762,6 +837,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ps2": {
@@ -775,6 +851,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ps2/pcsx2": {
@@ -788,30 +865,35 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ps3": {
     "argv": ["/run/emulator", "/opt/install/rpcs3.sh", "--no-gui", "/roms/ps3/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ps3/rpcs3": {
     "argv": ["/run/emulator", "/opt/install/rpcs3.sh", "--no-gui", "/roms/ps3/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psp": {
     "argv": ["/run/emulator", "/opt/install/ppsspp.sh", "-f", "-g", "/roms/psp/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psp/ppsspp": {
     "argv": ["/run/emulator", "/opt/install/ppsspp.sh", "-f", "-g", "/roms/psp/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "xbox": {
@@ -824,6 +906,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "xbox/xemu": {
@@ -836,18 +919,21 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "xbox360": {
     "argv": ["/run/emulator", "/opt/install/xenia.sh", "Z:/roms/xbox360/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "xbox360/xenia": {
     "argv": ["/run/emulator", "/opt/install/xenia.sh", "Z:/roms/xbox360/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dos": {
@@ -860,6 +946,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dos/dosbox_pure": {
@@ -872,6 +959,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcengine": {
@@ -884,6 +972,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcengine/mednafen_pce": {
@@ -896,6 +985,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tg16": {
@@ -908,6 +998,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tg16/mednafen_pce": {
@@ -920,6 +1011,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcenginecd": {
@@ -932,6 +1024,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcenginecd/mednafen_pce": {
@@ -944,6 +1037,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tg-cd": {
@@ -956,6 +1050,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tg-cd/mednafen_pce": {
@@ -968,6 +1063,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcfx": {
@@ -980,6 +1076,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcfx/mednafen_pcfx": {
@@ -992,6 +1089,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pc98": {
@@ -1004,6 +1102,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pc98/np2kai": {
@@ -1016,6 +1115,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "neogeo": {
@@ -1028,6 +1128,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "neogeo/fbneo": {
@@ -1040,6 +1141,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "neogeocd": {
@@ -1052,6 +1154,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "neogeocd/fbneo": {
@@ -1064,6 +1167,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ngp": {
@@ -1076,6 +1180,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ngp/mednafen_ngp": {
@@ -1088,6 +1193,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ngpc": {
@@ -1100,6 +1206,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ngpc/mednafen_ngp": {
@@ -1112,6 +1219,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atari2600": {
@@ -1124,6 +1232,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atari2600/stella": {
@@ -1136,6 +1245,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarilynx": {
@@ -1148,6 +1258,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarilynx/mednafen_lynx": {
@@ -1160,6 +1271,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarijaguar": {
@@ -1172,6 +1284,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarijaguar/virtualjaguar": {
@@ -1184,12 +1297,14 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarijaguar/bigpemu": {
     "argv": ["/run/emulator", "/opt/install/bigpemu.sh", "/roms/atarijaguar/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga": {
@@ -1202,6 +1317,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga/puae": {
@@ -1214,6 +1330,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga600": {
@@ -1226,6 +1343,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga600/puae": {
@@ -1238,6 +1356,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga1200": {
@@ -1250,6 +1369,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga1200/puae": {
@@ -1262,6 +1382,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amigacd32": {
@@ -1274,6 +1395,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amigacd32/puae": {
@@ -1286,6 +1408,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "c64": {
@@ -1298,6 +1421,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "c64/vice_x64": {
@@ -1310,6 +1434,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "vic20": {
@@ -1322,6 +1447,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "vic20/vice_xvic": {
@@ -1334,6 +1460,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "plus4": {
@@ -1346,6 +1473,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "plus4/vice_xplus4": {
@@ -1358,6 +1486,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amstradcpc": {
@@ -1370,6 +1499,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amstradcpc/cap32": {
@@ -1382,6 +1512,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "zxspectrum": {
@@ -1394,6 +1525,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "zxspectrum/fuse": {
@@ -1406,6 +1538,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "x68000": {
@@ -1418,6 +1551,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "x68000/px68k": {
@@ -1430,6 +1564,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "3do": {
@@ -1442,6 +1577,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "3do/opera": {
@@ -1454,6 +1590,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "intellivision": {
@@ -1466,6 +1603,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "intellivision/freeintv": {
@@ -1478,6 +1616,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "cdimono1": {
@@ -1490,6 +1629,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "cdimono1/same_cdi": {
@@ -1502,6 +1642,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wonderswan": {
@@ -1514,6 +1655,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wonderswan/mednafen_wswan": {
@@ -1526,6 +1668,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wonderswancolor": {
@@ -1538,6 +1681,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wonderswancolor/mednafen_wswan": {
@@ -1550,6 +1694,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "arcade": {
@@ -1562,6 +1707,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "arcade/fbneo": {
@@ -1574,6 +1720,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "fbneo": {
@@ -1586,6 +1733,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "fbneo/fbneo": {
@@ -1598,6 +1746,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "mame": {
@@ -1610,6 +1759,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "mame/mame2003_plus": {
@@ -1622,18 +1772,21 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "model3": {
     "argv": ["/run/emulator", "/opt/install/supermodel.sh", "/roms/model3/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "model3/supermodel": {
     "argv": ["/run/emulator", "/opt/install/supermodel.sh", "/roms/model3/game.bin"],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "doom": {
@@ -1646,6 +1799,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "doom/prboom": {
@@ -1658,6 +1812,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "scummvm": {
@@ -1669,6 +1824,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "scummvm/scummvm": {
@@ -1680,6 +1836,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "easyrpg": {
@@ -1692,6 +1849,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "easyrpg/easyrpg": {
@@ -1704,6 +1862,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pico8": {
@@ -1716,6 +1875,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pico8/retro8": {
@@ -1728,6 +1888,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tic80": {
@@ -1740,6 +1901,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tic80/tic80": {
@@ -1752,6 +1914,7 @@
     ],
     "launchFiles": [],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   }
 }

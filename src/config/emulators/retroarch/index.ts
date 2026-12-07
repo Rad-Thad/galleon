@@ -339,6 +339,7 @@ export const retroarch: EmulatorDescriptor = {
     { name: LAUNCH_APPEND, content: LAUNCH_SETTINGS + appendedSession(session) }
   ],
   sessionSettings: undefined,
+  sessionIni: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: COMMANDS

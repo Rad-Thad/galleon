@@ -16,6 +16,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "famicom": {
@@ -35,6 +36,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "fds": {
@@ -54,6 +56,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snes": {
@@ -73,6 +76,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snes/snes9x": {
@@ -92,6 +96,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snesna": {
@@ -111,6 +116,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "snesna/snes9x": {
@@ -130,6 +136,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sfc": {
@@ -149,6 +156,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sfc/snes9x": {
@@ -168,6 +176,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sgb": {
@@ -187,6 +196,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "satellaview": {
@@ -206,6 +216,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "satellaview/snes9x": {
@@ -225,6 +236,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sufami": {
@@ -244,6 +256,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sufami/snes9x": {
@@ -263,6 +276,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n64": {
@@ -282,6 +296,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "n64dd": {
@@ -301,6 +316,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gc": {
@@ -320,6 +336,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gc/dolphin": {
@@ -339,6 +356,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wii": {
@@ -358,6 +376,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wii/dolphin": {
@@ -377,6 +396,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gb": {
@@ -396,6 +416,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gbc": {
@@ -415,6 +436,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gba": {
@@ -434,6 +456,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gba/mgba": {
@@ -453,6 +476,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "nds": {
@@ -472,6 +496,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "virtualboy": {
@@ -491,6 +516,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pokemini": {
@@ -510,6 +536,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gameandwatch": {
@@ -529,6 +556,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "mastersystem": {
@@ -548,6 +576,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "genesis": {
@@ -567,6 +596,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megadrive": {
@@ -586,6 +616,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megadrivejp": {
@@ -605,6 +636,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "segacd": {
@@ -624,6 +656,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megacd": {
@@ -643,6 +676,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megacdjp": {
@@ -662,6 +696,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sega32x": {
@@ -681,6 +716,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sega32xjp": {
@@ -700,6 +736,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sega32xna": {
@@ -719,6 +756,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "saturn": {
@@ -738,6 +776,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dreamcast": {
@@ -757,6 +796,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dreamcast/flycast": {
@@ -776,6 +816,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "gamegear": {
@@ -795,6 +836,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "sg-1000": {
@@ -814,6 +856,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "naomi": {
@@ -833,6 +876,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "naomi/flycast": {
@@ -852,6 +896,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atomiswave": {
@@ -871,6 +916,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atomiswave/flycast": {
@@ -890,6 +936,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psx": {
@@ -909,6 +956,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psx/swanstation": {
@@ -928,6 +976,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psx/pcsx_rearmed": {
@@ -947,6 +996,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psx/mednafen_psx_hw": {
@@ -966,6 +1016,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ps2": {
@@ -985,6 +1036,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psp": {
@@ -1004,6 +1056,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "psp/ppsspp": {
@@ -1023,6 +1076,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "dos": {
@@ -1042,6 +1096,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcengine": {
@@ -1061,6 +1116,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tg16": {
@@ -1080,6 +1136,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcenginecd": {
@@ -1099,6 +1156,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tg-cd": {
@@ -1118,6 +1176,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "supergrafx": {
@@ -1137,6 +1196,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pcfx": {
@@ -1156,6 +1216,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pc88": {
@@ -1175,6 +1236,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pc98": {
@@ -1194,6 +1256,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "neogeo": {
@@ -1213,6 +1276,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "neogeocd": {
@@ -1232,6 +1296,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ngp": {
@@ -1251,6 +1316,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "ngpc": {
@@ -1270,6 +1336,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atari2600": {
@@ -1289,6 +1356,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atari5200": {
@@ -1308,6 +1376,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atari7800": {
@@ -1327,6 +1396,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atari800": {
@@ -1346,6 +1416,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarist": {
@@ -1365,6 +1436,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarijaguar": {
@@ -1384,6 +1456,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "atarilynx": {
@@ -1403,6 +1476,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga": {
@@ -1422,6 +1496,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga600": {
@@ -1441,6 +1516,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amiga1200": {
@@ -1460,6 +1536,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amigacd32": {
@@ -1479,6 +1556,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "c64": {
@@ -1498,6 +1576,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "vic20": {
@@ -1517,6 +1596,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "plus4": {
@@ -1536,6 +1616,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "amstradcpc": {
@@ -1555,6 +1636,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "zxspectrum": {
@@ -1574,6 +1656,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "zx81": {
@@ -1593,6 +1676,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "msx": {
@@ -1612,6 +1696,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "msx2": {
@@ -1631,6 +1716,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "apple2": {
@@ -1650,6 +1736,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "macintosh": {
@@ -1669,6 +1756,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "bbcmicro": {
@@ -1688,6 +1776,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "x1": {
@@ -1707,6 +1796,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "x68000": {
@@ -1726,6 +1816,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "moto": {
@@ -1745,6 +1836,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "3do": {
@@ -1764,6 +1856,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "colecovision": {
@@ -1783,6 +1876,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "intellivision": {
@@ -1802,6 +1896,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "vectrex": {
@@ -1821,6 +1916,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "odyssey2": {
@@ -1840,6 +1936,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "cdimono1": {
@@ -1859,6 +1956,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "channelf": {
@@ -1878,6 +1976,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "arcadia": {
@@ -1897,6 +1996,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "supervision": {
@@ -1916,6 +2016,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wonderswan": {
@@ -1935,6 +2036,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wonderswancolor": {
@@ -1954,6 +2056,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "megaduck": {
@@ -1973,6 +2076,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "arcade": {
@@ -1992,6 +2096,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "mame": {
@@ -2011,6 +2116,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "fbneo": {
@@ -2030,6 +2136,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "j2me": {
@@ -2049,6 +2156,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "scummvm": {
@@ -2068,6 +2176,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "doom": {
@@ -2087,6 +2196,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "quake": {
@@ -2106,6 +2216,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "easyrpg": {
@@ -2125,6 +2236,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "pico8": {
@@ -2144,6 +2256,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "tic80": {
@@ -2163,6 +2276,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "uzebox": {
@@ -2182,6 +2296,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "wasm4": {
@@ -2201,6 +2316,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   },
   "vircon32": {
@@ -2220,6 +2336,7 @@
       }
     ],
     "session": [],
+    "sessionIni": null,
     "settingsEdits": []
   }
 }

@@ -418,6 +418,16 @@ export const example: EmulatorDescriptor = {
    */
   sessionSettings: undefined,
   /**
+   * Where `sessionSettings` go for an emulator that reads its settings only
+   * from its own file. Galleon journals each key it sets there and puts the
+   * player's value back when the session ends:
+   *
+   * ```ts
+   * sessionIni: { base: 'config', path: 'example/settings.ini' }
+   * ```
+   */
+  sessionIni: undefined,
+  /**
    * Keys of the emulator's own settings file that a launch needs, set before
    * every launch in the file it already has, and only that key's value. For
    * a setting a save depends on that the command line cannot give, e.g. a

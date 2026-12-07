@@ -176,6 +176,7 @@ export const retrodeck: EmulatorDescriptor = {
   sandbox: undefined,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionIni: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

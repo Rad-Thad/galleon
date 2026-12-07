@@ -762,12 +762,22 @@ interface EmulatorFields {
 
   /**
    * What a session of this system gives the emulator (see `SessionSetting`),
-   * which `launch` or `launchFiles` passes on from `LaunchContext.session`.
-   * Undefined for an emulator that takes none; a descriptor that declares
-   * them has to pass every one of them on.
+   * which `launch` or `launchFiles` passes on from `LaunchContext.session`, or
+   * which go into `sessionIni`. Undefined for an emulator that takes none; a
+   * descriptor that declares them has to pass every one of them on.
    */
   readonly sessionSettings:
     ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => readonly SessionSetting[]) | undefined
+
+  /**
+   * The emulator's own settings file that takes `sessionSettings`, for an
+   * emulator that reads its settings from nowhere else: no command line for
+   * them and no file to append. Each key is journalled before it is set and
+   * put back when the session ends, or as Galleon next starts when the session
+   * never reached its end. `config` or `data` based, never a sandbox's: the
+   * self-test's launches set none.
+   */
+  readonly sessionIni: DirSpec | undefined
 
   /**
    * Keys of the emulator's own settings that a launch needs, set in the file

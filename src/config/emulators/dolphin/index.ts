@@ -158,6 +158,7 @@ export const dolphin: EmulatorDescriptor = {
   sandbox: sandboxRecipe,
   launchFiles: undefined,
   sessionSettings: undefined,
+  sessionIni: undefined,
   /**
    * Slot A a GCI folder, so a GameCube save is one file per game, the shape
    * Argosy syncs (ADR 0005). Dolphin's default already is one
