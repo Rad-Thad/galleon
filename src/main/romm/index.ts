@@ -14,7 +14,7 @@
  * refusal, a screen that has to tell a refusal from a bad hash.
  */
 
-export { MIN_PLAY_SECONDS, RommClient, REQUIRED_SCOPES } from './client.ts'
+export { MIN_PLAY_SECONDS, RangeRefusedError, RommClient, REQUIRED_SCOPES } from './client.ts'
 export { hasScheme, normaliseBaseUrl, resolveBaseUrl } from './scheme.ts'
 export type { Probe, ProbeAnswer } from './scheme.ts'
 export type { UploadSaveOptions } from './client.ts'
