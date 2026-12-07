@@ -7324,7 +7324,7 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Evaluator: in the PR.
 - Device / acceptance: none. M7-12 `passes: false`.
-- Next: M7-12 part 2c, design first. These are two collisions the table's test would refuse, each needing a way to move a default for the session:
+- Next: M7-12 part 2c, design first. Two emulators have defaults the table's test would refuse, each needing a way to move a default for the session:
   - Flycast (v2.7, `core/sdl/sdl_gamepad.cpp`) opens its menu on Select, which Select+Start held presses on the way. Its mappings are files named after the controller (`make_mapping_filename`), so a session overlay has to know the pad's name.
-  - Eden (v0.2.1, `src/qt_common/config/uisettings.cpp`) pauses on Home+Plus, which holds Start, and quits on Home+Minus.
+  - Eden (v0.2.1, `src/qt_common/config/uisettings.cpp`) pauses on Home+Plus, which holds Start; stops on L+Plus+Minus and restarts on R+Plus+Minus, both holding Select+Start; and quits on Home+Minus, which collides with neither but is a way out behind Galleon's back. `PadButton` has no Home yet.
   - After them, RetroDECK and EmuDeck, which run these emulators, then the test that every offered emulator has an entry.
