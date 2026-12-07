@@ -62,6 +62,11 @@ const SHOTS = join(process.cwd(), 'test', 'app', 'failures')
  * holds. Without it each file cleared the folder as it began and the last of
  * them threw away the pictures of everything that had already failed, so a run
  * that failed early uploaded nothing at all.
+ *
+ * A sharded run is several test runners at once, so it is named by the one
+ * script that started them all (`GALLEON_TEST_APP_RUN`, set by
+ * scripts/test-app.sh), and only a runner started some other way falls back to
+ * its own pid.
  */
 const RUN_MARKER = join(SHOTS, '.run')
 
@@ -83,7 +88,7 @@ const SCENARIO = basename(process.argv[1] ?? '', '.ts') || String(process.pid)
  * — so they cannot simply accumulate.
  */
 function clearLastRunsShots(): void {
-  const run = String(process.ppid)
+  const run = process.env.GALLEON_TEST_APP_RUN || String(process.ppid)
   try {
     if (readFileSync(RUN_MARKER, 'utf8') === run) return
   } catch {

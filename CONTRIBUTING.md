@@ -56,8 +56,8 @@ An Electron this machine can execute and a screen to draw on are what
 borrowed from nixpkgs for the length of the run; what it can neither find nor
 borrow it names, and stops. That is also why `npm run release` runs the suite
 before it prepares a release. Not in the pre-commit hook, which is budgeted in
-seconds. `TEST_APP_SHARDS=3 npm run test:app` splits the files between three
-runs side by side, each on a screen of its own, as CI does.
+seconds. `TEST_APP_SHARDS=<n> npm run test:app` splits the files between that
+many runs side by side, each on a screen of its own, as CI does.
 
 One file at a time, because a GUI under test is not a thing to parallelise: a
 second suite competing for the machine changes how long a list takes to draw.

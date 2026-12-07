@@ -53,6 +53,11 @@ suite() {
     "$@"
 }
 
+# One name for the whole run, however many runners it takes, so the failure
+# pictures one shard keeps are not cleared as another begins (see
+# `clearLastRunsShots` in test/app/driver.ts).
+export GALLEON_TEST_APP_RUN="test-app-$$"
+
 files=("${@:-test/app/**/*.test.ts}")
 shards=${TEST_APP_SHARDS:-1}
 if ! [[ "$shards" =~ ^[1-9][0-9]*$ ]]; then

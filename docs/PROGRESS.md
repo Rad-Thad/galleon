@@ -6970,8 +6970,9 @@ Lines the tooling reads (exact forms):
   - `scripts/test-app.sh`: `TEST_APP_SHARDS` (default 1) splits the files with `--test-shard` between that many runs side by side, each still one file at a time; every shard is waited for, its lines carry its number, and the suite fails when any shard does.
   - `scripts/headless.sh`: `ROMMIX_XVFB_FIRST` starts `xvfb-run -a`'s display search where it says, so each shard has a screen of its own (two `-a` searches started together can take the same display); no two windows share a screen's focus or input.
   - release.yml's x64 `test:app` step sets `TEST_APP_SHARDS: 3`. The nightly is unchanged. CONTRIBUTING.md names the variable.
-- Evidence: on this VM (four cores, as the runner): `TEST_APP_SHARDS=2 npm run test:app` 329 pass, 5:19 wall (shards 227 s and 263 s); `TEST_APP_SHARDS=3` 329 pass, 3:11 wall (103 s, 165 s, 185 s; user CPU 1:28). shellcheck clean on both scripts.
+  - `test/app/driver.ts`: a run's failure pictures are kept by one run name, `GALLEON_TEST_APP_RUN`, which test-app.sh sets for every shard; the runner's pid stays the fallback. With the pid alone each shard cleared the pictures the others had kept.
+- Evidence: three throwaway failing scenarios (not committed), one per shard, starting 0, 4 and 8 s apart: all three failure pictures kept and the suite exit 1; with the pid-only marker only the last shard's picture is left. On this VM (four cores, as the runner): `TEST_APP_SHARDS=2 npm run test:app` 329 pass, 5:19 wall (shards 227 s and 263 s); `TEST_APP_SHARDS=3` 329 pass, 3:11 wall (103 s, 165 s, 185 s; user CPU 1:28). shellcheck clean on both scripts.
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: FAIL first: sharded runs cleared each other's failure pictures (the driver keyed a run by the runner's pid). Fixed as above; the second pass is in the PR. First head's CI: x64 8:06 (`test:app` 3:18 against 6:13), arm64 1:26.
 - Device / acceptance: none.
 - Next: M6-06 part 2 (#629). #631 stays open until `ci-times.mjs` shows the 10-PR median under 10 minutes.
