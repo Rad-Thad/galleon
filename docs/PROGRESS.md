@@ -7006,3 +7006,13 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL first: the launcher's placement had no test (the path players use; part 3's device check takes the sandboxed one). `launcherextras.test.ts` added; its notes taken too (extras kept when a game is recorded again, a non-empty record surviving a failure tested, no write for an unchanged record, `removeExtras`' comment made exact). The second pass is in the PR. First head's CI: x64 7:16, arm64 1:35.
 - Device / acceptance: none. M6-06 `passes: false`.
 - Next: M6-06 part 3, `psp.dlc`: the sandbox's extras folder, a capped Range read of PARAM.SFO from the fake server (cutting a reply that ignores Range to the length asked), and the device check.
+
+## 2026-12-07 09:25 UTC session cse_0178hDCAMX9zkWCrhXVFebCP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC).
+- Previous unit: #634 (M6-06 part 2b, DLC placed at launch and removed with the game), merged at 9a08908bb8b884be1856a36e4b603ad8566830d9. Evaluator: FAIL (the launcher's placement untested), then PASS. CI: x64 7:16 and, after the fix, 8:34; arm64 1:35 and 1:48.
+- This run merged #630 (M6-06 part 1), #632 (#631: `test:app` in three shards on x64), #633 (part 2a) and #634 (part 2b). x64 on this run's PRs after the shards: 8:06, 7:05, 7:15, 8:32, 7:16, 8:34. `ci-times.mjs` still gives a 10-PR median of 10:07, from the older PRs in its window; #631 stays open until it is under 10 minutes.
+- Parked: M6-06 (tracking #629, no `agent-working` label held). Part 3 is next on it: the `psp.dlc` device check, with the sandbox's own extras folder (and a test that reaches `Launcher.launch`'s `if (!sandboxed)`, which the skip-based one does not), a capped Range read of PARAM.SFO from the fake server that cuts a reply ignoring Range to the length asked, the self-test scenario, the run.sh step and TESTING.md's catalogue. The steps are on #629.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M6-06 part 3 (#629).
+- Notes: the container restarted once mid-run; the run lock and the tree survived, and an evaluator that was mid-review finished after it. Evaluators run in worktrees under `.claude/worktrees/`, which the clone's `.git/info/exclude` now hides from the stop hook.
