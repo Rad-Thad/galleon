@@ -7224,3 +7224,16 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: READY-FOR-DEVICE M6-08 is new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-11 part 2 (#652), starting with an ADR on core options in a session, or M7-12's bindings table, whichever `next.mjs` and the picking rules give first.
 - Notes: `shots:nova` cannot start Electron on this VM (trace trap; the nix fallback failed). #647's Details tab was looked at in `preview:app` with Playwright instead.
+
+## 2026-12-07 16:45 UTC session cse_0178hDCDabYKHpt22dsBaPPE (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-11 part 2a (tracking #652), this PR: rcheevos' table of the core options hardcore does not allow, and whether hardcore is on.
+  - `src/config/emulators/hardcore.ts`: `HARDCORE_REFUSED_OPTIONS`, rcheevos' `rc_disallowed_core_settings` (`src/rc_libretro.c`, MIT, v11.6.0 at 3106e6d3) as data by library name, credited in THIRD_PARTY.md. `refusedValue` reads its notation (a list, `!`, `<n`, `?` and `*`), written here from the notation's rules. `hardcoreRefuses` looks a core up by RomMix's file name through `coreLibraryName`.
+  - `readLibretroConfig` reads `cheevos_enable` and `cheevos_hardcore_mode_enable`, with RetroArch's defaults (off, and hardcore asked for); `hardcoreOn` needs both.
+  - Part 2 is split in three. The session overlay cannot carry a libretro core option yet: RetroArch's `--appendconfig` never reaches core options.
+- Evidence: `hardcore.test.ts` 10 pass (each notation form, a key ending in `*`, keys keeping their case, every rule readable, the cores RetroArch offers named alike in both tables, hardcore on and off). check.sh green (`hardcore.ts` 100/100/100) except `test:install` (the session's guard, failing the same on main; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none (`ci` feature). M7-11 `passes: false`.
+- Next: M7-11 part 2b, a channel for a session's core options in RetroArch, with an ADR: a launcher-owned options file named by `core_options_path` with `global_core_options` on, built from the player's own effective options (game, folder, per-core or global file, as `runloop_init_core_options_path` picks) with the session's on top. Then part 2c: the launcher drops the options `hardcoreRefuses` while `hardcoreOn`, with a notice in all four catalogues; `passes` flips.
