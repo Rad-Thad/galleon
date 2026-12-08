@@ -321,6 +321,51 @@ function feature(id: string, fields: Record<string, unknown> = {}): Record<strin
 }
 
 describe('the command, against a repository', () => {
+  test('a base PROGRESS.md larger than a default buffer is read, not taken as empty', () => {
+    const { dir, git } = repository()
+    // Past Node's default exec buffer, with an earlier entry's claim for a run
+    // device-results does not hold: read as added, it would be the one checked.
+    const history =
+      `# Progress\n\n- PASSES M1-01 device:${'b'.repeat(40)}\n${'x'.repeat(120)}\n`.padEnd(
+        2 * 1024 * 1024,
+        'y'
+      )
+    write(dir, [feature('M1-01')], `${history}\n- READY-FOR-DEVICE M1-01\n`)
+    git('add', '.')
+    git('commit', '-qm', 'base')
+    const tested = git('rev-parse', 'HEAD')
+    git('checkout', '-q', '--orphan', 'results')
+    git('rm', '-rqf', '.')
+    mkdirSync(join(dir, 'results', tested), { recursive: true })
+    const checks = ['launch.retroarch', 'safety.owner-state', 'safety.server-readonly']
+    writeFileSync(
+      join(dir, 'results', tested, 'summary.json'),
+      JSON.stringify({ status: 'complete', checks: checks.map((id) => ({ id, result: 'pass' })) })
+    )
+    git('add', '.')
+    git('commit', '-qm', 'results')
+    git('update-ref', 'refs/remotes/origin/device-results', 'HEAD')
+    git('checkout', '-q', 'main')
+    git('branch', 'base', tested)
+    write(
+      dir,
+      [feature('M1-01', { passes: true })],
+      `${history}\n- READY-FOR-DEVICE M1-01\n- PASSES M1-01 device:${tested}\n`
+    )
+    const flip = spawnSync(
+      process.execPath,
+      ['scripts/agent/features-check.mjs', '--base', 'base'],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        env: Object.fromEntries(
+          Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
+        )
+      }
+    )
+    assert.equal(flip.status, 0, String(flip.stderr))
+  })
+
   test('reads the base, device-results and the history the way a pull request has them', () => {
     const { dir, git } = repository()
     write(dir, [feature('M1-01')], '# Progress\n')

@@ -474,11 +474,22 @@ export function addedLines(before, after) {
     .join('\n')
 }
 
+/**
+ * Room for what git prints: docs/PROGRESS.md alone outgrows Node's default
+ * buffer, and a base read that fails would count every line of it as added.
+ */
+const GIT_OUTPUT_BYTES = 256 * 1024 * 1024
+
 function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  return execFileSync('git', args, {
+    encoding: 'utf8',
+    maxBuffer: GIT_OUTPUT_BYTES,
+    stdio: ['ignore', 'pipe', 'pipe']
+  })
 }
 
-function tryGit(...args) {
+/** What git prints for `args`, or null when it fails. */
+export function tryGit(...args) {
   try {
     return git(...args)
   } catch {
