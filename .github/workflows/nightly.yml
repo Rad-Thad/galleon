@@ -84,6 +84,13 @@ jobs:
       # Every unit test under the coverage floors, on this architecture too.
       - run: npm run test:coverage
 
+      # The README's web links, fetched (M8-05). Pull requests check the
+      # links inside the repository offline; a site that moves or goes away is
+      # found here rather than failing someone's pull request.
+      - name: README links
+        if: matrix.arch == 'x64'
+        run: node scripts/agent/readme-check.mjs --online
+
       # Every RomM version the client is held to — see test/romm/README.md.
       - name: Docker RomM
         run: npm run test:romm -- --profile v520 --profile v531 --profile v540

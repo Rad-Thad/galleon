@@ -4,7 +4,8 @@
 # "Definition of done"): the upstream checks in upstream's order, then the unit
 # tests under coverage, which runs them once and holds them to the floors in
 # package.json, then the feature list guard, the device bridge's own tests and
-# the Decky panel's backend, the install script and the licence guard.
+# the Decky panel's backend, the install script, the README guard and the
+# licence guard.
 #
 # Stops at the first failure, so the last thing printed is what to fix.
 set -euo pipefail
@@ -43,6 +44,8 @@ shellcheck test/device/*.sh
 step 'install script (shellcheck, then against a fake releases server)'
 shellcheck install.sh
 npm run --silent test:install
+step 'README commands and links'
+node scripts/agent/readme-check.mjs
 step 'licence and dependency guard'
 node scripts/agent/licence-guard.mjs >/dev/null
 
