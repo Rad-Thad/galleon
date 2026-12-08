@@ -7808,3 +7808,20 @@ Lines the tooling reads (exact forms):
 - Evaluator: PASS on the first review (the SDL line is byte-identical to SDL's Linux entry; the fallback order keeps the player's file first and point 6 for unknown pads; the two changed tests follow a real behaviour change). Its note that Steam also sets two other `SDL_` variables is taken into DEVICE-FACTS.md and the ADR.
 - CI wall time: x64 7:18, arm64 1:53 (before the wording fix).
 - READY-FOR-DEVICE M7-12 (check `pads.flycast` on the next Deck nightly). M7-12 `passes` stays false; its acceptance also needs the acceptance session.
+
+## 2026-12-08 17:35 UTC session cse_0178hDCB63mBzFDsnxLREkJe (routine run)
+
+- Device results: one new Deck run, of main after #707. No safety failures, no regressions.
+  - DEVICE-RESULTS 963a60cdc4837fb288f40cfc0e904cc1489fc49d@deck complete
+  - PASSES M0-21 device:963a60cdc4837fb288f40cfc0e904cc1489fc49d@deck
+  - PASSES M6-06 device:963a60cdc4837fb288f40cfc0e904cc1489fc49d@deck
+  - #707's fix is confirmed: `psp.dlc` passes on its second device run (one DLC file placed and removed), and `selftest.complete` passes with nothing left unrun. #542 is closed.
+- Previous unit: #708 (M7-12, ADR 0027: SDL's own entry for Steam's virtual pad), merged at 8c1cd5eb0d2f811834ab2b42d31543f8cd3a4c0d. Evaluator: PASS on the first review. CI: x64 8:30, arm64 1:57. `pads.flycast` is checked on the next Deck nightly that includes it.
+- Result: this run merged #707 and #708, plus this ingestion.
+- Also in this PR: `features-check` read the base's docs/PROGRESS.md through `execFileSync` with Node's default output buffer. PROGRESS.md has just grown past it (1.22 MB), so the read failed, every line counted as added, and the first `PASSES M0-21` claim found was 4b4346b's from October, which device-results does not hold under that key. Every PR that adds an entry would have failed `build`. `git` in features-check.mjs now has the same large buffer as `readyIsAncestor` and device-results.mjs. Evidence: `features-check.test.ts` gains one test with a 2 MiB base that fails without the fix (`no results/bbbb…`) and passes with it. The fix sits in this ingestion's PR because the ingestion cannot pass without it.
+- Still failing on the Deck:
+  - `grid.scroll@performance` and `@balanced`: p95 is 16.8 ms against 16.7. That is #617's question; its safe default applies on 2026-12-10.
+  - `startup.cold`: 5684 ms against 4000.
+  - `argosy.shapes`: the server could not be read.
+- Stopped with M3-01 (the Decky companion) eligible now that M2-17 passes. It brings new pinned dependencies and a CI build step, so it is better started with a fresh context. No `agent-working` label is held.
+- Next: M3-01; `pads.flycast` on the next Deck nightly; adopt #579's default on 2026-12-09.
