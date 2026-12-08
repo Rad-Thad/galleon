@@ -17,7 +17,7 @@ EmuDeck's Dolphin `Hotkeys.ini` (`configs/org.DolphinEmu.dolphin-emu/config/dolp
 1. `sessionIni` becomes a function of the launch's system and variant, as `sessionSettings` already is. It answers the file, or null when that launch takes its session elsewhere. Every descriptor that had a fixed file answers it for every launch.
 2. The launcher overlays the file when there is one. When the descriptor has a `sessionIni` and this launch's answer is null, it still puts back what an earlier session left, as it does with nothing to set.
 3. A session file may be `home` based, for a manager's emulator kept in a flatpak's own folder; the session tests allow `home` only below `.var/app/`. A sandboxed self-test launch still sets none.
-4. EmuDeck's Dolphin launcher (`dolphin-emu.sh`, GameCube and Wii) takes a session in that flatpak's `Hotkeys.ini`: `General/Exit` and `General/Stop` in `[Hotkeys]` are set empty, which is how Dolphin writes a hotkey that is not bound. They are journalled before and put back after. Its other hotkeys stay EmuDeck's (ADR 0020, point 4).
+4. EmuDeck's Dolphin launcher (`dolphin-emu.sh`, GameCube and Wii) takes a session in that flatpak's `Hotkeys.ini`: `General/Exit` and `General/Stop` in `[Hotkeys]` are set empty, which Dolphin reads as a hotkey that is not bound (a missing key would take Dolphin's default instead). They are journalled before and put back after. Its other hotkeys stay EmuDeck's (ADR 0020, point 4).
 
 ## Consequences
 

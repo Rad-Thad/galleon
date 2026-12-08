@@ -374,9 +374,9 @@ export const EMUDECK_DOLPHIN_HOTKEYS: DirSpec = {
  * EmuDeck's Dolphin leaves a game on Select with Start (`General/Exit`),
  * which collides with both of Galleon's exits, and stops it on Select with a
  * face button (`General/Stop`), which under `-b` closes Dolphin behind
- * Galleon's back. The session clears both; an empty binding is how Dolphin
- * writes one that is not bound. Its other hotkeys stay EmuDeck's (ADR 0020,
- * point 4).
+ * Galleon's back. The session clears both: Dolphin reads an empty value as
+ * a hotkey that is not bound, where a missing key would take its default.
+ * Its other hotkeys stay EmuDeck's (ADR 0020, point 4).
  */
 const DOLPHIN_SESSION: readonly SessionSetting[] = ['General/Exit', 'General/Stop'].map((key) => ({
   section: 'Hotkeys',
