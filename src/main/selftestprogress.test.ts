@@ -289,10 +289,11 @@ describe('download.progress', () => {
   })
 
   /**
-   * A network that steps between two rates no further apart than the steady
-   * limit once allowed, in the order that leaves the app's own smoothing
-   * furthest from a window's average: f261656@deck failed `speed-off` on such
-   * a window with the row right by design.
+   * A network that steps between two rates a factor apart beyond
+   * `STEADY_RATIO`, in the order that leaves the app's own smoothing furthest
+   * from a window's average, so a correct row over such windows must be
+   * skipped, never failed: f261656@deck failed `speed-off` on such a window
+   * with the row right by design.
    */
   const stepping = (ms: number): number =>
     [20, 40, 40, 40, 40, 20, 20, 40][Math.floor(ms / TRACE_MS) % 8] * MB
