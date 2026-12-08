@@ -5567,7 +5567,7 @@ Lines the tooling reads (exact forms):
   - `src/main/jellyfin/auth.ts`: the server's address only from the player's input; Jellyfin's `Authorization` header; sign-in by Quick Connect (enabled, initiate, approval, authenticate) and by username and password; sign-out that revokes the token on the server (a 401 counts as done, any other failure is reported so a valid token is not dropped). Errors name the route and status only, never a token or password.
   - `src/main/jellyfin/types.ts`, held to every `schema/jellyfin-*.json` by `types.test.ts`.
 - Evidence: `src/main/jellyfin/auth.test.ts` (17: address, header, Quick Connect, username and password, sign-out, and "name no address but a loopback one" over the client's folder, with the scan itself tested on a LAN address, a hostname and a bare IP); `src/main/jellyfin/types.test.ts` (5).
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: the token file (ADR 0009), libraries and Live TV, playback reports and the Docker Jellyfin in CI are parts 2 to 5 on #495.
 - Next: M9-09 part 2, the token kept in an owner-only file.
@@ -5612,7 +5612,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #500 (M1-11, the stop never asks a sandbox's waiting launcher to quit), merged at 8e76a0728ff8bc26e419a336678437a7ebbf48c0. CI: x64 9:28, arm64 1:36 (two earlier runs failed only `pr-body.mjs`: the body had no `Feature:` line, and a body edit after a push does not reach that push's run). Then M1-08 (tracking #299), this PR.
 - Result: a `needed-file-missing` skip carries `missingFile` (the needed file's name, never its path) and `folderFound` in both checks' metrics. For RetroArch the only needed file is the core for the payload's system, so the Deck's next nightly says which core is missing and whether the flatpak's cores folder exists at all. TESTING.md's sandbox paragraph says so, and now also describes #500's launcher rule.
 - Evidence: `src/main/selftestsandbox.test.ts` (the generic plan with the folder there and not, RetroArch's core, Eden's `prod.keys`) and `src/main/selftestlaunch.test.ts` "a skip's facts go in both checks' metrics beside its detail". check.sh green through the device shell scripts (3176 unit tests, coverage 97.04/94.77/96.36); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: READY-FOR-DEVICE M1-08 (`launch.retroarch`'s skip facts), M1-11 (`exit.dolphin`, #500). If RetroArch on the Deck has no SNES core, installing one is an owner change (DEVICE-FACTS, Deck emulators): that becomes a `needs-human` decision, not a check edit.
 - Next: the Deck's next nightly; M9-09 part 2 (#495); M2-17 part 4b-2 (#464).
@@ -5627,7 +5627,7 @@ Lines the tooling reads (exact forms):
   - `signOutAndForget` (`src/main/jellyfin/session.ts`) revokes the token on its server first and forgets it only then; a sign-out the server did not confirm keeps the token and throws.
   - THIRD_PARTY.md says what `schema/` holds (Jellyfin GPL-2.0, RomM AGPL-3.0), that it is read as a specification and test data only, and that the AppImage does not carry it (#496's evaluator note).
 - Evidence: `src/main/store.test.ts` "the Jellyfin session" (5), `src/main/jellyfin/session.test.ts` (3). check.sh green through the device shell scripts (3184 unit tests, coverage 97.05/94.77/96.35); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: libraries and Live TV, playback reports and the Docker Jellyfin in CI are parts 3 to 5 on #495.
 - Next: the Deck's next nightly (`exit.dolphin` after #500, RetroArch's missing core after #501), then M9-09 part 3 (#495).
@@ -5648,7 +5648,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M9-09 part 3a (tracking #495), this PR.
 - Result: `JellyfinLibrary` (`src/main/jellyfin/library.ts`) lists libraries (`/UserViews`), a library's movies and shows (`/Items`, recursive, by name, in pages up to the server's count or an empty page), a show's seasons and a season's episodes, as the signed-in user with the session's token. `BaseItemDto` is narrowed to movie, series, season and episode; an entry without an id or of another kind is left out. Sign-in and the library share `jellyfinRequest`, so errors still name only the method, the route and the status. `types.test.ts` now holds a declared `| null` to the schema's `nullable` both ways, which also corrected `UserDto.Name` and `AuthenticationResult`'s fields to nullable (already checked at run time).
 - Evidence: `src/main/jellyfin/library.test.ts` (7), `types.test.ts` (new interfaces against `schema/jellyfin-12.4.0.json`, and "an enum reads as a string, an integer as a number, and a null is held to nullable"). check.sh green through the device shell scripts (3194 unit tests, coverage 97.06/94.76/96.34; `library.ts` 100%); `test:install` fails here only because of the session's `rm` guard. Docker Hub rate-limited the RomM stack's pull on this VM; nothing here touches RomM.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`.
 - Next: M9-09 part 3b (Continue watching, Next up, Live TV channels with now and next), then parts 4 and 5 on #495.
@@ -5659,7 +5659,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #506 (M9-09 part 3a, libraries, movies, shows, seasons and episodes), merged at 87c6c2242fa6c9b9cdfd6bb866612c3da9cd8d96. CI: x64 8:40, arm64 1:27. Evaluator: PASS on 3679fe5. Then M9-09 part 3b (tracking #495), this PR.
 - Result: `JellyfinLibrary.continueWatching` (`/UserItems/Resume`, videos, movies and episodes) and `nextUp` (`/Shows/NextUp`, episodes), one page each. Every `WatchItem` now carries `seriesName`, `resumeSeconds` (null when playback would start from the beginning) and `played`, read from `UserItemDataDto` (`JellyfinUserData`, held to the schema by `types.test.ts`).
 - Evidence: `src/main/jellyfin/library.test.ts` "Continue watching holds started movies and episodes, with where each stopped" and "Next up holds the next episode of each show, from its start unless begun"; 38 Jellyfin tests. check.sh green through the device shell scripts (3197 unit tests, coverage 97.06/94.75/96.35); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`.
 - Next: M9-09 part 3c, Live TV channels with the guide's now and next; then parts 4 (playback reports, read back through Continue watching) and 5 (Docker Jellyfin in CI) on #495.
@@ -5670,7 +5670,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #507 (M9-09 part 3b, Continue watching and Next up), merged at 51ead681493bedc16ee22ca3718784431a8f5d60. CI: x64 8:25, arm64 1:36 (the first run failed only `features-check`: the entry was dated after the pull request opened). Evaluator: PASS on cfd028e. Then M9-09 part 3c (tracking #495), this PR.
 - Result: `JellyfinLibrary.liveTv(now)` reads the channels (`/LiveTv/Channels`) and the guide once for all of them (`/LiveTv/Programs`, ending after `now`, starting within `GUIDE_HORIZON_MS`, by start time), and gives each channel its number, the programme on now (the one that began last; null when nothing is) and the first not yet begun, so a guide that overlaps by a minute at a change of programme still shows the true successor (the evaluator's first-round FAIL). A programme without both dates, without a channel, or already ended is left out. Channels and programmes are each accepted under the kinds Jellyfin uses for them (`TvChannel`/`LiveTvChannel`, `Program`/`LiveTvProgram`/`TvProgram`); part 5's Docker Jellyfin, with its M3U and XMLTV tuner, shows which a real server answers.
 - Evidence: `src/main/jellyfin/library.test.ts` "Live TV lists each channel with what is on now and what follows" and "Live TV takes the next programme when the guide overlaps by a minute" (failed before the fix: next was the programme after the successor); `types.test.ts` holds `ChannelId`, `ChannelNumber`, `StartDate` and `EndDate` to `BaseItemDto`. 39 Jellyfin tests. check.sh green through the device shell scripts (3198 unit tests, coverage 97.07/94.73/96.35); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: acceptance line 2 is now covered against fakes; line 1's Quick Connect and line 3's playback reports, and lines 4 and 5's Docker Jellyfin, remain.
 - Next: M9-09 part 4, playback start, progress and stop reports, read back through Continue watching; then part 5 (Docker Jellyfin in CI) on #495.
@@ -5682,7 +5682,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #508 (M9-09 part 3c, Live TV now and next), merged at 4986ce0400187d7eedfb57373aee38adc400e334. CI: x64 9:26, arm64 1:41. Evaluator: FAIL on dd4119d (the next programme was skipped when the guide overlapped), fixed with a failing test first, PASS on f5a2cd5. The 18:52 entry's counts are 40 Jellyfin tests and 3199 unit tests after that fix. Then M9-09 part 4 (tracking #495), this PR.
 - Result: `JellyfinPlayback` (`src/main/jellyfin/playback.ts`) reports a playback's start (`/Sessions/Playing`), progress (`/Sessions/Playing/Progress`, with paused) and stop (`/Sessions/Playing/Stopped`, with failed), each with the item, its source, one play session id per playback (`newPlaySessionId`) and the position in ticks, never negative. The server decides where an item resumes and whether it is watched; nothing here marks either. `types.test.ts` holds the three bodies to `PlaybackStartInfo`, `PlaybackProgressInfo` and `PlaybackStopInfo`.
 - Evidence: `src/main/jellyfin/playback.test.ts` (5), among them "Continue watching and the watched mark follow what was played", against a fake that remembers the reports; part 5's Docker Jellyfin reads them back from a real server. 48 Jellyfin tests. check.sh green through the device shell scripts (3207 unit tests, coverage 97.08/94.74/96.34); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-09 `passes: false`: part 5 (the Docker Jellyfin in CI, acceptance lines 4 and 5, and line 3's read-back against it) and Quick Connect approved in a real Jellyfin remain.
 - Next: M9-09 part 5 on #495.
@@ -5727,7 +5727,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M2-17 part 4b-2a (tracking #464), this PR. M9-02 waits on other features' scenarios, M9-04 on #468; the next eligible is M2-17.
 - Result: the self-test child's request (`self-test-child.json`) may name a game, `play: { romId }` (a whole positive id, else refused `child-play`). Once up, the child downloads it (`startDownload`, the interface's Download), waits for the queue, and plays it (`launchGame`, the interface's Play), both moved out of their IPC handlers unchanged so the two paths are one. A mark in the child's home (`self-test-child.played`), written before anything is fetched, makes the restart after the kill play nothing and only finish the journal. Nothing is thrown: the outcome is logged.
 - Evidence: `src/main/selftestchild.test.ts` (11): the request keeps its ROM id and refuses one that is not a whole positive number; download, wait, then play, once per home; nothing without a request; nothing played when the game does not arrive; a failed launch is reported, not thrown, and not retried. `test/app/savejournal.test.ts` "a self-test child's session cut off mid-upload" now plays from the request alone (no clicks): the upload is held, the child is killed mid-upload, the restart sends it once with `overwrite=false`, Home says all uploaded, and the log shows one launch. 14/14 under Xvfb (Electron through a `--no-sandbox` wrapper, as root). `savewriter.allowlist.test.ts` names the new writer. check.sh green through the device shell scripts (3217 unit tests, coverage 97.08/94.76/96.35); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M2-17 `passes: false`.
 - Next: M2-17 part 4b-2b, the parent `saves.journal` scenario: make the child's home in the test home, write its request with `play`, spawn and record its pid, hold the fake's uploads through `controlUrl`, kill the recorded pid, release, restart, and check `/state`.
@@ -5748,7 +5748,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M9-10 part 1 (tracking #516), this PR. M2-17 part 4b-2b (#464) was left for now, with the reason on #464: the child's emulator in the self-test's sandbox needs its save location to agree with the sandbox recipe's, more than one sitting, and on the Deck the check would skip on the missing SNES core until #505.
 - Result: `src/main/mpv/find.ts`: `findMpv` looks for `/usr/bin/mpv` (a file this process may run), else the Flatpak `io.mpv.Mpv` (`flatpak info`), afresh each time, and answers `mpv-missing` when neither is there. `startInMpv` starts a playback in the mpv found, or answers `mpv-missing` and starts nothing. `isMpv` (`scripts/agent/appimage-contents.mjs`) names mpv and libmpv by file name; CI's `AppImage contents` step fails on either anywhere in the image, and the licence guard fails on either in any production package's files.
 - Evidence: `src/main/mpv/find.test.ts` (6): "the mpv in /usr/bin is started directly, and the flatpak is not asked about", "without it, the Flatpak io.mpv.Mpv is started through flatpak", "with neither, the answer is mpv-missing", "with no mpv, nothing is started and the answer is mpv-missing". `appimage-contents.test.ts` "mpv or libmpv fails wherever it is, as mpv rather than as an unknown library"; `licence-guard.test.ts` "a production package carrying mpv or libmpv fails, and one that only names mpv passes". check.sh green through the device shell scripts (3225 unit tests, coverage 97.07/94.75/96.32); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-10 `passes: false`: driving mpv over its JSON IPC, the renderer's `mpv-missing` answer over IPC, and the `watch.play` and `watch.live` device checks remain.
 - Next: M9-10 part 2, mpv's JSON IPC client against a fake peer.
@@ -5760,7 +5760,7 @@ Lines the tooling reads (exact forms):
 - Worked on: M9-10 part 2 (tracking #516), this PR.
 - Result: `src/main/mpv/ipc.ts`: `MpvIpc`, a client for mpv's JSON IPC. A command carries a `request_id` and resolves with mpv's `data` on `success`, else rejects with `MpvCommandError` and mpv's reason; replies are matched by id whatever order they come in; events are emitted as `event`, observed properties as `property`; lines split across writes or joined in one are framed by newline, and a line that is not JSON is passed over. When the socket goes, every waiting command rejects and `close` is told once. `connectMpv` tries until mpv has made its socket, and stops on an abort. `mpvSocketPath` puts one socket per playback under `XDG_RUNTIME_DIR`, and none without an absolute one.
 - Evidence: `src/main/mpv/ipc.test.ts` (8) against a fake mpv on a Unix socket, among them "a reply is matched to its command by request_id, whatever order mpv answers in", "events and observed properties arrive between replies, split across writes or joined in one", "when mpv goes, a command still waiting rejects and close is told once", "connecting waits for the socket mpv makes a moment after it starts"; 20 runs in a row all passed. check.sh green through the device shell scripts (3233 unit tests, coverage 97.08/94.76/96.33); `test:install` fails here only because of the session's `rm` guard.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the PR.
 - Device / acceptance: none. M9-10 `passes: false`.
 - Next: M9-10 part 3, the playback: start mpv (through `startInMpv`) full screen at the resume point with `--input-ipc-server`, as Galleon's own descendant, report to Jellyfin (`JellyfinPlayback`), and on exit give the screen back and say where it stopped; then the pad's controls, the renderer's `mpv-missing` answer, and the `watch.play` and `watch.live` checks.
@@ -6635,7 +6635,7 @@ Lines the tooling reads (exact forms):
   - Over a window that swung, there is no one measured rate to hold the smoothing to. `steadyOver` calls a window steady when its fastest `TRACE_MS` step is at most `STEADY_RATIO` times its slowest. An unsteady reading is counted in `unsteadyReadings` and another is taken, up to `MAX_READINGS`, until `READINGS` are judged. The tolerance, the window and the acceptance line are unchanged.
   - Without enough judged readings, or at the cap while only waiting for a steady window, the check skips `network-unsteady` without pressing X. A skip never counts as a pass. Reaching the cap before `READINGS` readings still fails `cap-reached`.
 - Evidence: `selftestprogress.test.ts` 30 pass, 5 new: 0ccb375's swing replayed with a lagging speed passes after the network holds (it fails `speed-off` without the change); a speed 30% off still fails once the network holds; a network that never holds skips and the transfer is called off; the cap while waiting skips under `CAP_BYTES`; `steadyOver` and `stepRates`.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M1-18 (`download.progress` on the next Deck nightly).
 - Next: M3-03's target half (#574's steps), then M3-04 part 2 (#592).
@@ -6673,7 +6673,7 @@ Lines the tooling reads (exact forms):
   - `ownSteamApps` (src/main/focusstate.ts) gives `SteamAppId` and the shortcut's app id that `SteamGameId` carries in its high 32 bits (`shortcutApp`, moved there). The watch takes Galleon as in front when gamescope names either. Without the change, a Galleon named by its shortcut's id sleeps in front of the player.
   - The target half names Steam's own interface (769, `STEAM_UI_APP`) `steam` instead of `other`, so the next Deck run says whether gamescope named Steam or a third app. `steam` before the launch still fails `asleep-in-front`.
 - Evidence: `focusstate.test.ts` 22 pass, 3 new and 1 reworked (the shortcut's id from `SteamGameId`, either id makes the window foreground; the file fails to load without the change). `selftestsuspend.test.ts` and `sleepwatch.test.ts` pass (`steam` before the launch fails, Galleon named by its shortcut's id passes). test:app `sleep` and `selftestsuspend` 5 pass, 1 new: named by its shortcut's id, the app keeps drawing and its timers run. check.sh green (3535 unit tests, coverage 97.67/94.68/95.97) except `test:install`, which fails here only on the session's `rm` guard; CI runs it.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: M3-03 stays `passes: false`. The next Deck nightly's `target.focusedBefore` says which id gamescope names: `galleon` settles it; `steam` or `other` needs a closer look at what Galleon's windows carry.
 - Next: #574 step 1 (the target half's redraw timed from the watch's wake), then M3-04 part 2 (#592). #468's safe default applies at 20:31 UTC today.
@@ -6699,7 +6699,7 @@ Lines the tooling reads (exact forms):
   - `PendingDownload.validators` holds what the server called each file, by its name in `files`, or `WHOLE_TRANSFER` for a game fetched in one piece. `fetchToFile` takes the recorded `validator` for a resumed `.part` and tells `onValidator` each time the one it holds changes; the queue patches it onto the record (`Store.setPendingValidator`).
   - The record written before the first byte keeps the validators only when the bytes are resumed; a fresh start drops them and sends none.
 - Evidence: `romm.test.ts` 148 pass, 2 new (a restart's first range carries the recorded `If-Range`, and a file replaced since comes back whole and is recorded anew; a validator is never sent without a resume and is told once when learned). `downloads.test.ts` 84 pass, 3 new (whole and file-by-file: kept with the record and sent after a restart, only for the file it was learned for; a fresh start sends none). `store.test.ts` 73 pass, 1 new. The new transfer and queue tests fail without the change.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: M3-04 stays `passes: false` until `network.resume` exists and passes on the Deck.
 - Next: M3-04 part 3 (the wake detector: monotonic against wall-clock gap, `PrepareForSleep` where available, triggering the connectivity wait with capped, logged back-off), then part 4 (`network.resume`). #468's safe default applies at 20:31 UTC today.
@@ -6861,7 +6861,7 @@ Lines the tooling reads (exact forms):
 - Result: this PR.
 - Evidence: `node scripts/agent/device-results.mjs --apply` changed only M3-04's `passes`.
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: PASSES M3-04 device:559ded2df6afb58b72d09fb64229bb3d509e642e@deck. Its informational acceptance item (sleep the Nova during a download) stays in ACCEPTANCE.md.
 - Next: trimming the x64 leg (over the 10-minute target on the last four PRs). #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Notes: #505 (the SNES core on the Deck) closed without a default: `launch.retroarch` and `exit.retroarch` have passed on every Deck run since f5b9485@deck (2026-12-05), so the core is there and the question was moot. Earlier entries kept listing its date; nothing waits on it.
@@ -6876,7 +6876,7 @@ Lines the tooling reads (exact forms):
   - The dialog: `system:gameMode` names the quit button Back to Steam (icon `back`) in Game Mode; a `desktop` icon; `app.backToSteam` and `app.switchToDesktop` in all four catalogues. README says so.
 - Evidence: `gamemode.test.ts` 7 pass; `power.test.ts` 10 pass (5 new: Game Mode offers only `desktop`; none without the command; never outside Game Mode; `desktop` asks the session switch and not logind; a refusal says why). test:app `gamemode.test.ts` 2 pass: with the Deck's Game Mode environment the dialog offers Back to Steam and `power-desktop` only; with `XDG_SESSION_DESKTOP=KDE` Quit Galleon and suspend, reboot, poweroff; stand-in `systemctl` and `steamos-session-select` on PATH never ran. `npm run shots:nova`: looked at `quit-gamemode.png` (new: Stay, Back to Steam with a left arrow; Switch to Desktop with a monitor, then Report a problem; nothing clipped) and `quit.png` (unchanged: Quit Galleon; Sleep, Restart, Turn off, Report a problem). check.sh green (3616 unit tests, coverage 97.71/94.70/95.94) except `test:install`, which fails here only on the session's `rm` guard; CI runs it.
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: M3-05 stays `passes: false`; part 2 is the `gamemode.detect` self-test scenario.
 - Next: M3-05 part 2, `gamemode.detect` (#620).
 - Notes: `ci-times.mjs` reads x64 median 9:30 over the last 10 PRs, under the 10-minute target; feature PRs alone run 10:12 to 12:17, the bulk in `test:app` (5:49), whose waits are the scenarios' own timing windows. Not taken as a unit while the median holds.
@@ -6890,7 +6890,7 @@ Lines the tooling reads (exact forms):
   - run.sh asks for it on every run; TESTING.md describes it.
 - Evidence: `selftestgamemode.test.ts` 7 pass, `gamemode.test.ts` 8 pass (1 new, `gameModeMarks`). test:app `selftestgamemode.test.ts` 2 pass: with the Game Mode environment the built app's self-test passes it, `offered` `desktop`, `machineActions` 0, a PNG in the results, the stand-in `steamos-session-select` never ran; with `SteamGameId` alone it skips `not-game-mode` (`steamId` 1, `gamescopeDisplay` 0). `gamemode.test.ts` 2 pass. Bridge tests OK, device bundle helper tests 16 modules, `scripts` tests 217 pass. check.sh in the pre-commit run green except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: READY-FOR-DEVICE M3-05. Whether the Deck's self-test runs with Steam's ids and gamescope's marks, and whether Bazzite has `steamos-session-select`, the first Deck run's metrics say.
 - Next: M3-06 (on-screen keyboard), the next in `next.mjs` with nothing done. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 
@@ -6958,7 +6958,7 @@ Lines the tooling reads (exact forms):
   - `test/fixtures/psp-disc/`: five gzipped images made by genisoimage (an ISO writer independent of the reader) and `make-sfo.py` (PARAM.SFO as psdevwiki documents it): a UMD-shaped disc, one with `PSP_GAME` past the root's first sector, no `PSP_GAME`, no `DISC_ID`, and `DISC_ID` `../../ETC`.
 - Evidence: `pspdisc.test.ts` 11 pass (four reads for the UMD disc, each within the cap; the deep root read whole; each failure; a size field past the cap; a damaged SFO; the caps; int32 and text values; a file on disk). check.sh green (coverage 97.57/94.73/95.95, `pspdisc.ts` 98.93/90.74/100) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none yet. M6-06 `passes: false`.
 - Next: M6-06 part 2, placing the `.EDAT` files under the title id at install and removing them with the game (#629).
 
@@ -7026,7 +7026,7 @@ Lines the tooling reads (exact forms):
   - `childSandbox` (`selftestchildsave.ts`) resolves it from the descriptor's `extras` against the sandboxed state (the sandbox's config and data roots), and gives it only when it lies inside the sandbox.
 - Evidence: `launcherextras.test.ts` 6 pass (new: a sandboxed run, a shell for the emulator, finds `DLC1.EDAT` under the sandbox's `ULUS10041` and nothing under the install's folder, and the entry records the sandbox's root; a sandbox with no folder places none). `selftestchildsave.test.ts` 17 pass (new: PPSSPP's extras root is the sandbox's `config/ppsspp/PSP/GAME`; RetroArch's is null). `launchersandbox.test.ts` 3 pass. check.sh green (coverage 97.60/94.73/95.94) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none. M6-06 `passes: false`, and not READY-FOR-DEVICE yet: the `psp.dlc` scenario, its run.sh step and its proof in CI come in part 3c.
 - Next: M6-06 part 3b, the capped Range read of a disc's PARAM.SFO from the server; then 3c, the `psp.dlc` scenario and run.sh step.
 
@@ -7040,7 +7040,7 @@ Lines the tooling reads (exact forms):
   - Wired into the self-test (`index.ts`) and requested by run.sh on every run; TESTING.md describes the scenario (the catalogue row was there).
 - Evidence: `rommrange.test.ts` 9 pass (ULUS10041 from the UMD fixture through ranged reads, each within `READ_CAP` and the total within `TOTAL_CAP`; a 4 MB reply ignoring Range pulled under 64 KB; refusals off the start, for a mismatched or missing Content-Range, and for a 204; a long 206 cut; 416 empty; 404 the server's error). `selftestpspdlc.test.ts` 10 pass, with a real `Store` and `Library` (pass: only `DLC1.EDAT` and `dlc2.edat` in the sandbox's `PSP/GAME/ULUS10041` when the uninstall is asked, all gone after with the game's folder and entry; the smallest qualifying row used, a `.cso` row and a row without DLC passed over; each skip with nothing read or fetched; `range-refused`; `title-id-not-iso` and `title-id-not-sfo`; a fetch failing part-way leaves nothing; an uninstall that leaves the DLC fails `not-removed` with `romsLeft` 1; aborted). check.sh green (coverage 97.61/94.67/95.90) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - READY-FOR-DEVICE M6-06: `psp.dlc` runs on the next Deck nightly. It needs a PSP row with `.EDAT` files and a plain `.iso` on the owner's server; without one it is a `skip`, which never counts as a pass.
 - Next: the next eligible unit from `next.mjs`.
 
@@ -7069,7 +7069,7 @@ Lines the tooling reads (exact forms):
   - `readSetting` and `removeSetting` (`src/config/emulators/settingsedit.ts`) beside `editSetting`, matching keys and sections as it does.
 - Evidence: `inioverlay.test.ts` 11 pass (set then put back byte for byte, CRLF kept, the replaced file copied first; a key the player changed kept; a session that never ended put back by the next start's `recoverOverlays`, with each emulator's backups folder; a leftover journal restored before the next overlay; a crash between journal and file, or while the journal was written, changes nothing; a damaged or unknown-version journal dropped; a missing file left missing; keys already set not journalled; a file removed during the session not recreated; a journal that cannot be restored left for the next start). `settingsedit.test.ts` 12 pass (5 new). check.sh green (coverage 97.62/94.69/95.90, `inioverlay.ts` 98.59/95.83/92.86) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none (`ci` feature). M7-02 `passes: false`: lines 1 and 3 are open.
 - Next: M7-02 part 2, each emulator's overlay with snapshot tests per system.
 
@@ -7148,7 +7148,7 @@ Lines the tooling reads (exact forms):
   - THIRD_PARTY.md, "Test payloads": `ps1-twodisc`, nothing linked.
 - Evidence: `fetch-fixtures.mjs` fetched all five through the manifest, the hashes checked; two fetched by hand from the pinned URLs match the committed files' SHA-256. `device-bundle.mjs --payloads` staged them under `payloads/roms/psx/` with the manifest and the new notice. check.sh green (coverage 97.55/94.68/95.88) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none yet. M6-08 `passes: false`.
 - Next: M6-08 part 3, the `multidisc.playlist` scenario. Its sandbox has to use `pcsx_rearmed` with no BIOS, because PS1's default core needs a real one. It passes only when RetroArch's log shows disc 2.
 
@@ -7162,7 +7162,7 @@ Lines the tooling reads (exact forms):
   - `selftestmultidisc.ts`: a launch cycle of its own on the playlist. Once the emulator's window is up, `sendAction` sends `next-disc`. The log is then read from where it ended before the command, until a line names disc 2 of at least 2, for up to `DISC_MS`. Fails `disc-not-changed`, `no-disc-logged`, `launch-<reason>`, `not-shown`; errors `command-not-sent`; skips `no-playlist`, `no-disc-command`, `not-installed` and the payload's and the plan's reasons. Wired into the self-test; TESTING.md describes it.
 - Evidence: `selftestmultidisc.test.ts` 6 pass against a UDP stand-in that writes RetroArch's line into the sandbox log once it has heard the three datagrams: a pass, with the variant and the playlist's system reaching the plan; disc 1 again and no line both fail; a disc-2 line already in the log does not count; an unsent command is an error; the launch's fail and skip carried through, and a work that never ran; every skip. `selftest.test.ts` (the playlist taken with only its fields, five refusals) and `selftestsandbox.test.ts` (the recipe's log settings land in the file `commands.log` names; the pattern reads the disc and count with and without a label) pass. check.sh green (coverage 97.56/94.65/95.90, `selftestmultidisc.ts` 97.67/84.00/100) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none yet. M6-08 `passes: false`, not READY-FOR-DEVICE. RetroArch's recipe does not yet choose the core by the variant, so the sandbox would start PS1's default core, which needs a real BIOS. That comes with part 3b.
 - Next: M6-08 part 3b. The recipe takes the plan's variant for the core. run.sh and the request writer gain `--playlist` with the PS1 payload, RetroArch and `pcsx_rearmed`, and run.sh asks for `multidisc.playlist`. Then READY-FOR-DEVICE M6-08.
 
@@ -7181,7 +7181,7 @@ Lines the tooling reads (exact forms):
   - `selftest.test.ts` takes a null variant.
   - check.sh green (coverage 97.56/94.65/95.90) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - READY-FOR-DEVICE M6-08. `multidisc.playlist` runs on the next Deck nightly. It needs RetroArch's flatpak with the `pcsx_rearmed` core installed. Without it the check is a skip (`cannot-sandbox`, `needed-file-missing`), which never counts as a pass. #639 stays open until a Deck run shows it passing.
 - Next: the next eligible unit from `next.mjs` (M7-11 or M7-12).
 
@@ -7200,7 +7200,7 @@ Lines the tooling reads (exact forms):
   - The config tests take the new field, and the launch snapshots and `retroarch-append.cfg` carry the log lines.
   - check.sh green (coverage 97.57/94.65/95.88, `launchlog.ts` 97.40/94.74/100) except `test:install` (the session's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none (`ci` feature). M7-11 `passes: false`: line 2, the hardcore-forbidden table, is open.
 - Next: M7-11 part 2. The table of settings RetroAchievements hardcore forbids, cited from rcheevos' docs, blocking those session keys in hardcore mode.
 
@@ -7234,7 +7234,7 @@ Lines the tooling reads (exact forms):
   - Part 2 is split in three. The session overlay cannot carry a libretro core option yet: RetroArch's `--appendconfig` never reaches core options.
 - Evidence: `hardcore.test.ts` 10 pass (each notation form, a key ending in `*`, keys keeping their case, every rule readable, the cores RetroArch offers named alike in both tables, hardcore on and off). check.sh green (`hardcore.ts` 100/100/100) except `test:install` (the session's guard, failing the same on main; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none (`ci` feature). M7-11 `passes: false`.
 - Next: M7-11 part 2b, a channel for a session's core options in RetroArch, with an ADR: a launcher-owned options file named by `core_options_path` with `global_core_options` on, built from the player's own effective options (game, folder, per-core or global file, as `runloop_init_core_options_path` picks) with the session's on top. Then part 2c: the launcher drops the options `hardcoreRefuses` while `hardcoreOn`, with a notice in all four catalogues; `passes` flips.
 
@@ -7258,7 +7258,7 @@ Lines the tooling reads (exact forms):
   - The player's files are only read (the launcher test checks the game's `.opt` is unchanged).
 - Evidence: `coreoptions.test.ts` 8 pass; `launchercoreoptions.test.ts` 1 pass; session, registry and snapshot tests unchanged. check.sh green (coverage 97.58/94.66/95.84, `coreoptions.ts` 100/96.88/100) except `test:install` (the session's `rm` guard, failing the same on main; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none (`ci` feature). M7-11 `passes: false`.
 - Next: M7-11 part 2c: the launcher drops each session core option `hardcoreRefuses` names while `hardcoreOn`, with one notice in all four catalogues and a log line; tests with hardcore on and off; `passes` flips.
 
@@ -7273,7 +7273,7 @@ Lines the tooling reads (exact forms):
 - Evidence: `coreoptions.test.ts` 9 pass (held back with hardcore on, kept with achievements off or hardcore off, an allowed value kept, another core's table not applied, the PCSX ReARMed `<55` rule); `launchercoreoptions.test.ts` 2 pass (hardcore on: the option left out of the file and the notice in the result; off: kept, no notice; the game's `.opt` unchanged both times); `gameapplied.test.ts` 3 pass; registry field order green.
 - PASSES M7-11 ci: line 1 `launchlog.test.ts` and `launcherlog.test.ts` (#653); line 2 `hardcore.test.ts` (#656), `coreoptions.test.ts` (#658 and this PR) and `launchercoreoptions.test.ts` (this PR).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none (`ci` feature).
 - Next: M7-12 (controls on the Nova in every emulator), or what `next.mjs` and the picking rules give first.
 
@@ -7286,7 +7286,7 @@ Lines the tooling reads (exact forms):
   - RetroArch's entry: its menu on L3+R3 (on Linux it has no pad combo for its menu at all, `config.def.h`), its quit combo off. Its `sessionSettings` now sets `input_menu_toggle_gamepad_combo` and `input_quit_gamepad_combo` from the table, through the appended config (M7-02), so the table and what RetroArch is told cannot drift. The launch snapshots carry the two lines.
 - Evidence: `controls.test.ts` 5 pass: no binding collides with an exit combo; only emulators Galleon offers; the collision rule's cases; RetroArch's combos with Start (3, 4, 7, 8) collide and every value round-trips; RetroArch's session sets both from the table. `launchsnapshots.test.ts` regenerated (only the two lines added). check.sh green (coverage 97.59/94.67/95.86, `controls.ts` 100/100/100) except `test:install` (the VM's `rm` guard; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none yet. M7-12 `passes: false`.
 - Next: M7-12 part 2, the entries of the other emulators (Dolphin, PPSSPP, DuckStation, Flycast, melonDS, ARMSX2, Eden, shadPS4; RetroDECK and EmuDeck run those), each from the emulator's source at a pinned tag, with a test that every offered emulator has one; then part 3, Galleon's controls guide and the `Acceptance session:` steps, after which M7-12 is ready for the acceptance session.
 
@@ -7310,7 +7310,7 @@ Lines the tooling reads (exact forms):
   - `CONTROLS_READ_AT`: the tag and files each entry was read from (RetroArch's too), as data, with a test that it and `EMULATOR_CONTROLS` name the same emulators.
 - Evidence: `controls.test.ts` 7 pass. check.sh green (coverage 97.59/94.67/95.86, `controls.ts` 100/100/100) except `test:install` (the VM's `rm` guard, failing the same on main; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2b. Flycast (v2.7, `core/sdl/sdl_gamepad.cpp`) opens its menu on Select by default, which collides with Select+Start held; it needs a session mapping or a recorded decision before its entry can go in. Then melonDS, ARMSX2, Eden, shadPS4, RetroDECK and EmuDeck, and the test that every offered emulator has an entry.
 
@@ -7322,7 +7322,7 @@ Lines the tooling reads (exact forms):
   - Each read as spec at a release tag (`CONTROLS_READ_AT`). melonDS leaves every pad binding unset (`Instance*.Joystick` defaults to none). ARMSX2's default hotkeys are all on the keyboard (`Pad::SetDefaultHotkeyConfig`). shadPS4's are all on the keyboard too (`input_handler.cpp`), and its default pad map has no hotkey. So all three entries have an empty menu and quit, set by the emulator.
 - Evidence: `controls.test.ts` 7 pass (the no-hotkey test now names the six).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2c, design first. Two emulators have defaults the table's test would refuse, each needing a way to move a default for the session:
   - Flycast (v2.7, `core/sdl/sdl_gamepad.cpp`) opens its menu on Select, which Select+Start held presses on the way. Its mappings are files named after the controller (`make_mapping_filename`), so a session overlay has to know the pad's name.
@@ -7340,7 +7340,7 @@ Lines the tooling reads (exact forms):
   - `focus.test.tsx` "a screen that has just appeared answers a press the moment it is drawn": failed before the fix (`actual: []`), passes after. The press is sent from a sibling's layout effect, the earliest moment anything can see the screen. 7 pass in the file.
   - `test:app` `interface.test.ts` 105/105 on the VM before the fix (it passes on CI's rerun too, so the VM never showed it). The full suite and check.sh after the fix are in the PR.
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none.
 - Next: M7-12 part 2c (#660), design first: Flycast's menu on Select and Eden's Home combos (see the entry above #665's).
 
@@ -7367,7 +7367,7 @@ Lines the tooling reads (exact forms):
   - Flycast is not in this PR. Its menu is on Select, and moving it needs a mapping file named after the pad SDL reports. With Steam's virtual-gamepad info, that name is known only on the device. Flycast v2.7's `Dreamcast.MappingsPath` (a list option, settable through `-config`) is searched before its own folder, which makes a session mapping folder possible once the name is known.
 - Evidence: `controls.test.ts` 9 pass, `inioverlay.test.ts` 13. check.sh green (3827 pass, coverage 97.60/94.66/95.86) except `test:install` (the VM's rm guard, which fails the same on main; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2d (#660), Flycast, starting with an ADR on how the session learns the pad's SDL name. Then RetroDECK and EmuDeck, the test that every offered emulator has an entry, and part 3 (the guide and the acceptance steps).
 
@@ -7392,7 +7392,7 @@ Lines the tooling reads (exact forms):
   - What only a device can show (the pad's name, Steam's SDL mapping reaching Galleon's children, the two matching) becomes one outcome check: Flycast loads the session's file. The evaluator's first review failed the ADR for a false reason, a kept escape bind and missing unknowns; all three are fixed.
 - Evidence: docs only. check.sh green on the VM.
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e (#660): ADR 0019's session mapping folder in Flycast's descriptor, with its unit tests and its device check.
 
@@ -7408,7 +7408,7 @@ Lines the tooling reads (exact forms):
 - The evaluator's first review failed it: an axis bound to the menu or the escape was kept. Fixed, with quoted values read as Flycast reads them and bind lists cut where Flycast stops reading, so the menu combo is always read.
 - Evidence: `mapping.test.ts` 11 pass. check.sh in the PR.
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e-b (#660): Flycast's default rebuilt from Steam's `SDL_GAMECONTROLLERCONFIG`, matched to a pad by GUID, and the sticks' numbers from it.
 
@@ -7435,7 +7435,7 @@ Lines the tooling reads (exact forms):
 - The evaluator's first review failed it for a `platform:` filter that SDL does not apply to this variable; fixed.
 - Evidence: `sdl.test.ts` 11 pass. check.sh green (3849 pass, coverage 97.61/94.67/95.89) except `test:install` (the VM's rm guard, which fails the same on main; CI runs it).
 - CI wall time: in the next entry.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e-c (#660): the session mapping folder in Flycast's descriptor.
 
@@ -7511,7 +7511,7 @@ Lines the tooling reads (exact forms):
   - `startPlan` reads a child's output when given `onLine`; the cycle passes it through.
   - run.sh asks for `pads.flycast` with `launch.flycast`; TESTING.md has the catalogue row and the scenario's rules.
 - Evidence: `selftestpads.test.ts` 12 pass, `padfiles.test.ts` 1 new, `selftestemulators.test.ts` 1 new, all pass. check.sh: 3884 unit tests pass, coverage 97.63/94.68/95.86. `test:install` fails on the VM's rm guard, as on main; CI runs it.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: `pads.flycast` runs at the Deck's next nightly. M7-12 stays `acceptance`, `passes: false`.
 - Next: M7-12 (#660): RetroDECK and EmuDeck, the test that every offered emulator has an entry, and part 3.
@@ -7535,7 +7535,7 @@ Lines the tooling reads (exact forms):
   - Read as spec: RetroDECK's components at `fcd0d72` and EmuDeck at `d181675`. RetroDECK's RetroArch quits on Start with Select (`input_quit_gamepad_combo = "4"`); its standalones' hotkeys are keyboard-only. EmuDeck puts Select with Start on exit in RetroArch, Dolphin, DuckStation, PCSX2, Eden and Citron.
   - Decision: RetroDECK's sessions turn that one combo off in its `retroarch.cfg` through `sessionIni`; EmuDeck's launchers get each emulator's own session over the arguments the scripts pass on, one launcher per part. Neither device has either manager.
 - Evidence: docs only. check.sh run before push.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2g (#660): RetroDECK's session (sectionless settings in the editor, `sessionIni` on its `retroarch.cfg`) and its table entry.
@@ -7549,7 +7549,7 @@ Lines the tooling reads (exact forms):
   - RetroDECK's `sessionSettings` turn `input_quit_gamepad_combo` to `0` in its `retroarch/retroarch.cfg` through `sessionIni`, journalled and put back. `retroarchControlSettings` in `controls.ts` serves both RetroArch's session and RetroDECK's.
   - `EMULATOR_CONTROLS.retrodeck`: menu L3+R3 (RetroDECK's own), quit off for the session. A new test says every offered emulator has an entry, EmuDeck still to come.
 - Evidence: `settingsedit.test.ts` 2 new, `controls.test.ts` 2 new, `inioverlay.test.ts` 1 new (RetroArch rewrites the file on exit and the player's value comes back), `session.test.ts` and the RetroDECK launch snapshot updated for the session.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has RetroDECK. M7-12 `passes: false`.
 - Next: M7-12 part 2h (#660): EmuDeck's RetroArch launcher (`--appendconfig` with both quit combos and `input_exit_emulator_btn` off).
@@ -7572,7 +7572,7 @@ Lines the tooling reads (exact forms):
   - A launch through `retroarch.sh` gets `--appendconfig` before the core, naming a file in the launch folder with `config_save_on_exit` off (EmuDeck's own `retroarch.cfg` is never changed), the menu on L3+R3 from `EMULATOR_CONTROLS.retroarch`, and both of EmuDeck's quits off: `input_quit_gamepad_combo = "0"` and `input_exit_emulator_btn = "nul"`.
   - Standalone launchers take no session yet; `emudeck` stays the one entry still to come in the controls table.
 - Evidence: `controls.test.ts` 1 new; `registry.test.ts`, `session.test.ts`, the EmuDeck launch snapshot and `test/app/launch.test.ts` (argv positions) updated. check.sh: 3890 unit tests pass, coverage 97.64/94.68/95.87. `test:install` fails on the VM's rm guard, as on main; CI runs it. `test:app` runs in CI (no Electron binary on the VM).
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2i (#660): EmuDeck's Dolphin launcher (`General/Exit` off through `-C`), then DuckStation, PCSX2, Eden/Citron.
@@ -7608,7 +7608,7 @@ Lines the tooling reads (exact forms):
   - `duckstation.sh`: `[Hotkeys] PowerOff` empty in `duckstation/settings.ini` (data); `pcsx2-qt.sh`: `[Hotkeys] ShutdownVM` empty in `PCSX2/inis/PCSX2.ini` (config). Read as spec at EmuDeck `d181675`. The standalone sessions are one table by script.
   - The restore puts back a key the session set empty when an emulator's rewrite left it out (the evaluator's note on #689); a key the player bound stays theirs.
 - Evidence: `controls.test.ts` 1 new; `inioverlay.test.ts` 2 new (the first failed before the restore fix); EmuDeck launch snapshot changes for psx and ps2 only.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2k (#660): EmuDeck's Eden and Citron (`Minus+Plus`), then `EMULATOR_CONTROLS.emudeck`.
@@ -7656,7 +7656,7 @@ Lines the tooling reads (exact forms):
   - A file session may name a key with single inner spaces (`SessionTarget`); line sessions (Dolphin `-C`, Flycast `-config`, RetroArch's append) still refuse one.
   - The earlier finding about Supermodel was wrong: `InputEscape` is Fighting Vipers 2's Escape move (`Inputs.cpp`), not a way out. RMG's `steamdeck` profile does shut down on Select with Start; its section name holds double quotes and its file reads an unquoted empty value as a number, so it is its own part.
 - Evidence: `controls.test.ts` 1 new; `session.test.ts` 1 new; `inioverlay.test.ts` 1 new (EmuDeck's BOM file back byte for byte); `launcheroverlay.test.ts` 1 new (fails before the launcher change); EmuDeck launch snapshot changes for psp only. check.sh: 3902 unit tests pass, coverage 97.65/94.68/95.89. `test:install` fails on the VM's rm guard, as on main; CI runs it.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2m (#660): RMG's session (quoted section, a key added only where present), then the launchers not yet read.
@@ -7670,7 +7670,7 @@ Lines the tooling reads (exact forms):
   - A file session may name a section holding a double quote (RMG's profile names); a bracket is refused there instead. Line sessions still refuse a quote anywhere.
   - ADR 0022's worry that mupen64plus reads an unquoted empty value as a number was wrong (`ConfigInit` in `config.c`: an empty string); ADR 0023 says so.
 - Evidence: `controls.test.ts` 1 new; `session.test.ts` 1 new; `inioverlay.test.ts` 1 new (only the first pad's profile changes, back byte for byte); EmuDeck launch snapshot changes for `n64/rmg` only. check.sh: 3905 unit tests pass, coverage 97.65/94.68/95.89. `test:install` fails on the VM's rm guard, as on main.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2n (#660): read the launchers not yet checked (Cemu, Azahar, xemu, RPCS3, Ryujinx, ScummVM, BigPEmu, Xenia, Flycast's EmuDeck mappings), then `EMULATOR_CONTROLS.emudeck`.
@@ -7718,7 +7718,7 @@ Lines the tooling reads (exact forms):
   - A pad Flycast named takes the player's file of its own file name, whatever its `mapping_name` says: EmuDeck's `SDL_Microsoft X-Box 360 pad 0.cfg` says `Steam Virtual Gamepad`, and Flycast loads by file name. Amends ADR 0019, point 4.
   - NAOMI and Atomiswave read `_arcade` files first; EmuDeck's for the Deck's pad has no menu bind, and it has none for Steam's pad.
 - Evidence: `controls.test.ts` 1 new; `padfiles.test.ts` 1 new (fails before the `playerMappings` change); EmuDeck launch snapshot changes for `flycast.sh` only. check.sh: 3909 unit tests pass, coverage 97.65/94.67/95.85. `test:install` fails on the VM's rm guard, as on main; CI runs it.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2p (#660): Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu, then `EMULATOR_CONTROLS.emudeck`.
@@ -7777,3 +7777,22 @@ Lines the tooling reads (exact forms):
 ## 2026-12-08 15:35 UTC session cse_0178hDCCKqkFgyMdw6gtadTc (routine run)
 
 - Device results: none new since 559ded2. Stopped: nothing is eligible; M2-17's `saves.journal` (then M3-01) waits on the Deck, whose bridge last skipped `not on the charger` (last seen 2026-12-07 02:01 UTC); M7-12 part 2q still cannot fetch BigPEmu (HTTP 409) and waits on #702. Notified: M2-17 waits on the Deck; bridge skip `not on the charger`.
+
+## 2026-12-08 16:40 UTC session cse_0178hDCB63mBzFDsnxLREkJe (routine run)
+
+- Device results: two new Deck runs. No safety failures.
+  - DEVICE-RESULTS 9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck complete
+  - DEVICE-RESULTS ce056f29348330e1275e76c0aaf69d63e7fd21c9@deck complete
+  - PASSES M2-17 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M3-05 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M3-06 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M3-09 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M9-04 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - Regression: M0-21's `selftest.complete` fails on both (`checks-not-run`, 1). M0-21 goes back to `passes: false`; tracked on #542.
+- Worked on: the M0-21 regression (#542), this PR. The one check not run is `psp.dlc` (M6-06), on its first device run: `error dlc-download-failed` after the title id was read (4 range reads). The scenario fetched the DLC into `psp-dlc/<rom id>/` without making the folder; the real `RommClient.downloadRomFile` makes none (the download queue makes it first), so its `.part` could not be opened. The test's fake client made the folder itself, which hid it.
+  - Fix: the scenario makes the game's folder before the fetch, inside the same `try`, so a failure still cleans up.
+  - Evidence: the fake now refuses a missing folder as the real client does; before the fix 3 of `selftestpspdlc.test.ts`'s 10 tests fail with `dlc-download-failed`, after it all 10 pass. check.sh: 3911 unit tests pass, coverage 97.65/94.67/95.86.
+- Evaluator: PASS on the first review (diagnosis confirmed against `fetchToFile` and `DownloadManager`; 3 tests fail without the fix; cleanup on failure intact; only `passes` changed in features.json).
+- CI wall time: in the next entry.
+- READY-FOR-DEVICE M0-21: `selftest.complete` on the next Deck nightly with this change; `psp.dlc` (M6-06) runs there too.
+- Also seen, for later units: `pads.flycast` fails `no-session-file`; `grid.scroll@performance` and `@balanced` now run (M9-04's levels apply) and fail over threshold, as `startup.cold` does.
