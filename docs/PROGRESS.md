@@ -7805,6 +7805,6 @@ Lines the tooling reads (exact forms):
   - The Deck's `pads.flycast` failed `no-session-file` (`sdlConfig: 0`, one pad named). Steam in Game Mode hands a shortcut no `SDL_GAMECONTROLLERCONFIG`; the app report keeps every `SDL_` variable and shows only Steam's virtual-gamepad hints (DEVICE-FACTS.md, "Input (Deck)").
   - Galleon now carries SDL's Linux entry for Steam's virtual gamepad (zlib, THIRD_PARTY.md) and uses it when Steam hands no mapping. It matches the pad by name, or by the vendor and product `/sys/class/input` gives for the name Flycast logged (`inputIdsByName`). `pads.<emulator>` reports `padIdsKnown`.
 - Evidence: `padfiles.test.ts` 3 new (the database entry by name; by the device's ids, and none without them or with another pad's; Steam's own mapping first), 1 changed (a too-old player file now falls to SDL's entry for the virtual pad, so the "Flycast's default" half uses another pad). `inputdevices.test.ts` 3 new. `selftestpads.test.ts` 1 new (the Deck's case passes with no SDL mapping), 1 changed (point 6 now needs a pad nothing knows).
-- Evaluator: in the PR.
-- CI wall time: in the next entry.
+- Evaluator: PASS on the first review (the SDL line is byte-identical to SDL's Linux entry; the fallback order keeps the player's file first and point 6 for unknown pads; the two changed tests follow a real behaviour change). Its note that Steam also sets two other `SDL_` variables is taken into DEVICE-FACTS.md and the ADR.
+- CI wall time: x64 7:18, arm64 1:53 (before the wording fix).
 - READY-FOR-DEVICE M7-12 (check `pads.flycast` on the next Deck nightly). M7-12 `passes` stays false; its acceptance also needs the acceptance session.
