@@ -108,6 +108,8 @@ On the handheld, in Desktop Mode, one line installs Galleon and adds it to the
 list Steam's **Add a Non-Steam Game** dialog offers; running it again updates
 it:
 
+<!-- commands: ci: test/install/install.test.ts -->
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash
 curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --nightly
@@ -122,6 +124,8 @@ installs the aarch64 build; on a Steam Deck or any other x86_64 machine, pass
 With Steam closed, `--add-to-steam` adds Galleon to every Steam user's library
 itself, backing each shortcut list up beside it first:
 
+<!-- commands: ci: test/install/install.test.ts -->
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --add-to-steam
 ```
@@ -134,6 +138,8 @@ Steam rewrites that list when it exits.
 Download the AppImage from
 [Releases](https://github.com/Rad-Thad/galleon/releases) and choose `x86_64` or
 `arm64` depending on your machine's architecture.
+
+<!-- commands: device-only: run on the machine Galleon is for, after downloading by hand -->
 
 ```bash
 chmod +x Galleon-x86_64.AppImage
@@ -149,6 +155,8 @@ Download `galleon-steam.sh` from the same release, keep it **beside** the
 AppImage, and add the _script_ as the non-Steam game. Steam launches games in a
 way that stops an AppImage mounting itself, and the script is what gets Galleon
 started around that.
+
+<!-- commands: device-only: run on the machine Galleon is for, after downloading by hand -->
 
 ```bash
 chmod +x Galleon-x86_64.AppImage galleon-steam.sh
@@ -167,17 +175,7 @@ so a shortcut can name them in **Launch options** without shell syntax around
 
 ### Build it yourself
 
-Node 24 or newer.
-
-```bash
-git clone https://github.com/Rad-Thad/galleon.git
-cd galleon
-npm install
-npm run appimage        # writes dist/Galleon-<arch>.AppImage
-```
-
-That builds for the machine you are on; `npm run package -- --arm64` targets the
-other one.
+See [Getting set up](CONTRIBUTING.md#getting-set-up) in CONTRIBUTING.md.
 
 ---
 
@@ -382,7 +380,7 @@ Nothing is stored. It applies to the launch it is set for, so a copy is on this
 channel only while something keeps setting the variable — from Steam, that is
 the shortcut's launch options:
 
-```bash
+```text
 ROMMIX_CANARY=1 %command%
 ```
 
@@ -496,6 +494,8 @@ the command none can be found or installed.
 **"Flathub is not set up for your user".** Galleon adds the remote the first time
 you install an emulator; by hand:
 
+<!-- commands: device-only: changes the flatpak setup of the machine Galleon runs on -->
+
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 ```
@@ -533,6 +533,8 @@ that do not are worth reporting with that name.
 emulator was started with, what was asked of RomM, where every file was written.
 Credentials are stripped on the way in, so it is safe to paste into a bug report.
 
+<!-- commands: device-only: reads the log on the machine Galleon runs on -->
+
 ```bash
 tail -f ~/galleon/logs/app.log
 ```
@@ -546,67 +548,8 @@ adds every request and probe; `ROMMIX_LOG=off` writes nothing.
 
 ## 🧰 Development
 
-```bash
-npm install
-npx install-electron   # Electron no longer fetches its binary on install
-npm run dev            # against a live RomM server
-npm run preview:app    # the front end alone, in a browser, on :5273
-npm run preview:web    # the whole public site, built and served, on :5274
-npm run format:check   # npm run format fixes what it complains about
-npm run lint
-npm run typecheck
-npm test
-npm run test:coverage  # the same suite, against the floor in package.json
-npm run appimage       # build dist/Galleon-<arch>.AppImage
-```
-
-Those four checks are what CI runs, in that order, and what `npm run release`
-refuses to prepare a release without. `npm install` installs a pre-commit hook that runs
-them too, plus `npm run build`. [CONTRIBUTING.md](CONTRIBUTING.md) covers the
-layout, the house style and how to add an emulator — which, like adding a system
-or a BIOS requirement, is a change in `src/config/` and nowhere else.
-
-### The web preview and the site
-
-`npm run preview:app` runs the renderer as a web page against a stub library.
-`npm run build:site` assembles it with the landing page into `out/site` — what
-[Pages](.github/workflows/pages.yml) publishes. The landing page is a template,
-[site/index.html](site/index.html), rendered once per language from
-[site/text/](site/text) by [scripts/build-landing.mjs](scripts/build-landing.mjs):
-English at the root, French, German and Spanish in folders beside it.
-
-`npm run screenshots` builds that demo and photographs it, writing the pictures
-in [site/img/](site/img) — the ones the landing page and this README use. Run it
-after a change to a screen.
-
-### Releasing
-
-```bash
-npm run release minor          # or major, patch, or an exact version
-npm run release:rc -- minor    # 0.9.0-rc.0, and again for rc.1
-npm run release -- --dry-run   # npm eats flags that come without the --
-```
-
-[release-it](https://github.com/release-it/release-it) runs the checks, bumps the
-version and writes the [CHANGELOG.md](CHANGELOG.md) entry in one commit on the
-current branch, which reaches `main` through a pull request. The entry falls back
-to commit subjects, each followed by its commit id, so write the `## <version>`
-section by hand first if you want prose — it is what the release page says under
-**What's new**.
-
-Then **Actions → Cut a release → Run workflow** on `main`, with that version.
-[cut-release.yml](.github/workflows/cut-release.yml) refuses a version that
-package.json or the changelog disagree with, builds and tests both images, and
-waits for an approval of the `release` environment; once approved, it creates the
-`v<version>` tag and publishes the release in the same run.
-
-A version with a suffix publishes as a pre-release, which is what keeps it out of
-the release GitHub calls latest: only installations that turned **Release
-candidates** on are offered it, and `npm run release minor` afterwards is the
-finished version everyone else gets. That one takes its candidates over: their
-sections are folded into its own and removed, so the changelog lists each change
-once and the release page tells somebody upgrading from the last finished
-version everything that has happened since.
+Building Galleon, its checks, the web preview and cutting a release are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

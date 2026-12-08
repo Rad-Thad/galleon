@@ -196,6 +196,14 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: node scripts/agent/pr-body.mjs
 
+      # The README the player reads: every command in it is run by a CI test
+      # or marked device-only, and every link inside the repository leads
+      # somewhere — see scripts/agent/readme-check.mjs. Web links are the
+      # nightly's.
+      - name: README commands and links
+        if: matrix.arch == 'x64'
+        run: node scripts/agent/readme-check.mjs
+
       # What ships inside the AppImage stays MIT-compatible: every runtime
       # dependency recorded in docs/DEPENDENCIES.md, no GPL-family licence in
       # the production tree, and no text copied from the GPL projects read as

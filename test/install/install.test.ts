@@ -188,7 +188,12 @@ function installed(image: string): Record<string, string> {
   }
 }
 
+// Every test runs install.sh the way the README tells the player to, piped
+// from curl into bash, with the script and releases served from a fake
+// github.com: scripts/agent/readme-check.mjs holds the README's commands to
+// the lines below.
 describe('install.sh', () => {
+  // README: curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --nightly
   test('a nightly install on the handheld puts the arm64 image, the script and a valid entry in place', async () => {
     stable = null
     nightly = release('nightly', images('n1'))
@@ -239,6 +244,7 @@ describe('install.sh', () => {
     )
   })
 
+  // README: curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash
   test('the default is the newest stable release, through the latest redirect', async () => {
     stable = release('v1.0.0', images('v1'))
     nightly = release('nightly', images('n1'))
@@ -373,11 +379,12 @@ describe('install.sh', () => {
     const IMAGE =
       '#!/bin/sh\necho "image started with: $*"\n[ -f "$HOME/exit" ] && exit "$(cat "$HOME/exit")"\nexit 0\n'
 
+    // README: curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --add-to-steam
     test('runs the installed app with the flag and, when it worked, prints no steps by hand', async () => {
-      stable = null
-      nightly = release('nightly', { ...images('n1'), 'Galleon-arm64.AppImage': IMAGE })
+      stable = release('v1.0.0', { ...images('v1'), 'Galleon-arm64.AppImage': IMAGE })
+      nightly = release('nightly', images('n1'))
       const m = machine('aarch64', STEAM_SCRIPT_TOOLS)
-      const run = await install(m, ['--nightly', '--add-to-steam'])
+      const run = await install(m, ['--add-to-steam'])
       assert.equal(run.status, 0, run.stderr)
       assert.match(run.stdout, /image started with: --add-to-steam$/m)
       assert.doesNotMatch(run.stdout, /Add a Non-Steam Game/)

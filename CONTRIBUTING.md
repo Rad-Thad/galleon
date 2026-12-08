@@ -13,8 +13,8 @@ stripping and a `module.registerHooks` loader — and nothing an end user instal
 depends on it, the AppImage carrying Electron's own runtime.
 
 ```bash
-git clone https://github.com/leclercb/rommix.git
-cd rommix
+git clone https://github.com/Rad-Thad/galleon.git
+cd galleon
 npm install
 npx install-electron   # Electron no longer fetches its binary on install
 npm run dev
@@ -22,7 +22,16 @@ npm run dev
 
 `npm run dev` wants a real RomM server. If you do not have one to hand,
 `npm run preview:app` runs the interface in a browser against a stub library —
-see [The web preview](README.md#the-web-preview-and-the-site).
+see [The web preview and the site](#the-web-preview-and-the-site).
+
+### Building the AppImage
+
+```bash
+npm run appimage        # writes dist/Galleon-<arch>.AppImage
+```
+
+That builds for the machine you are on; `npm run package -- --arm64` targets the
+other one.
 
 ## Before you open a pull request
 
@@ -101,6 +110,69 @@ meaning anything. `input/scroll.ts` is the one that reads oddly — it wants a
 layout happy-dom has not got, so most of it can only be reached by running the
 application — and it stays in the report anyway, because what it is low on is
 worth being able to see.
+
+## Development commands
+
+```bash
+npm install
+npx install-electron   # Electron no longer fetches its binary on install
+npm run dev            # against a live RomM server
+npm run preview:app    # the front end alone, in a browser, on :5273
+npm run preview:web    # the whole public site, built and served, on :5274
+npm run format:check   # npm run format fixes what it complains about
+npm run lint
+npm run typecheck
+npm test
+npm run test:coverage  # the same suite, against the floor in package.json
+npm run appimage       # build dist/Galleon-<arch>.AppImage
+```
+
+Those four checks are what CI runs, in that order, and what `npm run release`
+refuses to prepare a release without. `npm install` installs a pre-commit hook that runs
+them too, plus `npm run build`. The rest of this file covers the
+layout, the house style and how to add an emulator — which, like adding a system
+or a BIOS requirement, is a change in `src/config/` and nowhere else.
+
+### The web preview and the site
+
+`npm run preview:app` runs the renderer as a web page against a stub library.
+`npm run build:site` assembles it with the landing page into `out/site`. The landing page is a template,
+[site/index.html](site/index.html), rendered once per language from
+[site/text/](site/text) by [scripts/build-landing.mjs](scripts/build-landing.mjs):
+English at the root, French, German and Spanish in folders beside it.
+
+`npm run screenshots` builds that demo and photographs it, writing the pictures
+in [site/img/](site/img) — the ones the landing page and the README use. Run it
+after a change to a screen.
+
+## Releasing
+
+```bash
+npm run release minor          # or major, patch, or an exact version
+npm run release:rc -- minor    # 0.9.0-rc.0, and again for rc.1
+npm run release -- --dry-run   # npm eats flags that come without the --
+```
+
+[release-it](https://github.com/release-it/release-it) runs the checks, bumps the
+version and writes the [CHANGELOG.md](CHANGELOG.md) entry in one commit on the
+current branch, which reaches `main` through a pull request. The entry falls back
+to commit subjects, each followed by its commit id, so write the `## <version>`
+section by hand first if you want prose — it is what the release page says under
+**What's new**.
+
+Then **Actions → Cut a release → Run workflow** on `main`, with that version.
+[cut-release.yml](.github/workflows/cut-release.yml) refuses a version that
+package.json or the changelog disagree with, builds and tests both images, and
+waits for an approval of the `release` environment; once approved, it creates the
+`v<version>` tag and publishes the release in the same run.
+
+A version with a suffix publishes as a pre-release, which is what keeps it out of
+the release GitHub calls latest: only installations that turned **Release
+candidates** on are offered it, and `npm run release minor` afterwards is the
+finished version everyone else gets. That one takes its candidates over: their
+sections are folded into its own and removed, so the changelog lists each change
+once and the release page tells somebody upgrading from the last finished
+version everything that has happened since.
 
 ## Where things live
 
