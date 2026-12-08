@@ -411,6 +411,32 @@ class DeckProfileTest(unittest.TestCase):
             power_profile.restore(self.power, self.state)
         self.assertTrue(os.path.exists(self.state))
 
+    def test_a_limit_none_of_the_levels_sets_is_held_elsewhere_and_the_record_goes(self):
+        # 4dd0617@deck: 15 W before, both levels took, then Steam's own TDP
+        # setting came back at 6 W and held it over the put-back.
+        self.set_world(tdp=self.levels["performance"])
+        power_profile.record(self.power, self.state)
+        self.ask("balanced\n")
+        self.assertEqual(self.answer(), "balanced")
+        self.set_world(tdp=6, stuck=True)
+        self.assertEqual(power_profile.restore(self.power, self.state)["tdpWatts"], self.levels["performance"])
+        self.assertEqual(self.power.held, 6)
+        self.assertIn(f"set-tdp-limit {self.levels['performance']}", self.calls())
+        self.assertFalse(os.path.exists(self.state))
+
+    def test_power_deck_profile_still_fails_when_the_limit_is_held_elsewhere(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.set_world(tdp=self.levels["performance"])
+        self.assertEqual(self.run_cli("record", "--state", self.state, "--journal", journal)[0], 0)
+        self.set_world(tdp=6, stuck=True)
+        code, out, err = self.run_cli("restore", "--state", self.state, "--journal", journal)
+        self.assertEqual(code, 0)
+        self.assertIn("held at 6 W by something else", out)
+        check = self.check(journal)
+        self.assertEqual((check["result"], check["reason"]), ("fail", "limit-not-restored"))
+        self.assertEqual((check["metrics"]["beforeWatts"], check["metrics"]["afterWatts"]),
+                         (self.levels["performance"], 6))
+
     def test_a_record_of_the_other_device_is_not_one_to_put_back(self):
         with open(self.state, "w", encoding="utf-8") as handle:
             json.dump({"profile": "balanced"}, handle)
