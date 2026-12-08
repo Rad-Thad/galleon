@@ -1,0 +1,11 @@
+{
+  "name": "Galleon",
+  "author": "Benjamin Leclerc",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["emulation", "romm"],
+    "description": "Galleon's status in Quick Access: the game being played, downloads, whether every save is uploaded, and a button to quit the game.",
+    "image": ""
+  }
+}

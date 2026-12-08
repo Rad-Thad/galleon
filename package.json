@@ -22,8 +22,8 @@
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --import ./scripts/test-resolve.mjs --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\" \"src/**/*.test.tsx\" \"packaging/**/*.test.ts\" \"scripts/**/*.test.ts\" \"test/romm/**/*.test.ts\" \"test/jellyfin/**/*.test.ts\" \"test/saves/**/*.test.ts\"",
-    "test:coverage": "node --import ./scripts/test-resolve.mjs --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-test-coverage --test-coverage-exclude=src/renderer/**/*.tsx --test-coverage-exclude=**/fake-romm.cjs --test-coverage-lines=96 --test-coverage-branches=88 --test-coverage-functions=89 \"src/**/*.test.ts\" \"src/**/*.test.tsx\" \"packaging/**/*.test.ts\" \"scripts/**/*.test.ts\" \"test/romm/**/*.test.ts\" \"test/jellyfin/**/*.test.ts\" \"test/saves/**/*.test.ts\"",
+    "test": "node --import ./scripts/test-resolve.mjs --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\" \"src/**/*.test.tsx\" \"packaging/**/*.test.ts\" \"scripts/**/*.test.ts\" \"test/romm/**/*.test.ts\" \"test/jellyfin/**/*.test.ts\" \"test/saves/**/*.test.ts\" \"decky/**/*.test.ts\"",
+    "test:coverage": "node --import ./scripts/test-resolve.mjs --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-test-coverage --test-coverage-exclude=src/renderer/**/*.tsx --test-coverage-exclude=**/fake-romm.cjs --test-coverage-lines=96 --test-coverage-branches=88 --test-coverage-functions=89 \"src/**/*.test.ts\" \"src/**/*.test.tsx\" \"packaging/**/*.test.ts\" \"scripts/**/*.test.ts\" \"test/romm/**/*.test.ts\" \"test/jellyfin/**/*.test.ts\" \"test/saves/**/*.test.ts\" \"decky/**/*.test.ts\"",
     "schema:fetch": "node scripts/fetch-openapi.mjs",
     "test:app": "./scripts/test-app.sh",
     "test:app:nightly": "./scripts/test-app.sh 'test/app/**/*.nightly.ts'",
@@ -41,7 +41,8 @@
     "release": "release-it",
     "release:rc": "release-it --preRelease=rc",
     "prepare": "husky",
-    "smoke:app": "./scripts/smoke-app.sh"
+    "smoke:app": "./scripts/smoke-app.sh",
+    "decky": "node scripts/decky-package.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.84.0",
@@ -49,6 +50,7 @@
     "yauzl": "^3.4.0"
   },
   "devDependencies": {
+    "@decky/ui": "5.0.4",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

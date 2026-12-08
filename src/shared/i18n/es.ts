@@ -252,6 +252,19 @@ export const es: Catalog = {
   'home.readyToPlay': 'Listos para jugar',
   'home.savesUploaded': 'Todas las partidas están subidas',
   'home.savesWaiting': 'Partidas pendientes de subir',
+
+  'decky.notRunning': 'Galleon no se está ejecutando.',
+  'decky.unreachable': 'Galleon se está ejecutando, pero no ha respondido.',
+  'decky.playing': 'Jugando',
+  'decky.nothingPlaying': 'Ningún juego en curso',
+  'decky.downloads_one': '{count} descarga, {percent} %',
+  'decky.downloads_other': '{count} descargas, {percent} %',
+  'decky.savesOff': 'La subida de partidas guardadas está desactivada',
+  'decky.offline': 'No se puede conectar con RomM',
+  'decky.quitGame': 'Salir del juego',
+  'decky.quitting': 'Cerrando el juego…',
+  'decky.nothingToQuit': 'No había ningún juego en curso.',
+
   'home.favourites': 'Favoritos',
   'home.recentlyAdded': 'Añadidos hace poco',
   'home.empty':

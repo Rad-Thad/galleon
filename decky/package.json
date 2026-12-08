@@ -1,0 +1,8 @@
+{
+  "name": "galleon-decky",
+  "version": "0.1.0",
+  "description": "Galleon's Quick Access panel for Decky Loader",
+  "license": "MIT",
+  "private": true,
+  "type": "module"
+}

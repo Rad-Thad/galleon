@@ -116,6 +116,7 @@ worth being able to see.
 | Add a theme             | a file under `src/renderer/src/styles/themes/`     |
 | Change what RomMix says | `src/shared/i18n/en.ts`, then the other three      |
 | Change the landing page | `site/text/en.json`, then the other three          |
+| Change the Decky panel  | `decky/` (its strings are in the catalogues too)   |
 
 **No code outside `src/config/` names an emulator.** That is a rule, not a
 tendency: `src/main/emulators.ts` probes whatever the registry declares, and the

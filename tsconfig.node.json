@@ -13,6 +13,8 @@
     "test/**/*",
     "packaging/**/*",
     "scripts/agent/**/*.ts",
+    "decky/*.ts",
+    "decky/src/loader.ts",
     "electron.vite.config.ts",
     "vite.web.config.ts"
   ]

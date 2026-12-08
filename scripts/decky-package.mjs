@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+//
+// Build the Decky panel (decky/) and pack it the way Decky Loader installs a
+// plugin from a URL: one zip holding one folder named after the plugin, with
+// plugin.json, package.json, the licence, the Python backend and the built
+// frontend in it.
+//
+// Usage: node scripts/decky-package.mjs [--out <dir>]   (default out/decky)
+//
+// Prints the zip's path. Needs `zip`, which the CI runners and the VM have.
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import { pathToFileURL } from 'node:url'
+
+const ROOT = resolve(import.meta.dirname, '..')
+const DECKY = join(ROOT, 'decky')
+
+/** What goes in the plugin's folder besides the built `dist/index.js`. */
+export const PLUGIN_FILES = ['plugin.json', 'package.json', 'LICENSE', 'main.py']
+
+/** The folder name inside the zip, which Decky takes from plugin.json. */
+export function pluginName() {
+  return JSON.parse(readFileSync(join(DECKY, 'plugin.json'), 'utf8')).name
+}
+
+/**
+ * Lay out `<out>/<name>/` from decky/ and a built `index.js`, ready to zip.
+ *
+ * Laid out afresh each time, so a file dropped from PLUGIN_FILES cannot ride
+ * along in the next zip from an earlier build.
+ */
+export function stage(out, builtIndex) {
+  const folder = join(out, pluginName())
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(join(folder, 'dist'), { recursive: true })
+  for (const file of PLUGIN_FILES) copyFileSync(join(DECKY, file), join(folder, file))
+  copyFileSync(builtIndex, join(folder, 'dist', 'index.js'))
+  return folder
+}
+
+async function main() {
+  const { values } = parseArgs({ options: { out: { type: 'string' } } })
+  const out = resolve(values.out ?? join(ROOT, 'out', 'decky'))
+  const { build } = await import('vite')
+  await build({ configFile: join(DECKY, 'vite.config.ts'), logLevel: 'warn' })
+  const folder = stage(out, join(ROOT, 'out', 'decky', 'dist', 'index.js'))
+  const zip = join(out, `${pluginName()}-decky.zip`)
+  rmSync(zip, { force: true })
+  execFileSync('zip', ['-q', '-r', '-X', zip, pluginName()], { cwd: out, stdio: 'inherit' })
+  console.log(zip)
+  return folder
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main()
+}
