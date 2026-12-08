@@ -7674,3 +7674,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2n (#660): read the launchers not yet checked (Cemu, Azahar, xemu, RPCS3, Ryujinx, ScummVM, BigPEmu, Xenia, Flycast's EmuDeck mappings), then `EMULATOR_CONTROLS.emudeck`.
+
+## 2026-12-08 10:50 UTC session cse_0178hDCCmKvTnxnsQM68wv5z (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #695 (M7-12 part 2m, ADR 0023, EmuDeck's RMG shutdown off), merged at e6d60b6b797fd0b91c27d42ac5f69a707321fa07. Evaluator: PASS on the first review. CI: x64 9:40, arm64 1:37.
+- Result: this run merged 2 pull requests: #694 (M7-12 part 2l, ADR 0022) and #695.
+- Parked: M7-12 (#660), with the steps on the issue; no `agent-working` label is held.
+- Stopped with M7-12 onward still eligible; the next part (reading nine more EmuDeck launchers) is better started with a fresh context.
+- Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2n (#660): Cemu, Azahar, xemu, RPCS3, Ryujinx, ScummVM, BigPEmu, Xenia and Flycast's EmuDeck mappings, then `EMULATOR_CONTROLS.emudeck`.
