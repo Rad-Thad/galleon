@@ -12,8 +12,8 @@ import { t } from './i18n.ts'
  * it is, so it is not what names it.
  *
  * A new build that cannot stay up is noticed through the start log: each start
- * is written down as it happens, and marked once it has lived through
- * `CRASH_WINDOW_MS` or quit. A start still unmarked when the next one begins
+ * is written down with the time it began, and marked once the build is seen
+ * still up `CRASH_WINDOW_MS` after it, or quits. A start still unmarked when the next one begins
  * ended early without quitting, which is a crash. `CRASHES_TO_OFFER` of them in
  * a row by the same build is when going back is offered; one alone may be the
  * power going or the player pulling the card.
@@ -56,8 +56,9 @@ export function previousRecordPath(image: string): string {
  * A hard link where the filesystem allows one, which costs no space and keeps
  * the very bytes; a copy where it does not, as on the FAT-family cards some
  * players keep their games and images on. Made under a temporary name and
- * renamed on, so `previousImagePath` never holds half an image, and the record
- * is written only after it, so a record never names an image that is not there.
+ * renamed on, so `previousImagePath` never holds half an image. The record is
+ * taken away before the image changes and written only after it, so a record
+ * only ever names the image beside it.
  */
 export async function keepPrevious(image: string, build: Build): Promise<void> {
   const kept = previousImagePath(image)
@@ -68,6 +69,9 @@ export async function keepPrevious(image: string, build: Build): Promise<void> {
   } catch {
     await copyFile(image, staging)
   }
+  // The old record goes before the image it names does: a record left over a
+  // newer image would name a build that going back does not restore.
+  await rm(previousRecordPath(image), { force: true })
   await rename(staging, kept)
   await writeAtomic(previousRecordPath(image), JSON.stringify(build))
 }
@@ -103,7 +107,7 @@ export async function rollBack(image: string): Promise<Build> {
 interface Start {
   commit: string
   at: number
-  /** Set once the start lived through `CRASH_WINDOW_MS`, or quit before it. */
+  /** Set once the start lived through `CRASH_WINDOW_MS`, or quit. */
   settled?: true
 }
 
@@ -130,10 +134,23 @@ export class StartLog {
   }
 
   /**
-   * Mark this start as one that did not crash: it lived through
-   * `CRASH_WINDOW_MS`, or it quit.
+   * The running build is still up at `at`: once that is `CRASH_WINDOW_MS` or
+   * more after this start, the start is not a crash. Says whether it is
+   * settled now, so a caller looking on a timer knows to stop.
    */
-  async settled(): Promise<void> {
+  async alive(at: number): Promise<boolean> {
+    const starts = await this.read()
+    const last = starts.at(-1)
+    if (!last) return false
+    if (last.settled) return true
+    if (at - last.at < CRASH_WINDOW_MS) return false
+    last.settled = true
+    await this.write(starts)
+    return true
+  }
+
+  /** This start quit as asked, which is not a crash however soon it came. */
+  async quit(): Promise<void> {
     const starts = await this.read()
     const last = starts.at(-1)
     if (!last || last.settled) return

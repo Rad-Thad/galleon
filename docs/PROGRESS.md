@@ -7940,12 +7940,15 @@ Lines the tooling reads (exact forms):
     - `keepPrevious` keeps the image about to be replaced as `<image>.previous`: a hard link, or a copy on a filesystem without links, made under a `.part` name and renamed on. It writes `<image>.previous.json` with the build's commit and build date only after the image is in place.
     - `previousBuild` reads the record back, and returns null when the record or its image is missing, or the record names no commit.
     - `rollBack` renames the kept image onto the image's path, the same swap an update makes, and returns the build it restored.
-    - `StartLog`, in a file it is given, writes each start down. `settled()` marks a start that lived through `CRASH_WINDOW_MS` or quit. `started()` offers going back when the last `CRASHES_TO_OFFER` starts before it were by the same build and none of them settled.
+    - `StartLog`, in a file it is given, writes each start down with the time it began. `alive(at)` settles it once `at` is `CRASH_WINDOW_MS` or more after the start, and `quit()` settles it whenever it comes. `started()` offers going back when the last `CRASHES_TO_OFFER` starts before it were by the same build and none of them settled.
+    - `keepPrevious` takes the old record away before the kept image changes, so a record whose write fails never names the newer image as the older build.
   - `Updater.download` keeps the running build before it renames the new one on. A build with no commit is not kept, since it could not be named. A failure to keep it is logged and does not stop the update.
   - `BUILD_DATE`: the date of the commit the bundle is built from, stamped into the main process beside `BUILD_COMMIT` (`buildDate()`), so a build is named by when it was built and not by when it was kept.
-- Evidence: `rollback.test.ts` 14 tests:
+- Evidence: `rollback.test.ts` 16 tests:
   - keeping: kept with commit and date; survives the update's rename; replaced by the next update; keeps the mode; nothing to go back to without the record, the image, or a commit;
   - going back: restores the kept build by commit; refuses with nothing kept;
-  - start log: two crashes in a row offer; one does not; a settled start breaks the run; the build before does not count; settling twice; a log that is not JSON or holds strangers; a log kept short.
+  - start log: two crashes in a row offer; one does not; seen up 1 ms short of the window is still a crash, at the window it is not (fake clock); a quit inside the window is not a crash; the build before does not count; quitting twice or with nothing logged; a log that is not JSON or holds strangers; a log kept short.
+  - a record write that fails after the image changed leaves `previousBuild` null (fails without the fix).
+- Evaluator: FAIL on the first review (a failed record write could name the newer image as the older build; the crash window was left to a future caller, untested), fixed as above.
   - `updater.test.ts` 3 new: the build is kept with its commit (suffix taken off) and date; not kept without a commit; the update still goes in when keeping fails.
 - Next for M6-11 (part 2): `StartLog` at start and quit, and `settled` after the window; the offer on screen naming both builds (all four catalogues); the updater not taking the rolled-back build again; the device check `update.rollback` in the test home; then READY-FOR-DEVICE.

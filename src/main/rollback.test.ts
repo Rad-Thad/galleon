@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -76,6 +77,19 @@ describe('keeping the build being replaced', () => {
     assert.equal(statSync(previousImagePath(image)).mode & 0o777, 0o755)
   })
 
+  test('a record that cannot be written after the image changed leaves nothing named wrongly', async () => {
+    writeFileSync(image, 'first')
+    await keepPrevious(image, OLD)
+    writeFileSync(`${image}.next`, 'second')
+    renameSync(`${image}.next`, image)
+    // The record's staging name taken by a folder: its write fails once the
+    // newer image is already kept.
+    mkdirSync(`${previousRecordPath(image)}.part`)
+    await assert.rejects(keepPrevious(image, { commit: NEW, builtAt: '2026-12-02T10:00:00Z' }))
+    assert.equal(readFileSync(previousImagePath(image), 'utf8'), 'second')
+    assert.equal(await previousBuild(image), null)
+  })
+
   test('nothing to go back to without the record, the image, or a commit in the record', async () => {
     assert.equal(await previousBuild(image), null)
     writeFileSync(previousRecordPath(image), JSON.stringify(OLD))
@@ -130,12 +144,24 @@ describe('the start log', () => {
     assert.equal(await log().started(NEW, 1000), false)
   })
 
-  test('a start that lived through the window, or quit, breaks the run', async () => {
+  test('a start seen up just short of the window is still a crash; at the window it is not', async () => {
     await crash(0)
     await log().started(NEW, 1000)
-    await log().settled()
-    await crash(2000)
-    assert.equal(await log().started(NEW, 3000), false)
+    assert.equal(await log().alive(1000 + CRASH_WINDOW_MS - 1), false)
+    assert.equal(await log().started(NEW, 1000 + CRASH_WINDOW_MS), true)
+
+    await log().started(NEW, 10 * CRASH_WINDOW_MS)
+    assert.equal(await log().alive(11 * CRASH_WINDOW_MS - 1), false)
+    assert.equal(await log().alive(11 * CRASH_WINDOW_MS), true)
+    assert.equal(await log().alive(11 * CRASH_WINDOW_MS + 1), true)
+    assert.equal(await log().started(NEW, 12 * CRASH_WINDOW_MS), false)
+  })
+
+  test('a start that quit inside the window is not a crash', async () => {
+    await crash(0)
+    await log().started(NEW, 1000)
+    await log().quit()
+    assert.equal(await log().started(NEW, 2000), false)
   })
 
   test('crashes by the build before do not count against this one', async () => {
@@ -144,11 +170,13 @@ describe('the start log', () => {
     assert.equal(await log().started(NEW, 2000), false)
   })
 
-  test('marking a start settled twice, or with nothing logged, changes nothing', async () => {
-    await log().settled()
+  test('quitting or being seen up with nothing logged, or twice, changes nothing', async () => {
+    await log().quit()
+    assert.equal(await log().alive(CRASH_WINDOW_MS), false)
     await log().started(NEW, 0)
-    await log().settled()
-    await log().settled()
+    await log().quit()
+    await log().quit()
+    assert.equal(await log().alive(1), true)
     assert.equal(await log().started(NEW, 1000), false)
   })
 
@@ -162,7 +190,7 @@ describe('the start log', () => {
   test('the log keeps only recent starts', async () => {
     for (let at = 0; at < 50; at++) {
       await log().started(NEW, at)
-      await log().settled()
+      await log().quit()
     }
     const kept = JSON.parse(readFileSync(join(dir, 'starts.json'), 'utf8')) as unknown[]
     assert.ok(kept.length < 50 && kept.length >= CRASHES_TO_OFFER, String(kept.length))
