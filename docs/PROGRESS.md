@@ -7949,6 +7949,6 @@ Lines the tooling reads (exact forms):
   - going back: restores the kept build by commit; refuses with nothing kept;
   - start log: two crashes in a row offer; one does not; seen up 1 ms short of the window is still a crash, at the window it is not (fake clock); a quit inside the window is not a crash; the build before does not count; quitting twice or with nothing logged; a log that is not JSON or holds strangers; a log kept short.
   - a record write that fails after the image changed leaves `previousBuild` null (fails without the fix).
-- Evaluator: FAIL on the first review (a failed record write could name the newer image as the older build; the crash window was left to a future caller, untested), fixed as above.
   - `updater.test.ts` 3 new: the build is kept with its commit (suffix taken off) and date; not kept without a commit; the update still goes in when keeping fails.
-- Next for M6-11 (part 2): `StartLog` at start and quit, and `settled` after the window; the offer on screen naming both builds (all four catalogues); the updater not taking the rolled-back build again; the device check `update.rollback` in the test home; then READY-FOR-DEVICE.
+- Evaluator: FAIL on the first review (a failed record write could name the newer image as the older build; the crash window was left to a future caller, untested), fixed as above; PASS on the second.
+- Next for M6-11 (part 2): `StartLog.started` at start, `alive` on a timer until it settles, `quit` at quit; the offer on screen naming both builds (all four catalogues); the updater not taking the rolled-back build again; the device check `update.rollback` in the test home; then READY-FOR-DEVICE.
