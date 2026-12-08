@@ -4,13 +4,13 @@
 
 Build: **Galleon 0.20.0**. Settings → About shows this version; if it shows another, stop and tell the local Claude session.
 
-About 26 minutes in all, never more than 150 minutes. The local Claude session on the Mac reads each step to you, does every terminal and GitHub step, and fills in the results table at the end. You hold the Nova or the Deck's controller (and your phone where a step says so) and say what you see.
+About 34 minutes in all, never more than 150 minutes. The local Claude session on the Mac reads each step to you, does every terminal and GitHub step, and fills in the results table at the end. You hold the Nova or the Deck's controller (and your phone where a step says so) and say what you see.
 
 ### Back up the saves first (about 10 min)
 
 The local Claude session copies the server's saves for the games this session uses to the Mac, by reading only (GET). Nothing is written to the server. You do nothing but wait for it to say the copy is complete.
 
-## The Nova in Game Mode (about 11 min)
+## The Nova in Game Mode (about 19 min)
 
 ### M3-04: Downloads survive sleep and Wi-Fi drops (about 3 min)
 
@@ -24,6 +24,20 @@ On Galleon 0.20.0; informational, decides nothing.
 6. When it is done, if you do not want the game on the Nova, open its page, choose Uninstall and confirm.
 
 What to notice: put the Nova to sleep with the power button for a minute during a download; it continues after waking.
+
+### M3-01: Decky companion: QAM status and a quit button (about 8 min)
+
+On Galleon 0.20.0; decides M3-01.
+
+1. Press the Quick Access button (…), open the Decky tab (the plug icon) and choose its gear. On the General tab, turn Developer mode on.
+2. Open the Developer tab and choose Install Plugin from URL. Enter the address of Galleon-decky.zip that the local Claude session reads out (it is on this build's release page), choose Install, and confirm.
+3. Close Quick Access and open it again. The Decky tab now lists Galleon; open it. With Galleon not running, it says "Galleon is not running."
+4. Under Setup, choose Add Galleon to Steam. It says the shortcut is up to date or that Galleon is in your Steam library. Open the Steam library: there is one Galleon entry, not two.
+5. Open Galleon from that entry, start a game that saves, and play until it has saved (an in-game save, or the emulator's own).
+6. Press the Quick Access button and open the Galleon tab: Playing shows the game's name, and a line says whether every save is uploaded.
+7. Choose Quit game. It says the game is quitting; the game closes and Galleon is back in front. Open the game's page: the save you made is listed.
+
+It passes when: Decky installs the plugin from its address; Add Galleon to Steam leaves one Galleon entry in the library; Quick Access shows the game's name and its save status during play; and 'Quit game' returns to Galleon with the save intact.
 
 ### M3-02: Start in the launcher when the Nova boots (opt-in) (about 8 min)
 
@@ -49,4 +63,5 @@ Result is pass, fail or skip. Notes are in your words, with no addresses or acco
 | Feature | Item | Result | Notes |
 | ------- | ---- | ------ | ----- |
 | M3-04 | Downloads survive sleep and Wi-Fi drops (informational) |  |  |
+| M3-01 | Decky companion: QAM status and a quit button |  |  |
 | M3-02 | Start in the launcher when the Nova boots (opt-in) |  |  |

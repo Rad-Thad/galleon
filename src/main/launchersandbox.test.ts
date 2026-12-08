@@ -16,7 +16,10 @@ import type { Store } from './store.ts'
  * will not sandbox plays nothing.
  */
 
-function launcher(asked: { pulled: SaveTarget[]; pushed: SaveTarget[] }): Launcher {
+function launcher(
+  asked: { pulled: SaveTarget[]; pushed: SaveTarget[] },
+  onPull: () => void = () => {}
+): Launcher {
   const store = {
     settings: { syncSavesUp: true, confirmSavePush: false },
     playedThisBoot: () => [],
@@ -28,6 +31,7 @@ function launcher(asked: { pulled: SaveTarget[]; pushed: SaveTarget[] }): Launch
   const client = { setNowPlaying: async () => {} } as unknown as RommClient
   const saveSync = {
     pull: async (target: SaveTarget) => {
+      onPull()
       asked.pulled.push(target)
       return { saves: 0, states: 0 }
     },
@@ -138,5 +142,30 @@ test('Stop reaches a sandboxed game through the sandbox, aimed at the group its 
     assert.equal(made.running, null)
   } finally {
     rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('while a launch holds the session it is named, by RomM’s name or else its file name', async () => {
+  for (const [rom, name] of [
+    [{ id: 7, fs_name: 'game.sfc', name: 'Ys Origin' }, 'Ys Origin'],
+    [{ id: 7, fs_name: 'game.sfc', name: null }, 'game.sfc']
+  ] as const) {
+    const seen: [number | null, string | null][] = []
+    // The save pull is the first thing a claimed session does.
+    const made: Launcher = launcher({ pulled: [], pushed: [] }, () =>
+      seen.push([made.playing, made.playingName])
+    )
+    made.sandbox = (): SandboxedStart => ({
+      kind: 'run',
+      argv: ['/bin/sh', '-c', 'exit 0'],
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin' },
+      cwd: tmpdir(),
+      exited: () => {},
+      signal: () => assert.fail('nothing asked it to stop'),
+      extrasRoot: null
+    })
+    await made.launch({ ...OPTIONS, rom: rom as unknown as RommRom })
+    assert.deepEqual(seen, [[7, name]])
+    assert.equal(made.playingName, null)
   }
 })

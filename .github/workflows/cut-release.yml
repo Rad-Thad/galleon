@@ -115,12 +115,19 @@ jobs:
           merge-multiple: true
           path: dist
 
+      # The Decky panel, beside the images rather than in them (M3-01). The
+      # build uploads it from main, which is where a release is cut from.
+      - uses: actions/download-artifact@v8
+        with:
+          name: decky-zip
+          path: dist
+
       # Over every file the release carries, in the format `sha256sum -c`
       # reads, so a person can check a download by hand and the updater holds
       # an image to what CI built — see `Updater.publishedDigest`.
       - name: Write SHA256SUMS
         working-directory: dist
-        run: sha256sum *.AppImage galleon-steam.sh > SHA256SUMS
+        run: sha256sum *.AppImage galleon-steam.sh Galleon-decky.zip > SHA256SUMS
 
       - name: Write the release notes
         env:
@@ -140,6 +147,7 @@ jobs:
           files: |
             dist/*.AppImage
             dist/galleon-steam.sh
+            dist/Galleon-decky.zip
             dist/SHA256SUMS
           tag_name: v${{ inputs.version }}
           target_commitish: ${{ github.sha }}

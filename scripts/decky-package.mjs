@@ -2,8 +2,8 @@
 //
 // Build the Decky panel (decky/) and pack it the way Decky Loader installs a
 // plugin from a URL: one zip holding one folder named after the plugin, with
-// plugin.json, package.json, the licence, the Python backend and the built
-// frontend in it.
+// plugin.json, package.json, the licence, the Python backend, install.sh and
+// the built frontend in it.
 //
 // Usage: node scripts/decky-package.mjs [--out <dir>]   (default out/decky)
 //
@@ -19,6 +19,12 @@ const DECKY = join(ROOT, 'decky')
 
 /** What goes in the plugin's folder besides the built `dist/index.js`. */
 export const PLUGIN_FILES = ['plugin.json', 'package.json', 'LICENSE', 'main.py']
+
+/**
+ * The repository's own install script, which the backend runs for the
+ * panel's install button, so both ways in leave the same files.
+ */
+const INSTALL_SCRIPT = join(ROOT, 'install.sh')
 
 /** The folder name inside the zip, which Decky takes from plugin.json. */
 export function pluginName() {
@@ -36,6 +42,7 @@ export function stage(out, builtIndex) {
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(join(folder, 'dist'), { recursive: true })
   for (const file of PLUGIN_FILES) copyFileSync(join(DECKY, file), join(folder, file))
+  copyFileSync(INSTALL_SCRIPT, join(folder, 'install.sh'))
   copyFileSync(builtIndex, join(folder, 'dist', 'index.js'))
   return folder
 }

@@ -137,7 +137,7 @@ test('the core socket sees the game, the live queue and the saves owed', () => {
   }
   Object.assign(app, {
     connection: { current: { connected: true } },
-    launcher: { playing: 3, boot: 'this-boot' },
+    launcher: { playing: 3, playingName: 'Game 3', boot: 'this-boot' },
     downloads: {
       items: [row(1, 'downloading'), row(2, 'paused'), row(4, 'done'), row(5, 'error')]
     },
@@ -146,6 +146,7 @@ test('the core socket sees the game, the live queue and the saves owed', () => {
   assert.deepEqual(app.coreObservation(), {
     connected: true,
     playing: 3,
+    playingName: 'Game 3',
     downloads: [
       { romId: 1, name: 'Game 1', state: 'downloading', receivedBytes: 5, totalBytes: 10 },
       { romId: 2, name: 'Game 2', state: 'paused', receivedBytes: 5, totalBytes: 10 }

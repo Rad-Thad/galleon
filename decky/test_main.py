@@ -195,3 +195,132 @@ class PluginTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InstallTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = os.path.join(folder.name, "home")
+        os.mkdir(self.home)
+        self.script = os.path.join(folder.name, "install.sh")
+        self.seen = os.path.join(folder.name, "seen")
+
+    def write_script(self, body):
+        with open(self.script, "w") as handle:
+            handle.write('printf "%s|%s\\n" "$HOME" "$*" >"' + self.seen + '"\n' + body)
+
+    def test_runs_install_sh_for_the_channel_and_machine_as_the_player(self):
+        self.write_script("echo Installed.\n")
+        for channel, machine in (("stable", "x86_64"), ("nightly", "aarch64")):
+            with self.subTest(channel=channel, machine=machine):
+                reply = main.install(channel, self.script, self.home, machine=machine)
+                self.assertEqual(reply, {"ok": True})
+                with open(self.seen) as handle:
+                    self.assertEqual(
+                        handle.read(), "%s|--%s --arch %s\n" % (self.home, channel, machine)
+                    )
+
+    def test_a_failed_install_says_why_in_install_shs_own_last_line(self):
+        self.write_script('echo "Downloading..."\necho "install.sh: could not download SHA256SUMS" >&2\nexit 1\n')
+        reply = main.install("stable", self.script, self.home, machine="x86_64")
+        self.assertEqual(
+            reply,
+            {"ok": False, "reason": "failed", "detail": "install.sh: could not download SHA256SUMS"},
+        )
+
+    def test_an_install_that_hangs_is_stopped(self):
+        self.write_script("sleep 30\n")
+        reply = main.install("stable", self.script, self.home, machine="x86_64", timeout=0.5)
+        self.assertEqual(reply, {"ok": False, "reason": "timeout"})
+
+    def test_nothing_runs_for_an_unknown_channel_or_machine(self):
+        self.write_script("exit 0\n")
+        self.assertEqual(
+            main.install("beta", self.script, self.home, machine="x86_64"),
+            {"ok": False, "reason": "unknown-channel"},
+        )
+        self.assertEqual(
+            main.install("stable", self.script, self.home, machine="riscv64"),
+            {"ok": False, "reason": "unsupported-machine"},
+        )
+        self.assertFalse(os.path.exists(self.seen))
+
+    def test_no_bash_is_a_reply_not_an_exception(self):
+        self.write_script("exit 0\n")
+        with mock.patch.dict(os.environ, {"PATH": "/nonexistent"}):
+            reply = main.install("stable", self.script, self.home, machine="x86_64")
+        self.assertEqual(reply, {"ok": False, "reason": "could-not-start: FileNotFoundError"})
+
+
+class ShortcutTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = os.path.join(folder.name, "home")
+        self.settings = os.path.join(folder.name, "settings")
+
+    def test_what_the_shortcut_holds(self):
+        made = main.shortcut(self.home, self.settings, armada=False)
+        apps = self.home + "/Applications"
+        self.assertEqual(made["name"], "Galleon")
+        self.assertEqual(made["exe"], apps + "/galleon-steam.sh")
+        self.assertEqual(made["startDir"], apps + "/")
+        self.assertEqual(made["launchOptions"], "")
+        self.assertFalse(made["installed"])
+        self.assertEqual(
+            made["knownAppids"], [main.shortcut_appid('"%s/galleon-steam.sh"' % apps, "Galleon")]
+        )
+        armada = main.shortcut(self.home, self.settings, armada=True)
+        self.assertEqual(armada["launchOptions"], main.ARMADA_LAUNCH + " %command%")
+
+    def test_installed_once_the_script_is_there(self):
+        os.makedirs(self.home + "/Applications")
+        open(self.home + "/Applications/galleon-steam.sh", "w").close()
+        self.assertTrue(main.shortcut(self.home, self.settings, armada=False)["installed"])
+
+    def test_the_remembered_appid_comes_first(self):
+        self.assertTrue(main.remember(self.settings, 3000000001))
+        made = main.shortcut(self.home, self.settings, armada=False)
+        self.assertEqual(made["knownAppids"][0], 3000000001)
+        self.assertEqual(len(made["knownAppids"]), 2)
+
+    def test_only_a_real_appid_is_remembered_or_read_back(self):
+        for bad in (0, -1, 1 << 32, True, "123", None, 1.5):
+            with self.subTest(bad=bad):
+                self.assertFalse(main.remember(self.settings, bad))
+        os.makedirs(self.settings, exist_ok=True)
+        for text in ("not json", "[1]", '{"appid": "1"}', '{"appid": 0}'):
+            with self.subTest(text=text):
+                with open(os.path.join(self.settings, main.SHORTCUT_RECORD), "w") as handle:
+                    handle.write(text)
+                self.assertIsNone(main.read_record(self.settings))
+
+    def test_a_folder_that_cannot_be_written_is_false_not_an_exception(self):
+        with tempfile.NamedTemporaryFile() as plain:
+            self.assertFalse(main.remember(os.path.join(plain.name, "settings"), 5))
+
+    def test_the_plugins_methods_use_deckys_folders(self):
+        env = {"DECKY_USER_HOME": self.home, "DECKY_PLUGIN_SETTINGS_DIR": self.settings}
+        plugin = main.Plugin()
+        with mock.patch.dict(os.environ, env):
+            self.assertTrue(asyncio.run(plugin.remember_shortcut(42)))
+            made = asyncio.run(plugin.shortcut())
+            with mock.patch.object(main, "install", lambda *args: args):
+                ran = asyncio.run(plugin.install("nightly"))
+        self.assertEqual(made["knownAppids"][0], 42)
+        self.assertEqual(made["exe"], self.home + "/Applications/galleon-steam.sh")
+        self.assertEqual(ran, ("nightly", os.path.join(main.HERE, "install.sh"), self.home))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(asyncio.run(plugin.remember_shortcut(42)))
+
+
+class HomeTest(unittest.TestCase):
+    def test_deckys_name_for_it_first_then_home(self):
+        self.assertEqual(main.user_home({"DECKY_USER_HOME": "/home/deck", "HOME": "/root"}), "/home/deck")
+        self.assertEqual(main.user_home({"HOME": "/home/nova"}), "/home/nova")
+        self.assertEqual(main.user_home({"DECKY_USER_HOME": "rel", "HOME": "/home/nova"}), "/home/nova")
+
+    def test_settings_folder_only_from_decky(self):
+        self.assertEqual(main.settings_folder({"DECKY_PLUGIN_SETTINGS_DIR": "/s"}), "/s")
+        self.assertIsNone(main.settings_folder({}))
