@@ -7746,3 +7746,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2q (#660): BigPEmu's binding list, then `EMULATOR_CONTROLS.emudeck` once #702 is settled.
+
+## 2026-12-08 13:05 UTC session cse_0178hDCAwJekexb6XfixwP48 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #703 (M7-12 part 2p, ADR 0026), merged at d157e1033aec112185a4f76c6f6bd54c2c959aae. Evaluator: PASS on the first review. CI: x64 8:41, arm64 1:46. M7-12 is parked: part 2q needs BigPEmu's binding names, which this VM cannot fetch, and EmuDeck's entry waits on #702.
+- Worked on: M2-17 (tracking #464), this PR: the core socket's `status` carries `savesUploaded`, Home's "All saves uploaded" answer by the same rule (`savesUploadState`).
+  - Acceptance line 2 names the Decky panel too. The panel is M3-01, which depends on M2-17. It reads the socket, and `pendingUploads` alone knows nothing of a game played this boot whose files were last found unsent, so the socket now gives the panel Home's own answer.
+  - Lines 1 and 3 and the device check were done earlier: the journal (#566 to #577) and the overlay's Cancel (part 3, `test/app/savejournal.test.ts`). `saves.journal` passed on f06ed7c@deck.
+- Evidence: `service.test.ts` 1 new (the answer is passed on as it stands, and `idle` keeps its own rule); `app.test.ts` "coreObservation" extended (`waiting` with a queue; `all-uploaded`; `waiting` with nothing queued but a game played this boot unsettled; `off`; equal to `savesUploadState()`). `docs/core-socket.md` documents the field. check.sh: 3911 unit tests pass, coverage 97.65/94.68/95.86. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: PASS on the first review. It found M2-17's readiness a fair reading: the panel's half is M3-01's, which depends on M2-17. Earlier entries held M2-17 back until the panel existed; that reading made the two wait on each other.
+- CI wall time: in the next entry.
+- READY-FOR-DEVICE M2-17: `saves.journal` on the next Deck nightly that includes this change. The panel's display of the state is M3-01's.
+- Next: M3-01 becomes eligible once M2-17 passes.

@@ -14,7 +14,8 @@ import {
   type CoreQuitEmulatorResult,
   type CoreResumeResult,
   type CoreStatus,
-  type QuitRefusal
+  type QuitRefusal,
+  type SavesUploadState
 } from '@shared/types'
 import { log } from '../log.ts'
 import {
@@ -35,6 +36,8 @@ export interface CoreObservation {
   downloads: CoreDownload[]
   /** Games whose saves are waiting to go up. */
   pendingUploads: number[]
+  /** Home's answer to whether every save this boot produced is on RomM. */
+  savesUploaded: SavesUploadState
 }
 
 export function activityOf(observed: CoreObservation): ActivitySnapshot {
@@ -52,6 +55,7 @@ export function coreStatus(observed: CoreObservation): CoreStatus {
     playing: observed.playing === null ? null : { romId: observed.playing },
     downloads: observed.downloads,
     pendingUploads: observed.pendingUploads,
+    savesUploaded: observed.savesUploaded,
     idle: busy === null,
     busy
   }

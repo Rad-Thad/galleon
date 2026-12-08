@@ -21,7 +21,13 @@ import { CoreSocketInUseError } from './server.ts'
  * `status`, `quit-app` and the state file must give the same answer to "is
  * Galleon idle", since the bridge reads the file and then asks the socket.
  */
-const quiet: CoreObservation = { connected: true, playing: null, downloads: [], pendingUploads: [] }
+const quiet: CoreObservation = {
+  connected: true,
+  playing: null,
+  downloads: [],
+  pendingUploads: [],
+  savesUploaded: 'all-uploaded'
+}
 
 function row(state: CoreDownload['state']): CoreDownload {
   return { romId: 7, name: 'Game', state, receivedBytes: 10, totalBytes: 100 }
@@ -34,6 +40,7 @@ describe('activityOf and coreStatus', () => {
       playing: null,
       downloads: [],
       pendingUploads: [],
+      savesUploaded: 'all-uploaded',
       idle: true,
       busy: null
     })
@@ -64,6 +71,16 @@ describe('activityOf and coreStatus', () => {
 
   test('a save waiting to go up is busy', () => {
     assert.equal(coreStatus({ ...quiet, pendingUploads: [3] }).busy, 'upload-pending')
+  })
+
+  test("Home's answer on saves is passed on as it stands, whatever the queue says", () => {
+    // A game played this boot whose last negotiate was not a no-op is waiting
+    // with nothing queued; the panel must say so as Home does.
+    for (const savesUploaded of ['all-uploaded', 'waiting', 'off'] as const) {
+      assert.equal(coreStatus({ ...quiet, savesUploaded }).savesUploaded, savesUploaded)
+    }
+    // `idle` keeps its own rule; see `busyReason`.
+    assert.equal(coreStatus({ ...quiet, savesUploaded: 'waiting' }).idle, true)
   })
 })
 
