@@ -7612,3 +7612,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2k (#660): EmuDeck's Eden and Citron (`Minus+Plus`), then `EMULATOR_CONTROLS.emudeck`.
+
+## 2026-12-08 07:35 UTC session cse_0178hDCAPxzGtGKCEBu86XJc (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #690 (M7-12 part 2j, EmuDeck's DuckStation and PCSX2 exits off), merged at f7b9c109ed5058e34718816145877db077f61e54. Evaluator: PASS on the first review. CI: x64 8:07, arm64 1:37.
+- Result: this run merged 2 pull requests: #689 (M7-12 part 2i, ADR 0021) and #690.
+- Parked: M7-12 part 2k (#660), EmuDeck's Eden and Citron. The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 onward still eligible; the next part is better started with a fresh context.
+- Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main. A PR body needs a `Feature:` line before CI's first run: a rerun reads the old body.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2k (#660): EmuDeck's Eden and Citron launchers.
