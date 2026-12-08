@@ -884,7 +884,9 @@ export class Launcher {
           ? [
               {
                 path: ini,
-                keys: checkedSessionSettings(session).filter((setting) => !held.includes(setting))
+                keys: checkedSessionSettings(session, 'file').filter(
+                  (setting) => !held.includes(setting)
+                )
               }
             ]
           : [],

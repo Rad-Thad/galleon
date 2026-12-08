@@ -325,3 +325,20 @@ test('a key set empty that the player bound during the session is theirs', async
   assert.deepEqual(await restoreOverlay(journal, backups), { restored: 0, kept: 1 })
   assert.equal(readSetting(readFileSync(hotkeys, 'utf8'), 'Hotkeys', 'PowerOff'), 'Keyboard/F12')
 })
+
+test("EmuDeck's PPSSPP exit is off for the session, and back byte for byte after it", async () => {
+  const controls = join(root, 'emu', 'controls.ini')
+  // EmuDeck's file starts with a byte-order mark, and its keys hold spaces.
+  const player =
+    '﻿[ControlMapping]\nStart = 10-197\nSelect = 10-196\n' +
+    'Pause = 10-196:10-107,1-111\nExit App = 10-196:10-197\nSpeedToggle = 10-196:10-4010\n'
+  writeFileSync(controls, player)
+  const keys = emudeck.sessionSettings?.({ system: 'psp' }) ?? []
+  await applyOverlay(journal, [{ path: controls, keys }], backups)
+  const during = readFileSync(controls, 'utf8')
+  assert.equal(during, player.replace('Exit App = 10-196:10-197', 'Exit App = '))
+  assert.equal(readSetting(during, 'ControlMapping', 'Exit App'), '')
+  assert.equal(readSetting(during, 'ControlMapping', 'Pause'), '10-196:10-107,1-111')
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 1, kept: 0 })
+  assert.equal(readFileSync(controls, 'utf8'), player)
+})

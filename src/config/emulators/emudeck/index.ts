@@ -402,6 +402,10 @@ function cleared(section: string, keys: readonly string[]): readonly SessionSett
  *   session under its own name for its exit (`edenLineSessionSettings`).
  *   Eden's and Citron's launchers run a flatpak when they find no AppImage,
  *   which reads another file and keeps EmuDeck's hotkeys.
+ * - PPSSPP is the flatpak EmuDeck installs. Its SDL input sends Select and
+ *   Start as its ninth and tenth buttons (`SDLJoystick::getKeycodeForButton`),
+ *   the two EmuDeck's `Exit App` holds. An empty mapping is one PPSSPP reads as
+ *   not bound, where a missing one would take its default (`KeyMap::LoadFromIni`).
  */
 const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'dolphin-emu.sh': {
@@ -427,6 +431,10 @@ const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'yuzu.sh': {
     ini: { base: 'config', path: 'yuzu/qt-config.ini' },
     settings: edenLineSessionSettings('Exit yuzu')
+  },
+  'ppsspp.sh': {
+    ini: { base: 'home', path: '.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini' },
+    settings: cleared('ControlMapping', ['Exit App'])
   }
 }
 

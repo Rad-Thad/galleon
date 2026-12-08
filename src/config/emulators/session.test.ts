@@ -42,6 +42,26 @@ test('settings that would read back wrong or start a setting of their own are re
   assert.equal(one({ section: '', key: 'a', value: 'x"' }), 'bad-character:a')
   assert.equal(one({ section: 'S\r', key: 'a', value: 'x' }), 'bad-section:S\r')
   assert.equal(one({ section: '', key: 'a b', value: 'x' }), 'bad-key:a b')
+})
+
+test('a settings file takes a key with single spaces inside it, and nothing else spaced', () => {
+  const inFile = (key: string) =>
+    sessionSettingsProblem([{ section: 'ControlMapping', key, value: '' }], 'file')
+  assert.equal(inFile('Exit App'), null)
+  assert.equal(inFile('Exit Fast App'), null)
+  assert.equal(inFile(' Exit'), 'bad-key: Exit')
+  assert.equal(inFile('Exit '), 'bad-key:Exit ')
+  assert.equal(inFile('Exit  App'), 'bad-key:Exit  App')
+  assert.equal(inFile('Exit\tApp'), 'bad-key:Exit\tApp')
+  assert.equal(inFile('Exit=App'), 'bad-key:Exit=App')
+  assert.equal(inFile(''), 'bad-key:')
+  assert.throws(
+    () => checkedSessionSettings([{ section: 'S', key: 'Exit App', value: '' }]),
+    /bad-key:Exit App/
+  )
+  assert.deepEqual(checkedSessionSettings([{ section: 'S', key: 'Exit App', value: '' }], 'file'), [
+    { section: 'S', key: 'Exit App', value: '' }
+  ])
   assert.equal(
     sessionSettingsProblem([
       { section: 'GFX.Settings', key: 'MSAA', value: '1' },
@@ -200,9 +220,14 @@ test('every session setting a descriptor declares is valid, and passed on', () =
       for (const variant of [undefined, ...variants]) {
         const settings = descriptor.sessionSettings?.({ system, variant })
         if (settings === undefined) continue
-        assert.equal(sessionSettingsProblem(settings), null, `${descriptor.id} ${system}`)
+        const inFile = Boolean(descriptor.sessionIni?.({ system, variant }))
+        assert.equal(
+          sessionSettingsProblem(settings, inFile ? 'file' : 'line'),
+          null,
+          `${descriptor.id} ${system}`
+        )
         // A launch with a session ini is given its settings there, by the launcher.
-        if (settings.length === 0 || descriptor.sessionIni?.({ system, variant })) continue
+        if (settings.length === 0 || inFile) continue
         const ctx = { ...base, system, variant }
         const without = JSON.stringify([
           descriptor.launch({ ...ctx, session: [] }),

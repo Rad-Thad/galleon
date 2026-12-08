@@ -2257,15 +2257,33 @@
   "psp": {
     "argv": ["/run/emulator", "/opt/install/ppsspp.sh", "-f", "-g", "/roms/psp/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "ControlMapping",
+        "key": "Exit App",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini"
+    },
     "settingsEdits": []
   },
   "psp/ppsspp": {
     "argv": ["/run/emulator", "/opt/install/ppsspp.sh", "-f", "-g", "/roms/psp/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "ControlMapping",
+        "key": "Exit App",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini"
+    },
     "settingsEdits": []
   },
   "xbox": {
