@@ -7952,3 +7952,13 @@ Lines the tooling reads (exact forms):
   - `updater.test.ts` 3 new: the build is kept with its commit (suffix taken off) and date; not kept without a commit; the update still goes in when keeping fails.
 - Evaluator: FAIL on the first review (a failed record write could name the newer image as the older build; the crash window was left to a future caller, untested), fixed as above; PASS on the second.
 - Next for M6-11 (part 2): `StartLog.started` at start, `alive` on a timer until it settles, `quit` at quit; the offer on screen naming both builds (all four catalogues); the updater not taking the rolled-back build again; the device check `update.rollback` in the test home; then READY-FOR-DEVICE.
+
+## 2026-12-08 23:45 UTC session cse_0178hDCDcfZ7uJMmRmuUe9n5 (routine run)
+
+- Device results: one new Deck run, of main after #722 (before #724's steady limit). No safety failures, no regressions.
+  - DEVICE-RESULTS 242bc6bf84f0e90ee39a18a539fae70a634a973b@deck complete
+  - PASSES M1-18 device:242bc6bf84f0e90ee39a18a539fae70a634a973b@deck: `download.progress` passes (speed off, time left off, unsteady readings: 4.6 0 0). #723 closed; the first Deck run with #724 reads the tighter limit.
+- Previous unit: #726 (M6-11 part 1), merged at da23800d4229138c5fe9abbfe4b1636b122863a6. Evaluator: PASS on the second review. CI: x64 7:47, arm64 1:45.
+- Result: this run merged #724 (M1-18's steady window) and #726 (M6-11 part 1), and closed #716, #717 and #723.
+- Parked: M6-11 part 2 (#725), with its steps on the issue, to start in a fresh context: it spans start-up and quit wiring, a screen, the updater and a new self-test scenario. No `agent-working` label is held.
+- Next: M6-11 part 2; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
