@@ -592,29 +592,85 @@
   "gc": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/gc/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "General/Exit",
+        "value": ""
+      },
+      {
+        "section": "Hotkeys",
+        "key": "General/Stop",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini"
+    },
     "settingsEdits": []
   },
   "gc/dolphin": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/gc/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "General/Exit",
+        "value": ""
+      },
+      {
+        "section": "Hotkeys",
+        "key": "General/Stop",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini"
+    },
     "settingsEdits": []
   },
   "wii": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/wii/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "General/Exit",
+        "value": ""
+      },
+      {
+        "section": "Hotkeys",
+        "key": "General/Stop",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini"
+    },
     "settingsEdits": []
   },
   "wii/dolphin": {
     "argv": ["/run/emulator", "/opt/install/dolphin-emu.sh", "-b", "-e", "/roms/wii/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "General/Exit",
+        "value": ""
+      },
+      {
+        "section": "Hotkeys",
+        "key": "General/Stop",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini"
+    },
     "settingsEdits": []
   },
   "wiiu": {

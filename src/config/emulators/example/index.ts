@@ -430,7 +430,7 @@ export const example: EmulatorDescriptor = {
    * player's value back when the session ends:
    *
    * ```ts
-   * sessionIni: { base: 'config', path: 'example/settings.ini' }
+   * sessionIni: () => ({ base: 'config', path: 'example/settings.ini' })
    * ```
    */
   sessionIni: undefined,

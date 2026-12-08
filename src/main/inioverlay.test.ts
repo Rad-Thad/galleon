@@ -15,12 +15,14 @@ import { editSetting, readSetting } from '@config/emulators'
 import { EDEN_CLEARED_SEQUENCE, edenHotkeyKey } from '@config/emulators/controls.ts'
 import { eden } from '@config/emulators/eden/index.ts'
 import { retrodeck } from '@config/emulators/retrodeck/index.ts'
+import { EMUDECK_DOLPHIN_HOTKEYS, emudeck } from '@config/emulators/emudeck/index.ts'
 import {
   applyOverlay,
   overlayJournal,
   overlayJournals,
   recoverOverlays,
-  restoreOverlay
+  restoreOverlay,
+  sessionIniPath
 } from './inioverlay.ts'
 
 /**
@@ -265,4 +267,36 @@ test("RetroDECK's quit combo is off for the session, and back after RetroArch re
   writeFileSync(cfg, `${readFileSync(cfg, 'utf8')}video_driver = "vulkan"\n`)
   assert.deepEqual(await restoreOverlay(journal, backups), { restored: 1, kept: 0 })
   assert.equal(readFileSync(cfg, 'utf8'), `${player}video_driver = "vulkan"\n`)
+})
+
+test("EmuDeck's Dolphin exit and stop are off for the session, and back after EmuDeck sets the pad", async () => {
+  const hotkeys = join(root, 'emu', 'Hotkeys.ini')
+  const player =
+    '[Hotkeys]\nDevice = SDL/0/Steam Deck Controller\nGeneral/Stop = @(Back+`Button W`)\n' +
+    'General/Exit = @(Back+Start)\n'
+  writeFileSync(hotkeys, player)
+  const keys = emudeck.sessionSettings?.({ system: 'gc' }) ?? []
+  await applyOverlay(journal, [{ path: hotkeys, keys }], backups)
+  const during = readFileSync(hotkeys, 'utf8')
+  assert.equal(readSetting(during, 'Hotkeys', 'General/Exit'), '')
+  assert.equal(readSetting(during, 'Hotkeys', 'General/Stop'), '')
+  // EmuDeck's launch names the pad it found on the `Device` line, and only there.
+  const repadded = during.replace('Steam Deck Controller', 'Xbox Controller')
+  writeFileSync(hotkeys, repadded)
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 2, kept: 0 })
+  assert.equal(
+    readFileSync(hotkeys, 'utf8'),
+    player.replace('Steam Deck Controller', 'Xbox Controller')
+  )
+})
+
+test('a session ini below the home folder is found there, and one with no folder is none', () => {
+  const emulator = { configDir: '/x/config', dataDir: null }
+  assert.equal(
+    sessionIniPath(EMUDECK_DOLPHIN_HOTKEYS, emulator, '/h'),
+    '/h/.var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini'
+  )
+  assert.equal(sessionIniPath({ base: 'config', path: 'a.ini' }, emulator, '/h'), '/x/config/a.ini')
+  assert.equal(sessionIniPath({ base: 'data', path: 'a.ini' }, emulator, '/h'), null)
+  assert.equal(sessionIniPath({ base: 'library', path: 'a.ini' }, emulator, '/h'), null)
 })

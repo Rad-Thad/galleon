@@ -18,7 +18,7 @@ import { EMULATORS } from './index.ts'
 import { eden } from './eden/index.ts'
 import { retroarch } from './retroarch/index.ts'
 import { retrodeck } from './retrodeck/index.ts'
-import { EMUDECK_RETROARCH_APPEND, emudeck } from './emudeck/index.ts'
+import { EMUDECK_DOLPHIN_HOTKEYS, EMUDECK_RETROARCH_APPEND, emudeck } from './emudeck/index.ts'
 
 test('no emulator binding collides with the exit combo', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
@@ -127,7 +127,10 @@ test("RetroDECK's session turns its RetroArch's quit combo off in RetroDECK's ow
     retrodeck.sessionSettings?.({ system: 'gc' }),
     retrodeck.sessionSettings?.({ system: 'snes' })
   )
-  assert.deepEqual(retrodeck.sessionIni, { base: 'config', path: 'retroarch/retroarch.cfg' })
+  assert.deepEqual(retrodeck.sessionIni?.({ system: 'snes' }), {
+    base: 'config',
+    path: 'retroarch/retroarch.cfg'
+  })
   // The menu RetroDECK gives RetroArch is the one Galleon's own session sets.
   assert.deepEqual(
     EMULATOR_CONTROLS.retrodeck.find(({ action }) => action === 'menu')?.buttons,
@@ -148,7 +151,7 @@ test("EmuDeck's RetroArch launcher gets both quits off and Galleon's menu for th
   assert.deepEqual(emudeck.sessionSettings?.({ system: 'saturn', variant: 'yabause' }), expected)
   // A standalone launcher takes none of RetroArch's settings, and a choice
   // that no longer exists takes nothing.
-  assert.deepEqual(emudeck.sessionSettings?.({ system: 'gc' }), [])
+  assert.ok(!emudeck.sessionSettings?.({ system: 'gc' }).some(({ section }) => section === ''))
   assert.deepEqual(emudeck.sessionSettings?.({ system: 'gb', variant: 'mgba' }), [])
   assert.deepEqual(emudeck.sessionSettings?.({ system: 'snes', variant: 'gone' }), [])
 
@@ -204,6 +207,42 @@ test("EmuDeck's RetroArch launcher gets both quits off and Galleon's menu for th
   ])
 })
 
+test("EmuDeck's Dolphin launcher gets its pad exit and stop cleared in Dolphin's own hotkeys", () => {
+  // EmuDeck's `General/Exit`, Select with Start, collides with both exits.
+  assert.equal(exitCollisions({ buttons: ['select', 'start'], hold: false }).length, 2)
+  const expected = [
+    { section: 'Hotkeys', key: 'General/Exit', value: '' },
+    { section: 'Hotkeys', key: 'General/Stop', value: '' }
+  ]
+  for (const system of ['gc', 'wii']) {
+    assert.deepEqual(emudeck.sessionSettings?.({ system }), expected)
+    assert.deepEqual(emudeck.sessionSettings?.({ system, variant: 'dolphin' }), expected)
+    assert.equal(emudeck.sessionIni?.({ system }), EMUDECK_DOLPHIN_HOTKEYS)
+    // Dolphin's arguments are the launcher's own: nothing of the session.
+    assert.deepEqual(
+      emudeck.launch({
+        exec: [],
+        installRef: '/e/tools/launchers',
+        system,
+        romPath: '/e/roms/game.rvz',
+        launcherDir: '/galleon/launch',
+        session: expected
+      }),
+      ['/e/tools/launchers/dolphin-emu.sh', '-b', '-e', '/e/roms/game.rvz']
+    )
+  }
+  // The flatpak EmuDeck runs, below the home folder.
+  assert.deepEqual(EMUDECK_DOLPHIN_HOTKEYS, {
+    base: 'home',
+    path: '.var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini'
+  })
+  // Every other launcher, and a choice that no longer exists, takes no file.
+  assert.equal(emudeck.sessionIni?.({ system: 'snes' }), null)
+  assert.equal(emudeck.sessionIni?.({ system: 'switch', variant: 'eden' }), null)
+  assert.equal(emudeck.sessionIni?.({ system: 'gc', variant: 'gone' }), null)
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'gc', variant: 'gone' }), [])
+})
+
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {
   assert.deepEqual(edenCombo('L+Plus+Minus'), { buttons: ['l1', 'start', 'select'], hold: false })
   assert.deepEqual(edenCombo('Home+A'), { buttons: ['home', 'b'], hold: false })
@@ -244,5 +283,8 @@ test("Eden's session sets each cleared hotkey to no button, and not its default,
   assert.throws(() => edenCombo(EDEN_CLEARED_SEQUENCE), /Eden has no button/)
   assert.notEqual(EDEN_CLEARED_SEQUENCE, '')
   assert.ok(!Object.values(EDEN_PAD_HOTKEYS).includes(EDEN_CLEARED_SEQUENCE))
-  assert.deepEqual(eden.sessionIni, { base: 'config', path: 'eden/qt-config.ini' })
+  assert.deepEqual(eden.sessionIni?.({ system: 'switch' }), {
+    base: 'config',
+    path: 'eden/qt-config.ini'
+  })
 })

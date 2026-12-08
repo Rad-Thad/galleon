@@ -182,3 +182,40 @@ test('what an earlier session left is put back before the next one sets its own'
     }
   })
 })
+
+test('a launch whose session takes no file still puts back what an earlier one left', async () => {
+  await withSession(async () => {
+    const descriptor = ppsspp as {
+      -readonly [K in keyof EmulatorDescriptor]: EmulatorDescriptor[K]
+    }
+    const before = descriptor.sessionIni
+    // As a manager's launcher whose emulator takes its session on the command line.
+    descriptor.sessionIni = () => null
+    const m = made()
+    try {
+      const journal = overlayJournal('ppsspp', join(m.home, 'saves'))
+      mkdirSync(join(journal, '..'), { recursive: true })
+      writeFileSync(
+        journal,
+        JSON.stringify({
+          version: 1,
+          files: [
+            {
+              path: m.ini,
+              keys: [{ section: 'General', key: 'Language', original: 'en_US', set: 'ja_JP' }]
+            }
+          ]
+        })
+      )
+      writeFileSync(m.ini, PLAYER_INI.replace('en_US', 'ja_JP'))
+      await launch(m)
+      // The earlier session's key is back, and this session's are not in the file.
+      assert.equal(readFileSync(join(m.root, 'seen'), 'utf8'), PLAYER_INI)
+      assert.equal(readFileSync(m.ini, 'utf8'), PLAYER_INI)
+      assert.ok(!existsSync(journal))
+    } finally {
+      descriptor.sessionIni = before
+      rmSync(m.root, { recursive: true, force: true })
+    }
+  })
+})

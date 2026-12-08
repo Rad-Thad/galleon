@@ -355,6 +355,42 @@ function retroarchSession(): readonly SessionSetting[] {
  */
 const RETROARCH_LAUNCH_SETTINGS = 'config_save_on_exit = "false"\n'
 
+/** EmuDeck's Dolphin launcher, which runs Dolphin's flatpak with the arguments given. */
+const DOLPHIN_SCRIPT = 'dolphin-emu.sh'
+
+/**
+ * The hotkeys of the Dolphin EmuDeck runs (`flatpak run
+ * org.DolphinEmu.dolphin-emu`). Dolphin reads them from this file and nowhere
+ * else: its `-C` reaches only its config systems (`Config::System`), which
+ * the hotkeys are not part of, so the session goes into the file (ADR 0021).
+ * Below the home folder, since the flatpak's folders are not EmuDeck's own.
+ */
+export const EMUDECK_DOLPHIN_HOTKEYS: DirSpec = {
+  base: 'home',
+  path: '.var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini'
+}
+
+/**
+ * EmuDeck's Dolphin leaves a game on Select with Start (`General/Exit`),
+ * which collides with both of Galleon's exits, and stops it on Select with a
+ * face button (`General/Stop`), which under `-b` closes Dolphin behind
+ * Galleon's back. The session clears both; an empty binding is how Dolphin
+ * writes one that is not bound. Its other hotkeys stay EmuDeck's (ADR 0020,
+ * point 4).
+ */
+const DOLPHIN_SESSION: readonly SessionSetting[] = ['General/Exit', 'General/Stop'].map((key) => ({
+  section: 'Hotkeys',
+  key,
+  value: ''
+}))
+
+/** The session a launcher's emulator takes, by the script that runs it. */
+function launcherSession(script: string | undefined): readonly SessionSetting[] {
+  if (script === RETROARCH_SCRIPT) return retroarchSession()
+  if (script === DOLPHIN_SCRIPT) return DOLPHIN_SESSION
+  return []
+}
+
 /** The appended config for a launch through `retroarch.sh`, and nothing for any other. */
 function retroarchSessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
   if (chosenLauncher(ctx.system, ctx.variant)?.script !== RETROARCH_SCRIPT) return []
@@ -471,12 +507,16 @@ export const emudeck: EmulatorDescriptor = {
   },
   sandbox: undefined,
   // A launcher gets the session Galleon gives that emulator directly, over the
-  // arguments the script passes on (ADR 0020, point 3).
+  // arguments the script passes on or in the emulator's own file (ADR 0020,
+  // point 3; ADR 0021).
   launchFiles: retroarchSessionFiles,
   sessionSettings: ({ system, variant }) =>
-    chosenLauncher(system, variant)?.script === RETROARCH_SCRIPT ? retroarchSession() : [],
+    launcherSession(chosenLauncher(system, variant)?.script),
   sessionHeldBack: undefined,
-  sessionIni: undefined,
+  // Only Dolphin's launcher takes its session in a file; RetroArch's takes it
+  // on the command line.
+  sessionIni: ({ system, variant }) =>
+    chosenLauncher(system, variant)?.script === DOLPHIN_SCRIPT ? EMUDECK_DOLPHIN_HOTKEYS : null,
   launchLog: undefined,
   padNamesFromOutput: undefined,
   padDefaultedFromOutput: undefined,

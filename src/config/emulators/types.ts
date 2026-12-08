@@ -828,14 +828,19 @@ interface EmulatorFields {
   readonly sessionHeldBack: ((ctx: LaunchFilesContext) => readonly SessionSetting[]) | undefined
 
   /**
-   * The emulator's own settings file that takes `sessionSettings`, for an
-   * emulator that reads its settings from nowhere else: no command line for
-   * them and no file to append. Each key is journalled before it is set and
-   * put back when the session ends, or as Galleon next starts when the session
-   * never reached its end. `config` or `data` based, never a sandbox's: the
-   * self-test's launches set none.
+   * The emulator's own settings file that takes this launch's
+   * `sessionSettings`, for an emulator that reads its settings from nowhere
+   * else: no command line for them and no file to append. Each key is
+   * journalled before it is set and put back when the session ends, or as
+   * Galleon next starts when the session never reached its end. Null for a
+   * launch whose settings go on its command line instead, as a manager's
+   * launcher for an emulator that takes them there (ADR 0021). `config` or
+   * `data` based, or `home` for a manager's emulator kept outside the
+   * manager's own folders; never a sandbox's: the self-test's launches set
+   * none. Undefined for an emulator that never takes one.
    */
-  readonly sessionIni: DirSpec | undefined
+  readonly sessionIni:
+    ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => DirSpec | null) | undefined
 
   /**
    * The log a launch has the emulator write into `launcherDir` (its
