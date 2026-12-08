@@ -818,7 +818,8 @@ export class Launcher {
         configDir: emulator.configDir,
         env: fileSystemEnvironment(),
         romPath
-      }
+      },
+      sdlControllerConfig: process.env.SDL_GAMECONTROLLERCONFIG
     }
     const held = descriptor?.sessionHeldBack?.(context) ?? []
     if (held.length > 0) {

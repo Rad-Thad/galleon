@@ -39,11 +39,12 @@ test('every entry says where it was read, and every reading has an entry', () =>
   }
 })
 
-test('each entry gives a menu and a quit, and only RetroArch and Eden set them for the session', () => {
+test('each entry gives a menu and a quit, and only RetroArch, Eden and Flycast set them for the session', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
     assert.deepEqual(bindings.map(({ action }) => action).sort(), ['menu', 'quit'], id)
-    // Only their session settings carry the table's controls (see each sessionSettings).
-    if (id !== 'retroarch' && id !== 'eden')
+    // Only their sessions carry the table's controls (see each sessionSettings,
+    // and Flycast's launchFiles).
+    if (id !== 'retroarch' && id !== 'eden' && id !== 'flycast')
       assert.ok(
         bindings.every(({ setBy }) => setBy === 'emulator'),
         id

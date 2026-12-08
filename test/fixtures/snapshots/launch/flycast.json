@@ -1,6 +1,11 @@
 {
   "dreamcast": {
-    "argv": ["/run/emulator", "/roms/dreamcast/game.bin"],
+    "argv": [
+      "/run/emulator",
+      "-config",
+      "config:Dreamcast.MappingsPath=/galleon/launch/mappings",
+      "/roms/dreamcast/game.bin"
+    ],
     "launchFiles": [],
     "session": [],
     "sessionIni": null,

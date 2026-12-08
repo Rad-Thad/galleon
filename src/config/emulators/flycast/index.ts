@@ -1,6 +1,14 @@
-import { shared } from '../savepaths.ts'
+import { joinPath, shared } from '../savepaths.ts'
 import { checkedSessionSettings } from '../session.ts'
-import type { EmulatorDescriptor, SandboxContext, SandboxRecipe, SessionSetting } from '../types.ts'
+import type {
+  EmulatorDescriptor,
+  LaunchFile,
+  LaunchFilesContext,
+  SandboxContext,
+  SandboxRecipe,
+  SessionSetting
+} from '../types.ts'
+import { FLYCAST_SESSION_MAPPINGS, flycastSessionMappingFiles } from './padfiles.ts'
 
 /**
  * A session's settings as `-config <section>:<key>=<value>`, one pair of
@@ -18,6 +26,36 @@ function sessionArgs(session: readonly SessionSetting[] | undefined): string[] {
       throw new Error(`session settings refused: not for Flycast: ${section}:${key}`)
     }
     return ['-config', `${section}:${key}=${value}`]
+  })
+}
+
+/**
+ * The session's mapping folder as `-config config:Dreamcast.MappingsPath=`,
+ * which Flycast searches for a pad's mapping before its own `mappings/` and
+ * saves a changed mapping into (ADR 0019, point 3). A path Flycast would read
+ * as more than one folder (a `;`, or a leading `"`) or that `sessionArgs`
+ * would refuse is left out, and Flycast's own mappings apply for the session,
+ * as for a pad Galleon has no file for.
+ */
+function mappingsArgs(launcherDir: string): string[] {
+  const folder = joinPath(launcherDir, FLYCAST_SESSION_MAPPINGS)
+  if (/[,';]/.test(folder) || folder.startsWith('"')) return []
+  return ['-config', `config:Dreamcast.MappingsPath=${folder}`]
+}
+
+/**
+ * The session's mapping folder (see `flycastSessionMappingFiles`), built from
+ * the player's own files in Flycast's config folder and Steam's SDL mapping.
+ */
+function sessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
+  const { player } = ctx
+  return flycastSessionMappingFiles({
+    player:
+      player?.configDir == null
+        ? undefined
+        : { configDir: joinPath(player.configDir, 'flycast'), env: player.env },
+    padNames: [],
+    sdlControllerConfig: ctx.sdlControllerConfig
   })
 }
 
@@ -155,13 +193,19 @@ export const flycast: EmulatorDescriptor = {
    * (`sdl_window_destroy` in `core/sdl/sdl.cpp`), so even a transient
    * `-config window:fullscreen` would change the user's own setting, and in
    * Game Mode gamescope shows the window full screen anyway. A session's
-   * settings come before the content. Flycast has no
+   * settings and its mapping folder (`mappingsArgs`) come before the
+   * content. Flycast has no
    * `--` to end its options; the ROM path is absolute, so it never begins
    * with a dash.
    */
-  launch: ({ exec, romPath, session }) => [...exec, ...sessionArgs(session), romPath],
+  launch: ({ exec, romPath, session, launcherDir }) => [
+    ...exec,
+    ...sessionArgs(session),
+    ...mappingsArgs(launcherDir),
+    romPath
+  ],
   sandbox: sandboxRecipe,
-  launchFiles: undefined,
+  launchFiles: sessionFiles,
   sessionSettings: undefined,
   sessionHeldBack: undefined,
   sessionIni: undefined,

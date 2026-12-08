@@ -111,6 +111,12 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  * a pad presses in them can leave a game behind Galleon's back, which is what
  * an empty quit records. Where each was read is `CONTROLS_READ_AT`.
  *
+ * Flycast opens its menu on Select, which an exit presses on its way, and
+ * binds its own exit (`btn_escape`) only where a player's mapping does. A
+ * session's mapping folder gives each pad Galleon knows its layout with the
+ * menu on both sticks pressed in, as RetroArch's, and no exit (ADR 0019); a
+ * pad Galleon knows nothing of keeps Flycast's default for that session.
+ *
  * Eden's pad hotkeys hold Home with another button, or Start with Select, so
  * the session clears the ones that would fire on the way to the exit, or that
  * leave the game themselves (`EDEN_SESSION_CLEARED`), and the pad has neither.
@@ -144,6 +150,11 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
     { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ],
+  // The session's mapping folder moves its menu off Select (ADR 0019).
+  flycast: [
+    { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'session' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
+  ],
   // Its pause and its ways out are cleared for the session; see `EDEN_SESSION_CLEARED`.
   eden: [
     { action: 'menu', buttons: [], hold: false, setBy: 'session' },
@@ -173,6 +184,10 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
     melonds: { tag: '1.1', files: ['src/frontend/qt_sdl/Config.cpp'] },
     armsx2: { tag: 'v6', files: ['pcsx2/SIO/Pad/Pad.cpp'] },
     shadps4: { tag: 'v.0.21.0', files: ['src/input/input_handler.cpp'] },
+    flycast: {
+      tag: 'v2.7',
+      files: ['core/sdl/sdl_gamepad.cpp', 'core/input/mapping.cpp', 'core/input/gamepad_device.cpp']
+    },
     eden: {
       tag: 'v0.2.1',
       files: [

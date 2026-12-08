@@ -1301,7 +1301,13 @@ describe("Flycast's recipe", () => {
     const result = flycastPlan()
     assert.equal(result.kind, 'run')
     if (result.kind !== 'run') return
-    assert.deepEqual(result.argv, [binary.ref, '/payload/hello.cdi'])
+    // The session's mapping folder is the sandbox's, where nothing of the owner's is read.
+    assert.deepEqual(result.argv, [
+      binary.ref,
+      '-config',
+      `config:Dreamcast.MappingsPath=${join(result.folders.root, 'mappings')}`,
+      '/payload/hello.cdi'
+    ])
     assert.deepEqual(result.files, [
       {
         path: join(result.env.XDG_CONFIG_HOME, 'flycast', 'emu.cfg'),
@@ -1345,7 +1351,11 @@ describe("Flycast's recipe", () => {
       result.argv.slice(0, app).filter((arg) => arg.startsWith('--filesystem=')),
       [`--filesystem=${result.folders.root}`, '--filesystem=/payload:ro']
     )
-    assert.deepEqual(result.argv.slice(app + 1), ['/payload/hello.cdi'])
+    assert.deepEqual(result.argv.slice(app + 1), [
+      '-config',
+      `config:Dreamcast.MappingsPath=${join(result.folders.root, 'mappings')}`,
+      '/payload/hello.cdi'
+    ])
     assert.deepEqual(
       result.argv.filter((arg) =>
         /^--env=(XDG_DATA_DIRS|XDG_CONFIG_DIRS|FLYCAST_BIOS_PATH)=/.test(arg)

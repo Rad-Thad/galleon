@@ -299,9 +299,9 @@ test("RetroArch's appended config is RomMix's own file, and never its retroarch.
   assert.ok(!argv.some((arg) => arg.endsWith('retroarch.cfg')))
 })
 
-test('no other emulator has launch files yet', () => {
+test('no emulator but RetroArch and Flycast has launch files yet', () => {
   for (const descriptor of EMULATORS) {
-    if (descriptor.id !== 'retroarch')
+    if (descriptor.id !== 'retroarch' && descriptor.id !== 'flycast')
       assert.equal(descriptor.launchFiles, undefined, descriptor.id)
   }
 })
@@ -1225,7 +1225,8 @@ test('Flycast is handed a .chd, a .cdi or a .gdi alone, and nothing that would o
         romPath,
         launcherDir: '/galleon/launch'
       }),
-      [...exec, romPath]
+      // A mapping folder named this way is never written to `emu.cfg`.
+      [...exec, '-config', 'config:Dreamcast.MappingsPath=/galleon/launch/mappings', romPath]
     )
   }
 })
