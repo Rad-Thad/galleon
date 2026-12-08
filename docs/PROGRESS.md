@@ -7476,3 +7476,17 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down on the VM; `dockerd` started by hand, then Docker Hub refused the mariadb pull (429). This unit needed no Docker.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2e-c-2 (#660).
+
+## 2026-12-08 01:50 UTC session cse_0178hDCBWgqSQjDhrW3p3rHd (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2e-c-2 (tracking #660), this PR: the pads Flycast's own output names are remembered (ADR 0019, point 5).
+  - `EmulatorDescriptor.padNamesFromOutput` reads one line of an emulator's output for pad names; Flycast's is `flycastPadNamesFromLog`, the rest `undefined`.
+  - `src/main/outputlines.ts` splits each output stream into whole lines (split lines and characters joined, an overlong line dropped).
+  - The launcher keeps a session's names in Galleon's own store (`pad_names.json`, the latest `PAD_NAMES_KEPT` per emulator) and hands them to the next launch as `LaunchFilesContext.padNames`. Nothing is written into the player's or Flycast's folders.
+  - Flycast's console line is read from the child's pipe, so `log.LogToFile` (which writes into Flycast's cwd or `HOME`) is never turned on.
+- Evidence: `outputlines.test.ts` 3, `launcherpads.test.ts` 3, `store.test.ts` 3 new, `padfiles.test.ts` 1 new, all pass. check.sh: 3870 unit tests pass, coverage 97.63/94.71/95.86. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: the first review failed this unit only for this missing entry (code and tests passed every check); see the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2e-d (#660): the device check (Flycast's `Opened joystick` line seen, then no `Resetting SDL gamepad to default`).
