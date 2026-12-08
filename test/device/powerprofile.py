@@ -17,6 +17,7 @@ the recorded profile back once the app has gone.
       is the limit in force, `<watts>W`)
   powerprofile.py restore --state FILE
       puts the recorded profile back and removes FILE; nothing to do without FILE
+      (on the Deck, also when a limit no level sets holds over the put-back)
   powerprofile.py check --journal FILE
       prints the `power.deck-profile` check from what the three above noted
       in FILE (each takes `--journal FILE` too; only the Deck's are noted)
@@ -193,6 +194,8 @@ class DeckPower:
         self.steamosctl = steamosctl
         # The limits read during the last switch (see switch).
         self.seen = []
+        # The limit something else held over the last put-back (see put_back).
+        self.held = None
 
     def limit(self):
         """The TDP limit in force, in watts; ProfileError when steamosctl gives none."""
@@ -249,11 +252,27 @@ class DeckPower:
                 and not isinstance(watts, bool) and watts > 0)
 
     def put_back(self, record):
+        """Whether the recorded limit is in force again, or something else holds one.
+
+        A limit no level sets is not the run's: Steam's own TDP setting
+        applies again over any set (ADR 0017), and may come back while the run
+        is out. The run has nothing of its own left to put back then, so the
+        record goes and `held` names that limit; power.deck-profile still
+        compares the limits read before and after. A level's limit left in
+        force may be the run's, so its record stays.
+        """
+        self.held = None
         watts = record["tdpWatts"]
         if self.limit() == watts:
             return True
         self._set(watts)
-        return _settles(lambda _: self.limit() == watts, None)
+        if _settles(lambda _: self.limit() == watts, None):
+            return True
+        now = self.limit()
+        if now in self.LEVELS.values():
+            return False
+        self.held = now
+        return True
 
 
 def backend(armada_power="armada-power", steamosctl="steamosctl", root=""):
@@ -492,7 +511,13 @@ def main(argv=None):
             finally:
                 if journal:
                     _note(journal, after=_limit_or_none(power))
-            print(f"restored profile {kept['profile']}" if kept else "nothing to restore")
+            if not kept:
+                print("nothing to restore")
+            elif getattr(power, "held", None) is not None:
+                print(f"the limit is held at {power.held} W by something else, a limit no level"
+                      f" sets, so nothing of the run's is left to put back")
+            else:
+                print(f"restored profile {kept['profile']}")
     except (ProfileError, OSError, ValueError) as error:
         print(f"powerprofile.py: {error}", file=sys.stderr)
         return ERROR_EXIT

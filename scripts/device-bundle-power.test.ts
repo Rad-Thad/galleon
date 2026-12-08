@@ -175,6 +175,36 @@ describe('device-bundle: power and cleanup', () => {
     )
   })
 
+  test('on the Deck, a limit something else holds over the put-back passes harness.run, drops the record and fails power.deck-profile', () => {
+    // 4dd0617@deck: both levels took (performance, already in force, with no
+    // set), then Steam's own TDP setting held 6 W over the put-back.
+    const deck = fakeSteamosctl(15, { heldAfter: 1, heldWatts: 6 })
+    const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'answers')
+    const { run, results, testRoot } = runHarness(
+      unpackLikeTheBridge(built()),
+      SHA,
+      profileAskingApp(seen, ['performance', 'balanced']),
+      { PATH: `${deck}:${process.env.PATH}`, GALLEON_DEVICE_PROFILE: 'deck' }
+    )
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(readFileSync(seen, 'utf8'), 'performance balanced')
+    const sets = readFileSync(join(deck, 'steamosctl.log'), 'utf8')
+      .split('\n')
+      .filter((call) => call.startsWith('set-tdp-limit'))
+    assert.equal(sets.at(-1), 'set-tdp-limit 15')
+    assert.ok(!existsSync(join(testRoot, 'profile.json')))
+    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+    assert.equal(summary.checks[0].id, 'harness.run')
+    assert.equal(summary.checks[0].result, 'pass', summary.checks[0].reason)
+    assert.match(
+      readFileSync(join(results, 'logs/harness.log'), 'utf8'),
+      /the limit is held at 6 W by something else/
+    )
+    const check = deckPowerCheck(results)
+    assert.deepEqual([check.result, check.reason], ['fail', 'limit-not-restored'])
+    assert.deepEqual([check.metrics.beforeWatts, check.metrics.afterWatts], [15, 6])
+  })
+
   test('power.deck-profile is reported only on the Deck', () => {
     const deck = fakeSteamosctl(12)
     const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'answers')

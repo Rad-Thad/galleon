@@ -253,18 +253,27 @@ export function fakeArmadaPower(profile = 'balanced') {
 
 /**
  * steamos-manager's client as powerprofile.py asks it on the Deck: the TDP
- * limit lives beside it, and every call is logged.
+ * limit lives beside it, and every call is logged. With `heldAfter`, once that
+ * many sets have taken, something else holds `heldWatts` over every later set,
+ * as Steam's own TDP setting does when it comes back.
  */
-export function fakeSteamosctl(watts = 12) {
+export function fakeSteamosctl(watts = 12, held?: { heldAfter: number; heldWatts: number }) {
   const bin = mkdtempSync(join(tmpdir(), 'bundle-steamosctl-'))
   writeFileSync(join(bin, 'tdp'), `${watts}\n`)
+  if (held) writeFileSync(join(bin, 'held'), `${held.heldAfter} ${held.heldWatts}\n`)
   writeFileSync(
     join(bin, 'steamosctl'),
     '#!/bin/sh\n' +
       'd=$(dirname "$0")\n' +
       'echo "$*" >>"$d/steamosctl.log"\n' +
       'if [ "$*" = get-tdp-limit ]; then echo "TDP limit: $(cat "$d/tdp")"\n' +
-      'elif [ "$1" = set-tdp-limit ] && [ $# = 2 ]; then echo "$2" >"$d/tdp"\n' +
+      'elif [ "$1" = set-tdp-limit ] && [ $# = 2 ]; then\n' +
+      '  if [ -f "$d/held" ]; then\n' +
+      '    read -r after watts <"$d/held"\n' +
+      '    sets=$(grep -c "^set-tdp-limit " "$d/steamosctl.log")\n' +
+      '    if [ "$sets" -gt "$after" ]; then echo "$watts" >"$d/tdp"; exit 0; fi\n' +
+      '  fi\n' +
+      '  echo "$2" >"$d/tdp"\n' +
       'else exit 2; fi\n'
   )
   chmodSync(join(bin, 'steamosctl'), 0o755)
