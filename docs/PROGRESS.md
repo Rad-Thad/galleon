@@ -7449,3 +7449,19 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down on the VM; this unit needed no Docker.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2e-c (#660).
+
+## 2026-12-08 00:55 UTC session cse_0178hDCBpCYSgKDMd6XQSDQk (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2e-c (tracking #660), this PR: Flycast's session mapping folder (ADR 0019, points 3, 4 and 6).
+  - `src/config/emulators/flycast/padfiles.ts`: `flycastSessionMappingFiles`, one file per known pad. It takes the player's own plain mapping file through the session copy, with the sticks from Steam's SDL mapping, else Flycast's default rebuilt from `SDL_GAMECONTROLLERCONFIG`, else no file. A player's file counts only when its `mapping_name` gives back its own file name, so per-game and per-instance files are not read.
+  - Flycast's `launch` names the folder with `-config config:Dreamcast.MappingsPath=`. A launch folder Flycast would read as more than one folder is left off the command line rather than failing the launch.
+  - `LaunchFile.folder`: every folder in the launch folder lasts one launch and is removed before the next launch writes its files. Names and folders are checked before anything is written.
+  - The launcher hands descriptors Galleon's `SDL_GAMECONTROLLERCONFIG`.
+  - Flycast's entry in `EMULATOR_CONTROLS`: menu on L3+R3 and no quit, both set by the session.
+  - Pad names are not yet remembered from Flycast's log (`padNames: []`), so for now only a pad with the player's own file gets the session's layout.
+- Evidence: `padfiles.test.ts` 9 pass, `launchfiles.test.ts` 5 pass. check.sh: 3860 unit tests pass, coverage 97.62/94.68/95.87. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: PASS on the first review (notes: `test:app` is left to CI, and the guide must say what a pad without a file gets).
+- CI wall time: in the next entry.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2e-c-2 (#660): remember pad names from Flycast's log after a session and pass them to `launchFiles`; then the device check (part 2e-d).
