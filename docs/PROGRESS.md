@@ -7733,3 +7733,16 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; `npx install-electron` failed on a dropped download (undici), and no unit needed it. `test:install` fails on the VM's rm guard, as on main.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2p (#660): Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu, then `EMULATOR_CONTROLS.emudeck`.
+
+## 2026-12-08 12:45 UTC session cse_0178hDCAwJekexb6XfixwP48 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2p (tracking #660), this PR: ADR 0026, EmuDeck's 3DS and Xbox launchers read.
+  - Azahar 2127.1 has pad hotkeys, all unbound by default, and EmuDeck's `qt-config.ini` binds none. Lime3DS 2119.1 binds hotkeys to the keyboard only. Citra's source is no longer published; Lime3DS kept its hotkey registry, so Citra is taken to be the same. Xenia Canary fires no pad hotkey during a game unless `controller_hotkeys` is on, which EmuDeck leaves off. These take no session.
+  - xemu v0.8.140 opens its menu on Select with Start, built in and with no setting: decision #702 (safe default 2026-12-11 12:30 UTC: stop offering EmuDeck's xemu).
+  - BigPEmu binds by position with no names. Its strings file ships only in its download, and the download page refused this VM (HTTP 409). Not yet read.
+- Evidence: `controls.test.ts` 1 new (each of the four launchers is offered and takes no session or file). check.sh: 3910 unit tests pass, coverage 97.65/94.67/95.85. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: PASS on the first review (sources checked for Azahar, Lime3DS, Xenia Canary and xemu; the test is not vacuous).
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2q (#660): BigPEmu's binding list, then `EMULATOR_CONTROLS.emudeck` once #702 is settled.
