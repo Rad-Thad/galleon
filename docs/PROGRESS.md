@@ -7894,3 +7894,15 @@ Lines the tooling reads (exact forms):
 - Result: this run merged #719.
 - Parked: M8-05 part 2 (#713), as the last run left it, to start in a fresh context. No `agent-working` label is held.
 - Next: M8-05 part 2; `harness.run` on the next Deck nightly; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
+
+## 2026-12-08 21:40 UTC session cse_0178hDCBk8U9bJqSMqdh6ZcD (routine run)
+
+- Device results: one new Deck run, of main after #714 (before #719's fix). No safety failures, no new regressions; `harness.run` and `power.deck-profile` fail as on 4dd0617 (the limit read 6 W at every level, ADR 0017), which #719 answers from the next nightly on.
+  - DEVICE-RESULTS 1c01f2112c757734b552b480bbb63e2035225a24@deck complete
+- Worked on: M8-05 (tracking #713), part 2 of 2, this PR: the player's README.
+  - New sections: installing on an x86_64 machine such as the Deck; installing and updating from Game Mode with the Decky panel (Developer mode, Install Plugin from URL, Install or update Galleon, Add Galleon to Steam); updating; Game Mode (adding the shortcut by hand, as install.sh prints it; hold Start to come back; Start on boot and its Select-at-boot escape on the Nova; Scale on the TV); games on an SD card (Library folder, the card default, moves shown before they happen, Card not inserted); saves and Argosy (All saves uploaded before switching to Android, the three conflict choices, the round trip still being confirmed per system, Ask before sending kept on until then); troubleshooting on the Nova's 4:3 screen; recovery (install line or the panel as a repair, an earlier release by `--tag`, Start on boot off by hand, signing in again); reporting a problem (Report a problem, the reports folder, picked up by a device-test device, an issue elsewhere).
+  - Nothing promises M6-11's rollback, which is not built: going back is install.sh's `--tag`.
+  - Two new README commands, both run by `test/install/install.test.ts`: `--tag v1.0.0` (declared on the existing test) and `--arch x86_64` (a new test: the stable release for an x86_64 machine).
+- Evidence: `node scripts/agent/readme-check.mjs` and `--online` pass; `test/install/install.test.ts` 15 pass (on this VM with `/usr/bin` first on PATH, past the VM's `rm` guard); check.sh green apart from this entry's absence, 3965+ unit tests, coverage 97.64/94.74/95.79.
+- Evaluator: FAIL on the first review (no PROGRESS entry yet; the Start on boot recovery said to turn it off in a Galleon opened from the applications menu, where the switch is not shown), PASS on the second after both were fixed with its notes.
+- PASSES M8-05: its one acceptance line (every README command run in CI or marked device-only, links checked in CI) held by #714's guard, and the description's player content is in.

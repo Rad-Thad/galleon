@@ -259,6 +259,7 @@ describe('install.sh', () => {
     assert.ok(requests.includes('/releases/latest/download/SHA256SUMS'))
   })
 
+  // README: curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --tag v1.0.0
   test('--tag installs that release, by its own URL rather than the latest redirect', async () => {
     stable = release('v1.0.0', images('v1'))
     nightly = release('nightly', images('n1'))
@@ -317,6 +318,22 @@ describe('install.sh', () => {
     const run = await install(m, ['--nightly', '--arch', 'x86_64'])
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(tree(m.home), installed('Galleon-x86_64.AppImage'))
+  })
+
+  // README: curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --arch x86_64
+  test('the stable release for an x86_64 machine such as the Steam Deck', async () => {
+    stable = release('v1.0.0', images('v1'))
+    nightly = release('nightly', images('n1'))
+    const m = machine('x86_64')
+    requests.length = 0
+    const run = await install(m, ['--arch', 'x86_64'])
+    assert.equal(run.status, 0, run.stderr)
+    assert.deepEqual(tree(m.home), installed('Galleon-x86_64.AppImage'))
+    assert.equal(
+      readFileSync(join(m.home, APPS, 'Galleon-x86_64.AppImage'), 'utf8'),
+      '#!/bin/sh\necho x86_64 v1\n'
+    )
+    assert.ok(requests.includes('/releases/latest/download/SHA256SUMS'))
   })
 
   test('a file whose checksum fails is refused, and the installed copy is left as it was', async () => {
