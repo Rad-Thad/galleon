@@ -318,6 +318,7 @@ export class RomMixApp {
     return {
       connected: this.connection.current?.connected ?? false,
       playing: this.launcher.playing,
+      playingName: this.launcher.playingName,
       downloads: this.downloads.items
         .filter((item) => isInProgress(item.state) || isStopped(item.state))
         .map(({ romId, name, state, receivedBytes, totalBytes }) => ({

@@ -74,6 +74,10 @@ test('with no loader at all the panel still draws, with quitting off', async () 
   const html = renderToStaticMarkup(plugin.content)
   assert.match(html, /<section title="Galleon">/)
   assert.match(html, /<button disabled="">Quit game<\/button>/)
+  // Setup does not wait on Galleon: it is how Galleon gets installed.
+  assert.match(html, /<section title="Setup">/)
+  assert.match(html, /<button>Install or update Galleon<\/button>/)
+  assert.match(html, /<button>Add Galleon to Steam<\/button>/)
 })
 
 test('the guard refuses a bundle with anything from node_modules in it', () => {

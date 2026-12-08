@@ -105,8 +105,11 @@ export interface CoreDownload {
 export interface CoreStatus {
   /** Whether RomM answered the last time Galleon asked. */
   connected: boolean
-  /** The game being played, or null. */
-  playing: { romId: number } | null
+  /**
+   * The game being played, or null. `name` is RomM's name for it, or its file
+   * name when RomM has none.
+   */
+  playing: { romId: number; name: string } | null
   /** Rows still in the queue, stopped ones included. Finished rows are not. */
   downloads: CoreDownload[]
   /** Games whose saves are on this disk and not yet on RomM. */

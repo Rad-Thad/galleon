@@ -110,8 +110,18 @@
     {
       "feature": "M3-01",
       "place": "nova",
-      "minutes": 6,
-      "passWhen": "Quick Access shows the game and its save status during play, and 'Quit game' returns to Galleon with the save intact."
+      "minutes": 8,
+      "passWhen": "Decky installs the plugin from its address; Install or update Galleon says Galleon is installed, and Galleon then opens from Steam with this build's version in Settings → About; Add Galleon to Steam leaves one Galleon entry in the library; Quick Access shows the game's name and its save status during play; and 'Quit game' returns to Galleon with the save intact.",
+      "steps": [
+        "Press the Quick Access button (…), open the Decky tab (the plug icon) and choose its gear. On the General tab, turn Developer mode on.",
+        "Open the Developer tab and choose Install Plugin from URL. Enter the address of Galleon-decky.zip that the local Claude session reads out (it is on this build's release page), choose Install, and confirm.",
+        "Close Quick Access and open it again. The Decky tab now lists Galleon; open it. With Galleon not running, it says \"Galleon is not running.\"",
+        "Under Setup, choose Install or update Galleon (the Nova is on Wi-Fi). It installs this build again, the one the plugin came with: it says it is installing, and within a few minutes \"Galleon is installed.\"",
+        "Under Setup, choose Add Galleon to Steam. It says the shortcut is up to date or that Galleon is in your Steam library. Open the Steam library: there is one Galleon entry, not two.",
+        "Open Galleon from that entry. In Settings → About it still shows this build's version. Start a game that saves, and play until it has saved (an in-game save, or the emulator's own).",
+        "Press the Quick Access button and open the Galleon tab: Playing shows the game's name, and a line says whether every save is uploaded.",
+        "Choose Quit game. It says the game is quitting; the game closes and Galleon is back in front. Open the game's page: the save you made is listed."
+      ]
     },
     {
       "feature": "M3-07",

@@ -33,6 +33,8 @@ export interface CoreObservation {
   connected: boolean
   /** The game being played, by RomM id, or null. */
   playing: number | null
+  /** Its name, when `playing` names one. */
+  playingName: string | null
   downloads: CoreDownload[]
   /** Games whose saves are waiting to go up. */
   pendingUploads: number[]
@@ -52,7 +54,10 @@ export function coreStatus(observed: CoreObservation): CoreStatus {
   const busy = busyReason(activityOf(observed))
   return {
     connected: observed.connected,
-    playing: observed.playing === null ? null : { romId: observed.playing },
+    playing:
+      observed.playing === null
+        ? null
+        : { romId: observed.playing, name: observed.playingName ?? '' },
     downloads: observed.downloads,
     pendingUploads: observed.pendingUploads,
     savesUploaded: observed.savesUploaded,

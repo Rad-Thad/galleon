@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createI18n } from '../../src/shared/i18n/index.ts'
 import type { CoreStatus } from '../../src/shared/types/coresocket.ts'
-import { panelView, quitMessage } from './view.ts'
+import { installMessage, panelView, quitMessage, shortcutMessage } from './view.ts'
 
 const en = createI18n('en')
 
@@ -124,4 +124,31 @@ test('after Quit game: quitting, nothing to quit, or why it could not ask', () =
   for (const reply of [null, answered({}), { reach: 'unreachable', reason: 'closed' }]) {
     assert.equal(quitMessage(reply, en), 'Galleon is running but did not answer.')
   }
+})
+
+test('the game being played is named under Playing', () => {
+  const view = panelView(answered({ ...idle, playing: { romId: 12, name: 'Ys Origin' } }), en)
+  assert.deepEqual(view.rows[0], { label: 'Playing', description: 'Ys Origin' })
+  const unnamed = panelView(answered({ ...idle, playing: { romId: 12 } }), en)
+  assert.deepEqual(unnamed.rows[0], { label: 'Playing', description: undefined })
+})
+
+test('after an install: done, or why not in install.sh’s own words', () => {
+  assert.equal(installMessage({ ok: true }, en), 'Galleon is installed.')
+  assert.equal(
+    installMessage({ ok: false, reason: 'failed', detail: 'could not download SHA256SUMS' }, en),
+    'The install did not finish: could not download SHA256SUMS'
+  )
+  assert.equal(
+    installMessage({ ok: false, reason: 'timeout' }, en),
+    'The install did not finish: timeout'
+  )
+  assert.equal(installMessage(null, en), 'The install did not finish: ?')
+})
+
+test('after Add to Steam, each outcome says what happened', () => {
+  assert.equal(shortcutMessage('added', en), 'Galleon is in your Steam library.')
+  assert.equal(shortcutMessage('repaired', en), "Galleon's shortcut in Steam is up to date.")
+  assert.equal(shortcutMessage('not-installed', en), 'Install Galleon first.')
+  assert.equal(shortcutMessage('failed', en), 'Steam did not take the shortcut.')
 })

@@ -24,6 +24,7 @@ import { CoreSocketInUseError } from './server.ts'
 const quiet: CoreObservation = {
   connected: true,
   playing: null,
+  playingName: null,
   downloads: [],
   pendingUploads: [],
   savesUploaded: 'all-uploaded'
@@ -47,8 +48,8 @@ describe('activityOf and coreStatus', () => {
   })
 
   test('a game being played is busy, and named', () => {
-    const status = coreStatus({ ...quiet, playing: 12 })
-    assert.deepEqual(status.playing, { romId: 12 })
+    const status = coreStatus({ ...quiet, playing: 12, playingName: 'Ys Origin' })
+    assert.deepEqual(status.playing, { romId: 12, name: 'Ys Origin' })
     assert.equal(status.busy, 'game-running')
   })
 

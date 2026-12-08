@@ -81,10 +81,11 @@ die() {
 
 usage() {
   cat <<'USAGE'
-Usage: install.sh [--stable | --nightly] [--arch aarch64|x86_64] [--add-to-steam]
+Usage: install.sh [--stable | --nightly | --tag TAG] [--arch aarch64|x86_64] [--add-to-steam]
 
   --stable        the newest release (the default)
   --nightly       the newest build of main, as the test handheld runs it
+  --tag TAG       the release with that tag, such as v1.0.0 or canary
   --arch ARCH     which build to fetch; required on anything but aarch64
   --add-to-steam  then put Galleon in Steam's library; Steam must be closed
 USAGE
@@ -148,6 +149,11 @@ main() {
     case $1 in
       --stable) channel=stable ;;
       --nightly) channel=nightly ;;
+      --tag)
+        [ $# -ge 2 ] || die '--tag needs a release tag.'
+        channel=$2
+        shift
+        ;;
       --add-to-steam) add_to_steam=1 ;;
       --arch)
         [ $# -ge 2 ] || die '--arch needs aarch64 or x86_64.'
@@ -193,6 +199,10 @@ main() {
   case $channel in
     stable) base=$RELEASES/latest/download ;;
     nightly) base=$RELEASES/download/nightly ;;
+    # A tag is part of a URL here, so only what a tag of this repository can
+    # hold; anything else could reach elsewhere on the server.
+    '' | *[!A-Za-z0-9._-]* | .*) die "--tag takes a release tag such as v1.0.0, not $channel." ;;
+    *) base=$RELEASES/download/$channel ;;
   esac
 
   mkdir -p -- "$apps" "$menu"

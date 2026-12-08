@@ -101,7 +101,7 @@ export function panelView(reply: unknown, i18n: I18n): PanelView {
   const rows: PanelRow[] = [
     status.playing === null
       ? { label: i18n.t('decky.nothingPlaying') }
-      : { label: i18n.t('decky.playing') }
+      : { label: i18n.t('decky.playing'), description: status.playing.name || undefined }
   ]
   const downloads = downloadsRow(status.downloads, i18n)
   if (downloads) rows.push(downloads)
@@ -124,4 +124,26 @@ export function quitMessage(reply: unknown, i18n: I18n): string {
   }
   if (isObject(reply) && reply.reach === 'not-running') return i18n.t('decky.notRunning')
   return i18n.t('decky.unreachable')
+}
+
+/** What to say once an install has finished, from `main.py`'s `install`. */
+export function installMessage(reply: unknown, i18n: I18n): string {
+  if (isObject(reply) && reply.ok === true) return i18n.t('decky.installed')
+  const detail = isObject(reply) && typeof reply.detail === 'string' ? reply.detail : ''
+  const reason = isObject(reply) && typeof reply.reason === 'string' ? reply.reason : ''
+  return i18n.t('decky.installFailed', { reason: detail || reason || '?' })
+}
+
+/** What to say after "Add Galleon to Steam". */
+export function shortcutMessage(outcome: string, i18n: I18n): string {
+  switch (outcome) {
+    case 'added':
+      return i18n.t('decky.steamAdded')
+    case 'repaired':
+      return i18n.t('decky.steamRepaired')
+    case 'not-installed':
+      return i18n.t('decky.notInstalled')
+    default:
+      return i18n.t('decky.steamFailed')
+  }
 }

@@ -286,6 +286,8 @@ export class Launcher {
    */
   private current: {
     romId: number
+    /** What the player calls it, for a panel that says what is being played. */
+    name: string
     kill: () => void
     /** Close it outright. Null until there is a process to send it to. */
     forceKill: (() => void) | null
@@ -307,6 +309,11 @@ export class Launcher {
    */
   get playing(): number | null {
     return this.current?.romId ?? null
+  }
+
+  /** The name of the game `playing` names, or null. */
+  get playingName(): string | null {
+    return this.current?.name ?? null
   }
 
   /**
@@ -434,6 +441,7 @@ export class Launcher {
     const beforeSpawn = new AbortController()
     const session = {
       romId: rom.id,
+      name: rom.name ?? rom.fs_name,
       kill: (): void => {
         session.stopped = true
         beforeSpawn.abort()
