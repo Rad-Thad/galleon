@@ -282,6 +282,9 @@ export function edenCombo(sequence: string): PadCombo {
   return { buttons, hold: false }
 }
 
+/** The hotkey that closes Eden, which yuzu and Citron each name for themselves. */
+export const EDEN_EXIT_HOTKEY = 'Exit Eden'
+
 /**
  * The hotkeys Eden's session clears from the pad: the ones that hold Start,
  * which an exit would press on its way (pausing, and stopping or restarting
@@ -291,7 +294,7 @@ export function edenCombo(sequence: string): PadCombo {
  */
 export const EDEN_SESSION_CLEARED: readonly string[] = [
   'Continue/Pause Emulation',
-  'Exit Eden',
+  EDEN_EXIT_HOTKEY,
   'Restart Emulation',
   'Stop Emulation'
 ]

@@ -690,22 +690,154 @@
   "switch": {
     "argv": ["/run/emulator", "/opt/install/eden.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "eden/qt-config.ini"
+    },
     "settingsEdits": []
   },
   "switch/eden": {
     "argv": ["/run/emulator", "/opt/install/eden.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20Eden\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "eden/qt-config.ini"
+    },
     "settingsEdits": []
   },
   "switch/citron": {
     "argv": ["/run/emulator", "/opt/install/citron.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20citron\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20citron\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "citron/qt-config.ini"
+    },
     "settingsEdits": []
   },
   "switch/ryujinx": {
@@ -718,8 +850,52 @@
   "switch/yuzu": {
     "argv": ["/run/emulator", "/opt/install/yuzu.sh", "-f", "-g", "/roms/switch/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Continue\\Pause%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20yuzu\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Exit%20yuzu\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Restart%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq\\default",
+        "value": "false"
+      },
+      {
+        "section": "UI",
+        "key": "Shortcuts\\Main%20Window\\Stop%20Emulation\\Controller_KeySeq",
+        "value": "None"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "yuzu/qt-config.ini"
+    },
     "settingsEdits": []
   },
   "gb": {

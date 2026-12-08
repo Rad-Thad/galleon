@@ -7623,3 +7623,16 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main. A PR body needs a `Feature:` line before CI's first run: a rerun reads the old body.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2k (#660): EmuDeck's Eden and Citron launchers.
+
+## 2026-12-08 08:50 UTC session cse_0178hDCB79VEbYUS6Kicct6h (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2k (tracking #660), this PR: EmuDeck's Eden, Citron and yuzu launchers cleared for a session (ADR 0021).
+  - `eden.sh`, `citron.sh` and `yuzu.sh` launches take Galleon's own Eden session in the AppImage's `qt-config.ini` (XDG config), under each emulator's name for its exit (`edenLineSessionSettings`). Read as spec at EmuDeck `d181675`.
+  - EmuDeck's yuzu copy also exits on Minus with Plus, which ADR 0020's list left out; ADR 0021's consequence says so. EmuDeck's Eden copy binds its exit under Citron's key name, which Eden does not read.
+  - Citron's own source was not reachable from the VM; its hotkey code is yuzu's, as Eden's is.
+- Evidence: `controls.test.ts` 1 new; EmuDeck launch snapshot changes for the switch entries only. check.sh: 3898 unit tests pass, coverage 97.65/94.68/95.88. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: PASS on the first review; its one note (EmuDeck's `yuzu.sh` has no flatpak fallback) is taken in the comment.
+- CI wall time: first head x64 8:13, arm64 1:55; the final head's in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2l (#660): `EMULATOR_CONTROLS.emudeck` and `CONTROLS_READ_AT.emudeck`, and the "every offered emulator" test with nothing missing.
