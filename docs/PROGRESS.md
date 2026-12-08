@@ -7576,3 +7576,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2i (#660): EmuDeck's Dolphin launcher (`General/Exit` off through `-C`), then DuckStation, PCSX2, Eden/Citron.
+
+## 2026-12-08 06:00 UTC session cse_0178hDCC8uvXkEBy3Qa3CGQ3 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #687 (M7-12 part 2h, EmuDeck's RetroArch quits off for a session), merged at 59d9f7737e561dbe9ddec5213ffdd879a1a143e5. Evaluator: PASS after the PROGRESS entry was added. CI: x64 8:19, arm64 1:44.
+- Result: this run merged 1 pull request: #687.
+- Finding for part 2i: Dolphin's `-C` sets only its config systems (`Config::System` in `Common/Config/Enums.h`: Main, GCPad, GFX and the like), and hotkeys live in `Hotkeys.ini`, which none of them is. ADR 0020 point 3's "Dolphin's `-C`" cannot clear EmuDeck's `General/Exit`; that needs a per-launcher `sessionIni` (today one per descriptor), a design change for a new ADR.
+- Parked: M7-12 (#660), with the steps on the issue; no `agent-working` label is held.
+- Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand. `test:install` fails on the VM's rm guard, as on main.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2i (#660): an ADR for a session ini chosen per launcher, then EmuDeck's Dolphin `Hotkeys.ini`.
