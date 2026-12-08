@@ -7698,3 +7698,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2o (#660): EmuDeck's Flycast through ADR 0019's mapping folder; then Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu.
+
+## 2026-12-08 11:00 UTC session cse_0178hDCCMtHBWghNQPjZKDPi (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #698 (M7-12 part 2n, ADR 0024, EmuDeck's ScummVM menu off Start), merged at 8bd9ef8c75e6f779feb337981e8053171846093e. Evaluator: PASS on the first review. CI: x64 7:45, arm64 1:44. The first head failed only the pull-request body check (no `Feature:` line); the body was fixed and the next head was green.
+- Result: this run merged 1 pull request: #698.
+- Parked: M7-12 (#660), with the steps on the issue; no `agent-working` label is held.
+- Stopped with M7-12 onward still eligible; the next part (EmuDeck's Flycast through ADR 0019's mapping folder) is better started with a fresh context.
+- Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2o (#660): EmuDeck's Flycast session, then Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu, then `EMULATOR_CONTROLS.emudeck`.
