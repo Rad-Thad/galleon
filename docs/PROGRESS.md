@@ -7465,3 +7465,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e-c-2 (#660): remember pad names from Flycast's log after a session and pass them to `launchFiles`; then the device check (part 2e-d).
+
+## 2026-12-08 01:05 UTC session cse_0178hDCBpCYSgKDMd6XQSDQk (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #677 (M7-12 part 2e-c, Flycast's session mapping folder), merged at 4772e3beb588912708955c532e9483eee8008b41. Evaluator: PASS on the first review. CI: x64 8:39, arm64 1:43.
+- Result: this run merged 1 pull request: #677.
+- Parked: M7-12 part 2e-c-2 (#660). The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 part 2e-c-2 onward still eligible. Remembering pad names first needs a way to read Flycast's log without writing into the player's data folder, which is better started fresh.
+- Notes: init.sh found Docker's daemon down on the VM; `dockerd` started by hand, then Docker Hub refused the mariadb pull (429). This unit needed no Docker.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2e-c-2 (#660).
