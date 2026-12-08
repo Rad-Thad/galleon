@@ -1,6 +1,6 @@
 # 0020: RetroDECK's and EmuDeck's pad controls kept clear of the exit for a session
 
-- Status: **Accepted** (2026-12-08). Point 3 amended by [ADR 0021](0021-session-ini-per-launch.md) (Dolphin's hotkeys go into its own file); its list of EmuDeck's pad exits extended by [ADR 0022](0022-emudeck-more-pad-exits.md).
+- Status: **Accepted** (2026-12-08). Point 3 amended by [ADR 0021](0021-session-ini-per-launch.md) (Dolphin's hotkeys go into its own file); its list of EmuDeck's pad exits extended by [ADR 0022](0022-emudeck-more-pad-exits.md) and [ADR 0024](0024-emudeck-scummvm-and-more-readings.md).
 - Deciders: the agent, for M7-12 (acceptance line 1). No owner question: neither device has RetroDECK or EmuDeck installed (DEVICE-FACTS.md), it uses the journalled session settings M7-02 already has, and it crosses no rail.
 - Relates to: M7-02 (a session's settings), M7-12, [ADR 0018](0018-core-options-in-a-session.md), [ADR 0019](0019-flycast-pad-menu-in-a-session.md).
 

@@ -365,3 +365,20 @@ test("EmuDeck's RMG shutdown is off in its pad's profile only, and back after RM
   assert.deepEqual(await restoreOverlay(journal, backups), { restored: 4, kept: 0 })
   assert.equal(readFileSync(cfg, 'utf8'), player)
 })
+
+test("EmuDeck's ScummVM menu is off Start for the session, and the key gone again after", async () => {
+  const scummvm = join(root, 'emu', 'scummvm.ini')
+  // EmuDeck's file binds one key of its own under [keymapper], none of the global ones.
+  const player =
+    '[scummvm]\nfullscreen=true\nconfirm_exit=false\n\n[keymapper]\nkeymap_gui_INTRCT=JOY_RIGHT_STICK JOY_A\n'
+  writeFileSync(scummvm, player)
+  const keys = emudeck.sessionSettings?.({ system: 'scummvm' }) ?? []
+  await applyOverlay(journal, [{ path: scummvm, keys }], backups)
+  const during = readFileSync(scummvm, 'utf8')
+  assert.equal(readSetting(during, 'keymapper', 'keymap_global_MENU'), 'C+F5')
+  assert.equal(readSetting(during, 'keymapper', 'keymap_gui_INTRCT'), 'JOY_RIGHT_STICK JOY_A')
+  // ScummVM writes its whole file back as it quits, with no spaces around `=`.
+  writeFileSync(scummvm, during.replace(/ = /g, '='))
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 1, kept: 0 })
+  assert.equal(readFileSync(scummvm, 'utf8'), player)
+})

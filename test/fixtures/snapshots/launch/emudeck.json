@@ -4755,8 +4755,17 @@
       "--auto-detect"
     ],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "keymapper",
+        "key": "keymap_global_MENU",
+        "value": "C+F5"
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.scummvm.ScummVM/config/scummvm/scummvm.ini"
+    },
     "settingsEdits": []
   },
   "scummvm/scummvm": {
@@ -4767,8 +4776,17 @@
       "--auto-detect"
     ],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "keymapper",
+        "key": "keymap_global_MENU",
+        "value": "C+F5"
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/org.scummvm.ScummVM/config/scummvm/scummvm.ini"
+    },
     "settingsEdits": []
   },
   "easyrpg": {

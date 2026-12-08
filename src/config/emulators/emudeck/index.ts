@@ -380,11 +380,18 @@ function cleared(section: string, keys: readonly string[]): readonly SessionSett
 }
 
 /**
- * The standalone launchers whose emulator EmuDeck gives a pad exit, by
- * script, and the session that clears it in the emulator's own file, the
- * only place each reads its hotkeys from (ADR 0021). Each exit is Select,
- * EmuDeck's hotkey button, with Start, which collides with both of Galleon's
- * exits. The other hotkeys stay EmuDeck's (ADR 0020, point 4).
+ * ScummVM's Global Main Menu with its pad binding left out: its keyboard
+ * binding, as ScummVM's default gives it on Linux.
+ */
+export const SCUMMVM_MENU_KEYS = 'C+F5'
+
+/**
+ * The standalone launchers whose emulator, as EmuDeck sets it up, has a pad
+ * exit or a menu on the way to Galleon's, by script, and the session that
+ * clears it in the emulator's own file, the only place each reads its hotkeys
+ * from (ADR 0021). Each exit is Select, EmuDeck's hotkey button, with Start,
+ * which collides with both of Galleon's exits. The other hotkeys stay
+ * EmuDeck's (ADR 0020, point 4).
  *
  * - Dolphin also stops on Select with a face button (`General/Stop`), which
  *   under `-b` closes Dolphin behind Galleon's back. A missing key would take
@@ -411,6 +418,12 @@ function cleared(section: string, keys: readonly string[]): readonly SessionSett
  *   Select with Start. The four keys that make up the binding are set empty,
  *   as EmuDeck's other profiles leave them; mupen64plus reads an empty value
  *   as an empty string (`config.c`), quoted or not.
+ * - ScummVM is the flatpak EmuDeck installs (`ScummVM_configFile`). It has no
+ *   pad exit, but opens its Global Main Menu on Start, ScummVM's own default
+ *   (`DefaultEventManager::getGlobalKeymap`), which holding Start for the exit
+ *   presses first. A key under `[keymapper]` replaces the action's defaults
+ *   (`Keymap::loadMappings`), so the session keeps only its keyboard binding.
+ *   The game's own menu, on L1, stays (ADR 0024).
  */
 const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'dolphin-emu.sh': {
@@ -447,6 +460,10 @@ const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
       `Rosalie's Mupen GUI - Input Plugin User Profile "steamdeck"`,
       ['InputType', 'Name', 'Data', 'ExtraData'].map((part) => `Hotkey_Shutdown_${part}`)
     )
+  },
+  'scummvm.sh': {
+    ini: { base: 'home', path: '.var/app/org.scummvm.ScummVM/config/scummvm/scummvm.ini' },
+    settings: [{ section: 'keymapper', key: 'keymap_global_MENU', value: SCUMMVM_MENU_KEYS }]
   }
 }
 
