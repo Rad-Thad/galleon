@@ -7953,7 +7953,7 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL on the first review (a failed record write could name the newer image as the older build; the crash window was left to a future caller, untested), fixed as above; PASS on the second.
 - Next for M6-11 (part 2): `StartLog.started` at start, `alive` on a timer until it settles, `quit` at quit; the offer on screen naming both builds (all four catalogues); the updater not taking the rolled-back build again; the device check `update.rollback` in the test home; then READY-FOR-DEVICE.
 
-## 2026-12-08 23:45 UTC session cse_0178hDCDcfZ7uJMmRmuUe9n5 (routine run)
+## 2026-12-08 23:31 UTC session cse_0178hDCDcfZ7uJMmRmuUe9n5 (routine run)
 
 - Device results: one new Deck run, of main after #722 (before #724's steady limit). No safety failures, no regressions.
   - DEVICE-RESULTS 242bc6bf84f0e90ee39a18a539fae70a634a973b@deck complete
