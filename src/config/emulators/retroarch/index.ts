@@ -533,6 +533,7 @@ export const retroarch: EmulatorDescriptor = {
   sessionHeldBack: hardcoreHeldBack,
   sessionIni: undefined,
   launchLog: LAUNCH_LOG,
+  padNamesFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: COMMANDS

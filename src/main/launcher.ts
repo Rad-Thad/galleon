@@ -14,6 +14,7 @@ import { complaint, readExit, stageFor, type ExitReport } from './emulatorexit.t
 import { processStart } from './emulatorsession.ts'
 import { extrasRoot, placeGameExtras } from './gameextras.ts'
 import { launcherDir, writeLaunchFiles } from './launchfiles.ts'
+import { outputLines } from './outputlines.ts'
 import { applySettingsEdits, settingsBackups } from './settingsedits.ts'
 import { applyOverlay, overlayJournal, restoreOverlay, sessionIniPath } from './inioverlay.ts'
 import { clearLaunchLog, readLaunchProblems } from './launchlog.ts'
@@ -221,14 +222,40 @@ const OUTPUT_TAIL_BYTES = 8000
  * line naming the fatal problem — to stdout, and reading stderr alone means
  * watching it die and reporting nothing.
  */
-function watchOutput(child: ChildProcess): () => string {
+function watchOutput(child: ChildProcess, onLine?: (line: string) => void): () => string {
   let output = ''
   const collect = (chunk: Buffer): void => {
     output = (output + chunk.toString()).slice(-OUTPUT_TAIL_BYTES)
   }
   child.stdout?.on('data', collect)
   child.stderr?.on('data', collect)
+  // Each stream on its own, so a line one writes is never broken by the other's.
+  if (onLine) {
+    for (const stream of [child.stdout, child.stderr]) {
+      const lines = outputLines(onLine)
+      stream?.on('data', lines.write)
+      stream?.on('end', lines.end)
+    }
+  }
   return () => output
+}
+
+/**
+ * Gathers the pads a descriptor reads from its emulator's output lines, each
+ * once in the order first named, or null for an emulator whose output is not
+ * read for pads.
+ */
+function padReader(
+  read: ((line: string) => readonly string[]) | undefined
+): { onLine: (line: string) => void; names: string[] } | null {
+  if (!read) return null
+  const names: string[] = []
+  return {
+    names,
+    onLine: (line) => {
+      for (const name of read(line)) if (!names.includes(name)) names.push(name)
+    }
+  }
 }
 
 /** What the player is told about each problem a launch's log names. */
@@ -562,15 +589,28 @@ export class Launcher {
         })
       }
 
+      const pads = padReader(emulatorById(emulator.id)?.padNamesFromOutput)
       const exit = await this.run(
         argv,
         session,
         emulator.install,
         emulatorById(emulator.id)?.env,
         noteSession,
-        sandboxed
+        sandboxed,
+        pads?.onLine
       )
       sandboxed?.exited()
+      // The pads this session opened, for the next launch's per-pad files.
+      if (pads && pads.names.length > 0) {
+        try {
+          this.store.notePadNames(emulator.id, pads.names)
+        } catch (cause) {
+          log.warn('launch', 'could not keep the pads the emulator named', {
+            emulator: emulator.id,
+            reason: (cause as Error).message
+          })
+        }
+      }
       // The emulator has written its settings back by now, so what the
       // session set can be taken out of them.
       if (overlaid) {
@@ -819,7 +859,8 @@ export class Launcher {
         env: fileSystemEnvironment(),
         romPath
       },
-      sdlControllerConfig: process.env.SDL_GAMECONTROLLERCONFIG
+      sdlControllerConfig: process.env.SDL_GAMECONTROLLERCONFIG,
+      padNames: descriptor?.padNamesFromOutput ? this.store.padNames(emulator.id) : []
     }
     const held = descriptor?.sessionHeldBack?.(context) ?? []
     if (held.length > 0) {
@@ -906,7 +947,8 @@ export class Launcher {
     install: ResolvedInstall | null,
     env: Readonly<Record<string, string>> = {},
     spawned: (pid: number) => void = () => {},
-    sandboxed: Extract<SandboxedStart, { kind: 'run' }> | null = null
+    sandboxed: Extract<SandboxedStart, { kind: 'run' }> | null = null,
+    onLine?: (line: string) => void
   ): Promise<ExitReport> {
     return new Promise((resolvePromise) => {
       // The session the emulator is closed through: `spawnEmulator` makes the
@@ -924,7 +966,7 @@ export class Launcher {
         : spawnEmulator(argv, env)
       if (child.pid) spawned(child.pid)
 
-      const tail = watchOutput(child)
+      const tail = watchOutput(child, onLine)
 
       log.info('emulator', 'process spawned', { pid: child.pid ?? null, command: argv.join(' ') })
 

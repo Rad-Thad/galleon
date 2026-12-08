@@ -329,6 +329,12 @@ function readRecords<T extends { romId: number }>(
   )
 }
 
+/**
+ * How many pad names are kept per emulator, the latest first. Enough for every
+ * pad one device is played with; a name seen once long ago is dropped first.
+ */
+export const PAD_NAMES_KEPT = 8
+
 /** RomM's own identity for a span: one per device, game and start. */
 function samePlay(a: UnsentPlay, b: UnsentPlay): boolean {
   return a.romId === b.romId && a.startedAt === b.startedAt
@@ -353,6 +359,7 @@ export class Store {
   private readonly unsentPath: string
   private readonly playPath: string
   private readonly playedPath: string
+  private readonly padNamesPath: string
 
   private settingsCache: Settings
   private serverCache: ServerConfig | null
@@ -384,6 +391,7 @@ export class Store {
     this.unsentPath = join(this.dir, 'unsent_saves.json')
     this.playPath = join(this.dir, 'unsent_play.json')
     this.playedPath = join(this.dir, 'played_this_boot.json')
+    this.padNamesPath = join(this.dir, 'pad_names.json')
     // `mkdirSync`'s mode is filtered by the umask and ignored for a folder that
     // was already there, so both are held to their modes here, on every start.
     holdMode(this.dir, DIR_MODE)
@@ -938,5 +946,29 @@ export class Store {
   recordMigration(id: string): void {
     if (this.appliedMigrations.includes(id)) return
     writeJsonAtomic(this.migrationsPath, { applied: [...this.appliedMigrations, id] })
+  }
+
+  // -- pads an emulator has opened -------------------------------------------
+
+  /**
+   * The pads an emulator's own output named in earlier sessions, the latest
+   * first (see `EmulatorDescriptor.padNamesFromOutput`).
+   */
+  padNames(emulatorId: string): string[] {
+    const held = readJson<Record<string, unknown>>(this.padNamesPath, {}).emulators
+    const value = isRecord(held) && Object.hasOwn(held, emulatorId) ? held[emulatorId] : undefined
+    return Array.isArray(value) ? value.filter(isString).slice(0, PAD_NAMES_KEPT) : []
+  }
+
+  /**
+   * Remember the pads one session named, ahead of those already kept, each
+   * once and at most `PAD_NAMES_KEPT`.
+   */
+  notePadNames(emulatorId: string, names: readonly string[]): void {
+    if (names.length === 0) return
+    const held = readJson<Record<string, unknown>>(this.padNamesPath, {}).emulators
+    const emulators = isRecord(held) ? held : {}
+    const kept = [...new Set([...names, ...this.padNames(emulatorId)])].slice(0, PAD_NAMES_KEPT)
+    writeJsonAtomic(this.padNamesPath, { emulators: { ...emulators, [emulatorId]: kept } })
   }
 }

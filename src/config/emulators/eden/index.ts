@@ -225,6 +225,7 @@ export const eden: EmulatorDescriptor = {
   // Eden reads its hotkeys only from here (`QtConfig::ReadShortcutValues`).
   sessionIni: { base: 'config', path: 'eden/qt-config.ini' },
   launchLog: undefined,
+  padNamesFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

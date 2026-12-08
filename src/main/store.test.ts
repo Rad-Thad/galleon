@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { InstalledRom, Settings } from '@shared/types'
-import { Store, type Keyring } from './store.ts'
+import { PAD_NAMES_KEPT, Store, type Keyring } from './store.ts'
 
 /** A keyring that reverses what it was given, so its ciphertext is still not the token. */
 const KEYRING: Keyring = {
@@ -868,5 +868,41 @@ describe('how an interrupted transfer stopped', () => {
     const store = new Store(scratch())
     store.markPendingStopped(7, 'stalled')
     assert.deepEqual(store.pending, [])
+  })
+})
+
+describe('the pads an emulator named', () => {
+  test("a session's pads come first, each once, and each emulator keeps its own", () => {
+    const dir = scratch()
+    const store = new Store(dir)
+    assert.deepEqual(store.padNames('flycast'), [])
+    store.notePadNames('flycast', ['Pad A'])
+    store.notePadNames('flycast', ['Pad B', 'Pad A'])
+    store.notePadNames('other', ['Pad C'])
+    store.notePadNames('flycast', [])
+    assert.deepEqual(new Store(dir).padNames('flycast'), ['Pad B', 'Pad A'])
+    assert.deepEqual(store.padNames('other'), ['Pad C'])
+  })
+
+  test('only the latest are kept', () => {
+    const store = new Store(scratch())
+    const names = Array.from({ length: PAD_NAMES_KEPT + 2 }, (_, n) => `Pad ${n}`)
+    store.notePadNames('flycast', names.slice(0, 2))
+    store.notePadNames('flycast', names.slice(2))
+    assert.deepEqual(store.padNames('flycast'), names.slice(2))
+  })
+
+  test('a damaged file is no pads, and the next session writes it again', () => {
+    const dir = scratch({
+      'pad_names.json': JSON.stringify({ emulators: { flycast: ['Pad A', 7, null], other: 'x' } })
+    })
+    const store = new Store(dir)
+    assert.deepEqual(store.padNames('flycast'), ['Pad A'])
+    assert.deepEqual(store.padNames('other'), [])
+    assert.deepEqual(store.padNames('toString'), [])
+    writeFileSync(join(dir, 'pad_names.json'), '{"emulators": [')
+    assert.deepEqual(store.padNames('flycast'), [])
+    store.notePadNames('flycast', ['Pad B'])
+    assert.deepEqual(store.padNames('flycast'), ['Pad B'])
   })
 })

@@ -69,6 +69,7 @@ const FIELD_ORDER = [
   'sessionHeldBack',
   'sessionIni',
   'launchLog',
+  'padNamesFromOutput',
   'settingsEdits',
   'extras',
   'commands'

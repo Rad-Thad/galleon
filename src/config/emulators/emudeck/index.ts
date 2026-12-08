@@ -410,6 +410,7 @@ export const emudeck: EmulatorDescriptor = {
   sessionHeldBack: undefined,
   sessionIni: undefined,
   launchLog: undefined,
+  padNamesFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined
