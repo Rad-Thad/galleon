@@ -7515,3 +7515,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: `pads.flycast` runs at the Deck's next nightly. M7-12 stays `acceptance`, `passes: false`.
 - Next: M7-12 (#660): RetroDECK and EmuDeck, the test that every offered emulator has an entry, and part 3.
+
+## 2026-12-08 03:00 UTC session cse_0178hDCCkXYyqD5XPLeUkPsw (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #682 (M7-12 part 2e-d, `pads.<emulator>`, the session's pad files read on the device), merged at f243f9faac7f5676bfc6c9654ad92cafc26b84d4. Evaluator: PASS on the first review. CI: x64 7:25, arm64 1:39.
+- Result: this run merged 1 pull request: #682.
+- Parked: M7-12 (#660), RetroDECK and EmuDeck in the bindings table next. The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 onward still eligible; the next part is better started with a fresh context.
+- Notes: init.sh found Docker's daemon down on the VM; this unit needed no Docker. `npx install-electron` exited 1; no unit needed Electron's binary.
+- Device / acceptance: `pads.flycast` runs at the Deck's next nightly. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 (#660): RetroDECK and EmuDeck, the test that every offered emulator has an entry, then part 3.
