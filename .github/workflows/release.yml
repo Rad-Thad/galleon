@@ -230,6 +230,23 @@ jobs:
         if: steps.changes.outputs.jellyfin == 'true'
         run: npm run test:jellyfin
 
+      # The Decky panel (decky/, M3-01): its Python backend against real
+      # sockets, then the zip Decky installs from a URL, built by the
+      # repository's own Vite with nothing third-party inside it — see
+      # docs/decisions/0028-decky-panel-without-bundled-lgpl.md. Once, on x64:
+      # the zip is the same on both architectures.
+      - name: Decky panel
+        if: matrix.arch == 'x64'
+        run: |
+          python3 -B -m unittest discover -s decky
+          npm run decky
+      - uses: actions/upload-artifact@v7
+        if: matrix.arch == 'x64' && github.ref == 'refs/heads/main'
+        with:
+          name: decky-zip
+          path: out/decky/Galleon-decky.zip
+          if-no-files-found: error
+
       # `npm run appimage` is these two together; they are split so that a
       # failing bundle and a failing package are separate red steps. The
       # `--publish never` that matters lives in the `package` script, so it
@@ -451,12 +468,18 @@ jobs:
           merge-multiple: true
           path: dist
 
+      # The Decky panel, beside the images rather than in them (M3-01).
+      - uses: actions/download-artifact@v8
+        with:
+          name: decky-zip
+          path: dist
+
       # Over every file the release carries, in the format `sha256sum -c`
       # reads, so a person can check a download by hand and the updater holds
       # an image to what CI built — see `Updater.publishedDigest`.
       - name: Write SHA256SUMS
         working-directory: dist
-        run: sha256sum *.AppImage galleon-steam.sh > SHA256SUMS
+        run: sha256sum *.AppImage galleon-steam.sh Galleon-decky.zip > SHA256SUMS
 
       - name: Publish the canary build
         # Pinned for the same reason cut-release.yml pins it: the job holds
@@ -466,6 +489,7 @@ jobs:
           files: |
             dist/*.AppImage
             dist/galleon-steam.sh
+            dist/Galleon-decky.zip
             dist/SHA256SUMS
           tag_name: canary
           name: Galleon canary

@@ -17,7 +17,8 @@
     "src/renderer/src/**/*",
     "src/shared/**/*",
     "src/config/**/*",
-    "src/preload/index.d.ts"
+    "src/preload/index.d.ts",
+    "decky/src/**/*"
   ],
   // The shared and config tests are typechecked by tsconfig.node.json, which
   // includes those trees. It does not include the renderer, so a test beside a

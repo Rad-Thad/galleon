@@ -259,6 +259,19 @@ export const de: Catalog = {
   'home.readyToPlay': 'Spielbereit',
   'home.savesUploaded': 'Alle Spielstände hochgeladen',
   'home.savesWaiting': 'Spielstände warten aufs Hochladen',
+
+  'decky.notRunning': 'Galleon läuft nicht.',
+  'decky.unreachable': 'Galleon läuft, hat aber nicht geantwortet.',
+  'decky.playing': 'Im Spiel',
+  'decky.nothingPlaying': 'Kein Spiel läuft',
+  'decky.downloads_one': '{count} Download, {percent} %',
+  'decky.downloads_other': '{count} Downloads, {percent} %',
+  'decky.savesOff': 'Hochladen von Spielständen ist aus',
+  'decky.offline': 'RomM ist nicht erreichbar',
+  'decky.quitGame': 'Spiel beenden',
+  'decky.quitting': 'Spiel wird beendet …',
+  'decky.nothingToQuit': 'Es lief kein Spiel.',
+
   'home.favourites': 'Favoriten',
   'home.recentlyAdded': 'Zuletzt hinzugefügt',
   'home.empty':

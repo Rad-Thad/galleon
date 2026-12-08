@@ -253,6 +253,19 @@ export const fr: Catalog = {
   'home.readyToPlay': 'Prêts à jouer',
   'home.savesUploaded': 'Toutes les sauvegardes sont envoyées',
   'home.savesWaiting': 'Sauvegardes en attente d’envoi',
+
+  'decky.notRunning': 'Galleon n’est pas lancé.',
+  'decky.unreachable': 'Galleon est lancé mais n’a pas répondu.',
+  'decky.playing': 'En jeu',
+  'decky.nothingPlaying': 'Aucun jeu en cours',
+  'decky.downloads_one': '{count} téléchargement, {percent} %',
+  'decky.downloads_other': '{count} téléchargements, {percent} %',
+  'decky.savesOff': 'L’envoi des sauvegardes est désactivé',
+  'decky.offline': 'RomM est injoignable',
+  'decky.quitGame': 'Quitter le jeu',
+  'decky.quitting': 'Fermeture du jeu…',
+  'decky.nothingToQuit': 'Aucun jeu n’était en cours.',
+
   'home.favourites': 'Favoris',
   'home.recentlyAdded': 'Ajoutés récemment',
   'home.empty':

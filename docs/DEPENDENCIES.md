@@ -9,6 +9,16 @@ Shipped inside the AppImage. `node scripts/agent/licence-guard.mjs` (a step in C
 | Name | Version | Licence | Why |
 | ---- | ------- | ------- | --- |
 
+## The Decky panel (`decky/`)
+
+The plugin is Galleon's own code under MIT (`decky/LICENSE`), packed by `npm run decky` and built in CI's x64 leg. Its zip holds no third-party code: React and Decky's components are the ones already on Steam's page, read from `window`, and `ownCodeOnly` in `decky/vite.config.ts` fails the build if anything from `node_modules` would be bundled ([ADR 0028](decisions/0028-decky-panel-without-bundled-lgpl.md)).
+
+| Name        | Version | Licence  | Why                                                                                                                                                                                |
+| ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@decky/ui` | 5.0.4   | LGPL-2.1 | Types only, a root `devDependency`: the panel is typechecked against Decky's components, which Decky Loader supplies at runtime as `window.DFL`. Never bundled, so it never ships. |
+
+Not used, on purpose: `@decky/api` (LGPL-2.1), a wrapper around the loader interface that a plugin bundles, so `decky/src/loader.ts` connects to the loader directly; and `@decky/rollup` (BSD-3-Clause), whose build bundles `@decky/api` and whose own dependencies would be a second build toolchain beside the Vite the repository already has.
+
 ## CI only
 
 Third-party actions, pinned by commit; none of them ships inside the AppImage.
