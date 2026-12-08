@@ -4,12 +4,12 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "lastPublished": "2026-12-06T02:02:49Z",
-  "lastSeen": "2026-12-07T02:01:47Z",
-  "lastSkip": "not on the charger",
-  "lastTested": "559ded2df6afb58b72d09fb64229bb3d509e642e",
+  "lastPublished": "2026-12-07T02:01:49Z",
+  "lastSeen": "2026-12-08T19:04:50Z",
+  "lastSkip": "no new nightly",
+  "lastTested": "2375de45cb98496ef3f0cae38f16c8c9216254e6",
   "skipReasons": {
-    "no new nightly": 3,
-    "not on the charger": 1
+    "no new nightly": 1,
+    "not on the charger": 6
   }
 }
