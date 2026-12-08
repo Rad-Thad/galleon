@@ -1,4 +1,5 @@
 import { emuDeckSavePaths } from './saves.ts'
+import { edenLineSessionSettings } from '../eden/index.ts'
 import { EMULATOR_CONTROLS, retroarchControlSettings } from '../controls.ts'
 import { joinPath } from '../savepaths.ts'
 import { checkedSessionSettings } from '../session.ts'
@@ -392,6 +393,15 @@ function cleared(section: string, keys: readonly string[]): readonly SessionSett
  *   settings in the XDG data and config folders (`DuckStation_configFile`,
  *   `PCSX2QT_configFile` in EmuDeck's scripts). A PCSX2 EmuDeck still runs
  *   from its old flatpak has no file there, so its session sets nothing.
+ * - Eden, Citron and yuzu are the AppImages EmuDeck installs, which keep
+ *   their settings in the XDG config folder (`Eden_configFile`,
+ *   `Citron_configFile`, `Yuzu_configFile`). EmuDeck's copies stop or restart
+ *   the game on Plus and Minus with a shoulder, and Citron's and yuzu's exit on
+ *   Minus with Plus; Eden's copy binds that exit under Citron's name, which
+ *   Eden never reads, so Eden keeps its own. Each gets Galleon's own Eden
+ *   session under its own name for its exit (`edenLineSessionSettings`). A
+ *   launcher that finds no AppImage runs a flatpak, which reads another file
+ *   and keeps EmuDeck's hotkeys.
  */
 const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'dolphin-emu.sh': {
@@ -405,6 +415,18 @@ const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'pcsx2-qt.sh': {
     ini: { base: 'config', path: 'PCSX2/inis/PCSX2.ini' },
     settings: cleared('Hotkeys', ['ShutdownVM'])
+  },
+  'eden.sh': {
+    ini: { base: 'config', path: 'eden/qt-config.ini' },
+    settings: edenLineSessionSettings()
+  },
+  'citron.sh': {
+    ini: { base: 'config', path: 'citron/qt-config.ini' },
+    settings: edenLineSessionSettings('Exit citron')
+  },
+  'yuzu.sh': {
+    ini: { base: 'config', path: 'yuzu/qt-config.ini' },
+    settings: edenLineSessionSettings('Exit yuzu')
   }
 }
 

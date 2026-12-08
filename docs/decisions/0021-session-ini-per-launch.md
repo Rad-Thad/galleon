@@ -25,6 +25,6 @@ EmuDeck's Dolphin `Hotkeys.ini` (`configs/org.DolphinEmu.dolphin-emu/config/dolp
 
 - Under EmuDeck's Dolphin, Select with Start and Select with Y do nothing, and Galleon's exit is the pad's one way out.
 - EmuDeck's `Device` rewrite lands between the overlay and the restore. It touches no key the session set, so both keys come back to EmuDeck's values and the `Device` line keeps what EmuDeck wrote.
-- EmuDeck's Eden and Citron can take their session in their own files the same way. A PCSX2 EmuDeck still runs from its old flatpak has no file at the AppImage's path, so that launch keeps EmuDeck's exit.
+- EmuDeck's Eden, Citron and yuzu launchers take theirs the same way, in each AppImage's `qt-config.ini` (XDG config): Galleon's own Eden session, under each emulator's name for its exit. EmuDeck's yuzu copy (`configs/org.yuzu_emu.yuzu/config/yuzu/qt-config.ini` at `d181675`) also exits on Minus with Plus, which ADR 0020's list of pad exits left out. A PCSX2 EmuDeck still runs from its old flatpak has no file at the AppImage's path, and neither has an Eden, Citron or yuzu run from a flatpak, so those launches keep EmuDeck's exit.
 - Proved in CI against fixtures built only from the keys named above; neither device has EmuDeck.
 - Option not taken: a second, per-variant field beside `sessionIni`. Two fields would let a launch name two files, which the journal and the tests would then have to cover for no launcher that needs it.

@@ -238,7 +238,7 @@ test("EmuDeck's Dolphin launcher gets its pad exit and stop cleared in Dolphin's
   })
   // Every other launcher, and a choice that no longer exists, takes no file.
   assert.equal(emudeck.sessionIni?.({ system: 'snes' }), null)
-  assert.equal(emudeck.sessionIni?.({ system: 'switch', variant: 'eden' }), null)
+  assert.equal(emudeck.sessionIni?.({ system: 'switch', variant: 'ryujinx' }), null)
   assert.equal(emudeck.sessionIni?.({ system: 'gc', variant: 'gone' }), null)
   assert.deepEqual(emudeck.sessionSettings?.({ system: 'gc', variant: 'gone' }), [])
 })
@@ -280,6 +280,58 @@ test("EmuDeck's DuckStation and PCSX2 launchers get their pad exit cleared in th
   // A standalone with no pad exit of EmuDeck's takes no file.
   assert.equal(emudeck.sessionIni?.({ system: 'psp' }), null)
   assert.deepEqual(emudeck.sessionSettings?.({ system: 'psp' }), [])
+})
+
+test("EmuDeck's Eden, Citron and yuzu launchers get Eden's session under each one's name for its exit", () => {
+  // Their exits and stops in EmuDeck's copies, Plus and Minus, collide with both exits.
+  for (const sequence of ['Minus+Plus', 'L+Plus+Minus', 'R+Plus+Minus'])
+    assert.equal(exitCollisions(edenCombo(sequence)).length, 2, sequence)
+  const keys = (settings: readonly { key: string }[] | undefined): string[] =>
+    (settings ?? []).map(({ key }) => key)
+  // EmuDeck's default for the system is Eden, and takes Eden's own session.
+  assert.deepEqual(
+    emudeck.sessionSettings?.({ system: 'switch' }),
+    eden.sessionSettings?.({ system: 'switch' })
+  )
+  for (const [variant, exit] of [
+    ['eden', 'Exit%20Eden'],
+    ['citron', 'Exit%20citron'],
+    ['yuzu', 'Exit%20yuzu']
+  ] as const) {
+    const settings = emudeck.sessionSettings?.({ system: 'switch', variant })
+    assert.deepEqual(emudeck.sessionIni?.({ system: 'switch', variant }), {
+      base: 'config',
+      path: `${variant}/qt-config.ini`
+    })
+    // The same hotkeys as Eden's session, with only the exit's name its own.
+    assert.deepEqual(
+      keys(settings),
+      keys(eden.sessionSettings?.({ system: 'switch' })).map((key) =>
+        key.replace('Exit%20Eden', exit)
+      )
+    )
+    assert.ok(
+      keys(settings).includes(`Shortcuts\\Main%20Window\\${exit}\\Controller_KeySeq`),
+      variant
+    )
+    for (const { key, value } of settings ?? [])
+      assert.equal(value, key.endsWith('\\default') ? 'false' : EDEN_CLEARED_SEQUENCE, key)
+    // Their arguments are the launcher's own: nothing of the session.
+    assert.deepEqual(
+      emudeck.launch({
+        exec: [],
+        installRef: '/e/tools/launchers',
+        system: 'switch',
+        variant,
+        romPath: '/e/roms/switch/game.nsp',
+        launcherDir: '/galleon/launch',
+        session: settings
+      }),
+      [`/e/tools/launchers/${variant}.sh`, '-f', '-g', '/e/roms/switch/game.nsp']
+    )
+  }
+  // Ryujinx binds no pad exit of EmuDeck's, and takes no file.
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'switch', variant: 'ryujinx' }), [])
 })
 
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {
