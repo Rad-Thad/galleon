@@ -17,7 +17,7 @@ M7-12's table (`EMULATOR_CONTROLS` in `src/config/emulators/controls.ts`) must c
 **EmuDeck** (`dragoonDorise/EmuDeck` at `d181675`, `configs/`):
 
 - Select is the hotkey button, and Select with Start leaves the game in each emulator that has a pad exit: RetroArch (`input_enable_hotkey_btn = "4"`, `input_exit_emulator_btn = "6"`, and `input_quit_gamepad_combo = "4"`), Dolphin (`General/Exit = @(Back+Start)`), DuckStation (`PowerOff = SDL-0/Back & SDL-0/Start`), PCSX2 (`ShutdownVM = SDL-0/Back & SDL-0/Start`), and Eden and Citron (`Exit ... = Minus+Plus`, Eden's Minus and Plus being Select and Start). Each collides with both exits.
-- Its menus sit on Select with the right stick (DuckStation, PCSX2, ARMSX2), L3+R3 (RetroArch's combo) or Select with a face button, which collide with neither exit; Select alone (`input_menu_toggle_btn`) is not set to a button Galleon's exit holds.
+- Its menus sit on Select with the right stick (DuckStation, PCSX2, ARMSX2), L3+R3 (RetroArch's combo) or Select with a face button, which collide with neither exit; RetroArch's menu button (`input_menu_toggle_btn`, pressed with Select) is R3, which neither exit holds.
 - EmuDeck's launcher scripts pass their arguments on to the emulator unchanged (`emudeck/index.ts`), so a session can reach each emulator through the command line it already takes for its own descriptor.
 
 ## Decision
