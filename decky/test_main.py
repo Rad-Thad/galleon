@@ -229,10 +229,38 @@ class InstallTest(unittest.TestCase):
             {"ok": False, "reason": "failed", "detail": "install.sh: could not download SHA256SUMS"},
         )
 
-    def test_an_install_that_hangs_is_stopped(self):
-        self.write_script("sleep 30\n")
+    def test_an_install_that_hangs_is_stopped_with_what_it_started(self):
+        trapped = os.path.join(self.home, "trapped")
+        child = os.path.join(self.home, "child")
+        # A download that hangs: a child of the script, as curl is.
+        self.write_script(
+            "trap 'touch \"%s\"' EXIT\nsleep 30 &\necho $! >\"%s\"\nwait\n" % (trapped, child)
+        )
         reply = main.install("stable", self.script, self.home, machine="x86_64", timeout=0.5)
         self.assertEqual(reply, {"ok": False, "reason": "timeout"})
+        # install.sh's own trap ran, so its staging folder would be gone.
+        self.assertTrue(os.path.exists(trapped))
+        with open(child) as handle:
+            pid = int(handle.read())
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+
+    def test_install_sh_runs_without_deckys_own_library_path(self):
+        env = main.script_environment(
+            {"LD_LIBRARY_PATH": "/tmp/_MEI1/lib", "LD_LIBRARY_PATH_ORIG": "/opt/lib", "PATH": "/bin"},
+            "/home/deck",
+        )
+        self.assertEqual(env, {"LD_LIBRARY_PATH": "/opt/lib", "PATH": "/bin", "HOME": "/home/deck"})
+        env = main.script_environment({"LD_LIBRARY_PATH": "/tmp/_MEI1/lib", "HOME": "/root"}, "/home/deck")
+        self.assertEqual(env, {"HOME": "/home/deck"})
+        self.assertEqual(main.script_environment({"LD_LIBRARY_PATH_ORIG": ""}, "/h"), {"HOME": "/h"})
+
+    def test_the_script_is_started_with_that_environment(self):
+        self.write_script('printf "%s" "${LD_LIBRARY_PATH-unset}" >"' + self.seen + '.lib"\n')
+        with mock.patch.dict(os.environ, {"LD_LIBRARY_PATH": "/tmp/_MEI1/lib"}):
+            main.install("stable", self.script, self.home, machine="x86_64")
+        with open(self.seen + ".lib") as handle:
+            self.assertEqual(handle.read(), "unset")
 
     def test_nothing_runs_for_an_unknown_channel_or_machine(self):
         self.write_script("exit 0\n")

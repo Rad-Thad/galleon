@@ -23,6 +23,7 @@ import asyncio
 import json
 import os
 import platform
+import signal
 import socket
 import subprocess
 import zlib
@@ -166,26 +167,70 @@ def install(channel, script, home, machine=None, timeout=INSTALL_TIMEOUT_SECONDS
         return {"ok": False, "reason": "unknown-channel"}
     if machine not in MACHINES:
         return {"ok": False, "reason": "unsupported-machine"}
-    env = dict(os.environ)
-    env["HOME"] = home
     try:
-        run = subprocess.run(
+        process = subprocess.Popen(
             ["bash", script, "--" + channel, "--arch", machine],
-            env=env,
+            env=script_environment(os.environ, home),
             cwd=home,
             stdin=subprocess.DEVNULL,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             errors="replace",
-            timeout=timeout,
+            # Its own process group, so a stopped install stops the curl it is
+            # waiting on too, and only what this call started is signalled.
+            start_new_session=True,
         )
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "reason": "timeout"}
     except OSError as error:
         return {"ok": False, "reason": "could-not-start: %s" % type(error).__name__}
-    if run.returncode != 0:
-        return {"ok": False, "reason": "failed", "detail": tail(run.stderr) or tail(run.stdout)}
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        stop(process)
+        return {"ok": False, "reason": "timeout"}
+    if process.returncode != 0:
+        return {"ok": False, "reason": "failed", "detail": tail(stderr) or tail(stdout)}
     return {"ok": True}
+
+
+def script_environment(env, home):
+    """
+    The environment install.sh runs in: the backend's own, with the player's
+    home, and without the library path a bundled Decky puts first.
+
+    Decky Loader ships as a PyInstaller program, which unpacks its libraries
+    and puts their folder first on `LD_LIBRARY_PATH`, keeping the one it was
+    started with in `LD_LIBRARY_PATH_ORIG`. curl started under the first loads
+    Decky's copies of the TLS libraries instead of the system's, and can fail
+    to start or to connect. src/main/childenv.ts does the same for the
+    AppImage's own library path.
+    """
+    clean = dict(env)
+    clean["HOME"] = home
+    original = clean.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original:
+        clean["LD_LIBRARY_PATH"] = original
+    else:
+        clean.pop("LD_LIBRARY_PATH", None)
+    return clean
+
+
+def stop(process):
+    """
+    End an install that ran past its time: its whole group, which holds only
+    what it started. TERM first, so install.sh's own trap removes its staging
+    folder; KILL if it is still there after a moment.
+    """
+    for sig, wait in ((signal.SIGTERM, 5), (signal.SIGKILL, 5)):
+        try:
+            os.killpg(process.pid, sig)
+        except OSError:
+            break
+        try:
+            process.communicate(timeout=wait)
+            return
+        except subprocess.TimeoutExpired:
+            continue
 
 
 def shortcut_appid(exe, name):
