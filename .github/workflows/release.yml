@@ -237,9 +237,13 @@ jobs:
       # the zip is the same on both architectures.
       - name: Decky panel
         if: matrix.arch == 'x64'
+        # The release the zip is published with, so its install button
+        # installs that build: `v<version>` for a release, else canary.
+        env:
+          DECKY_TAG: ${{ inputs.version && format('v{0}', inputs.version) || 'canary' }}
         run: |
           python3 -B -m unittest discover -s decky
-          npm run decky
+          npm run decky -- --tag "$DECKY_TAG"
       - uses: actions/upload-artifact@v7
         if: matrix.arch == 'x64' && github.ref == 'refs/heads/main'
         with:

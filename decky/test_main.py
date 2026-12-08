@@ -221,6 +221,38 @@ class InstallTest(unittest.TestCase):
                         handle.read(), "%s|--%s --arch %s\n" % (self.home, channel, machine)
                     )
 
+    def test_a_tag_installs_that_release_instead_of_the_channel(self):
+        self.write_script("exit 0\n")
+        reply = main.install("stable", self.script, self.home, machine="x86_64", tag="v1.0.0-rc.1")
+        self.assertEqual(reply, {"ok": True})
+        with open(self.seen) as handle:
+            self.assertEqual(handle.read(), "%s|--tag v1.0.0-rc.1 --arch x86_64\n" % self.home)
+        os.remove(self.seen)
+        self.assertEqual(
+            main.install("nightly", self.script, self.home, machine="x86_64", tag="canary"),
+            {"ok": False, "reason": "unknown-channel"},
+        )
+        self.assertFalse(os.path.exists(self.seen))
+
+    def test_the_plugins_release_is_read_back_only_when_it_is_a_tag(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(main.release_tag(folder))
+            path = os.path.join(folder, "release.json")
+            for text, want in (
+                ('{"tag": "canary"}', "canary"),
+                ('{"tag": "v1.0.0"}', "v1.0.0"),
+                ('{"tag": "../evil"}', None),
+                ('{"tag": ".x"}', None),
+                ('{"tag": ""}', None),
+                ('{"tag": 1}', None),
+                ("[]", None),
+                ("nope", None),
+            ):
+                with self.subTest(text=text):
+                    with open(path, "w") as handle:
+                        handle.write(text)
+                    self.assertEqual(main.release_tag(folder), want)
+
     def test_a_failed_install_says_why_in_install_shs_own_last_line(self):
         self.write_script('echo "Downloading..."\necho "install.sh: could not download SHA256SUMS" >&2\nexit 1\n')
         reply = main.install("stable", self.script, self.home, machine="x86_64")
@@ -334,11 +366,17 @@ class ShortcutTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env):
             self.assertTrue(asyncio.run(plugin.remember_shortcut(42)))
             made = asyncio.run(plugin.shortcut())
-            with mock.patch.object(main, "install", lambda *args: args):
+            with mock.patch.object(main, "install", lambda *args, **kwargs: (args, kwargs)):
                 ran = asyncio.run(plugin.install("nightly"))
+                with mock.patch.object(main, "release_tag", lambda folder: "canary"):
+                    released = asyncio.run(plugin.install("stable"))
+                    nightly = asyncio.run(plugin.install("nightly"))
         self.assertEqual(made["knownAppids"][0], 42)
         self.assertEqual(made["exe"], self.home + "/Applications/galleon-steam.sh")
-        self.assertEqual(ran, ("nightly", os.path.join(main.HERE, "install.sh"), self.home))
+        script = os.path.join(main.HERE, "install.sh")
+        self.assertEqual(ran, (("nightly", script, self.home), {"tag": None}))
+        self.assertEqual(released, (("stable", script, self.home), {"tag": "canary"}))
+        self.assertEqual(nightly, (("nightly", script, self.home), {"tag": None}))
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertFalse(asyncio.run(plugin.remember_shortcut(42)))
 

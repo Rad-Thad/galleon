@@ -26,3 +26,20 @@ test('the plugin folder holds its files, install.sh and the built frontend, and 
     rmSync(out, { recursive: true, force: true })
   }
 })
+
+test('a release tag is written into the plugin, and only a tag', () => {
+  const out = mkdtempSync(join(tmpdir(), 'galleon-decky-stage-'))
+  try {
+    const built = join(out, 'index.js')
+    writeFileSync(built, '')
+    const folder = stage(out, built, 'v1.0.0-rc.1')
+    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'release.json'), 'utf8')), {
+      tag: 'v1.0.0-rc.1'
+    })
+    assert.equal(readdirSync(stage(out, built)).includes('release.json'), false)
+    for (const bad of ['../x', '.hidden', '', 'a b'])
+      assert.throws(() => stage(out, built, bad), bad)
+  } finally {
+    rmSync(out, { recursive: true, force: true })
+  }
+})

@@ -5,11 +5,16 @@
 // plugin.json, package.json, the licence, the Python backend, install.sh and
 // the built frontend in it.
 //
-// Usage: node scripts/decky-package.mjs [--out <dir>]   (default out/decky)
+// Usage: node scripts/decky-package.mjs [--out <dir>] [--tag <release tag>]
+//
+// `--tag` names the release the zip is published with (CI passes `canary` or
+// `v<version>`). It is written into the plugin as release.json, and the
+// panel's install button then installs that release: the build the plugin
+// came with, rather than whichever release GitHub calls latest that day.
 //
 // Prints the zip's path. Needs `zip`, which the CI runners and the VM have.
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
@@ -37,22 +42,26 @@ export function pluginName() {
  * Laid out afresh each time, so a file dropped from PLUGIN_FILES cannot ride
  * along in the next zip from an earlier build.
  */
-export function stage(out, builtIndex) {
+export function stage(out, builtIndex, tag = null) {
   const folder = join(out, pluginName())
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(join(folder, 'dist'), { recursive: true })
   for (const file of PLUGIN_FILES) copyFileSync(join(DECKY, file), join(folder, file))
   copyFileSync(INSTALL_SCRIPT, join(folder, 'install.sh'))
   copyFileSync(builtIndex, join(folder, 'dist', 'index.js'))
+  if (tag !== null) {
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(tag)) throw new Error(`not a release tag: ${tag}`)
+    writeFileSync(join(folder, 'release.json'), `${JSON.stringify({ tag })}\n`)
+  }
   return folder
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { out: { type: 'string' } } })
+  const { values } = parseArgs({ options: { out: { type: 'string' }, tag: { type: 'string' } } })
   const out = resolve(values.out ?? join(ROOT, 'out', 'decky'))
   const { build } = await import('vite')
   await build({ configFile: join(DECKY, 'vite.config.ts'), logLevel: 'warn' })
-  const folder = stage(out, join(ROOT, 'out', 'decky', 'dist', 'index.js'))
+  const folder = stage(out, join(ROOT, 'out', 'decky', 'dist', 'index.js'), values.tag ?? null)
   const zip = join(out, `${pluginName()}-decky.zip`)
   rmSync(zip, { force: true })
   execFileSync('zip', ['-q', '-r', '-X', zip, pluginName()], { cwd: out, stdio: 'inherit' })

@@ -32,13 +32,13 @@ On Galleon 0.20.0; decides M3-01.
 1. Press the Quick Access button (…), open the Decky tab (the plug icon) and choose its gear. On the General tab, turn Developer mode on.
 2. Open the Developer tab and choose Install Plugin from URL. Enter the address of Galleon-decky.zip that the local Claude session reads out (it is on this build's release page), choose Install, and confirm.
 3. Close Quick Access and open it again. The Decky tab now lists Galleon; open it. With Galleon not running, it says "Galleon is not running."
-4. Under Setup, choose Install or update Galleon (the Nova is on Wi-Fi). It says it is installing; within a few minutes it says "Galleon is installed."
+4. Under Setup, choose Install or update Galleon (the Nova is on Wi-Fi). It installs this build again, the one the plugin came with: it says it is installing, and within a few minutes "Galleon is installed."
 5. Under Setup, choose Add Galleon to Steam. It says the shortcut is up to date or that Galleon is in your Steam library. Open the Steam library: there is one Galleon entry, not two.
-6. Open Galleon from that entry, start a game that saves, and play until it has saved (an in-game save, or the emulator's own).
+6. Open Galleon from that entry. In Settings → About it still shows this build's version. Start a game that saves, and play until it has saved (an in-game save, or the emulator's own).
 7. Press the Quick Access button and open the Galleon tab: Playing shows the game's name, and a line says whether every save is uploaded.
 8. Choose Quit game. It says the game is quitting; the game closes and Galleon is back in front. Open the game's page: the save you made is listed.
 
-It passes when: Decky installs the plugin from its address; Install or update Galleon says Galleon is installed and Galleon still opens from Steam afterwards; Add Galleon to Steam leaves one Galleon entry in the library; Quick Access shows the game's name and its save status during play; and 'Quit game' returns to Galleon with the save intact.
+It passes when: Decky installs the plugin from its address; Install or update Galleon says Galleon is installed, and Galleon then opens from Steam with this build's version in Settings → About; Add Galleon to Steam leaves one Galleon entry in the library; Quick Access shows the game's name and its save status during play; and 'Quit game' returns to Galleon with the save intact.
 
 ### M3-02: Start in the launcher when the Nova boots (opt-in) (about 8 min)
 

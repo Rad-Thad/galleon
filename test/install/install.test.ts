@@ -253,6 +253,34 @@ describe('install.sh', () => {
     assert.ok(requests.includes('/releases/latest/download/SHA256SUMS'))
   })
 
+  test('--tag installs that release, by its own URL rather than the latest redirect', async () => {
+    stable = release('v1.0.0', images('v1'))
+    nightly = release('nightly', images('n1'))
+    const m = machine('aarch64')
+    requests.length = 0
+    const run = await install(m, ['--tag', 'v1.0.0'])
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(
+      readFileSync(join(m.home, APPS, 'Galleon-arm64.AppImage'), 'utf8'),
+      '#!/bin/sh\necho arm64 v1\n'
+    )
+    assert.ok(requests.includes('/releases/download/v1.0.0/SHA256SUMS'))
+    assert.ok(!requests.some((url) => url.includes('/latest/')))
+  })
+
+  test('a --tag that is not a tag is refused before anything is fetched', async () => {
+    nightly = release('nightly', images('n1'))
+    for (const tag of ['../../evil', 'v1/../x', '.hidden', '', 'a b']) {
+      const m = machine('aarch64')
+      requests.length = 0
+      const run = await install(m, ['--tag', tag])
+      assert.notEqual(run.status, 0, tag)
+      assert.match(run.stderr, /--tag takes a release tag/, tag)
+      assert.deepEqual(requests, ['/raw/install.sh'], tag)
+      assert.equal(existsSync(join(m.home, APPS, 'Galleon-arm64.AppImage')), false, tag)
+    }
+  })
+
   test('with no stable release yet it says so and installs nothing', async () => {
     stable = null
     nightly = release('nightly', images('n1'))

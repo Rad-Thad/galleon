@@ -151,7 +151,7 @@ def tail(text):
     return lines[-1] if lines else ""
 
 
-def install(channel, script, home, machine=None, timeout=INSTALL_TIMEOUT_SECONDS):
+def install(channel, script, home, machine=None, timeout=INSTALL_TIMEOUT_SECONDS, tag=None):
     """
     Install or update Galleon with the install.sh shipped beside this file.
     Blocking; never raises.
@@ -163,13 +163,15 @@ def install(channel, script, home, machine=None, timeout=INSTALL_TIMEOUT_SECONDS
     is known.
     """
     machine = platform.machine() if machine is None else machine
-    if channel not in CHANNELS:
+    if channel not in CHANNELS or (tag is not None and channel != "stable"):
         return {"ok": False, "reason": "unknown-channel"}
     if machine not in MACHINES:
         return {"ok": False, "reason": "unsupported-machine"}
     try:
         process = subprocess.Popen(
-            ["bash", script, "--" + channel, "--arch", machine],
+            ["bash", script]
+            + (["--tag", tag] if tag is not None else ["--" + channel])
+            + ["--arch", machine],
             env=script_environment(os.environ, home),
             cwd=home,
             stdin=subprocess.DEVNULL,
@@ -300,6 +302,26 @@ def shortcut(home, folder, armada=None):
     }
 
 
+def release_tag(folder):
+    """
+    The release this plugin was published with (release.json, written by
+    scripts/decky-package.mjs), or None for a plugin built by hand.
+
+    The install button installs that release rather than the newest stable
+    one, so the plugin and the Galleon it installs are the same build.
+    """
+    try:
+        with open(os.path.join(folder, "release.json"), encoding="utf-8") as handle:
+            tag = json.load(handle).get("tag")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if isinstance(tag, str) and tag and tag[0] != "." and all(
+        char.isascii() and (char.isalnum() or char in "._-") for char in tag
+    ):
+        return tag
+    return None
+
+
 def settings_folder(env=None):
     env = os.environ if env is None else env
     folder = env.get("DECKY_PLUGIN_SETTINGS_DIR", "")
@@ -321,8 +343,11 @@ class Plugin:
         return await asyncio.to_thread(ask, "quit-emulator", socket_path())
 
     async def install(self, channel):
+        # "stable" is the panel's main button: this plugin's own release when
+        # it has one. The nightly button always means the nightly.
+        tag = release_tag(HERE) if channel == "stable" else None
         return await asyncio.to_thread(
-            install, channel, os.path.join(HERE, "install.sh"), user_home()
+            install, channel, os.path.join(HERE, "install.sh"), user_home(), tag=tag
         )
 
     async def shortcut(self):
