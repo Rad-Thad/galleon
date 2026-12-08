@@ -7759,3 +7759,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - READY-FOR-DEVICE M2-17: `saves.journal` on the next Deck nightly that includes this change. The panel's display of the state is M3-01's.
 - Next: M3-01 becomes eligible once M2-17 passes.
+
+## 2026-12-08 13:20 UTC session cse_0178hDCAwJekexb6XfixwP48 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #704 (M2-17, the core socket's `status` carries `savesUploaded`; READY-FOR-DEVICE M2-17), merged at 9daef48db599973bb7cfc3cff2ae75070f4505be. Evaluator: PASS on the first review. CI: x64 7:04, arm64 1:35.
+- Result: this run merged 2 pull requests: #703 (M7-12 part 2p, ADR 0026) and #704. It opened decision #702 (EmuDeck's xemu; safe default on 2026-12-11 12:30 UTC).
+- Parked: M7-12 (#660), with the steps on the issue. M2-17 (#464) waits on the Deck's `saves.journal` on a nightly with #704. No `agent-working` label is held.
+- Stopped: nothing else is eligible.
+  - M7-12's next part needs BigPEmu's binding names, which this VM cannot fetch, and its entry waits on #702.
+  - M3-01 waits on M2-17's device pass.
+  - M9-02 waits on other features' scenarios.
+  - Every other listed feature waits on the Deck or the acceptance session.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
+- Next: ingest the next Deck nightly (M2-17's `saves.journal`), then M3-01 if M2-17 passes; adopt #579's default on 2026-12-09.
