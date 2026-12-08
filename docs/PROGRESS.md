@@ -7564,3 +7564,15 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down on the VM and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main; CI runs it.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2h (#660): EmuDeck's RetroArch launcher.
+
+## 2026-12-08 05:30 UTC session cse_0178hDCC8uvXkEBy3Qa3CGQ3 (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2h (tracking #660), this PR: EmuDeck's RetroArch launcher cleared for a session (ADR 0020, point 3).
+  - A launch through `retroarch.sh` gets `--appendconfig` before the core, naming a file in the launch folder with `config_save_on_exit` off (EmuDeck's own `retroarch.cfg` is never changed), the menu on L3+R3 from `EMULATOR_CONTROLS.retroarch`, and both of EmuDeck's quits off: `input_quit_gamepad_combo = "0"` and `input_exit_emulator_btn = "nul"`.
+  - Standalone launchers take no session yet; `emudeck` stays the one entry still to come in the controls table.
+- Evidence: `controls.test.ts` 1 new; `registry.test.ts`, `session.test.ts`, the EmuDeck launch snapshot and `test/app/launch.test.ts` (argv positions) updated. check.sh: 3890 unit tests pass, coverage 97.64/94.68/95.87. `test:install` fails on the VM's rm guard, as on main; CI runs it. `test:app` runs in CI (no Electron binary on the VM).
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2i (#660): EmuDeck's Dolphin launcher (`General/Exit` off through `-C`), then DuckStation, PCSX2, Eden/Citron.

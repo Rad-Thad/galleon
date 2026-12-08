@@ -168,9 +168,12 @@ describe('a game its emulator has more than one way to run', () => {
 
     // RetroArch's shape this time, core first: the same game, the same button,
     // a different command line entirely.
+    // The session's appended config comes first (ADR 0020).
     const argv = await retroarch.argv()
-    assert.deepEqual(argv.slice(0, 2), ['-L', 'gambatte_libretro.so'])
-    assert.ok(argv[2]?.endsWith('tobutobugirl.gb'), argv.join(' '))
+    assert.equal(argv[0], '--appendconfig', argv.join(' '))
+    assert.ok(argv[1]?.endsWith('retroarch-append.cfg'), argv.join(' '))
+    assert.deepEqual(argv.slice(2, 4), ['-L', 'gambatte_libretro.so'])
+    assert.ok(argv[4]?.endsWith('tobutobugirl.gb'), argv.join(' '))
     await app.waitFor(
       `(await window.rommix.system.settings()).systemLaunchers['emudeck:gb'] === 'gambatte'`,
       'the new answer to replace the old one'

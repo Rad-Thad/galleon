@@ -18,6 +18,7 @@ import { EMULATORS } from './index.ts'
 import { eden } from './eden/index.ts'
 import { retroarch } from './retroarch/index.ts'
 import { retrodeck } from './retrodeck/index.ts'
+import { EMUDECK_RETROARCH_APPEND, emudeck } from './emudeck/index.ts'
 
 test('no emulator binding collides with the exit combo', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
@@ -132,6 +133,75 @@ test("RetroDECK's session turns its RetroArch's quit combo off in RetroDECK's ow
     EMULATOR_CONTROLS.retrodeck.find(({ action }) => action === 'menu')?.buttons,
     EMULATOR_CONTROLS.retroarch.find(({ action }) => action === 'menu')?.buttons
   )
+})
+
+test("EmuDeck's RetroArch launcher gets both quits off and Galleon's menu for the session", () => {
+  // EmuDeck's exit, Select (its hotkey button) with Start, collides with both.
+  assert.equal(exitCollisions({ buttons: ['select', 'start'], hold: false }).length, 2)
+  const expected = [
+    { section: '', key: 'input_menu_toggle_gamepad_combo', value: '2' },
+    { section: '', key: 'input_quit_gamepad_combo', value: '0' },
+    { section: '', key: 'input_exit_emulator_btn', value: 'nul' }
+  ]
+  // EmuDeck's default for the system, and a core chosen among several.
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'snes' }), expected)
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'saturn', variant: 'yabause' }), expected)
+  // A standalone launcher takes none of RetroArch's settings, and a choice
+  // that no longer exists takes nothing.
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'gc' }), [])
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'gb', variant: 'mgba' }), [])
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'snes', variant: 'gone' }), [])
+
+  const files = (system: string, variant?: string) =>
+    emudeck.launchFiles?.({
+      system,
+      variant,
+      session: emudeck.sessionSettings?.({ system, variant }),
+      launcherDir: '/galleon/launch'
+    })
+  // The menu is the one Galleon's own RetroArch session sets, and the
+  // appended settings are never saved into EmuDeck's own file.
+  assert.deepEqual(files('snes'), [
+    {
+      name: EMUDECK_RETROARCH_APPEND,
+      content:
+        'config_save_on_exit = "false"\n' +
+        'input_menu_toggle_gamepad_combo = "2"\n' +
+        'input_quit_gamepad_combo = "0"\n' +
+        'input_exit_emulator_btn = "nul"\n'
+    }
+  ])
+  assert.deepEqual(files('gc'), [])
+  assert.deepEqual(files('gb', 'mgba'), [])
+  // What is not RetroArch's, or what every launch needs, is not a session's.
+  for (const setting of [
+    { section: 'Core', key: 'probe', value: 'on' },
+    { section: '', key: 'config_save_on_exit', value: 'true' }
+  ]) {
+    assert.throws(
+      () =>
+        emudeck.launchFiles?.({
+          system: 'snes',
+          session: [setting],
+          launcherDir: '/galleon/launch'
+        }),
+      /session settings refused: not for RetroArch/
+    )
+  }
+  // The command line names the file it was given, before the core.
+  const argv = emudeck.launch({
+    exec: [],
+    installRef: '/e/tools/launchers',
+    system: 'saturn',
+    variant: 'yabause',
+    romPath: '/e/roms/saturn/game.chd',
+    launcherDir: '/galleon/launch'
+  })
+  assert.deepEqual(argv?.slice(1, 4), [
+    '--appendconfig',
+    `/galleon/launch/${EMUDECK_RETROARCH_APPEND}`,
+    '-L'
+  ])
 })
 
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {

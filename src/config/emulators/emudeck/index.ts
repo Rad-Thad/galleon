@@ -1,5 +1,16 @@
 import { emuDeckSavePaths } from './saves.ts'
-import type { DirSpec, EmulatorDescriptor, LaunchVariant, LayoutSource } from '../types.ts'
+import { EMULATOR_CONTROLS, retroarchControlSettings } from '../controls.ts'
+import { joinPath } from '../savepaths.ts'
+import { checkedSessionSettings } from '../session.ts'
+import type {
+  DirSpec,
+  EmulatorDescriptor,
+  LaunchFile,
+  LaunchFilesContext,
+  LaunchVariant,
+  LayoutSource,
+  SessionSetting
+} from '../types.ts'
 
 /**
  * EmuDeck.
@@ -307,6 +318,55 @@ export function emuDeckLaunchers(system: string): readonly EmuDeckLauncher[] {
   return EMUDECK_LAUNCHERS[system] ?? []
 }
 
+/**
+ * The launcher a launch runs: the chosen variant, else EmuDeck's default. A
+ * recorded choice that no longer exists is none at all; see `launch`.
+ */
+function chosenLauncher(system: string, variant: string | undefined): EmuDeckLauncher | null {
+  const options = emuDeckLaunchers(system)
+  return (variant ? options.find((option) => option.id === variant) : options[0]) ?? null
+}
+
+/** EmuDeck's RetroArch launcher, which passes its arguments on to RetroArch. */
+const RETROARCH_SCRIPT = 'retroarch.sh'
+
+/** The config a RetroArch launch appends to EmuDeck's own; see `retroarchSessionFiles`. */
+export const EMUDECK_RETROARCH_APPEND = 'retroarch-append.cfg'
+
+/**
+ * EmuDeck's RetroArch leaves a game on Select, its hotkey button, with Start
+ * (`input_exit_emulator_btn`), and on Start with Select as a combo, which both
+ * collide with Galleon's exit (ADR 0020). The session turns both off and
+ * gives the menu the combo Galleon's own RetroArch session gives it, from
+ * that session's entry in `EMULATOR_CONTROLS`, so the two cannot drift apart.
+ * `nul` is how RetroArch's config writes a button that is not bound.
+ */
+function retroarchSession(): readonly SessionSetting[] {
+  return [
+    ...retroarchControlSettings(EMULATOR_CONTROLS.retroarch ?? []),
+    { section: '', key: 'input_exit_emulator_btn', value: 'nul' }
+  ]
+}
+
+/**
+ * Saving the config on exit would write the appended settings into EmuDeck's
+ * own `retroarch.cfg` (`config_save_file` in RetroArch's `configuration.c`),
+ * and a session never changes the manager's files (ADR 0020, point 4).
+ */
+const RETROARCH_LAUNCH_SETTINGS = 'config_save_on_exit = "false"\n'
+
+/** The appended config for a launch through `retroarch.sh`, and nothing for any other. */
+function retroarchSessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
+  if (chosenLauncher(ctx.system, ctx.variant)?.script !== RETROARCH_SCRIPT) return []
+  const lines = checkedSessionSettings(ctx.session).map(({ section, key, value }) => {
+    if (section !== '' || key === 'config_save_on_exit') {
+      throw new Error(`session settings refused: not for RetroArch: ${key}`)
+    }
+    return `${key} = "${value}"\n`
+  })
+  return [{ name: EMUDECK_RETROARCH_APPEND, content: RETROARCH_LAUNCH_SETTINGS + lines.join('') }]
+}
+
 export const emudeck: EmulatorDescriptor = {
   id: 'emudeck',
   name: 'EmuDeck',
@@ -390,23 +450,31 @@ export const emudeck: EmulatorDescriptor = {
   // RomMix is already the frontend the user is looking at, so handing them a
   // second one is not what "Run EmuDeck" means.
   open: ({ home }) => [`${home}/${EMUDECK_APP}`, '--no-sandbox'],
-  launch: ({ exec, installRef, system, romPath, variant }) => {
-    const options = emuDeckLaunchers(system)
-    if (options.length === 0) return null
+  launch: ({ exec, installRef, system, romPath, variant, launcherDir }) => {
     // An unknown variant is not silently downgraded to the default: it means a
     // recorded choice no longer exists, and running a game on a different
     // emulator than the one asked for is how a save ends up in the wrong place.
-    const chosen = variant ? options.find((option) => option.id === variant) : options[0]
+    const chosen = chosenLauncher(system, variant)
     if (!chosen) return null
+    // Before the core and the game, where RetroArch reads options whatever
+    // its `getopt` does with arguments after the first that is not one.
+    const appended =
+      chosen.script === RETROARCH_SCRIPT
+        ? ['--appendconfig', joinPath(launcherDir, EMUDECK_RETROARCH_APPEND)]
+        : []
     return [
       ...exec,
       `${installRef}/${chosen.script}`,
+      ...appended,
       ...chosen.args.map((arg) => arg.replace(ROM_PLACEHOLDER, romPath))
     ]
   },
   sandbox: undefined,
-  launchFiles: undefined,
-  sessionSettings: undefined,
+  // A launcher gets the session Galleon gives that emulator directly, over the
+  // arguments the script passes on (ADR 0020, point 3).
+  launchFiles: retroarchSessionFiles,
+  sessionSettings: ({ system, variant }) =>
+    chosenLauncher(system, variant)?.script === RETROARCH_SCRIPT ? retroarchSession() : [],
   sessionHeldBack: undefined,
   sessionIni: undefined,
   launchLog: undefined,
