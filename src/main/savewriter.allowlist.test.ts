@@ -68,6 +68,8 @@ const ALLOWED: Record<string, string> = {
   'main/romm/client.ts': 'firmware in the BIOS folder',
   'main/romm/transfer.ts': 'the staged file a caller names, which for a save is `stageBeside`',
   'main/root.ts': 'moving the app root',
+  'main/rollback.ts':
+    'the build an update replaces, its record beside the image, and the start log it is given',
   'main/selftest.ts': 'the taken self-test request and the summary in the results folder',
   'main/selftestbios.ts':
     "one fixture BIOS in an emulator's sandbox below the test home, and its removal",

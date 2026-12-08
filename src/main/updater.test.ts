@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { UpdatePolicy, UpdateStatus } from '@shared/types'
 import { Updater } from './update.ts'
+import { previousBuild, previousImagePath } from './rollback.ts'
 import { Store } from './store.ts'
 
 /**
@@ -67,6 +68,7 @@ afterEach(() => {
   if (heldCanary === undefined) delete process.env.ROMMIX_CANARY
   else process.env.ROMMIX_CANARY = heldCanary
   delete (globalThis as { BUILD_COMMIT?: string }).BUILD_COMMIT
+  delete (globalThis as { BUILD_DATE?: string }).BUILD_DATE
   resourcesAt(heldResources)
   for (const dir of scratches.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
@@ -457,6 +459,53 @@ describe('downloading it', () => {
     assert.equal((statSync(running).mode & 0o100) !== 0, true)
     // The path RomMix is wired into never gains a version or a suffix.
     assert.equal(existsSync(`${running}.part`), false)
+  })
+
+  test('the build being replaced is kept beside the image, named by its commit and build date', async () => {
+    const running = join(scratch(), image)
+    writeFileSync(running, 'the running build', { mode: 0o755 })
+    process.env.APPIMAGE = running
+    ;(globalThis as { BUILD_COMMIT?: string }).BUILD_COMMIT = `${'c'.repeat(40)}-dirty`
+    ;(globalThis as { BUILD_DATE?: string }).BUILD_DATE = '2026-12-01T10:00:00+00:00'
+    const { updater: subject } = updater()
+    serve((url) => (url.includes('api') ? release('v1.2.0', [image]) : new Response(BODY)))
+
+    await subject.check()
+    await subject.download()
+
+    assert.equal(readFileSync(running, 'utf8'), BODY)
+    assert.equal(readFileSync(previousImagePath(running), 'utf8'), 'the running build')
+    assert.deepEqual(await previousBuild(running), {
+      commit: 'c'.repeat(40),
+      builtAt: '2026-12-01T10:00:00+00:00'
+    })
+  })
+
+  test('a running build with no commit is not kept, since it could not be named', async () => {
+    const running = join(scratch(), image)
+    writeFileSync(running, 'the running build')
+    process.env.APPIMAGE = running
+    const { updater: subject } = updater()
+    serve((url) => (url.includes('api') ? release('v1.2.0', [image]) : new Response(BODY)))
+
+    await subject.check()
+    assert.equal((await subject.download()).state, 'ready')
+    assert.equal(existsSync(previousImagePath(running)), false)
+    assert.equal(await previousBuild(running), null)
+  })
+
+  test('a build that cannot be kept costs the way back, never the update', async () => {
+    // Nothing at the image's path to keep: the update still goes in.
+    const running = join(scratch(), image)
+    process.env.APPIMAGE = running
+    ;(globalThis as { BUILD_COMMIT?: string }).BUILD_COMMIT = 'c'.repeat(40)
+    const { updater: subject } = updater()
+    serve((url) => (url.includes('api') ? release('v1.2.0', [image]) : new Response(BODY)))
+
+    await subject.check()
+    assert.equal((await subject.download()).state, 'ready')
+    assert.equal(readFileSync(running, 'utf8'), BODY)
+    assert.equal(await previousBuild(running), null)
   })
 
   test('an image that is not what was published is deleted rather than installed', async () => {
