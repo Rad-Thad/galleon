@@ -7524,5 +7524,6 @@ Lines the tooling reads (exact forms):
 - Parked: M7-12 (#660), RetroDECK and EmuDeck in the bindings table next. The steps are on #660; no `agent-working` label is held.
 - Stopped with M7-12 onward still eligible; the next part is better started with a fresh context.
 - Notes: init.sh found Docker's daemon down on the VM; this unit needed no Docker. `npx install-electron` exited 1; no unit needed Electron's binary.
+- Notes: this entry's PR (#683) first failed the x64 leg's `pr-body` gate for a body without a `Feature:` line; the body was fixed and this note pushed.
 - Device / acceptance: `pads.flycast` runs at the Deck's next nightly. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 (#660): RetroDECK and EmuDeck, the test that every offered emulator has an entry, then part 3.
