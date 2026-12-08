@@ -7886,3 +7886,11 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: READY-FOR-DEVICE M0-22, M9-01 (`harness.run` on the next Deck nightly with this change). M9-04 waits on Steam's limit, ADR 0017.
 - Next: M8-05 part 2 (#713); adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
 - Notes: a PR's first body lacked its `Feature:` line; `pr-body` reads the body from the event that started the run, so re-running the failed job after editing the body fails the same way, and only a new push carries the edited body.
+
+## 2026-12-08 21:04 UTC session cse_0178hDCC7GhrmLeVqNGDvXjE (routine run)
+
+- Device results: none new since 4dd0617.
+- Previous unit: #719 (the Deck's held power limit: regressions #716, #717, #718), merged at e3ea5974eb19addeccbbaaf59e3986dc69c852c0. Evaluator: PASS on the first review. CI: x64 7:42, arm64 1:43. #716 and #717 wait on the next Deck nightly's `harness.run`. #718 (M9-04) stays open while Steam holds the limit (ADR 0017).
+- Result: this run merged #719.
+- Parked: M8-05 part 2 (#713), as the last run left it, to start in a fresh context. No `agent-working` label is held.
+- Next: M8-05 part 2; `harness.run` on the next Deck nightly; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
