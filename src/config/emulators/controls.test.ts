@@ -22,6 +22,7 @@ import {
   EMUDECK_DOLPHIN_HOTKEYS,
   EMUDECK_FLYCAST_CONFIG,
   EMUDECK_RETROARCH_APPEND,
+  emuDeckLaunchers,
   emudeck
 } from './emudeck/index.ts'
 import { flycastSessionMapping } from './flycast/mapping.ts'
@@ -44,7 +45,8 @@ test('the table names only emulators Galleon offers', () => {
 
 test('every emulator Galleon offers has an entry, but for EmuDeck, which is still to come', () => {
   // EmuDeck's entry lands once each of its launchers with a pad exit is
-  // cleared for the session (ADR 0020, point 1).
+  // cleared for the session (ADR 0020, point 1); BigPEmu and xemu are left
+  // (ADR 0026).
   const missing = EMULATORS.map(({ id }) => id).filter((id) => !(id in EMULATOR_CONTROLS))
   assert.deepEqual(missing, ['emudeck'])
 })
@@ -427,6 +429,21 @@ test("EmuDeck's ScummVM launcher keeps its Global Main Menu off Start for the se
     }),
     ['/e/tools/launchers/scummvm.sh', '--path=/e/roms/scummvm/game', '--auto-detect']
   )
+})
+
+test("EmuDeck's Azahar, Lime3DS, Citra and Xenia launchers take no session: a pad gets nothing of theirs", () => {
+  // Their pad hotkeys are unbound, keyboard only, or off while a game runs (ADR 0026).
+  for (const [system, variant, script] of [
+    ['n3ds', 'azahar', 'azahar.sh'],
+    ['n3ds', 'lime3ds', 'lime3ds.sh'],
+    ['n3ds', 'citra', 'citra.sh'],
+    ['xbox360', 'xenia', 'xenia.sh']
+  ]) {
+    // An unknown variant would take no session either, so each is checked to be offered.
+    assert.equal(emuDeckLaunchers(system).find(({ id }) => id === variant)?.script, script, variant)
+    assert.deepEqual(emudeck.sessionSettings?.({ system, variant }), [], variant)
+    assert.equal(emudeck.sessionIni?.({ system, variant }), null, variant)
+  }
 })
 
 /** Steam's SDL mapping for its virtual pad, with Back (Select) on button 6. */
