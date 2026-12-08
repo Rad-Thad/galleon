@@ -470,8 +470,8 @@ export const emudeck: EmulatorDescriptor = {
     ]
   },
   sandbox: undefined,
-  // Each launcher gets the session Galleon gives that emulator directly, over
-  // the arguments the script passes on (ADR 0020, point 3); RetroArch's so far.
+  // A launcher gets the session Galleon gives that emulator directly, over the
+  // arguments the script passes on (ADR 0020, point 3).
   launchFiles: retroarchSessionFiles,
   sessionSettings: ({ system, variant }) =>
     chosenLauncher(system, variant)?.script === RETROARCH_SCRIPT ? retroarchSession() : [],
