@@ -7863,3 +7863,11 @@ Lines the tooling reads (exact forms):
   - install.sh's tests declare the three README install lines they run (`curl … | bash`, `-s -- --nightly`, `-s -- --add-to-steam`); the `--add-to-steam` test now runs it as the README does, from the stable release. The AppImage-by-hand, chmod, flatpak and log lines are device-only; the canary launch option is no shell command, so its block is `text`.
 - Evidence: `scripts/agent/readme-check.test.ts` 11 (blocks and markers; command extraction; verbatim, declared, never a prefix; missing marker, empty reason, missing file, command not found; anchors with emoji, code and repeats; links from Markdown, images and HTML, never code; relative files, fragments, escapes; repository links against the tree; online set). `node scripts/agent/readme-check.mjs --online` passes on the VM.
 - Next for M8-05 (part 2): the player's README content the description lists (Decky install and update from Game Mode, Game Mode setup, SD card, saves with Argosy, recovery, troubleshooting at 4:3, how to report a problem), held by this guard; then `passes`.
+
+## 2026-12-08 20:01 UTC session cse_0178hDCDNku8fHgWBCyw6aeX (routine run)
+
+- Device results: none new since 2375de4.
+- Previous unit: #714 (M8-05 part 1, the README guard), merged at e3be88a7deda95e53ad6ac3d64996bc1a5872226. Evaluator: PASS on the first review (its note on a schedule named in a nightly comment fixed before merging). CI: x64 7:36, arm64 1:46.
+- Result: this run merged #711 and #712 (M3-01, READY-FOR-ACCEPTANCE) and #714 (M8-05 part 1).
+- Parked: M8-05 part 2 (#713), the player content of the README, with the steps on the issue. It needs a fresh read of several features (SD card, Argosy saves, recovery, Decky), better started with a fresh context than at the end of this one. No `agent-working` label is held.
+- Next: M8-05 part 2; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
