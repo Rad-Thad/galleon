@@ -7423,3 +7423,18 @@ Lines the tooling reads (exact forms):
 - This entry's first push failed the PR-body gate for want of a `Feature: none (<why>)` line, and editing the body does not run CI again, so the note was pushed again.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2e-b (#660).
+
+## 2026-12-07 23:50 UTC session cse_0178hDCBog2q22tkbZwoPNwY (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2e-b (tracking #660), this PR: `src/config/emulators/flycast/sdl.ts`, Flycast's default pad layout rebuilt from Steam's SDL mapping (ADR 0019, point 4).
+  - `parseSdlControllerConfig` reads `SDL_GAMECONTROLLERCONFIG` as SDL2 reads that variable: one mapping per line, a later line for a GUID replacing an earlier one, a repeated field answering with its first value, and no `platform:` filter (SDL applies that only to mapping files).
+  - `sdlGuidIds` and `sdlMappingForPad`: a pad's mapping by its name, else by the vendor and product its GUID carries, and none when two fit.
+  - `flycastDefaultMapping` rebuilds what Flycast v2.7's `DefaultInputMapping` makes (read as spec), with `set_button` and `set_axis` replacing what they overlap, as the file Flycast saves. `flycastSessionDefaultMapping` passes it through the session copy, so the menu leaves Select for L3+R3 when `sdlSticks` finds both stick buttons.
+  - Nothing calls it yet.
+- The evaluator's first review failed it for a `platform:` filter that SDL does not apply to this variable; fixed.
+- Evidence: `sdl.test.ts` 11 pass. check.sh green (3849 pass, coverage 97.61/94.67/95.89) except `test:install` (the VM's rm guard, which fails the same on main; CI runs it).
+- CI wall time: in the next entry.
+- Evaluator: in the PR.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2e-c (#660): the session mapping folder in Flycast's descriptor.
