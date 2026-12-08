@@ -7685,3 +7685,16 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2n (#660): Cemu, Azahar, xemu, RPCS3, Ryujinx, ScummVM, BigPEmu, Xenia and Flycast's EmuDeck mappings, then `EMULATOR_CONTROLS.emudeck`.
+
+## 2026-12-08 11:30 UTC session cse_0178hDCCMtHBWghNQPjZKDPi (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2n (tracking #660), this PR: ADR 0024, EmuDeck's ScummVM menu kept off Start for a session, and five more of EmuDeck's launchers read.
+  - ScummVM opens its Global Main Menu on Start by its own default (`DefaultEventManager::getGlobalKeymap`, v2.9.1), which holding Start for the exit presses first. `scummvm.sh` launches set `[keymapper] keymap_global_MENU = C+F5` in the flatpak's `scummvm.ini`, journalled and taken out again after. The game's own menu stays on L1.
+  - EmuDeck's Flycast mapping puts `btn_menu` on Select (joystick button 6 of an X-Box 360 pad), as Flycast's default does: it needs ADR 0019's session, a later part.
+  - Cemu (pad hotkeys unbound by default), Ryujinx (keyboard hotkeys) and RPCS3 (PS button on Home) give a pad nothing that collides.
+- Evidence: `controls.test.ts` 1 new; `inioverlay.test.ts` 1 new (the key added under `[keymapper]`, the file back byte for byte after ScummVM rewrites it); EmuDeck launch snapshot changes for scummvm only. check.sh: 3907 unit tests pass, coverage 97.65/94.67/95.88. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: PASS on the first review (check.sh rerun: 3907/3907, licence guard OK).
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2o (#660): EmuDeck's Flycast through ADR 0019's mapping folder; then Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu.

@@ -395,6 +395,31 @@ test("EmuDeck's RMG launcher gets its pad shutdown cleared in its first pad's pr
   )
 })
 
+test("EmuDeck's ScummVM launcher keeps its Global Main Menu off Start for the session", () => {
+  // ScummVM's own default opens the menu on Start, which holding Start presses first.
+  assert.equal(exitCollisions({ buttons: ['start'], hold: false }).length, 2)
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'scummvm' }), [
+    { section: 'keymapper', key: 'keymap_global_MENU', value: 'C+F5' }
+  ])
+  // The flatpak EmuDeck runs, below the home folder.
+  assert.deepEqual(emudeck.sessionIni?.({ system: 'scummvm' }), {
+    base: 'home',
+    path: '.var/app/org.scummvm.ScummVM/config/scummvm/scummvm.ini'
+  })
+  // Its arguments are the launcher's own: nothing of the session.
+  assert.deepEqual(
+    emudeck.launch({
+      exec: [],
+      installRef: '/e/tools/launchers',
+      system: 'scummvm',
+      romPath: '/e/roms/scummvm/game',
+      launcherDir: '/galleon/launch',
+      session: emudeck.sessionSettings?.({ system: 'scummvm' })
+    }),
+    ['/e/tools/launchers/scummvm.sh', '--path=/e/roms/scummvm/game', '--auto-detect']
+  )
+})
+
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {
   assert.deepEqual(edenCombo('L+Plus+Minus'), { buttons: ['l1', 'start', 'select'], hold: false })
   assert.deepEqual(edenCombo('Home+A'), { buttons: ['home', 'b'], hold: false })
