@@ -113,6 +113,16 @@ function withValue(text: string, section: string, key: string, value: string | n
 }
 
 /**
+ * Whether a key still holds what the session set. A key set empty is still
+ * the session's when it has gone: an emulator that rewrites its file can
+ * leave out a binding that is not bound, and what the player sees is the
+ * same, so the value from before the session comes back.
+ */
+function stillSet(now: string | null, set: string): boolean {
+  return now === set || (set === '' && now === null)
+}
+
+/**
  * Put back what a journal recorded and remove it: each key that still holds
  * the value Galleon set takes the player's again. Nothing to do when there is
  * no journal. Returns how many keys were put back and how many the player had
@@ -133,7 +143,7 @@ export async function restoreOverlay(
       if (text === null) continue
       let next = text
       for (const entry of file.keys) {
-        if (readSetting(next, entry.section, entry.key) !== entry.set) {
+        if (!stillSet(readSetting(next, entry.section, entry.key), entry.set)) {
           kept += 1
           continue
         }

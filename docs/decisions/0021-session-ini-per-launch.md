@@ -18,11 +18,13 @@ EmuDeck's Dolphin `Hotkeys.ini` (`configs/org.DolphinEmu.dolphin-emu/config/dolp
 2. The launcher overlays the file when there is one. When the descriptor has a `sessionIni` and this launch's answer is null, it still puts back what an earlier session left, as it does with nothing to set.
 3. A session file may be `home` based, for a manager's emulator kept in a flatpak's own folder; the session tests allow `home` only below `.var/app/`. A sandboxed self-test launch still sets none.
 4. EmuDeck's Dolphin launcher (`dolphin-emu.sh`, GameCube and Wii) takes a session in that flatpak's `Hotkeys.ini`: `General/Exit` and `General/Stop` in `[Hotkeys]` are set empty, which Dolphin reads as a hotkey that is not bound (a missing key would take Dolphin's default instead). They are journalled before and put back after. Its other hotkeys stay EmuDeck's (ADR 0020, point 4).
+5. EmuDeck's DuckStation (`duckstation.sh`) and PCSX2 (`pcsx2-qt.sh`) launchers take theirs the same way: `[Hotkeys] PowerOff` empty in DuckStation's `settings.ini` (XDG data) and `[Hotkeys] ShutdownVM` empty in PCSX2's `inis/PCSX2.ini` (XDG config), the files of the AppImages EmuDeck installs (`DuckStation_configFile`, `PCSX2QT_configFile` in its `functions/EmuScripts/` at `d181675`). Both exits are Select with Start there.
+6. A key the session set empty is still the session's at the restore when it has gone from the file: an emulator that rewrites its file can leave out a binding that is not bound (Dolphin's `IniFile` drops a key holding its default). The value from before the session comes back. A key the player bound during the session stays theirs.
 
 ## Consequences
 
 - Under EmuDeck's Dolphin, Select with Start and Select with Y do nothing, and Galleon's exit is the pad's one way out.
 - EmuDeck's `Device` rewrite lands between the overlay and the restore. It touches no key the session set, so both keys come back to EmuDeck's values and the `Device` line keeps what EmuDeck wrote.
-- The other EmuDeck standalones (DuckStation, PCSX2, Eden and Citron) can take their session in their own files the same way, one launcher per part.
+- EmuDeck's Eden and Citron can take their session in their own files the same way. A PCSX2 EmuDeck still runs from its old flatpak has no file at the AppImage's path, so that launch keeps EmuDeck's exit.
 - Proved in CI against fixtures built only from the keys named above; neither device has EmuDeck.
 - Option not taken: a second, per-variant field beside `sessionIni`. Two fields would let a launch name two files, which the journal and the tests would then have to cover for no launcher that needs it.

@@ -1982,8 +1982,17 @@
       "/roms/psx/game.bin"
     ],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "PowerOff",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "data",
+      "path": "duckstation/settings.ini"
+    },
     "settingsEdits": []
   },
   "psx/duckstation": {
@@ -1996,8 +2005,17 @@
       "/roms/psx/game.bin"
     ],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "PowerOff",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "data",
+      "path": "duckstation/settings.ini"
+    },
     "settingsEdits": []
   },
   "ps2": {
@@ -2010,8 +2028,17 @@
       "/roms/ps2/game.bin"
     ],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "ShutdownVM",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "PCSX2/inis/PCSX2.ini"
+    },
     "settingsEdits": []
   },
   "ps2/pcsx2": {
@@ -2024,8 +2051,17 @@
       "/roms/ps2/game.bin"
     ],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Hotkeys",
+        "key": "ShutdownVM",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "PCSX2/inis/PCSX2.ini"
+    },
     "settingsEdits": []
   },
   "ps3": {

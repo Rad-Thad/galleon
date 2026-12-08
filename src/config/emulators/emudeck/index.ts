@@ -355,9 +355,6 @@ function retroarchSession(): readonly SessionSetting[] {
  */
 const RETROARCH_LAUNCH_SETTINGS = 'config_save_on_exit = "false"\n'
 
-/** EmuDeck's Dolphin launcher, which runs Dolphin's flatpak with the arguments given. */
-const DOLPHIN_SCRIPT = 'dolphin-emu.sh'
-
 /**
  * The hotkeys of the Dolphin EmuDeck runs (`flatpak run
  * org.DolphinEmu.dolphin-emu`). Dolphin reads them from this file and nowhere
@@ -370,25 +367,51 @@ export const EMUDECK_DOLPHIN_HOTKEYS: DirSpec = {
   path: '.var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini'
 }
 
+/** A standalone launcher's session: the emulator's own file, and what it sets there. */
+interface StandaloneSession {
+  ini: DirSpec
+  settings: readonly SessionSetting[]
+}
+
+/** Each key in `section` set empty, which each of these emulators reads as not bound. */
+function cleared(section: string, keys: readonly string[]): readonly SessionSetting[] {
+  return keys.map((key) => ({ section, key, value: '' }))
+}
+
 /**
- * EmuDeck's Dolphin leaves a game on Select with Start (`General/Exit`),
- * which collides with both of Galleon's exits, and stops it on Select with a
- * face button (`General/Stop`), which under `-b` closes Dolphin behind
- * Galleon's back. The session clears both: Dolphin reads an empty value as
- * a hotkey that is not bound, where a missing key would take its default.
- * Its other hotkeys stay EmuDeck's (ADR 0020, point 4).
+ * The standalone launchers whose emulator EmuDeck gives a pad exit, by
+ * script, and the session that clears it in the emulator's own file, the
+ * only place each reads its hotkeys from (ADR 0021). Each exit is Select,
+ * EmuDeck's hotkey button, with Start, which collides with both of Galleon's
+ * exits. The other hotkeys stay EmuDeck's (ADR 0020, point 4).
+ *
+ * - Dolphin also stops on Select with a face button (`General/Stop`), which
+ *   under `-b` closes Dolphin behind Galleon's back. A missing key would take
+ *   Dolphin's default, so the keys are kept, empty.
+ * - DuckStation and PCSX2 are the AppImages EmuDeck installs, which keep their
+ *   settings in the XDG data and config folders (`DuckStation_configFile`,
+ *   `PCSX2QT_configFile` in EmuDeck's scripts). A PCSX2 EmuDeck still runs
+ *   from its old flatpak has no file there, so its session sets nothing.
  */
-const DOLPHIN_SESSION: readonly SessionSetting[] = ['General/Exit', 'General/Stop'].map((key) => ({
-  section: 'Hotkeys',
-  key,
-  value: ''
-}))
+const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
+  'dolphin-emu.sh': {
+    ini: EMUDECK_DOLPHIN_HOTKEYS,
+    settings: cleared('Hotkeys', ['General/Exit', 'General/Stop'])
+  },
+  'duckstation.sh': {
+    ini: { base: 'data', path: 'duckstation/settings.ini' },
+    settings: cleared('Hotkeys', ['PowerOff'])
+  },
+  'pcsx2-qt.sh': {
+    ini: { base: 'config', path: 'PCSX2/inis/PCSX2.ini' },
+    settings: cleared('Hotkeys', ['ShutdownVM'])
+  }
+}
 
 /** The session a launcher's emulator takes, by the script that runs it. */
 function launcherSession(script: string | undefined): readonly SessionSetting[] {
   if (script === RETROARCH_SCRIPT) return retroarchSession()
-  if (script === DOLPHIN_SCRIPT) return DOLPHIN_SESSION
-  return []
+  return (script && STANDALONE_SESSIONS[script]?.settings) || []
 }
 
 /** The appended config for a launch through `retroarch.sh`, and nothing for any other. */
@@ -513,10 +536,12 @@ export const emudeck: EmulatorDescriptor = {
   sessionSettings: ({ system, variant }) =>
     launcherSession(chosenLauncher(system, variant)?.script),
   sessionHeldBack: undefined,
-  // Only Dolphin's launcher takes its session in a file; RetroArch's takes it
-  // on the command line.
-  sessionIni: ({ system, variant }) =>
-    chosenLauncher(system, variant)?.script === DOLPHIN_SCRIPT ? EMUDECK_DOLPHIN_HOTKEYS : null,
+  // A standalone's session goes into its own file; RetroArch's goes on the
+  // command line.
+  sessionIni: ({ system, variant }) => {
+    const script = chosenLauncher(system, variant)?.script
+    return (script && STANDALONE_SESSIONS[script]?.ini) || null
+  },
   launchLog: undefined,
   padNamesFromOutput: undefined,
   padDefaultedFromOutput: undefined,
