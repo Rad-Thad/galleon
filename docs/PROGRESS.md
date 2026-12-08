@@ -7872,7 +7872,7 @@ Lines the tooling reads (exact forms):
 - Parked: M8-05 part 2 (#713), the player content of the README, with the steps on the issue. It needs a fresh read of several features (SD card, Argosy saves, recovery, Decky), better started with a fresh context than at the end of this one. No `agent-working` label is held.
 - Next: M8-05 part 2; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
 
-## 2026-12-08 20:55 UTC session cse_0178hDCC7GhrmLeVqNGDvXjE (routine run)
+## 2026-12-08 20:47 UTC session cse_0178hDCC7GhrmLeVqNGDvXjE (routine run)
 
 - Device results: one new Deck run, of main after #712. No safety failures (`safety.owner-state`, `safety.server-readonly` pass). Two checks newly failing, so three features go back to `passes: false` (`--apply`, regression issues #716, #717, #718):
   - DEVICE-RESULTS 4dd0617fc5a29301d54b8c02f96a718297ea73c9@deck complete
