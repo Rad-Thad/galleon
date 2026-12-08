@@ -405,7 +405,7 @@ function cleared(section: string, keys: readonly string[]): readonly SessionSett
  * - PPSSPP is the flatpak EmuDeck installs. Its SDL input sends Select and
  *   Start as its ninth and tenth buttons (`SDLJoystick::getKeycodeForButton`),
  *   the two EmuDeck's `Exit App` holds. An empty mapping is one PPSSPP reads as
- *   not bound, where a missing one would take its default (`KeyMap::LoadFromIni`).
+ *   not bound (`KeyMap::LoadFromIni`).
  */
 const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'dolphin-emu.sh': {
