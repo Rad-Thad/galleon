@@ -7773,3 +7773,7 @@ Lines the tooling reads (exact forms):
   - Every other listed feature waits on the Deck or the acceptance session.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
 - Next: ingest the next Deck nightly (M2-17's `saves.journal`), then M3-01 if M2-17 passes; adopt #579's default on 2026-12-09.
+
+## 2026-12-08 15:35 UTC session cse_0178hDCCKqkFgyMdw6gtadTc (routine run)
+
+- Device results: none new since 559ded2. Stopped: nothing is eligible; M2-17's `saves.journal` (then M3-01) waits on the Deck, whose bridge last skipped `not on the charger` (last seen 2026-12-07 02:01 UTC); M7-12 part 2q still cannot fetch BigPEmu (HTTP 409) and waits on #702. Notified: M2-17 waits on the Deck; bridge skip `not on the charger`.
