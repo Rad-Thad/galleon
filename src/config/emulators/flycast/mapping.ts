@@ -47,6 +47,15 @@ export function flycastPadNamesFromLog(log: string): string[] {
   return names
 }
 
+/**
+ * The pad a mapping file was saved for (`[emulator] mapping_name`), or null
+ * when it names none.
+ */
+export function flycastMappingName(text: string): string | null {
+  const name = parseIni(text).get('emulator')?.get('mapping_name')
+  return name === undefined || name === '' ? null : name
+}
+
 /** A mapping file as Flycast's ini reader keeps it: sections of keys, the last value winning. */
 type IniSections = Map<string, Map<string, string>>
 

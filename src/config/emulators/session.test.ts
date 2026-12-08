@@ -159,6 +159,8 @@ test("Flycast takes a session's settings as -config values before the game", () 
     'config:rend.Resolution=960',
     '-config',
     'audio:backend=auto',
+    '-config',
+    'config:Dreamcast.MappingsPath=/galleon/launch/mappings',
     '/roms/game.bin'
   ])
 })

@@ -334,6 +334,13 @@ export type LaunchFilesContext = Pick<
    * built without the player's settings.
    */
   player?: Pick<SaveContext, 'home' | 'configDir' | 'env' | 'romPath'>
+  /**
+   * The SDL controller mappings Galleon's environment hands to the programs
+   * it starts (`SDL_GAMECONTROLLERCONFIG`, which Steam sets for the games it
+   * starts), for a file built from a pad's layout (ADR 0019). Absent when
+   * the environment has none.
+   */
+  sdlControllerConfig?: string
 }
 
 /**
@@ -404,6 +411,13 @@ export interface LaunchFile {
   /** A plain file name, never a path. */
   name: string
   content: string
+  /**
+   * A plain folder name in `launcherDir` the file goes in, for an emulator
+   * that reads a whole folder, such as Flycast's pad mappings. Every such
+   * folder is removed before a launch writes its files, so nothing an earlier
+   * session left there, or the emulator saved there, is read again.
+   */
+  folder?: string
 }
 
 /**
