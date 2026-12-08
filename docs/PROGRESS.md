@@ -7599,3 +7599,16 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2j (#660): EmuDeck's DuckStation (`PowerOff`) and PCSX2 (`ShutdownVM`) launchers through their own files.
+
+## 2026-12-08 07:20 UTC session cse_0178hDCAPxzGtGKCEBu86XJc (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #689 (M7-12 part 2i, ADR 0021), merged at 7eda0cb2c727cf9655d6db8b99eac9e01ca34bd2. Evaluator: PASS on the first review. CI: x64 8:43, arm64 1:38 (an earlier run failed the PR-body check, which wants a `Feature:` line; the body was fixed).
+- Worked on: M7-12 part 2j (tracking #660), this PR: EmuDeck's DuckStation and PCSX2 launchers cleared in their own files (ADR 0021 points 5 and 6).
+  - `duckstation.sh`: `[Hotkeys] PowerOff` empty in `duckstation/settings.ini` (data); `pcsx2-qt.sh`: `[Hotkeys] ShutdownVM` empty in `PCSX2/inis/PCSX2.ini` (config). Read as spec at EmuDeck `d181675`. The standalone sessions are one table by script.
+  - The restore puts back a key the session set empty when an emulator's rewrite left it out (the evaluator's note on #689); a key the player bound stays theirs.
+- Evidence: `controls.test.ts` 1 new; `inioverlay.test.ts` 2 new (the first failed before the restore fix); EmuDeck launch snapshot changes for psx and ps2 only.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2k (#660): EmuDeck's Eden and Citron (`Minus+Plus`), then `EMULATOR_CONTROLS.emudeck`.

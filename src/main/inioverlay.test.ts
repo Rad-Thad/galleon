@@ -300,3 +300,28 @@ test('a session ini below the home folder is found there, and one with no folder
   assert.equal(sessionIniPath({ base: 'data', path: 'a.ini' }, emulator, '/h'), null)
   assert.equal(sessionIniPath({ base: 'library', path: 'a.ini' }, emulator, '/h'), null)
 })
+
+test('a key set empty that the emulator leaves out when it rewrites its file comes back', async () => {
+  const hotkeys = join(root, 'emu', 'Hotkeys.ini')
+  const player = '[Hotkeys]\nGeneral/Stop = @(Back+`Button W`)\nGeneral/Exit = @(Back+Start)\n'
+  writeFileSync(hotkeys, player)
+  const keys = emudeck.sessionSettings?.({ system: 'gc' }) ?? []
+  await applyOverlay(journal, [{ path: hotkeys, keys }], backups)
+  // Dolphin saves a hotkey that is not bound by leaving it out.
+  writeFileSync(hotkeys, '[Hotkeys]\n')
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 2, kept: 0 })
+  const after = readFileSync(hotkeys, 'utf8')
+  assert.equal(readSetting(after, 'Hotkeys', 'General/Exit'), '@(Back+Start)')
+  assert.equal(readSetting(after, 'Hotkeys', 'General/Stop'), '@(Back+`Button W`)')
+})
+
+test('a key set empty that the player bound during the session is theirs', async () => {
+  const hotkeys = join(root, 'emu', 'settings.ini')
+  writeFileSync(hotkeys, '[Hotkeys]\nPowerOff = SDL-0/Back & SDL-0/Start\n')
+  const keys = emudeck.sessionSettings?.({ system: 'psx' }) ?? []
+  await applyOverlay(journal, [{ path: hotkeys, keys }], backups)
+  assert.equal(readSetting(readFileSync(hotkeys, 'utf8'), 'Hotkeys', 'PowerOff'), '')
+  writeFileSync(hotkeys, '[Hotkeys]\nPowerOff = Keyboard/F12\n')
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 0, kept: 1 })
+  assert.equal(readSetting(readFileSync(hotkeys, 'utf8'), 'Hotkeys', 'PowerOff'), 'Keyboard/F12')
+})

@@ -243,6 +243,45 @@ test("EmuDeck's Dolphin launcher gets its pad exit and stop cleared in Dolphin's
   assert.deepEqual(emudeck.sessionSettings?.({ system: 'gc', variant: 'gone' }), [])
 })
 
+test("EmuDeck's DuckStation and PCSX2 launchers get their pad exit cleared in their own files", () => {
+  // EmuDeck's `PowerOff` and `ShutdownVM`, Select with Start, collide with both exits.
+  assert.equal(exitCollisions({ buttons: ['select', 'start'], hold: false }).length, 2)
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'psx' }), [
+    { section: 'Hotkeys', key: 'PowerOff', value: '' }
+  ])
+  assert.deepEqual(emudeck.sessionIni?.({ system: 'psx' }), {
+    base: 'data',
+    path: 'duckstation/settings.ini'
+  })
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'ps2' }), [
+    { section: 'Hotkeys', key: 'ShutdownVM', value: '' }
+  ])
+  assert.deepEqual(emudeck.sessionIni?.({ system: 'ps2', variant: 'pcsx2' }), {
+    base: 'config',
+    path: 'PCSX2/inis/PCSX2.ini'
+  })
+  // Their arguments are the launcher's own: nothing of the session.
+  for (const [system, script] of [
+    ['psx', 'duckstation.sh'],
+    ['ps2', 'pcsx2-qt.sh']
+  ] as const) {
+    assert.deepEqual(
+      emudeck.launch({
+        exec: [],
+        installRef: '/e/tools/launchers',
+        system,
+        romPath: '/e/roms/game.chd',
+        launcherDir: '/galleon/launch',
+        session: emudeck.sessionSettings?.({ system })
+      }),
+      [`/e/tools/launchers/${script}`, '-batch', '-fullscreen', '-nogui', '/e/roms/game.chd']
+    )
+  }
+  // A standalone with no pad exit of EmuDeck's takes no file.
+  assert.equal(emudeck.sessionIni?.({ system: 'psp' }), null)
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'psp' }), [])
+})
+
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {
   assert.deepEqual(edenCombo('L+Plus+Minus'), { buttons: ['l1', 'start', 'select'], hold: false })
   assert.deepEqual(edenCombo('Home+A'), { buttons: ['home', 'b'], hold: false })
