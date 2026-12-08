@@ -2059,7 +2059,13 @@
     "settingsEdits": []
   },
   "dreamcast/flycast-standalone": {
-    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/dreamcast/game.bin"],
+    "argv": [
+      "/run/emulator",
+      "/opt/install/flycast.sh",
+      "-config",
+      "config:Dreamcast.MappingsPath=/galleon/launch/mappings",
+      "/roms/dreamcast/game.bin"
+    ],
     "launchFiles": [],
     "session": [],
     "sessionIni": null,
@@ -2138,35 +2144,65 @@
     "settingsEdits": []
   },
   "naomi/flycast-standalone": {
-    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi/game.bin"],
+    "argv": [
+      "/run/emulator",
+      "/opt/install/flycast.sh",
+      "-config",
+      "config:Dreamcast.MappingsPath=/galleon/launch/mappings",
+      "/roms/naomi/game.bin"
+    ],
     "launchFiles": [],
     "session": [],
     "sessionIni": null,
     "settingsEdits": []
   },
   "naomi2": {
-    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi2/game.bin"],
+    "argv": [
+      "/run/emulator",
+      "/opt/install/flycast.sh",
+      "-config",
+      "config:Dreamcast.MappingsPath=/galleon/launch/mappings",
+      "/roms/naomi2/game.bin"
+    ],
     "launchFiles": [],
     "session": [],
     "sessionIni": null,
     "settingsEdits": []
   },
   "naomi2/flycast-standalone": {
-    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/naomi2/game.bin"],
+    "argv": [
+      "/run/emulator",
+      "/opt/install/flycast.sh",
+      "-config",
+      "config:Dreamcast.MappingsPath=/galleon/launch/mappings",
+      "/roms/naomi2/game.bin"
+    ],
     "launchFiles": [],
     "session": [],
     "sessionIni": null,
     "settingsEdits": []
   },
   "atomiswave": {
-    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/atomiswave/game.bin"],
+    "argv": [
+      "/run/emulator",
+      "/opt/install/flycast.sh",
+      "-config",
+      "config:Dreamcast.MappingsPath=/galleon/launch/mappings",
+      "/roms/atomiswave/game.bin"
+    ],
     "launchFiles": [],
     "session": [],
     "sessionIni": null,
     "settingsEdits": []
   },
   "atomiswave/flycast-standalone": {
-    "argv": ["/run/emulator", "/opt/install/flycast.sh", "/roms/atomiswave/game.bin"],
+    "argv": [
+      "/run/emulator",
+      "/opt/install/flycast.sh",
+      "-config",
+      "config:Dreamcast.MappingsPath=/galleon/launch/mappings",
+      "/roms/atomiswave/game.bin"
+    ],
     "launchFiles": [],
     "session": [],
     "sessionIni": null,

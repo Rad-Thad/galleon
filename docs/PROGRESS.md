@@ -7709,3 +7709,16 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2o (#660): EmuDeck's Flycast session, then Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu, then `EMULATOR_CONTROLS.emudeck`.
+
+## 2026-12-08 11:40 UTC session cse_0178hDCC7jjNStAjSz7x2M7S (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions; #542 waits for ten Deck runs in a row.
+- Worked on: M7-12 part 2o (tracking #660), this PR: ADR 0025, EmuDeck's Flycast gets Flycast's session mapping folder.
+  - `flycast.sh` launches pass `-config config:Dreamcast.MappingsPath=<launch folder>/mappings` before the game, with the folder built from the flatpak's own `mappings/` and Steam's SDL mapping (ADR 0019). EmuDeck learns pad names from Flycast's log; no `pads.emudeck` check, since neither device has EmuDeck.
+  - A pad Flycast named takes the player's file of its own file name, whatever its `mapping_name` says: EmuDeck's `SDL_Microsoft X-Box 360 pad 0.cfg` says `Steam Virtual Gamepad`, and Flycast loads by file name. Amends ADR 0019, point 4.
+  - NAOMI and Atomiswave read `_arcade` files first; EmuDeck's for the Deck's pad has no menu bind, and it has none for Steam's pad.
+- Evidence: `controls.test.ts` 1 new; `padfiles.test.ts` 1 new (fails before the `playerMappings` change); EmuDeck launch snapshot changes for `flycast.sh` only. check.sh: 3909 unit tests pass, coverage 97.65/94.67/95.85. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2p (#660): Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu, then `EMULATOR_CONTROLS.emudeck`.

@@ -18,7 +18,16 @@ import { EMULATORS } from './index.ts'
 import { eden } from './eden/index.ts'
 import { retroarch } from './retroarch/index.ts'
 import { retrodeck } from './retrodeck/index.ts'
-import { EMUDECK_DOLPHIN_HOTKEYS, EMUDECK_RETROARCH_APPEND, emudeck } from './emudeck/index.ts'
+import {
+  EMUDECK_DOLPHIN_HOTKEYS,
+  EMUDECK_FLYCAST_CONFIG,
+  EMUDECK_RETROARCH_APPEND,
+  emudeck
+} from './emudeck/index.ts'
+import { flycastSessionMapping } from './flycast/mapping.ts'
+import { FLYCAST_SESSION_MAPPINGS } from './flycast/padfiles.ts'
+import { flycastSessionDefaultMapping, parseSdlControllerConfig } from './flycast/sdl.ts'
+import type { SaveEnvironment } from './savepaths.ts'
 
 test('no emulator binding collides with the exit combo', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
@@ -418,6 +427,126 @@ test("EmuDeck's ScummVM launcher keeps its Global Main Menu off Start for the se
     }),
     ['/e/tools/launchers/scummvm.sh', '--path=/e/roms/scummvm/game', '--auto-detect']
   )
+})
+
+/** Steam's SDL mapping for its virtual pad, with Back (Select) on button 6. */
+const STEAM_PAD =
+  '03000000de280000ff11000001000000,Steam Virtual Gamepad,a:b0,b:b1,back:b6,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b8,leftshoulder:b4,leftstick:b9,lefttrigger:a2,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b10,righttrigger:a5,rightx:a3,righty:a4,start:b7,x:b2,y:b3,platform:Linux,'
+
+/** A machine holding only `files`, by absolute path. */
+function filesOnly(files: Record<string, string>): SaveEnvironment {
+  return {
+    exists: (path) => path in files,
+    dirs: () => [],
+    files: (path) =>
+      Object.keys(files)
+        .filter((file) => file.startsWith(`${path}/`) && !file.slice(path.length + 1).includes('/'))
+        .map((file) => file.slice(path.length + 1)),
+    text: (path) => files[path] ?? null,
+    head: () => null,
+    newest: () => 0
+  }
+}
+
+test("EmuDeck's Flycast launcher gets Flycast's session mapping folder, its menu off Select", () => {
+  // EmuDeck's mappings, like Flycast's default, open the menu on Select,
+  // which Select with Start presses first.
+  assert.equal(exitCollisions({ buttons: ['select'], hold: false }).length, 1)
+  // A layout of EmuDeck's in the flatpak's own folder, below the home folder.
+  const own = [
+    '[digital]',
+    'bind0 = 0:btn_a',
+    'bind1 = 6:btn_menu',
+    'bind2 = 7:btn_start',
+    '',
+    '[emulator]',
+    'mapping_name = Steam Virtual Gamepad',
+    'version = 3',
+    ''
+  ].join('\n')
+  const home = '/home/p'
+  const env = filesOnly({
+    [`${home}/${EMUDECK_FLYCAST_CONFIG}/mappings/SDL_Steam Virtual Gamepad.cfg`]: own
+  })
+  const files = (system: string, variant: string | undefined, padNames: string[] = []) =>
+    emudeck.launchFiles?.({
+      system,
+      variant,
+      session: emudeck.sessionSettings?.({ system, variant }),
+      launcherDir: '/galleon/launch',
+      player: { home, configDir: `${home}/.config`, env, romPath: '/e/roms/game' },
+      sdlControllerConfig: STEAM_PAD,
+      padNames
+    })
+  const [steam] = parseSdlControllerConfig(STEAM_PAD)
+  const session = {
+    name: 'SDL_Steam Virtual Gamepad.cfg',
+    folder: FLYCAST_SESSION_MAPPINGS,
+    content: flycastSessionMapping(own, { l3: 9, r3: 10 })
+  }
+  assert.ok(session.content?.includes('9,10:btn_menu'))
+  assert.ok(!session.content?.includes('6:btn_menu'))
+  for (const system of ['dreamcast', 'naomi', 'naomi2', 'atomiswave']) {
+    assert.deepEqual(files(system, 'flycast-standalone'), [session], system)
+  }
+  // EmuDeck's default for the Dreamcast is RetroArch's core, which takes
+  // RetroArch's session and no mapping folder.
+  assert.ok(files('dreamcast', undefined)?.every(({ folder }) => folder === undefined))
+  assert.deepEqual(files('psx', undefined), [])
+  // A pad an earlier session named, with no file of EmuDeck's, gets
+  // Flycast's default from Steam's mapping.
+  const steamOnly = (padNames: string[]) =>
+    emudeck.launchFiles?.({
+      system: 'naomi2',
+      launcherDir: '/galleon/launch',
+      player: { home, configDir: `${home}/.config`, env: filesOnly({}), romPath: '/e/roms/g' },
+      sdlControllerConfig: STEAM_PAD,
+      padNames
+    })
+  assert.deepEqual(steamOnly(['Steam Virtual Gamepad']), [
+    {
+      name: 'SDL_Steam Virtual Gamepad.cfg',
+      folder: FLYCAST_SESSION_MAPPINGS,
+      content: flycastSessionDefaultMapping(steam)
+    }
+  ])
+  assert.deepEqual(steamOnly([]), [])
+  // The launcher passes the folder on to Flycast, before the game.
+  assert.deepEqual(
+    emudeck.launch({
+      exec: [],
+      installRef: '/e/tools/launchers',
+      system: 'atomiswave',
+      romPath: '/e/roms/atomiswave/game.zip',
+      launcherDir: '/galleon/launch'
+    }),
+    [
+      '/e/tools/launchers/flycast.sh',
+      '-config',
+      `config:Dreamcast.MappingsPath=/galleon/launch/${FLYCAST_SESSION_MAPPINGS}`,
+      '/e/roms/atomiswave/game.zip'
+    ]
+  )
+  // A launch folder Flycast would read as two folders gets none.
+  assert.deepEqual(
+    emudeck.launch({
+      exec: [],
+      installRef: '/e/tools/launchers',
+      system: 'naomi',
+      variant: 'flycast-standalone',
+      romPath: '/e/roms/naomi/game.zip',
+      launcherDir: '/galleon;launch'
+    }),
+    ['/e/tools/launchers/flycast.sh', '/e/roms/naomi/game.zip']
+  )
+  // EmuDeck's Flycast names its pads as Galleon's does, for the next launch.
+  assert.deepEqual(
+    emudeck.padNamesFromOutput?.(
+      "SDL: Opened joystick 0 on port 0: 'Steam Virtual Gamepad' unique_id=sdl_steam"
+    ),
+    ['Steam Virtual Gamepad']
+  )
+  assert.equal(emudeck.padDefaultedFromOutput, undefined)
 })
 
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {
