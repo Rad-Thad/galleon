@@ -70,6 +70,7 @@ const FIELD_ORDER = [
   'sessionIni',
   'launchLog',
   'padNamesFromOutput',
+  'padDefaultedFromOutput',
   'settingsEdits',
   'extras',
   'commands'

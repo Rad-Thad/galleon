@@ -369,6 +369,7 @@ describe('device-bundle: requests and payloads', () => {
       'exit.ppsspp',
       'launch.flycast',
       'exit.flycast',
+      'pads.flycast',
       'launch.melonds',
       'exit.melonds'
     ]) {

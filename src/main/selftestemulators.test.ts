@@ -648,6 +648,19 @@ describe('the device process', () => {
     assert.equal(Number(group), started.pid)
   })
 
+  test('the output of a plan started with a reader comes a line at a time, from both streams', async () => {
+    const lines: string[] = []
+    const started = startPlan(
+      runPlan(scratch(), ['/bin/sh', '-c', 'printf "one\\ntw"; printf "o\\n"; echo three >&2']),
+      { PATH: process.env.PATH },
+      (line) => lines.push(line)
+    )
+    assert.deepEqual(await started.exited, { code: 0, signal: null })
+    // The streams can end a moment after the exit is reported.
+    for (let i = 0; i < 100 && lines.length < 3; i++) await new Promise((r) => setTimeout(r, 20))
+    assert.deepEqual([...lines].sort(), ['one', 'three', 'two'])
+  })
+
   test('a program that is not there throws rather than start', () => {
     assert.throws(() => startPlan(runPlan(scratch(), ['/no/such/program'])))
   })

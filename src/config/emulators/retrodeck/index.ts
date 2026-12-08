@@ -180,6 +180,7 @@ export const retrodeck: EmulatorDescriptor = {
   sessionIni: undefined,
   launchLog: undefined,
   padNamesFromOutput: undefined,
+  padDefaultedFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

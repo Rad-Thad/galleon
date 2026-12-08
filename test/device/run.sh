@@ -350,7 +350,10 @@ if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$psp_payl
 fi
 dc_payload='roms/dreamcast/galleon-dc-hello.elf'
 if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$dc_payload"; then
-  set -- "$@" --payload "flycast=$dc_payload" --check launch.flycast --check exit.flycast
+  # pads.flycast starts Flycast twice more, the second time with the session's
+  # pad files, to see that it reads them rather than its own default.
+  set -- "$@" --payload "flycast=$dc_payload" --check launch.flycast --check exit.flycast \
+    --check pads.flycast
 fi
 nds_payload='roms/nds/galleon-nds-hello.nds'
 if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$nds_payload"; then

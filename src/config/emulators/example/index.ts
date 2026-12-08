@@ -453,6 +453,7 @@ export const example: EmulatorDescriptor = {
    * gets them back as `padNames`. Flycast's reads its `Opened joystick` line.
    */
   padNamesFromOutput: undefined,
+  padDefaultedFromOutput: undefined,
   /**
    * Keys of the emulator's own settings file that a launch needs, set before
    * every launch in the file it already has, and only that key's value. For

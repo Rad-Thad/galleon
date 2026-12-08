@@ -48,6 +48,14 @@ export function flycastPadNamesFromLog(log: string): string[] {
 }
 
 /**
+ * Whether a line of Flycast's log says it gave a pad its built-in default
+ * because it found no mapping file for it (`SDLGamepad::resetMappingToDefault`).
+ */
+export function flycastPadDefaultedInLog(line: string): boolean {
+  return line.includes('Resetting SDL gamepad to default')
+}
+
+/**
  * The pad a mapping file was saved for (`[emulator] mapping_name`), or null
  * when it names none.
  */

@@ -41,6 +41,7 @@ import {
 import { processGroup, windowFinder, type WindowFinder } from './selftestwindows.ts'
 import { openDisplay, type X11 } from './x11.ts'
 import { ownerInstall } from './selftestchild.ts'
+import { outputLines } from './outputlines.ts'
 
 /**
  * The scenarios behind every `launch.<emulator>` and `exit.<emulator>` a
@@ -77,7 +78,9 @@ export interface EmulatorScenarioDeps {
     state: EmulatorState,
     signal: AbortSignal,
     expectSave: boolean,
-    whileShown?: LaunchDeps['whileShown']
+    whileShown?: LaunchDeps['whileShown'],
+    /** Every line the emulator prints, when its output is read; see `startPlan`. */
+    onLine?: (line: string) => void
   ) => Promise<[CheckResult, CheckResult]>
   /** See `PlacedSave`; absent, no save is ever placed. */
   placeSave?: (
@@ -303,20 +306,30 @@ function skipped(id: string, reason: string): CheckResult {
 }
 
 /**
- * The plan started as the leader of a new process group, with no terminal
- * and nothing read from it, so the group's id is the pid this run recorded.
+ * The plan started as the leader of a new process group, with no terminal,
+ * so the group's id is the pid this run recorded. Its output is read only
+ * when `onLine` is given, a line at a time from both streams; otherwise it
+ * goes nowhere.
  */
 export function startPlan(
   plan: Extract<SandboxPlan, { kind: 'run' }>,
-  parentEnv: Readonly<Record<string, string | undefined>> = process.env
+  parentEnv: Readonly<Record<string, string | undefined>> = process.env,
+  onLine?: (line: string) => void
 ): Started {
   const [cmd, ...args] = plan.argv
   const child = spawn(cmd, args, {
     cwd: plan.cwd,
     env: sandboxEnvironment(plan, parentEnv),
     detached: true,
-    stdio: 'ignore'
+    stdio: onLine ? ['ignore', 'pipe', 'pipe'] : 'ignore'
   })
+  if (onLine) {
+    for (const stream of [child.stdout, child.stderr]) {
+      const lines = outputLines(onLine)
+      stream?.on('data', (chunk: Buffer) => lines.write(chunk))
+      stream?.once('end', () => lines.end())
+    }
+  }
   const exited = new Promise<Exited>((resolveExit) => {
     child.once('exit', (code, signal) => resolveExit({ code, signal }))
     // Listened for whatever happens: an unheard 'error' would end the app.
@@ -637,7 +650,7 @@ export function deviceCycle(
   open: (env: NodeJS.ProcessEnv) => Promise<X11 | null> = openDisplay,
   reclaim?: LaunchDeps['reclaim']
 ): EmulatorScenarioDeps['cycle'] {
-  return async (emulator, plan, state, signal, expectSave, whileShown) => {
+  return async (emulator, plan, state, signal, expectSave, whileShown, onLine) => {
     const windows = cycleWindows(env, open)
     try {
       // What is already up cannot be the emulator's, whatever pid it names.
@@ -646,7 +659,7 @@ export function deviceCycle(
         emulator,
         plan,
         {
-          start: (p) => startPlan(p, env),
+          start: (p) => startPlan(p, env, onLine),
           signalGroup: (group, sig) => signalEmulator(group, sig),
           groupAlive: (group) => groupAlive(group),
           prepare: (p) => prepareSandbox(p, state.paths.bios),

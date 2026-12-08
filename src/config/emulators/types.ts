@@ -856,6 +856,15 @@ interface EmulatorFields {
   readonly padNamesFromOutput: ((line: string) => readonly string[]) | undefined
 
   /**
+   * Whether one line of the emulator's output says it gave a pad its own
+   * default layout because no file for that pad was found, so a session's
+   * per-pad file was not the one read. Read by the self-test's
+   * `pads.<emulator>` check, which needs `padNamesFromOutput` as well.
+   * Undefined for an emulator whose output is not read for pads.
+   */
+  readonly padDefaultedFromOutput: ((line: string) => boolean) | undefined
+
+  /**
    * Keys of the emulator's own settings that a launch needs, set in the file
    * it already has before every launch. A file that is not there is left
    * missing rather than started fresh.
