@@ -36,7 +36,7 @@ function generated(descriptor: (typeof EMULATORS)[number]): Record<string, unkno
           descriptor.launchFiles?.({ system, variant, session, launcherDir: '/galleon/launch' }) ??
           [],
         session: session ?? [],
-        sessionIni: descriptor.sessionIni ?? null,
+        sessionIni: descriptor.sessionIni?.({ system, variant }) ?? null,
         settingsEdits: descriptor.settingsEdits?.({ system, variant }) ?? []
       }
     }

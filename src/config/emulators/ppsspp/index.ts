@@ -99,7 +99,7 @@ export const ppsspp: EmulatorDescriptor = {
   launchFiles: undefined,
   sessionSettings: undefined,
   sessionHeldBack: undefined,
-  sessionIni: { base: 'config', path: 'ppsspp/PSP/SYSTEM/ppsspp.ini' },
+  sessionIni: () => ({ base: 'config', path: 'ppsspp/PSP/SYSTEM/ppsspp.ini' }),
   launchLog: undefined,
   padNamesFromOutput: undefined,
   padDefaultedFromOutput: undefined,

@@ -181,7 +181,7 @@ export const retrodeck: EmulatorDescriptor = {
   // standalone emulator never reads that file.
   sessionSettings: () => retroarchControlSettings(EMULATOR_CONTROLS.retrodeck ?? []),
   sessionHeldBack: undefined,
-  sessionIni: { base: 'config', path: 'retroarch/retroarch.cfg' },
+  sessionIni: () => ({ base: 'config', path: 'retroarch/retroarch.cfg' }),
   launchLog: undefined,
   padNamesFromOutput: undefined,
   padDefaultedFromOutput: undefined,

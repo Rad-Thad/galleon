@@ -224,9 +224,16 @@ export async function recoverOverlays(
  */
 export function sessionIniPath(
   spec: DirSpec,
-  emulator: Pick<EmulatorState, 'configDir' | 'dataDir'>
+  emulator: Pick<EmulatorState, 'configDir' | 'dataDir'>,
+  home: string
 ): string | null {
   const base =
-    spec.base === 'config' ? emulator.configDir : spec.base === 'data' ? emulator.dataDir : null
+    spec.base === 'config'
+      ? emulator.configDir
+      : spec.base === 'data'
+        ? emulator.dataDir
+        : spec.base === 'home'
+          ? home
+          : null
   return base ? join(base, spec.path) : null
 }

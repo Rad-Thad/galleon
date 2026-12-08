@@ -201,8 +201,8 @@ test('every session setting a descriptor declares is valid, and passed on', () =
         const settings = descriptor.sessionSettings?.({ system, variant })
         if (settings === undefined) continue
         assert.equal(sessionSettingsProblem(settings), null, `${descriptor.id} ${system}`)
-        // An emulator with a session ini is given its settings there, by the launcher.
-        if (settings.length === 0 || descriptor.sessionIni !== undefined) continue
+        // A launch with a session ini is given its settings there, by the launcher.
+        if (settings.length === 0 || descriptor.sessionIni?.({ system, variant })) continue
         const ctx = { ...base, system, variant }
         const without = JSON.stringify([
           descriptor.launch({ ...ctx, session: [] }),
@@ -232,7 +232,7 @@ test('only the emulators that can pass settings on, or journal them, take them f
     const probe = ['retroarch', 'emudeck'].includes(descriptor.id)
       ? [{ section: '', key: 'probe', value: 'on' }]
       : PROBE
-    if (descriptor.sessionIni !== undefined) {
+    if (descriptor.sessionIni?.({ system })) {
       // Theirs go into their own file, journalled, and never the command line.
       assert.equal(rendered(descriptor, system, PROBE), rendered(descriptor, system, []))
       inIni.push(descriptor.id)
@@ -246,10 +246,22 @@ test('only the emulators that can pass settings on, or journal them, take them f
 
 test('a session ini lies under its base, never climbing out of it', () => {
   for (const descriptor of EMULATORS) {
-    const ini = descriptor.sessionIni
-    if (!ini) continue
-    assert.ok(ini.base === 'config' || ini.base === 'data', descriptor.id)
-    assert.ok(ini.path !== '' && !ini.path.startsWith('/'), descriptor.id)
-    assert.ok(!ini.path.split('/').includes('..'), descriptor.id)
+    for (const system of descriptor.systems) {
+      const variants = descriptor.variants?.(system).map((v) => v.id) ?? []
+      for (const variant of [undefined, ...variants]) {
+        const ini = descriptor.sessionIni?.({ system, variant })
+        if (!ini) continue
+        const where = `${descriptor.id} ${system} ${variant ?? ''}`
+        // Below the home folder only inside a flatpak's own folder.
+        assert.ok(
+          ini.base === 'config' ||
+            ini.base === 'data' ||
+            (ini.base === 'home' && ini.path.startsWith('.var/app/')),
+          where
+        )
+        assert.ok(ini.path !== '' && !ini.path.startsWith('/'), where)
+        assert.ok(!ini.path.split('/').includes('..'), where)
+      }
+    }
   }
 })

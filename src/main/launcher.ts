@@ -873,18 +873,21 @@ export class Launcher {
     await writeLaunchFiles(launcherDir(emulator.id), descriptor?.launchFiles?.(context) ?? [])
     // A log an earlier launch left is not this session's to read.
     if (descriptor?.launchLog) await clearLaunchLog(launcherDir(emulator.id), descriptor.launchLog)
-    const ini = descriptor?.sessionIni ? sessionIniPath(descriptor.sessionIni, emulator) : null
-    // Also with nothing to set, so what an earlier session left is put back
-    // before this one starts.
-    if (ini) {
+    // Also with nothing to set, or no file for this launch, so what an
+    // earlier session left is put back before this one starts.
+    if (descriptor?.sessionIni) {
+      const spec = descriptor.sessionIni({ system, variant })
+      const ini = spec ? sessionIniPath(spec, emulator, realHome()) : null
       await applyOverlay(
         overlayJournal(emulator.id),
-        [
-          {
-            path: ini,
-            keys: checkedSessionSettings(session).filter((setting) => !held.includes(setting))
-          }
-        ],
+        ini
+          ? [
+              {
+                path: ini,
+                keys: checkedSessionSettings(session).filter((setting) => !held.includes(setting))
+              }
+            ]
+          : [],
         settingsBackups(emulator.id)
       )
     }
