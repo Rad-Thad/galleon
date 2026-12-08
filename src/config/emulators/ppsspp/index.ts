@@ -101,6 +101,7 @@ export const ppsspp: EmulatorDescriptor = {
   sessionHeldBack: undefined,
   sessionIni: { base: 'config', path: 'ppsspp/PSP/SYSTEM/ppsspp.ini' },
   launchLog: undefined,
+  padNamesFromOutput: undefined,
   settingsEdits: undefined,
   /**
    * DLC: the `.EDAT` files a PSP row carries beside its disc. PPSSPP finds a

@@ -8,6 +8,7 @@ import type {
   SandboxRecipe,
   SessionSetting
 } from '../types.ts'
+import { flycastPadNamesFromLog } from './mapping.ts'
 import { FLYCAST_SESSION_MAPPINGS, flycastSessionMappingFiles } from './padfiles.ts'
 
 /**
@@ -45,7 +46,8 @@ function mappingsArgs(launcherDir: string): string[] {
 
 /**
  * The session's mapping folder (see `flycastSessionMappingFiles`), built from
- * the player's own files in Flycast's config folder and Steam's SDL mapping.
+ * the player's own files in Flycast's config folder and Steam's SDL mapping,
+ * for those pads and for the ones earlier sessions' output named.
  */
 function sessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
   const { player } = ctx
@@ -54,7 +56,7 @@ function sessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
       player?.configDir == null
         ? undefined
         : { configDir: joinPath(player.configDir, 'flycast'), env: player.env },
-    padNames: [],
+    padNames: ctx.padNames ?? [],
     sdlControllerConfig: ctx.sdlControllerConfig
   })
 }
@@ -210,6 +212,11 @@ export const flycast: EmulatorDescriptor = {
   sessionHeldBack: undefined,
   sessionIni: undefined,
   launchLog: undefined,
+  /**
+   * The pads Flycast names as it opens them (ADR 0019, point 5), printed to
+   * its console unless the player's `emu.cfg` turns that off.
+   */
+  padNamesFromOutput: flycastPadNamesFromLog,
   /**
    * ADR 0005 chose a VMU per game for the Dreamcast, the shape Argosy's
    * Dreamcast handler converts from (SPEC.md). `PerGameVmu` in `[config]` is

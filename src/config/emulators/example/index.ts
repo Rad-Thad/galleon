@@ -448,6 +448,12 @@ export const example: EmulatorDescriptor = {
    */
   launchLog: undefined,
   /**
+   * The pads the emulator names in a line of its output, for one that keeps
+   * a file per pad and builds a session's copy of it in `launchFiles`, which
+   * gets them back as `padNames`. Flycast's reads its `Opened joystick` line.
+   */
+  padNamesFromOutput: undefined,
+  /**
    * Keys of the emulator's own settings file that a launch needs, set before
    * every launch in the file it already has, and only that key's value. For
    * a setting a save depends on that the command line cannot give, e.g. a

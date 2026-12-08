@@ -181,6 +181,26 @@ test("Flycast's launch reads the session's mapping folder, and its launch files 
   assert.deepEqual(flycast.launchFiles?.({ system: 'dreamcast', launcherDir: '/l' }), [])
 })
 
+test("the pads Flycast's output named are read from its log line, and get a file next launch", () => {
+  assert.deepEqual(
+    flycast.padNamesFromOutput?.(
+      "00:00:01.234 sdl/sdl_gamepad.cpp:300 N[INPUT]: SDL: Opened joystick 0 on port 0: 'Steam Virtual Gamepad' unique_id=sdl_steam_virtual_gamepad_03000000de280000ff11000001000000"
+    ),
+    ['Steam Virtual Gamepad']
+  )
+  assert.deepEqual(flycast.padNamesFromOutput?.('N[INPUT]: Joystick 0 removed'), [])
+  const files = flycast.launchFiles?.({
+    system: 'dreamcast',
+    launcherDir: '/l',
+    sdlControllerConfig: STEAM_PAD,
+    padNames: ['Steam Virtual Gamepad']
+  })
+  assert.deepEqual(
+    files?.map((file) => [file.folder, file.name]),
+    [[FLYCAST_SESSION_MAPPINGS, 'SDL_Steam Virtual Gamepad.cfg']]
+  )
+})
+
 test('a launch folder Flycast would read as more than one folder is left off its command line', () => {
   for (const launcherDir of ['/home/a;b/launch', '"/home/a/launch', "/home/o'b/launch", '/a,b']) {
     const argv = flycast.launch({

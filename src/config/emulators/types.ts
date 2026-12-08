@@ -341,6 +341,12 @@ export type LaunchFilesContext = Pick<
    * the environment has none.
    */
   sdlControllerConfig?: string
+  /**
+   * The pads earlier sessions of this emulator opened, as its own output
+   * named them (`padNamesFromOutput`), for a file kept per pad (ADR 0019).
+   * Absent or empty when none are known yet.
+   */
+  padNames?: readonly string[]
 }
 
 /**
@@ -839,6 +845,15 @@ interface EmulatorFields {
    * read.
    */
   readonly launchLog: LaunchLog | undefined
+
+  /**
+   * The names of the pads the emulator says it opened, from one line of what
+   * it printed during a session. Galleon keeps them in its own store and
+   * hands them to later launches as `LaunchFilesContext.padNames`, for an
+   * emulator that keeps a file per pad. Undefined for an emulator whose
+   * output is not read for pads.
+   */
+  readonly padNamesFromOutput: ((line: string) => readonly string[]) | undefined
 
   /**
    * Keys of the emulator's own settings that a launch needs, set in the file
