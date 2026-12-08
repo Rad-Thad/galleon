@@ -7722,3 +7722,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2p (#660): Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu, then `EMULATOR_CONTROLS.emudeck`.
+
+## 2026-12-08 11:55 UTC session cse_0178hDCC7jjNStAjSz7x2M7S (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #700 (M7-12 part 2o, ADR 0025, EmuDeck's Flycast session), merged at 47e398ee96377b0c8ca495c549972b38f3dd161e. Evaluator: PASS on the first review. CI: x64 8:14, arm64 1:32.
+- Result: this run merged 1 pull request: #700.
+- Parked: M7-12 (#660), with the steps on the issue; no `agent-working` label is held.
+- Stopped with M7-12 onward still eligible; the next part (reading six more of EmuDeck's emulators) is better started with a fresh context.
+- Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand; `npx install-electron` failed on a dropped download (undici), and no unit needed it. `test:install` fails on the VM's rm guard, as on main.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2p (#660): Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu, then `EMULATOR_CONTROLS.emudeck`.
