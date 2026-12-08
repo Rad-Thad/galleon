@@ -7906,3 +7906,10 @@ Lines the tooling reads (exact forms):
 - Evidence: `node scripts/agent/readme-check.mjs` and `--online` pass; `test/install/install.test.ts` 15 pass (on this VM with `/usr/bin` first on PATH, past the VM's `rm` guard); check.sh green apart from this entry's absence, 3965+ unit tests, coverage 97.64/94.74/95.79.
 - Evaluator: FAIL on the first review (no PROGRESS entry yet; the Start on boot recovery said to turn it off in a Galleon opened from the applications menu, where the switch is not shown), PASS on the second after both were fixed with its notes.
 - PASSES M8-05: its one acceptance line (every README command run in CI or marked device-only, links checked in CI) held by #714's guard, and the description's player content is in.
+
+## 2026-12-08 22:10 UTC session cse_0178hDCBk8U9bJqSMqdh6ZcD (routine run)
+
+- Device results: none new since 1c01f21.
+- Previous unit: #721 (M8-05 part 2, the player's README), merged at 367326e38c878371a1fbc0cdf4f9d1268eac68ff. Evaluator: PASS on the second review. CI: x64 8:36, arm64 1:41. M8-05 passes; #713 closed.
+- Stopped: nothing else is eligible. M0-22 and M9-01 (#716, #717) wait on the next Deck nightly's `harness.run` with #719, M9-04 on Steam's held limit (ADR 0017), M7-12 on #702 (default on 2026-12-11) and the Deck, M3-01 and M3-02 on the acceptance session; the rest wait on device-checked dependencies or Gate 1. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-08 21:18 UTC). Notified: M0-22 and M9-01 wait on the Deck's next nightly; bridge skip `no new nightly`.
+- Next: adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
