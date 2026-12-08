@@ -7553,3 +7553,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has RetroDECK. M7-12 `passes: false`.
 - Next: M7-12 part 2h (#660): EmuDeck's RetroArch launcher (`--appendconfig` with both quit combos and `input_exit_emulator_btn` off).
+
+## 2026-12-08 04:25 UTC session cse_0178hDCAdqvA6eHv6KX4WjXP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #685 (M7-12 part 2g, RetroDECK's RetroArch quit combo off for a session), merged at f0a82127d5681b6cfe709827666835ae23aff974. Evaluator: PASS on the first review. CI: x64 9:20, arm64 1:25.
+- Result: this run merged 2 pull requests: #684 (ADR 0020) and #685.
+- Parked: M7-12 part 2h (#660), EmuDeck's launchers. The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 onward still eligible; the next part is better started with a fresh context.
+- Notes: init.sh found Docker's daemon down on the VM and stopped before `npm ci`, which was run by hand; no unit needed Docker. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2h (#660): EmuDeck's RetroArch launcher.
