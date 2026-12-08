@@ -1132,6 +1132,7 @@ export const de: Catalog = {
   'update.nothingToDownload': 'Es gibt keine neue Version zum Herunterladen',
   'update.nothingToRestartInto':
     'Es gibt keine heruntergeladene Version, in die neu gestartet werden könnte',
+  'update.nothingToGoBackTo': 'Es gibt keine frühere Version, zu der zurückgekehrt werden könnte.',
   'update.devBuild': 'Dies ist ein Entwicklungs-Build, Galleon ersetzt ihn nicht.',
   'update.notAppImage':
     'Galleon wurde nicht aus einem AppImage gestartet und kann sich deshalb nicht selbst ersetzen. ' +

@@ -42,13 +42,35 @@ function buildCommit(): string {
   }
 }
 
+/**
+ * When the commit this bundle is built from was made, stamped beside it.
+ *
+ * The commit's date rather than the clock's, so two builds of one commit carry
+ * one date and a build is named the same wherever it was made. An update that
+ * can be undone names each build by it: see `buildDate` in src/main/update.ts.
+ * Empty where there is no history to ask, as for `buildCommit`.
+ */
+function buildDate(): string {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cI'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+  } catch {
+    return ''
+  }
+}
+
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
     // The main process alone: nothing the renderer draws is decided by which
     // commit built it, and a constant in the bundle the browser loads is one
     // more thing the web preview would have to be told about.
-    define: { BUILD_COMMIT: JSON.stringify(buildCommit()) },
+    define: {
+      BUILD_COMMIT: JSON.stringify(buildCommit()),
+      BUILD_DATE: JSON.stringify(buildDate())
+    },
     resolve: {
       alias: { '@shared': resolve('src/shared'), '@config': resolve('src/config') }
     },

@@ -1119,6 +1119,7 @@ export const fr: Catalog = {
   'update.noCanaryCommit': 'L’étiquette canary ne désigne aucun commit.',
   'update.nothingToDownload': 'Il n’y a aucune nouvelle version à télécharger',
   'update.nothingToRestartInto': 'Il n’y a aucune version téléchargée vers laquelle redémarrer',
+  'update.nothingToGoBackTo': 'Il n’y a aucune version précédente vers laquelle revenir.',
   'update.devBuild': 'Ceci est un build de développement, Galleon ne le remplacera pas.',
   'update.notAppImage':
     'Galleon n’a pas été lancé depuis une AppImage, il ne peut donc pas se remplacer lui-même. ' +

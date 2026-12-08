@@ -1106,6 +1106,7 @@ export const en = {
   'update.noCanaryCommit': 'The canary tag does not name a commit.',
   'update.nothingToDownload': 'There is no new version to download',
   'update.nothingToRestartInto': 'There is no downloaded version to restart into',
+  'update.nothingToGoBackTo': 'There is no earlier build to go back to.',
   'update.devBuild': 'This is a development build, so Galleon will not replace it.',
   'update.notAppImage':
     'Galleon was not started from an AppImage, so it cannot replace itself. Download the new ' +

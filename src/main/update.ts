@@ -5,6 +5,7 @@ import type { UpdateChannel, UpdatePolicy, UpdateStatus } from '@shared/types'
 import { fetchToFile } from './fetchfile.ts'
 import { digestFromChecksums, parseDigest, verifyDownload, type Digest } from './integrity.ts'
 import { log } from './log.ts'
+import { keepPrevious } from './rollback.ts'
 // The architecture predicate, which is about this machine rather than about
 // emulators — RomMix publishes an x86_64 and an arm64 image per release, and
 // the rule for telling them apart is the one already written there.
@@ -28,7 +29,8 @@ import { t } from './i18n.ts'
  * *renamed into place*, never written over: the running program holds the old
  * inode open (through the FUSE mount, or through the copy extract-and-run left
  * in /tmp), and a rename swaps the directory entry without touching it. The old
- * file is unlinked afterwards, which frees the name and not the bytes.
+ * file loses the name and not the bytes, and is kept beside the image under
+ * another one so the update can be undone (see `keepPrevious`).
  *
  * Nothing restarts on its own. The new image is put in place and the version in
  * memory carries on running until the user quits, which is the only moment where
@@ -123,6 +125,17 @@ declare const BUILD_COMMIT: string | undefined
  */
 export function buildStamp(): string {
   return typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : ''
+}
+
+declare const BUILD_DATE: string | undefined
+
+/**
+ * When the commit this copy was built from was made, as an ISO 8601 date, or
+ * empty where none was stamped. Reached the way `buildStamp` is, for the same
+ * reason; see `buildDate` in electron.vite.config.ts.
+ */
+export function buildDate(): string {
+  return typeof BUILD_DATE === 'string' ? BUILD_DATE : ''
 }
 
 /**
@@ -890,8 +903,9 @@ export class Updater {
    * nothing on screen to explain it. So the release is published as
    * `Galleon-x86_64.AppImage` with no version in the name — see
    * `appImage.artifactName` in electron-builder.yml — and updating writes over
-   * that file. Nothing is renamed, nothing is left behind, and the name is never
-   * out of date because it never claimed a version in the first place.
+   * that file. The name is never out of date because it never claimed a
+   * version in the first place. The one file left beside it is the build it
+   * replaced, kept under a name of its own to go back to.
    */
   async download(): Promise<UpdateStatus> {
     // A check is running, or another download is: either way this one has
@@ -946,6 +960,9 @@ export class Updater {
       // Executable before the rename, so the path never exists in a state where
       // it looks like RomMix and cannot be run.
       await chmod(partial, 0o755)
+      // The build being replaced, kept so it can be gone back to; without a
+      // commit it could not be named, and so not offered.
+      await this.keepRunning(running)
       // The swap, and the whole reason this is written as a rename: the running
       // program is holding the old inode open — through the FUSE mount, or
       // through the copy extract-and-run left in /tmp — and rename replaces the
@@ -974,6 +991,21 @@ export class Updater {
       throw failure
     } finally {
       this.busy = false
+    }
+  }
+
+  /**
+   * Keep the running build beside the image before the new one takes its
+   * name. A failure here costs the way back, never the update: the new build
+   * is verified and ready, and the running one still works.
+   */
+  private async keepRunning(running: string): Promise<void> {
+    const commit = runningCommit()
+    if (!commit) return
+    try {
+      await keepPrevious(running, { commit, builtAt: buildDate() })
+    } catch (cause) {
+      log.warn('update', 'the running build could not be kept to go back to', { cause })
     }
   }
 
