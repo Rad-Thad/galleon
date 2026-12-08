@@ -86,7 +86,7 @@ jobs:
 
       # The README's web links, fetched (M8-05). Pull requests check the
       # links inside the repository offline; a site that moves or goes away is
-      # found here, once a day, rather than failing someone's pull request.
+      # found here rather than failing someone's pull request.
       - name: README links
         if: matrix.arch == 'x64'
         run: node scripts/agent/readme-check.mjs --online
