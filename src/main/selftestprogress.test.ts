@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, test } from 'node:test'
 import type { DownloadItem, PendingDownload, RommRom } from '@shared/types'
+import { sampleRate, startRate, type TransferRate } from '@shared/transferrate'
 import {
   CAP_BYTES,
   MAX_READINGS,
@@ -12,6 +13,9 @@ import {
   PROGRESS_FAILED,
   STEADY_RATIO,
   STOP_BYTES,
+  TOLERANCE_PCT,
+  TRACE_MS,
+  WINDOW_MS,
   lineHasSpeed,
   offByPct,
   partPaths,
@@ -77,6 +81,8 @@ interface World {
   removesPart: boolean
   /** The line the row shows. */
   line: string | null
+  /** The row shows the app's own smoothing of the bytes, not `lagMs` and the factors. */
+  smoothed?: boolean
 }
 
 const BASE: World = {
@@ -104,6 +110,7 @@ function harness(game: RommRom | null, world: Partial<World> = {}) {
   const xPresses: number[] = []
   const target = join(dir, 'game.iso')
   const rateAt = (ms: number): number => w.rateAt?.(Math.max(0, ms)) ?? w.rate
+  let smoothing: TransferRate = startRate(0, 0)
   const tick = (ms: number): void => {
     now += ms
     for (const item of items) {
@@ -112,6 +119,11 @@ function harness(game: RommRom | null, world: Partial<World> = {}) {
         item.totalBytes,
         item.receivedBytes + (rateAt(now - ms) * ms) / 1000
       )
+      if (w.smoothed) {
+        smoothing = sampleRate(smoothing, item.receivedBytes, item.totalBytes, now)
+        item.rate = smoothing as DownloadItem['rate']
+        continue
+      }
       const speed = rateAt(now - w.lagMs) * w.shownFactor
       item.rate = {
         speed,
@@ -274,6 +286,21 @@ describe('download.progress', () => {
     const { check } = await run(h)
     assert.equal(check.reason, PROGRESS_FAILED.speed)
     assert.equal(check.metrics.speedOffPct, 30)
+  })
+
+  /**
+   * A network that steps between two rates no further apart than the steady
+   * limit once allowed, in the order that leaves the app's own smoothing
+   * furthest from a window's average: f261656@deck failed `speed-off` on such
+   * a window with the row right by design.
+   */
+  const stepping = (ms: number): number =>
+    [20, 40, 40, 40, 40, 20, 20, 40][Math.floor(ms / TRACE_MS) % 8] * MB
+
+  test("the app's own smoothing of a network that steps is never failed against one window", async () => {
+    const h = harness(rom(7, 3800 * MB), { rateAt: stepping, smoothed: true })
+    const { check } = await run(h)
+    assert.notEqual(check.result, 'fail', JSON.stringify(check))
   })
 
   test('a network that never holds steady is a skip, and the transfer is called off', async () => {
@@ -488,6 +515,34 @@ describe('the pieces', () => {
     assert.equal(rateTrace(looks), '10.0 2.0')
   })
 
+  test("over any window steadyOver lets through, the app's smoothing lands within the tolerance", () => {
+    // The window's steps and as many before it, each the slowest or the
+    // fastest rate a steady window allows, with the app's samples falling at
+    // every phase of the steps: a correct smoothing must never fail the check.
+    const steps = (2 * WINDOW_MS) / TRACE_MS
+    let worst = 0
+    for (let mask = 0; mask < 1 << steps; mask++) {
+      const rates = Array.from(
+        { length: steps },
+        (_, i) => ((mask >> i) & 1 ? STEADY_RATIO : 1) * MB
+      )
+      for (let phase = 0; phase < TRACE_MS; phase += 50) {
+        let rate = startRate(0, 0)
+        let bytes = 0
+        for (let at = 50; at <= steps * TRACE_MS; at += 50) {
+          bytes += rates[Math.floor((at - 50) / TRACE_MS)] / 20
+          if ((at - phase) % 100 === 0 || at === steps * TRACE_MS) {
+            rate = sampleRate(rate, bytes, 1e12, at)
+          }
+        }
+        const inWindow = rates.slice(steps / 2)
+        const measured = inWindow.reduce((sum, one) => sum + one, 0) / inWindow.length
+        worst = Math.max(worst, offByPct(rate.speed ?? 0, measured))
+      }
+    }
+    assert.ok(worst <= TOLERANCE_PCT, `${worst}% off`)
+  })
+
   test('steadyOver holds the fastest step to STEADY_RATIO times the slowest', () => {
     const at = (rates: number[]) => {
       const looks = [{ at: 0, bytes: 0 }]
@@ -498,9 +553,9 @@ describe('the pieces', () => {
       return looks
     }
     assert.deepEqual(stepRates(at([10, 20])), [10 * MB, 20 * MB])
-    assert.equal(steadyOver(at([10, 20, 15])), true)
+    assert.equal(steadyOver(at([10, 10 * STEADY_RATIO, 12])), true)
     assert.equal(steadyOver(at([10, 10 * STEADY_RATIO])), true)
-    assert.equal(steadyOver(at([10, 21])), false)
+    assert.equal(steadyOver(at([10, 10 * STEADY_RATIO + 1])), false)
     assert.equal(steadyOver(at([10, 0, 10])), false)
     assert.equal(steadyOver(at([50])), true)
     assert.equal(steadyOver([]), true)

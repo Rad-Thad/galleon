@@ -7913,3 +7913,17 @@ Lines the tooling reads (exact forms):
 - Previous unit: #721 (M8-05 part 2, the player's README), merged at 367326e38c878371a1fbc0cdf4f9d1268eac68ff. Evaluator: PASS on the second review. CI: x64 8:36, arm64 1:41. M8-05 passes; #713 closed.
 - Stopped: nothing else is eligible. M0-22 and M9-01 (#716, #717) wait on the next Deck nightly's `harness.run` with #719, M9-04 on Steam's held limit (ADR 0017), M7-12 on #702 (default on 2026-12-11) and the Deck, M3-01 and M3-02 on the acceptance session; the rest wait on device-checked dependencies or Gate 1. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-08 21:18 UTC). Notified: M0-22 and M9-01 wait on the Deck's next nightly; bridge skip `no new nightly`.
 - Next: adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
+
+## 2026-12-08 22:35 UTC session cse_0178hDCDcfZ7uJMmRmuUe9n5 (routine run)
+
+- Device results: one new Deck run, of main after #720. No safety failures (`safety.owner-state`, `safety.server-readonly` pass).
+  - DEVICE-RESULTS f261656d7ff4ec5e0e4b37ba5b3fc89bb27895a8@deck complete
+  - PASSES M0-22 device:f261656d7ff4ec5e0e4b37ba5b3fc89bb27895a8@deck
+  - PASSES M9-01 device:f261656d7ff4ec5e0e4b37ba5b3fc89bb27895a8@deck
+  - PASSES M9-04 device:f261656d7ff4ec5e0e4b37ba5b3fc89bb27895a8@deck
+  - `harness.run` passes with #719, and `power.deck-profile` passes (nothing held the limit this time), so #716, #717 and #718 are answered.
+  - `download.progress` fails `speed-off` (20.2%), the second failure in 60 Deck runs with traces: M1-18 goes back to false, regression #723. `rateTrace` `40.7 28.9 28.7 50.5 42.1 20.8 36.6 38.5 19.6 38.4 35.2`, `shownTrace` `34.3 30.3 32.3 34.0 32.4 34.0 34.3`, `unsteadyReadings` 5: the smoothing followed the network's average, and a reading was judged over a window whose steps were 1.96 times apart, under `STEADY_RATIO`.
+- Worked on: #723 (M1-18 regression), this PR.
+  - Cause: the steady limit let through windows over which the app's own smoothing, right by design, cannot be held to the window's rate within `TOLERANCE_PCT`. Fed through `sampleRate` at every phase, steps of two rates a factor 2 apart leave the shown speed up to 27.5% off a window's average (1.75: 21.7%, 1.6: 17.9%, 1.5: 15.3%). So the check could fail a correct row on a network that jitters, as on f261656 and 0ccb375.
+  - Fix: `STEADY_RATIO` is 1.5, leaving room for the bytes' bursts within a step. The tolerance, the window, the readings and the acceptance line are unchanged. Of the 58 Deck runs with traces that passed, 54 never saw a window past 1.5 (TESTING.md's paragraph names the constant, not its value, and stays right). A network that jitters more now skips `network-unsteady` (never a pass) instead of failing.
+- Evidence: `selftestprogress.test.ts` 32 pass, 2 new, both failing on the old limit: the pieces' test feeds every window of steps within `STEADY_RATIO`, after as many before it, through `sampleRate` at every sample phase and holds the shown speed within `TOLERANCE_PCT` of the window's rate (27.5% off at 2); and a scenario test with the row showing the app's own smoothing of a network stepping between 20 and 40 MB/s is never failed (it failed `time-left-off` at 2). `steadyOver`'s test is written against `STEADY_RATIO` rather than a factor of 2.
