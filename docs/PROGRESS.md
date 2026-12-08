@@ -7885,3 +7885,4 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: READY-FOR-DEVICE M0-22, M9-01 (`harness.run` on the next Deck nightly with this change). M9-04 waits on Steam's limit, ADR 0017.
 - Next: M8-05 part 2 (#713); adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
+- Notes: a PR's first body lacked its `Feature:` line; `pr-body` reads the body from the event that started the run, so re-running the failed job after editing the body fails the same way, and only a new push carries the edited body.
