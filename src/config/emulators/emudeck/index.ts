@@ -1,5 +1,7 @@
 import { emuDeckSavePaths } from './saves.ts'
 import { edenLineSessionSettings } from '../eden/index.ts'
+import { flycastPadNamesFromLog } from '../flycast/mapping.ts'
+import { flycastMappingsArgs, flycastSessionMappingFiles } from '../flycast/padfiles.ts'
 import { EMULATOR_CONTROLS, retroarchControlSettings } from '../controls.ts'
 import { joinPath } from '../savepaths.ts'
 import { checkedSessionSettings } from '../session.ts'
@@ -485,6 +487,36 @@ function retroarchSessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
   return [{ name: EMUDECK_RETROARCH_APPEND, content: RETROARCH_LAUNCH_SETTINGS + lines.join('') }]
 }
 
+/** EmuDeck's Flycast launcher, which passes its arguments on to the Flycast flatpak. */
+const FLYCAST_SCRIPT = 'flycast.sh'
+
+/**
+ * The Flycast flatpak's config folder, below the home folder, whose
+ * `mappings/` holds the pad layouts EmuDeck installs and the player's own.
+ */
+export const EMUDECK_FLYCAST_CONFIG = '.var/app/org.flycast.Flycast/config/flycast'
+
+/**
+ * A launch through `flycast.sh` gets the mapping folder Galleon's own Flycast
+ * session gets (ADR 0019, ADR 0025): EmuDeck's mappings put Flycast's menu on
+ * Select, as Flycast's default does. The files are built from the flatpak's
+ * own mappings, so EmuDeck's layout comes with them, and from Steam's SDL
+ * mapping for the pads EmuDeck's Flycast named in earlier sessions. Any other
+ * launcher gets none.
+ */
+function flycastSessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
+  if (chosenLauncher(ctx.system, ctx.variant)?.script !== FLYCAST_SCRIPT) return []
+  const { player } = ctx
+  return flycastSessionMappingFiles({
+    player:
+      player === undefined
+        ? undefined
+        : { configDir: joinPath(player.home, EMUDECK_FLYCAST_CONFIG), env: player.env },
+    padNames: ctx.padNames ?? [],
+    sdlControllerConfig: ctx.sdlControllerConfig
+  })
+}
+
 export const emudeck: EmulatorDescriptor = {
   id: 'emudeck',
   name: 'EmuDeck',
@@ -576,10 +608,14 @@ export const emudeck: EmulatorDescriptor = {
     if (!chosen) return null
     // Before the core and the game, where RetroArch reads options whatever
     // its `getopt` does with arguments after the first that is not one.
+    // Flycast's mapping folder comes before the game too, which Flycast reads
+    // as its content whatever follows.
     const appended =
       chosen.script === RETROARCH_SCRIPT
         ? ['--appendconfig', joinPath(launcherDir, EMUDECK_RETROARCH_APPEND)]
-        : []
+        : chosen.script === FLYCAST_SCRIPT
+          ? flycastMappingsArgs(launcherDir)
+          : []
     return [
       ...exec,
       `${installRef}/${chosen.script}`,
@@ -591,7 +627,7 @@ export const emudeck: EmulatorDescriptor = {
   // A launcher gets the session Galleon gives that emulator directly, over the
   // arguments the script passes on or in the emulator's own file (ADR 0020,
   // point 3; ADR 0021).
-  launchFiles: retroarchSessionFiles,
+  launchFiles: (ctx) => [...retroarchSessionFiles(ctx), ...flycastSessionFiles(ctx)],
   sessionSettings: ({ system, variant }) =>
     launcherSession(chosenLauncher(system, variant)?.script),
   sessionHeldBack: undefined,
@@ -602,7 +638,13 @@ export const emudeck: EmulatorDescriptor = {
     return (script && STANDALONE_SESSIONS[script]?.ini) || null
   },
   launchLog: undefined,
-  padNamesFromOutput: undefined,
+  /**
+   * The pads Flycast names as it opens them (ADR 0019, point 5), for the
+   * next `flycast.sh` launch's mapping files. No other emulator EmuDeck runs
+   * prints Flycast's line.
+   */
+  padNamesFromOutput: flycastPadNamesFromLog,
+  // Neither device has EmuDeck, so no `pads.emudeck` check asks for it.
   padDefaultedFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,

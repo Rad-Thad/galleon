@@ -17,6 +17,21 @@ import {
 /** The folder in the launch folder that holds the session's mappings. */
 export const FLYCAST_SESSION_MAPPINGS = 'mappings'
 
+/**
+ * The session's mapping folder as `-config config:Dreamcast.MappingsPath=`,
+ * which Flycast searches for a pad's mapping before its own `mappings/` and
+ * saves a changed mapping into (ADR 0019, point 3). A path Flycast would read
+ * as more than one folder (a `;`, or a leading `"`), or that would end a
+ * `-config` setting (a `,`) or open a quote (a `'`), is left out, and
+ * Flycast's own mappings apply for the session, as for a pad Galleon has no
+ * file for. Flycast's own launch and EmuDeck's `flycast.sh` both pass it.
+ */
+export function flycastMappingsArgs(launcherDir: string): string[] {
+  const folder = joinPath(launcherDir, FLYCAST_SESSION_MAPPINGS)
+  if (/[,';]/.test(folder) || folder.startsWith('"')) return []
+  return ['-config', `config:Dreamcast.MappingsPath=${folder}`]
+}
+
 /** What a session's mapping files are built from. */
 export interface FlycastPadSources {
   /**
@@ -32,24 +47,33 @@ export interface FlycastPadSources {
 }
 
 /**
- * The player's own mapping files, by the pad each was saved for. Only a file
- * named as Flycast names a pad's plain file counts: per-game, per-instance
- * and arcade files carry the same pad name in a longer file name, and
- * Flycast looks for them before the session's (ADR 0019, Consequences).
+ * The player's own mapping files, by file name, and the pads they name. A
+ * pad's file is the one Flycast would load for it, found by its file name
+ * alone (`GamepadDevice::find_mapping`), so a pad an earlier session named
+ * takes the file of its name, whatever pad its `mapping_name` says it was
+ * saved for. A pad is learned from a file only when the file says it was
+ * saved for that pad and carries the name Flycast gives that pad's plain
+ * file: per-game, per-instance and arcade files carry the same pad name in a
+ * longer file name, and Flycast looks for them before the session's (ADR
+ * 0019, Consequences).
  */
-function playerMappings(player: FlycastPadSources['player']): Map<string, string> {
-  const found = new Map<string, string>()
-  if (player === undefined) return found
+function playerMappings(player: FlycastPadSources['player']): {
+  files: Map<string, string>
+  names: string[]
+} {
+  const files = new Map<string, string>()
+  const names: string[] = []
+  if (player === undefined) return { files, names }
   const folder = joinPath(player.configDir, 'mappings')
   for (const file of player.env.files(folder)) {
     if (!file.startsWith('SDL_') || !file.endsWith('.cfg')) continue
     const text = player.env.text(joinPath(folder, file))
-    const name = text === null ? null : flycastMappingName(text)
-    if (text !== null && name !== null && flycastMappingFileName(name) === file) {
-      found.set(name, text)
-    }
+    if (text === null) continue
+    files.set(file, text)
+    const name = flycastMappingName(text)
+    if (name !== null && flycastMappingFileName(name) === file) names.push(name)
   }
-  return found
+  return { files, names }
 }
 
 /**
@@ -62,14 +86,14 @@ function playerMappings(player: FlycastPadSources['player']): Map<string, string
 export function flycastSessionMappingFiles(sources: FlycastPadSources): LaunchFile[] {
   const own = playerMappings(sources.player)
   const sdl = parseSdlControllerConfig(sources.sdlControllerConfig ?? '')
-  const names = [...new Set([...own.keys(), ...sources.padNames])]
+  const names = [...new Set([...own.names, ...sources.padNames])]
   const files = new Map<string, LaunchFile>()
   for (const name of names) {
     const fileName = flycastMappingFileName(name)
     // Two names Flycast writes to one file name are one file to Flycast too.
     if (files.has(fileName)) continue
     const mapping = sdlMappingForPad(sdl, name)
-    const text = own.get(name)
+    const text = own.files.get(fileName)
     const content =
       (text === undefined
         ? null

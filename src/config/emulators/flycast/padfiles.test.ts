@@ -134,6 +134,32 @@ test("only the player's plain file for a pad is read: not a per-game one, nor on
   assert.deepEqual(files, [])
 })
 
+test("a pad Flycast named takes the player's file of its name, whatever pad that file says it was saved for", () => {
+  // EmuDeck's file for Steam's virtual pad says it was saved for another
+  // name; Flycast loads a pad's file by its file name alone.
+  const own = playerFile('Steam Virtual Gamepad')
+  const sources = {
+    player: {
+      configDir: CONFIG,
+      env: machine({ [`${MAPPINGS}/SDL_Microsoft X-Box 360 pad 0.cfg`]: own })
+    },
+    sdlControllerConfig: STEAM_PAD
+  }
+  assert.deepEqual(flycastSessionMappingFiles({ ...sources, padNames: [] }), [])
+  assert.deepEqual(
+    flycastSessionMappingFiles({ ...sources, padNames: ['Microsoft X-Box 360 pad 0'] }),
+    [
+      {
+        name: 'SDL_Microsoft X-Box 360 pad 0.cfg',
+        folder: FLYCAST_SESSION_MAPPINGS,
+        // Steam's mapping is for another name, so the sticks are not known
+        // and the menu is off the pad for the session (ADR 0019, point 1).
+        content: flycastSessionMapping(own, undefined)
+      }
+    ]
+  )
+})
+
 test('a pad name with characters Flycast replaces is written under the name Flycast looks for', () => {
   const name = 'Pad: A/B'
   const files = flycastSessionMappingFiles({
