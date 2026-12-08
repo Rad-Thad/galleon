@@ -133,6 +133,10 @@ class AskTest(unittest.TestCase):
         fake = self.serve(answer_with(b'{"ok": true, "x": "\xff"}\n'))
         self.assertEqual(main.ask("status", fake.path), main.unreachable("malformed"))
 
+    def test_json_nested_past_pythons_limit_is_unreachable(self):
+        fake = self.serve(answer_with(b"[" * 200000 + b"\n"))
+        self.assertEqual(main.ask("status", fake.path), main.unreachable("malformed"))
+
     def test_an_answer_with_no_end_stops_at_the_cap(self):
         def flood(conn):
             try:

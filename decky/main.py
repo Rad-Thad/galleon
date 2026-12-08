@@ -96,7 +96,7 @@ def ask(cmd, path, timeout=ANSWER_TIMEOUT_SECONDS):
         return {"reach": "answered", "answer": answer}
     except socket.timeout:
         return unreachable("timeout")
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return unreachable("malformed")
     except OSError as error:
         return unreachable("socket: %s" % type(error).__name__)
