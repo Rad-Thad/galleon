@@ -347,6 +347,12 @@ export type LaunchFilesContext = Pick<
    * Absent or empty when none are known yet.
    */
   padNames?: readonly string[]
+  /**
+   * The USB vendor and product of the input devices Galleon can read, by the
+   * device's name, for a pad the SDL mappings know by GUID rather than by
+   * the name the emulator gave it (ADR 0027). Absent when none were read.
+   */
+  padIds?: ReadonlyMap<string, { vendor: number; product: number }>
 }
 
 /**

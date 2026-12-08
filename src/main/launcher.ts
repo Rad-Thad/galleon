@@ -34,6 +34,7 @@ import type { SaveSync } from './saves.ts'
 import { SYNC_TOLERANCE_MS } from './savefiles.ts'
 import { bootId } from './savesuploaded.ts'
 import type { Store } from './store.ts'
+import { inputIdsByName } from './inputdevices.ts'
 import { t } from './i18n.ts'
 
 /**
@@ -860,7 +861,9 @@ export class Launcher {
         romPath
       },
       sdlControllerConfig: process.env.SDL_GAMECONTROLLERCONFIG,
-      padNames: descriptor?.padNamesFromOutput ? this.store.padNames(emulator.id) : []
+      padNames: descriptor?.padNamesFromOutput ? this.store.padNames(emulator.id) : [],
+      // Read only for an emulator that keeps a file per pad.
+      ...(descriptor?.padNamesFromOutput ? { padIds: inputIdsByName() } : {})
     }
     const held = descriptor?.sessionHeldBack?.(context) ?? []
     if (held.length > 0) {

@@ -49,6 +49,18 @@ export function parseSdlControllerConfig(value: string): SdlControllerMapping[] 
   return [...byGuid.values()]
 }
 
+/**
+ * Mappings from SDL's own controller database (`SDL_gamecontrollerdb.h`,
+ * the Linux section; zlib licence, credited in THIRD_PARTY.md), for the pads
+ * Steam presents to the programs it starts. Steam in Game Mode hands those
+ * programs no `SDL_GAMECONTROLLERCONFIG` (DEVICE-FACTS.md): SDL inside the
+ * emulator finds the pad in this database instead, so Galleon rebuilds the
+ * same default from the same entry (ADR 0027).
+ */
+export const SDL_DATABASE_MAPPINGS: readonly SdlControllerMapping[] = parseSdlControllerConfig(
+  '03000000de280000ff11000001000000,Steam Virtual Gamepad,a:b0,b:b1,back:b6,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b8,leftshoulder:b4,leftstick:b9,lefttrigger:a2,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b10,righttrigger:a5,rightx:a3,righty:a4,start:b7,x:b2,y:b3,'
+)
+
 /** A pad's USB vendor and product, as SDL keeps them in a GUID. */
 export interface SdlPadIds {
   vendor: number

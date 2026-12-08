@@ -4,7 +4,11 @@ import type { SaveEnvironment } from '../savepaths.ts'
 import { flycast } from './index.ts'
 import { flycastSessionMapping } from './mapping.ts'
 import { FLYCAST_SESSION_MAPPINGS, flycastSessionMappingFiles } from './padfiles.ts'
-import { flycastSessionDefaultMapping, parseSdlControllerConfig } from './sdl.ts'
+import {
+  flycastSessionDefaultMapping,
+  parseSdlControllerConfig,
+  SDL_DATABASE_MAPPINGS
+} from './sdl.ts'
 
 const STEAM_PAD =
   '03000000de280000ff11000001000000,Steam Virtual Gamepad,a:b0,b:b1,back:b6,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b8,leftshoulder:b4,leftstick:b9,lefttrigger:a2,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b10,righttrigger:a5,rightx:a3,righty:a4,start:b7,x:b2,y:b3,platform:Linux,'
@@ -104,10 +108,66 @@ test("a player's file too old to rewrite gives way to Steam's mapping, else to F
     }).map((file) => file.content),
     [flycastSessionDefaultMapping(mapping)]
   )
+  const other = machine({
+    [`${MAPPINGS}/SDL_Some Pad.cfg`]: '[emulator]\nmapping_name = Some Pad\nversion = 2\n'
+  })
   assert.deepEqual(
-    flycastSessionMappingFiles({ player: { configDir: CONFIG, env }, padNames: [] }),
+    flycastSessionMappingFiles({ player: { configDir: CONFIG, env: other }, padNames: [] }),
     []
   )
+})
+
+/** Steam Input's virtual pad as the Deck's input devices name it (DEVICE-FACTS.md). */
+const DECK_PAD = 'Microsoft X-Box 360 pad 0'
+const STEAM_PAD_IDS = { vendor: 0x28de, product: 0x11ff }
+
+test("without Steam's mapping, Steam's virtual pad gets the default from SDL's own database entry", () => {
+  const [entry] = SDL_DATABASE_MAPPINGS
+  assert.equal(entry.name, 'Steam Virtual Gamepad')
+  const expected = [
+    {
+      name: 'SDL_Steam Virtual Gamepad.cfg',
+      folder: FLYCAST_SESSION_MAPPINGS,
+      content: flycastSessionDefaultMapping(entry)
+    }
+  ]
+  assert.deepEqual(flycastSessionMappingFiles({ padNames: ['Steam Virtual Gamepad'] }), expected)
+  // The entry is SDL's Linux one: the sticks are buttons 9 and 10, as Steam's own mapping says.
+  assert.ok(expected[0].content.includes('9,10:btn_menu:0'))
+})
+
+test("a pad named as its device is named takes SDL's entry for its vendor and product", () => {
+  const [entry] = SDL_DATABASE_MAPPINGS
+  const ids = new Map([[DECK_PAD, STEAM_PAD_IDS]])
+  assert.deepEqual(flycastSessionMappingFiles({ padNames: [DECK_PAD], padIds: ids }), [
+    {
+      name: `SDL_${DECK_PAD}.cfg`,
+      folder: FLYCAST_SESSION_MAPPINGS,
+      content: flycastSessionDefaultMapping(entry)
+    }
+  ])
+  // Without the device's ids, or with another pad's, the name alone says nothing.
+  assert.deepEqual(flycastSessionMappingFiles({ padNames: [DECK_PAD] }), [])
+  assert.deepEqual(
+    flycastSessionMappingFiles({
+      padNames: [DECK_PAD],
+      padIds: new Map([[DECK_PAD, { vendor: 0x045e, product: 0x028e }]])
+    }),
+    []
+  )
+})
+
+test("Steam's own mapping for a pad comes before SDL's database entry", () => {
+  const remapped = STEAM_PAD.replace('leftstick:b9', 'leftstick:b11')
+  const [mapping] = parseSdlControllerConfig(remapped)
+  assert.ok(mapping)
+  const [file] = flycastSessionMappingFiles({
+    padNames: [DECK_PAD],
+    padIds: new Map([[DECK_PAD, STEAM_PAD_IDS]]),
+    sdlControllerConfig: remapped
+  })
+  assert.equal(file.content, flycastSessionDefaultMapping(mapping))
+  assert.ok(file.content.includes('11,10:btn_menu:0'))
 })
 
 test('a pad known by nothing but its name gets no file', () => {

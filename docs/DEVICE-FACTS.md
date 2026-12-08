@@ -250,6 +250,7 @@ Observed on the Deck on 2026-12-01 in a read-only survey over SSH, unless marked
 - **Not readable:** the Video Bus, the touchscreen (its event nodes and its hidraw), the four HDMI/DP audio jacks, the PC Speaker and the headset jack.
 - `/dev/uinput` is writable by the user. The ACLs belong to the seat session and go if the autologin session ends.
 - With Steam Input active, some buttons reach only the controller's hidraw reports and Steam, not the evdev nodes, so a watcher that wants every press reads hidraw too.
+- Steam in Game Mode hands a non-Steam shortcut no `SDL_GAMECONTROLLERCONFIG`. It sets only `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1`, `SDL_GAMECONTROLLER_IGNORE_DEVICES` (the physical pads it presents through its virtual one) and `SDL_GAMECONTROLLER_USE_BUTTON_LABELS`; SDL inside a program finds the virtual pad in its own database. Seen in the app report's `environment.json` of the Deck's runs of 9ed426a and ce056f2 (it keeps every `SDL_` variable), with `pads.flycast` at `sdlConfig: 0` (ADR 0027).
 
 ### Steam (Deck)
 

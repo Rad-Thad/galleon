@@ -34,6 +34,8 @@ export interface PadsDeps {
   cycle: EmulatorScenarioDeps['cycle']
   /** `SDL_GAMECONTROLLERCONFIG` as Galleon's environment has it. */
   sdlControllerConfig: string | undefined
+  /** The input devices' ids by name, read when the pads are known. See `inputIdsByName`. */
+  padIds?: () => ReadonlyMap<string, { vendor: number; product: number }>
   /** Removes a folder the check wrote in the sandbox; never throws. */
   removeFolder?: (path: string) => void
   /** See `payloadFor`. */
@@ -103,6 +105,7 @@ export function padsScenario(emulator: string, deps: PadsDeps): Scenario {
       sdlConfig: Number(Boolean(deps.sdlControllerConfig)),
       padsNamed: null,
       sessionFiles: null,
+      padIdsKnown: null,
       defaulted: null
     }
 
@@ -114,7 +117,16 @@ export function padsScenario(emulator: string, deps: PadsDeps): Scenario {
     metrics.padsNamed = first.heard.names.size
     if (first.heard.names.size === 0) return done('skip', 'no-pad-named', metrics)
 
-    const files = sessionFiles(descriptor, plan, payload.system, [...first.heard.names], deps)
+    const padIds = deps.padIds?.() ?? new Map()
+    metrics.padIdsKnown = [...first.heard.names].filter((name) => padIds.has(name)).length
+    const files = sessionFiles(
+      descriptor,
+      plan,
+      payload.system,
+      [...first.heard.names],
+      padIds,
+      deps
+    )
     if (files === 'refused') return done('error', 'bad-launch-file', metrics)
     metrics.sessionFiles = files.files.length
     // A pad Galleon can build no file for gets the emulator's own default
@@ -171,6 +183,7 @@ function sessionFiles(
   plan: Extract<SandboxPlan, { kind: 'run' }>,
   system: string,
   padNames: readonly string[],
+  padIds: ReadonlyMap<string, { vendor: number; product: number }>,
   deps: PadsDeps
 ): { files: { path: string; content: string }[]; folders: string[] } | 'refused' {
   const root = plan.folders.root
@@ -179,6 +192,7 @@ function sessionFiles(
       system,
       launcherDir: root,
       padNames,
+      padIds,
       ...(deps.sdlControllerConfig === undefined
         ? {}
         : { sdlControllerConfig: deps.sdlControllerConfig })
