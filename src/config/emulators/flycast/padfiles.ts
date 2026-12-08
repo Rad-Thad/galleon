@@ -10,8 +10,10 @@ import { flycastMappingFileName, flycastMappingName, flycastSessionMapping } fro
 import {
   flycastSessionDefaultMapping,
   parseSdlControllerConfig,
+  SDL_DATABASE_MAPPINGS,
   sdlMappingForPad,
-  sdlSticks
+  sdlSticks,
+  type SdlPadIds
 } from './sdl.ts'
 
 /** The folder in the launch folder that holds the session's mappings. */
@@ -44,6 +46,8 @@ export interface FlycastPadSources {
   padNames: readonly string[]
   /** `SDL_GAMECONTROLLERCONFIG`, when Galleon's environment has it. */
   sdlControllerConfig?: string
+  /** The input devices' vendor and product, by device name. See `LaunchFilesContext.padIds`. */
+  padIds?: ReadonlyMap<string, SdlPadIds>
 }
 
 /**
@@ -79,9 +83,11 @@ function playerMappings(player: FlycastPadSources['player']): {
 /**
  * One file per pad, in the session's mapping folder: the player's own
  * mapping for that pad through the session's copy, else Flycast's default
- * from Steam's SDL mapping, else none, which leaves Flycast its own default
- * for that pad. The sticks' numbers come from the pad's SDL mapping either
- * way; without them the menu is off the pad for the session.
+ * from the pad's SDL mapping, else none, which leaves Flycast its own default
+ * for that pad. The pad's SDL mapping is Steam's for it when Steam hands one
+ * over, else the entry SDL's own database has for it (ADR 0027), the same
+ * one SDL inside Flycast falls back to. The sticks' numbers come from that
+ * mapping either way; without them the menu is off the pad for the session.
  */
 export function flycastSessionMappingFiles(sources: FlycastPadSources): LaunchFile[] {
   const own = playerMappings(sources.player)
@@ -92,7 +98,9 @@ export function flycastSessionMappingFiles(sources: FlycastPadSources): LaunchFi
     const fileName = flycastMappingFileName(name)
     // Two names Flycast writes to one file name are one file to Flycast too.
     if (files.has(fileName)) continue
-    const mapping = sdlMappingForPad(sdl, name)
+    const ids = sources.padIds?.get(name)
+    const mapping =
+      sdlMappingForPad(sdl, name, ids) ?? sdlMappingForPad(SDL_DATABASE_MAPPINGS, name, ids)
     const text = own.files.get(fileName)
     const content =
       (text === undefined

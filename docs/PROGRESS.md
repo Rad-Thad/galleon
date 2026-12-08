@@ -7796,3 +7796,15 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - READY-FOR-DEVICE M0-21: `selftest.complete` on the next Deck nightly with this change; `psp.dlc` (M6-06) runs there too.
 - Also seen, for later units: `pads.flycast` fails `no-session-file`; `grid.scroll@performance` and `@balanced` now run (M9-04's levels apply) and fail over threshold, as `startup.cold` does.
+
+## 2026-12-08 17:30 UTC session cse_0178hDCB63mBzFDsnxLREkJe (routine run)
+
+- Device results: none new since ce056f2.
+- Previous unit: #707 (the M0-21 regression, `psp.dlc` makes the game's folder), merged at 963a60cdc4837fb288f40cfc0e904cc1489fc49d. Evaluator: PASS on the first review. CI: x64 8:02, arm64 1:38. M0-21 waits on the next Deck nightly; #542 stays open until then.
+- Worked on: M7-12 (tracking #660), this PR: ADR 0027, a Flycast session's pad layout from SDL's own database when Steam hands none.
+  - The Deck's `pads.flycast` failed `no-session-file` (`sdlConfig: 0`, one pad named). Steam in Game Mode hands a shortcut no `SDL_GAMECONTROLLERCONFIG`; the app report keeps every `SDL_` variable and shows only Steam's virtual-gamepad hints (DEVICE-FACTS.md, "Input (Deck)").
+  - Galleon now carries SDL's Linux entry for Steam's virtual gamepad (zlib, THIRD_PARTY.md) and uses it when Steam hands no mapping. It matches the pad by name, or by the vendor and product `/sys/class/input` gives for the name Flycast logged (`inputIdsByName`). `pads.<emulator>` reports `padIdsKnown`.
+- Evidence: `padfiles.test.ts` 3 new (the database entry by name; by the device's ids, and none without them or with another pad's; Steam's own mapping first), 1 changed (a too-old player file now falls to SDL's entry for the virtual pad, so the "Flycast's default" half uses another pad). `inputdevices.test.ts` 3 new. `selftestpads.test.ts` 1 new (the Deck's case passes with no SDL mapping), 1 changed (point 6 now needs a pad nothing knows).
+- Evaluator: PASS on the first review (the SDL line is byte-identical to SDL's Linux entry; the fallback order keeps the player's file first and point 6 for unknown pads; the two changed tests follow a real behaviour change). Its note that Steam also sets two other `SDL_` variables is taken into DEVICE-FACTS.md and the ADR.
+- CI wall time: x64 7:18, arm64 1:53 (before the wording fix).
+- READY-FOR-DEVICE M7-12 (check `pads.flycast` on the next Deck nightly). M7-12 `passes` stays false; its acceptance also needs the acceptance session.

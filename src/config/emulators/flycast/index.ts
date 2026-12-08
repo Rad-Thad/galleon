@@ -43,7 +43,8 @@ function sessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
         ? undefined
         : { configDir: joinPath(player.configDir, 'flycast'), env: player.env },
     padNames: ctx.padNames ?? [],
-    sdlControllerConfig: ctx.sdlControllerConfig
+    sdlControllerConfig: ctx.sdlControllerConfig,
+    padIds: ctx.padIds
   })
 }
 

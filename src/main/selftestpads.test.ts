@@ -119,7 +119,13 @@ test("the second start reads the session's file for the pad the first named, and
   try {
     const result = await r.run()
     assert.equal(result.result, 'pass', JSON.stringify(result))
-    assert.deepEqual(result.metrics, { sdlConfig: 1, padsNamed: 1, sessionFiles: 1, defaulted: 0 })
+    assert.deepEqual(result.metrics, {
+      sdlConfig: 1,
+      padsNamed: 1,
+      sessionFiles: 1,
+      padIdsKnown: 0,
+      defaulted: 0
+    })
     assert.deepEqual(result.thresholds, { defaulted: 0 })
     assert.equal(r.starts.length, 2)
     const [first, second] = r.starts as Extract<SandboxPlan, { kind: 'run' }>[]
@@ -153,8 +159,44 @@ test('an emulator that falls back to its default with the file in place fails', 
   }
 })
 
-test("without Steam's SDL mapping no file can be built, which fails as ADR 0019's point 6", async () => {
-  const r = rig({ sdlControllerConfig: undefined })
+/** Steam Input's virtual pad as the Deck's input devices name it (DEVICE-FACTS.md). */
+const DECK_PAD = 'Microsoft X-Box 360 pad 0'
+
+/** A cycle in which the emulator names `pad`, and takes the session's file for it when there is one. */
+function naming(pad: string, starts: SandboxPlan[]): PadsDeps['cycle'] {
+  return async (_emulator, plan, _state, _signal, _save, _shown, onLine) => {
+    starts.push(plan)
+    for (const line of flycastLines(plan, [pad])) onLine?.(line)
+    return [launched('pass'), launched('pass')]
+  }
+}
+
+test("on the Deck, with no SDL mapping from Steam, the virtual pad takes SDL's own entry and passes", async () => {
+  const starts: SandboxPlan[] = []
+  const r = rig({
+    sdlControllerConfig: undefined,
+    cycle: naming(DECK_PAD, starts),
+    padIds: () => new Map([[DECK_PAD, { vendor: 0x28de, product: 0x11ff }]])
+  })
+  try {
+    const result = await r.run()
+    assert.equal(result.result, 'pass', JSON.stringify(result))
+    assert.deepEqual(result.metrics, {
+      sdlConfig: 0,
+      padsNamed: 1,
+      sessionFiles: 1,
+      padIdsKnown: 1,
+      defaulted: 0
+    })
+    assert.equal(starts.length, 2)
+  } finally {
+    r.close()
+  }
+})
+
+test("a pad no SDL mapping knows gets no file, which fails as ADR 0019's point 6", async () => {
+  const starts: SandboxPlan[] = []
+  const r = rig({ sdlControllerConfig: undefined, cycle: naming(DECK_PAD, starts) })
   try {
     const result = await r.run()
     assert.equal(result.result, 'fail')
@@ -163,9 +205,10 @@ test("without Steam's SDL mapping no file can be built, which fails as ADR 0019'
       sdlConfig: 0,
       padsNamed: 1,
       sessionFiles: 0,
+      padIdsKnown: 0,
       defaulted: null
     })
-    assert.equal(r.starts.length, 1, 'no second start is made')
+    assert.equal(starts.length, 1, 'no second start is made')
   } finally {
     r.close()
   }

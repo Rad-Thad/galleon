@@ -513,7 +513,8 @@ function flycastSessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
         ? undefined
         : { configDir: joinPath(player.home, EMUDECK_FLYCAST_CONFIG), env: player.env },
     padNames: ctx.padNames ?? [],
-    sdlControllerConfig: ctx.sdlControllerConfig
+    sdlControllerConfig: ctx.sdlControllerConfig,
+    padIds: ctx.padIds
   })
 }
 

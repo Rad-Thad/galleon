@@ -38,6 +38,7 @@ import {
 } from './selftestemulators.ts'
 import { MULTIDISC_CHECK, multidiscScenario } from './selftestmultidisc.ts'
 import { padsScenarios } from './selftestpads.ts'
+import { inputIdsByName } from './inputdevices.ts'
 import {
   deviceWatchPlayer,
   WATCH_LIVE_CHECK,
@@ -561,7 +562,8 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
             emulators: () => rommix.ensureEmulators(),
             plan: devicePlan(resolveRoot()),
             cycle: deviceCycle(process.env, undefined, () => rommix.reclaimScreen()),
-            sdlControllerConfig: process.env.SDL_GAMECONTROLLERCONFIG
+            sdlControllerConfig: process.env.SDL_GAMECONTROLLERCONFIG,
+            padIds: () => inputIdsByName()
           }),
           ...emulatorScenarios(selfTest.request.checks, {
             home: resolveRoot(),

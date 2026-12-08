@@ -1,6 +1,6 @@
 # 0019: Flycast's pad menu moved off Select through a session mapping folder
 
-- Status: **Accepted** (2026-12-07). Point 4 amended by [ADR 0025](0025-emudeck-flycast-session.md) (a pad takes the player's file of its own file name).
+- Status: **Accepted** (2026-12-07). Point 4 amended by [ADR 0025](0025-emudeck-flycast-session.md) (a pad takes the player's file of its own file name) and by [ADR 0027](0027-flycast-pad-layout-from-sdls-database.md) (SDL's own database entry when Steam hands no mapping).
 - Deciders: the agent, for M7-12 (acceptance line 1). No owner question: it changes none of the player's files and no rail.
 - Relates to: M7-02 (a session's settings), M7-12, [ADR 0018](0018-core-options-in-a-session.md).
 
