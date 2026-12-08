@@ -329,7 +329,8 @@ export class RomMixApp {
         })),
       pendingUploads: this.store.settings.syncSavesUp
         ? this.store.unsentSaves.map((row) => row.romId)
-        : []
+        : [],
+      savesUploaded: this.savesUploadState()
     }
   }
 

@@ -127,13 +127,21 @@ test('the core socket sees the game, the live queue and the saves owed', () => {
     error: null
   })
   const settings = { syncSavesUp: true }
+  const store = {
+    settings,
+    unsentSaves: [{ romId: 8, since: 0 }],
+    played: [{ romId: 3, since: 0, settled: true }],
+    playedThisBoot(boot: string) {
+      return boot === 'this-boot' ? this.played : []
+    }
+  }
   Object.assign(app, {
     connection: { current: { connected: true } },
-    launcher: { playing: 3 },
+    launcher: { playing: 3, boot: 'this-boot' },
     downloads: {
       items: [row(1, 'downloading'), row(2, 'paused'), row(4, 'done'), row(5, 'error')]
     },
-    store: { settings, unsentSaves: [{ romId: 8, since: 0 }] }
+    store
   })
   assert.deepEqual(app.coreObservation(), {
     connected: true,
@@ -142,12 +150,24 @@ test('the core socket sees the game, the live queue and the saves owed', () => {
       { romId: 1, name: 'Game 1', state: 'downloading', receivedBytes: 5, totalBytes: 10 },
       { romId: 2, name: 'Game 2', state: 'paused', receivedBytes: 5, totalBytes: 10 }
     ],
-    pendingUploads: [8]
+    pendingUploads: [8],
+    savesUploaded: 'waiting'
   })
+
+  // Home's rule, not the queue's: a game played this boot whose last
+  // negotiate was not a no-op is still waiting with nothing queued.
+  store.unsentSaves = []
+  assert.equal(app.coreObservation().savesUploaded, 'all-uploaded')
+  store.played = [{ romId: 3, since: 0, settled: false }]
+  assert.deepEqual(app.coreObservation().pendingUploads, [])
+  assert.equal(app.coreObservation().savesUploaded, 'waiting')
+  assert.equal(app.coreObservation().savesUploaded, app.savesUploadState())
 
   // Nothing is ever sent unasked with sending up switched off.
   settings.syncSavesUp = false
+  store.unsentSaves = [{ romId: 8, since: 0 }]
   assert.deepEqual(app.coreObservation().pendingUploads, [])
+  assert.equal(app.coreObservation().savesUploaded, 'off')
 })
 
 /** An app over a stand-in store, recording what it writes to the settings. */

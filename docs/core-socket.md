@@ -64,6 +64,7 @@ A complete line that is too long is answered `too-long` and the connection stays
     { "romId": 7, "name": "Game", "state": "downloading", "receivedBytes": 10, "totalBytes": 100 }
   ],
   "pendingUploads": [3],
+  "savesUploaded": "waiting",
   "idle": false,
   "busy": "game-running"
 }
@@ -71,6 +72,7 @@ A complete line that is too long is answered `too-long` and the connection stays
 
 - `downloads` lists rows still in the queue, including paused and stalled ones. Finished, failed and cancelled rows are left out.
 - `pendingUploads` lists the games whose saves have not reached the server. It is empty when sending saves up is switched off.
+- `savesUploaded` is Home's "All saves uploaded" answer, by the same rule (`savesUploadState`): `all-uploaded` when nothing is queued and the latest look at the files of every game played since boot found nothing left to send, `waiting` otherwise, and `off` when sending saves up is switched off. A panel shows this rather than working it out from `pendingUploads`, which knows nothing of games played this boot.
 - `idle` and `busy` follow the rule below.
 
 `quit-app`: quit Galleon, only when it is idle. The answer is `{ "quitting": true }`, and Galleon then quits normally. Otherwise it is refused with the `busy` reason.

@@ -9,6 +9,7 @@
  */
 
 import type { DownloadState } from './downloads.ts'
+import type { SavesUploadState } from './saves.ts'
 
 /**
  * Every command the socket accepts, one per JSON line.
@@ -110,6 +111,12 @@ export interface CoreStatus {
   downloads: CoreDownload[]
   /** Games whose saves are on this disk and not yet on RomM. */
   pendingUploads: number[]
+  /**
+   * Whether every save this boot produced is on RomM: the answer Home gives,
+   * by the same rule, so a panel and Home never disagree about whether it is
+   * safe to stop. See `savesUploadState`.
+   */
+  savesUploaded: SavesUploadState
   /** The same rule as the state file and `quit-app`. */
   idle: boolean
   /** Why it is not idle, or null when it is. */
