@@ -17,6 +17,7 @@ import {
 import { EMULATORS } from './index.ts'
 import { eden } from './eden/index.ts'
 import { retroarch } from './retroarch/index.ts'
+import { retrodeck } from './retrodeck/index.ts'
 
 test('no emulator binding collides with the exit combo', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
@@ -31,6 +32,13 @@ test('the table names only emulators Galleon offers', () => {
   for (const id of Object.keys(EMULATOR_CONTROLS)) assert.ok(ids.has(id), id)
 })
 
+test('every emulator Galleon offers has an entry, but for EmuDeck, which is still to come', () => {
+  // EmuDeck's entry lands once each of its launchers with a pad exit is
+  // cleared for the session (ADR 0020, point 1).
+  const missing = EMULATORS.map(({ id }) => id).filter((id) => !(id in EMULATOR_CONTROLS))
+  assert.deepEqual(missing, ['emudeck'])
+})
+
 test('every entry says where it was read, and every reading has an entry', () => {
   assert.deepEqual(Object.keys(CONTROLS_READ_AT).sort(), Object.keys(EMULATOR_CONTROLS).sort())
   for (const [id, { tag, files }] of Object.entries(CONTROLS_READ_AT)) {
@@ -39,12 +47,12 @@ test('every entry says where it was read, and every reading has an entry', () =>
   }
 })
 
-test('each entry gives a menu and a quit, and only RetroArch, Eden and Flycast set them for the session', () => {
+test('each entry gives a menu and a quit, and only RetroArch, Eden, Flycast and RetroDECK set them for the session', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
     assert.deepEqual(bindings.map(({ action }) => action).sort(), ['menu', 'quit'], id)
     // Only their sessions carry the table's controls (see each sessionSettings,
     // and Flycast's launchFiles).
-    if (id !== 'retroarch' && id !== 'eden' && id !== 'flycast')
+    if (!['retroarch', 'eden', 'flycast', 'retrodeck'].includes(id))
       assert.ok(
         bindings.every(({ setBy }) => setBy === 'emulator'),
         id
@@ -105,6 +113,25 @@ test("RetroArch's session sets its menu and quit combos from the table", () => {
   }) ?? [{ content: '' }]
   assert.ok(append.content.includes('input_menu_toggle_gamepad_combo = "2"\n'))
   assert.ok(append.content.includes('input_quit_gamepad_combo = "0"\n'))
+})
+
+test("RetroDECK's session turns its RetroArch's quit combo off in RetroDECK's own file", () => {
+  // Start with Select, RetroDECK's own, collides with both exits.
+  assert.equal(RETROARCH_COMBOS[4] !== null && exitCollisions(RETROARCH_COMBOS[4]).length, 2)
+  assert.deepEqual(retrodeck.sessionSettings?.({ system: 'snes' }), [
+    { section: '', key: 'input_quit_gamepad_combo', value: '0' }
+  ])
+  // A standalone emulator's system gets the same: it never reads the file.
+  assert.deepEqual(
+    retrodeck.sessionSettings?.({ system: 'gc' }),
+    retrodeck.sessionSettings?.({ system: 'snes' })
+  )
+  assert.deepEqual(retrodeck.sessionIni, { base: 'config', path: 'retroarch/retroarch.cfg' })
+  // The menu RetroDECK gives RetroArch is the one Galleon's own session sets.
+  assert.deepEqual(
+    EMULATOR_CONTROLS.retrodeck.find(({ action }) => action === 'menu')?.buttons,
+    EMULATOR_CONTROLS.retroarch.find(({ action }) => action === 'menu')?.buttons
+  )
 })
 
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {

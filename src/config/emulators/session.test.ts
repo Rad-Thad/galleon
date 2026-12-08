@@ -239,7 +239,7 @@ test('only the emulators that can pass settings on, or journal them, take them f
     else assert.equal(descriptor.sessionSettings, undefined, descriptor.id)
   }
   assert.deepEqual(passing.sort(), ['dolphin', 'flycast', 'retroarch'])
-  assert.deepEqual(inIni.sort(), ['armsx2', 'duckstation', 'eden', 'ppsspp'])
+  assert.deepEqual(inIni.sort(), ['armsx2', 'duckstation', 'eden', 'ppsspp', 'retrodeck'])
 })
 
 test('a session ini lies under its base, never climbing out of it', () => {

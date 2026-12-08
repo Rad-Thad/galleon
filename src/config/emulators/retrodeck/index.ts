@@ -1,6 +1,7 @@
 import { systemsWithCore } from '../../systems.ts'
 import { retroDeckBiosDir } from './bios.ts'
 import { retroDeckSavePaths } from './saves.ts'
+import { EMULATOR_CONTROLS, retroarchControlSettings } from '../controls.ts'
 import type { EmulatorDescriptor } from '../types.ts'
 
 export const RETRODECK_APP_ID = 'net.retrodeck.retrodeck'
@@ -175,9 +176,12 @@ export const retrodeck: EmulatorDescriptor = {
   launch: ({ exec, system, romPath }) => [...exec, '-s', system, romPath],
   sandbox: undefined,
   launchFiles: undefined,
-  sessionSettings: undefined,
+  // RetroDECK passes nothing on to the emulator it picks, so its RetroArch's
+  // quit combo is turned off in its own file for the session (ADR 0020). A
+  // standalone emulator never reads that file.
+  sessionSettings: () => retroarchControlSettings(EMULATOR_CONTROLS.retrodeck ?? []),
   sessionHeldBack: undefined,
-  sessionIni: undefined,
+  sessionIni: { base: 'config', path: 'retroarch/retroarch.cfg' },
   launchLog: undefined,
   padNamesFromOutput: undefined,
   padDefaultedFromOutput: undefined,

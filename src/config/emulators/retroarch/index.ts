@@ -5,7 +5,7 @@ import {
   readCoreOptionsConfig,
   sessionOptionsFile
 } from '../coreoptions.ts'
-import { EMULATOR_CONTROLS, retroarchComboValue } from '../controls.ts'
+import { EMULATOR_CONTROLS, retroarchControlSettings } from '../controls.ts'
 import { hardcoreRefuses } from '../hardcore.ts'
 import {
   coreLibraryName,
@@ -294,25 +294,13 @@ function sessionFiles(ctx: LaunchFilesContext): readonly LaunchFile[] {
   ]
 }
 
-/** The config key each of RetroArch's pad controls is set by. */
-const CONTROL_KEYS = {
-  menu: 'input_menu_toggle_gamepad_combo',
-  quit: 'input_quit_gamepad_combo'
-} as const
-
 /**
  * The session's settings for RetroArch's pad controls, from
  * `EMULATOR_CONTROLS` (M7-12), so what the guide says and what RetroArch is
  * told cannot drift apart.
  */
 function controlSettings(): readonly SessionSetting[] {
-  return (EMULATOR_CONTROLS.retroarch ?? [])
-    .filter((binding) => binding.setBy === 'session')
-    .map((binding) => ({
-      section: '',
-      key: CONTROL_KEYS[binding.action],
-      value: String(retroarchComboValue(binding))
-    }))
+  return retroarchControlSettings(EMULATOR_CONTROLS.retroarch ?? [])
 }
 
 /**

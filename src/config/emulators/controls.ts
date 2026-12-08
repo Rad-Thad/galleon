@@ -120,6 +120,12 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  * Eden's pad hotkeys hold Home with another button, or Start with Select, so
  * the session clears the ones that would fire on the way to the exit, or that
  * leave the game themselves (`EDEN_SESSION_CLEARED`), and the pad has neither.
+ *
+ * RetroDECK and EmuDeck run these emulators with settings of their own
+ * (ADR 0020). RetroDECK's standalone emulators bind their hotkeys to the
+ * keyboard only; its RetroArch opens its menu on both sticks pressed in, as
+ * Galleon's RetroArch session does, and quits on Start with Select, which the
+ * session turns off in RetroDECK's `retroarch.cfg`.
  */
 export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> = {
   retroarch: [
@@ -159,6 +165,12 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
   eden: [
     { action: 'menu', buttons: [], hold: false, setBy: 'session' },
     { action: 'quit', buttons: [], hold: false, setBy: 'session' }
+  ],
+  // Its RetroArch's menu is RetroDECK's own; its quit on Start with Select is
+  // turned off for the session (ADR 0020).
+  retrodeck: [
+    { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
   ]
 }
 
@@ -187,6 +199,17 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
     flycast: {
       tag: 'v2.7',
       files: ['core/sdl/sdl_gamepad.cpp', 'core/input/mapping.cpp', 'core/input/gamepad_device.cpp']
+    },
+    retrodeck: {
+      tag: 'components fcd0d72 (0.10.10b)',
+      files: [
+        'retroarch/rd_assets/rd_config/retroarch.cfg',
+        'dolphin/rd_assets/rd_config/Hotkeys.ini',
+        'duckstation/rd_assets/rd_config/settings.ini',
+        'pcsx2/rd_assets/rd_config/PCSX2.ini',
+        'ppsspp/rd_assets/rd_config/controls.ini',
+        'melonds/rd_assets/rd_config/melonDS.toml'
+      ]
     },
     eden: {
       tag: 'v0.2.1',
@@ -293,6 +316,28 @@ export const EDEN_CLEARED_SEQUENCE = 'None'
 export function edenHotkeyKey(name: string): string {
   const adjust = (part: string): string => part.replaceAll('/', '\\').replaceAll(' ', '%20')
   return `Shortcuts\\${adjust('Main Window')}\\${adjust(name)}\\Controller_KeySeq`
+}
+
+/** The config key each of RetroArch's pad controls is set by. */
+const RETROARCH_CONTROL_KEYS: Readonly<Record<PadAction, string>> = {
+  menu: 'input_menu_toggle_gamepad_combo',
+  quit: 'input_quit_gamepad_combo'
+}
+
+/**
+ * RetroArch's settings for the bindings a session sets, keyed as its
+ * `retroarch.cfg` keeps them, which has no sections.
+ */
+export function retroarchControlSettings(
+  bindings: readonly PadBinding[]
+): readonly { section: string; key: string; value: string }[] {
+  return bindings
+    .filter((binding) => binding.setBy === 'session')
+    .map((binding) => ({
+      section: '',
+      key: RETROARCH_CONTROL_KEYS[binding.action],
+      value: String(retroarchComboValue(binding))
+    }))
 }
 
 /**

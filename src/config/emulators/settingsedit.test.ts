@@ -101,3 +101,58 @@ test('a value read back after an edit is the value set', () => {
   assert.equal(readSetting(edited, 'Audio', 'Volume'), '9')
   assert.equal(removeSetting(edited, 'Audio', 'Volume'), `${INI}[Audio]\r\n`)
 })
+
+test("RetroArch's file: no section, values in quotes kept as RetroArch writes them", () => {
+  const cfg =
+    'config_save_on_exit = "true"\ninput_quit_gamepad_combo = "4"\nvideo_driver = vulkan\n'
+  const edit = (key: string, value: string): SettingsEdit => ({
+    file: 'retroarch/retroarch.cfg',
+    section: '',
+    key,
+    value,
+    whenAbsent: 'add',
+    folder: undefined
+  })
+  assert.equal(readSetting(cfg, '', 'input_quit_gamepad_combo'), '4')
+  assert.equal(
+    editSetting(cfg, edit('input_quit_gamepad_combo', '0')),
+    'config_save_on_exit = "true"\ninput_quit_gamepad_combo = "0"\nvideo_driver = vulkan\n'
+  )
+  assert.equal(editSetting(cfg, edit('input_quit_gamepad_combo', '4')), null)
+  // A value without quotes stays without.
+  assert.equal(
+    editSetting(cfg, edit('video_driver', 'gl')),
+    'config_save_on_exit = "true"\ninput_quit_gamepad_combo = "4"\nvideo_driver = gl\n'
+  )
+  // A missing key goes after the last setting, quoted.
+  assert.equal(
+    editSetting(cfg, edit('input_menu_toggle_gamepad_combo', '2')),
+    'config_save_on_exit = "true"\ninput_quit_gamepad_combo = "4"\nvideo_driver = vulkan\ninput_menu_toggle_gamepad_combo = "2"\n'
+  )
+  assert.equal(
+    removeSetting(cfg, '', 'input_quit_gamepad_combo'),
+    'config_save_on_exit = "true"\nvideo_driver = vulkan\n'
+  )
+})
+
+test('the empty section is the lines before the first header, never a named section', () => {
+  const ini = 'Top = 1\n\n[Core]\nKey = 2\n'
+  assert.equal(readSetting(ini, '', 'Key'), null)
+  assert.equal(readSetting(ini, '', 'Top'), '1')
+  assert.equal(readSetting(ini, 'Core', 'Top'), null)
+  assert.equal(
+    editSetting(ini, { ...SLOT, section: '', key: 'Key', value: '3', whenAbsent: 'add' }),
+    'Top = 1\nKey = "3"\n\n[Core]\nKey = 2\n'
+  )
+  // A file that starts with a header has its empty section at the top.
+  assert.equal(
+    editSetting('[Core]\nKey = 2\n', {
+      ...SLOT,
+      section: '',
+      key: 'Top',
+      value: '1',
+      whenAbsent: 'add'
+    }),
+    'Top = "1"\n[Core]\nKey = 2\n'
+  )
+})

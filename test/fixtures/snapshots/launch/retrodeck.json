@@ -2,785 +2,1793 @@
   "nes": {
     "argv": ["/run/emulator", "-s", "nes", "/roms/nes/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "famicom": {
     "argv": ["/run/emulator", "-s", "famicom", "/roms/famicom/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "fds": {
     "argv": ["/run/emulator", "-s", "fds", "/roms/fds/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "snes": {
     "argv": ["/run/emulator", "-s", "snes", "/roms/snes/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "snesna": {
     "argv": ["/run/emulator", "-s", "snesna", "/roms/snesna/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "sfc": {
     "argv": ["/run/emulator", "-s", "sfc", "/roms/sfc/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "sgb": {
     "argv": ["/run/emulator", "-s", "sgb", "/roms/sgb/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "satellaview": {
     "argv": ["/run/emulator", "-s", "satellaview", "/roms/satellaview/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "sufami": {
     "argv": ["/run/emulator", "-s", "sufami", "/roms/sufami/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "n64": {
     "argv": ["/run/emulator", "-s", "n64", "/roms/n64/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "n64dd": {
     "argv": ["/run/emulator", "-s", "n64dd", "/roms/n64dd/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "gc": {
     "argv": ["/run/emulator", "-s", "gc", "/roms/gc/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "wii": {
     "argv": ["/run/emulator", "-s", "wii", "/roms/wii/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "gb": {
     "argv": ["/run/emulator", "-s", "gb", "/roms/gb/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "gbc": {
     "argv": ["/run/emulator", "-s", "gbc", "/roms/gbc/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "gba": {
     "argv": ["/run/emulator", "-s", "gba", "/roms/gba/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "nds": {
     "argv": ["/run/emulator", "-s", "nds", "/roms/nds/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "virtualboy": {
     "argv": ["/run/emulator", "-s", "virtualboy", "/roms/virtualboy/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "pokemini": {
     "argv": ["/run/emulator", "-s", "pokemini", "/roms/pokemini/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "gameandwatch": {
     "argv": ["/run/emulator", "-s", "gameandwatch", "/roms/gameandwatch/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "mastersystem": {
     "argv": ["/run/emulator", "-s", "mastersystem", "/roms/mastersystem/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "genesis": {
     "argv": ["/run/emulator", "-s", "genesis", "/roms/genesis/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "megadrive": {
     "argv": ["/run/emulator", "-s", "megadrive", "/roms/megadrive/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "megadrivejp": {
     "argv": ["/run/emulator", "-s", "megadrivejp", "/roms/megadrivejp/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "segacd": {
     "argv": ["/run/emulator", "-s", "segacd", "/roms/segacd/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "megacd": {
     "argv": ["/run/emulator", "-s", "megacd", "/roms/megacd/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "megacdjp": {
     "argv": ["/run/emulator", "-s", "megacdjp", "/roms/megacdjp/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "sega32x": {
     "argv": ["/run/emulator", "-s", "sega32x", "/roms/sega32x/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "sega32xjp": {
     "argv": ["/run/emulator", "-s", "sega32xjp", "/roms/sega32xjp/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "sega32xna": {
     "argv": ["/run/emulator", "-s", "sega32xna", "/roms/sega32xna/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "saturn": {
     "argv": ["/run/emulator", "-s", "saturn", "/roms/saturn/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "dreamcast": {
     "argv": ["/run/emulator", "-s", "dreamcast", "/roms/dreamcast/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "gamegear": {
     "argv": ["/run/emulator", "-s", "gamegear", "/roms/gamegear/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "sg-1000": {
     "argv": ["/run/emulator", "-s", "sg-1000", "/roms/sg-1000/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "naomi": {
     "argv": ["/run/emulator", "-s", "naomi", "/roms/naomi/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atomiswave": {
     "argv": ["/run/emulator", "-s", "atomiswave", "/roms/atomiswave/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "psx": {
     "argv": ["/run/emulator", "-s", "psx", "/roms/psx/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "ps2": {
     "argv": ["/run/emulator", "-s", "ps2", "/roms/ps2/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "psp": {
     "argv": ["/run/emulator", "-s", "psp", "/roms/psp/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "dos": {
     "argv": ["/run/emulator", "-s", "dos", "/roms/dos/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "pcengine": {
     "argv": ["/run/emulator", "-s", "pcengine", "/roms/pcengine/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "tg16": {
     "argv": ["/run/emulator", "-s", "tg16", "/roms/tg16/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "pcenginecd": {
     "argv": ["/run/emulator", "-s", "pcenginecd", "/roms/pcenginecd/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "tg-cd": {
     "argv": ["/run/emulator", "-s", "tg-cd", "/roms/tg-cd/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "supergrafx": {
     "argv": ["/run/emulator", "-s", "supergrafx", "/roms/supergrafx/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "pcfx": {
     "argv": ["/run/emulator", "-s", "pcfx", "/roms/pcfx/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "pc88": {
     "argv": ["/run/emulator", "-s", "pc88", "/roms/pc88/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "pc98": {
     "argv": ["/run/emulator", "-s", "pc98", "/roms/pc98/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "neogeo": {
     "argv": ["/run/emulator", "-s", "neogeo", "/roms/neogeo/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "neogeocd": {
     "argv": ["/run/emulator", "-s", "neogeocd", "/roms/neogeocd/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "ngp": {
     "argv": ["/run/emulator", "-s", "ngp", "/roms/ngp/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "ngpc": {
     "argv": ["/run/emulator", "-s", "ngpc", "/roms/ngpc/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atari2600": {
     "argv": ["/run/emulator", "-s", "atari2600", "/roms/atari2600/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atari5200": {
     "argv": ["/run/emulator", "-s", "atari5200", "/roms/atari5200/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atari7800": {
     "argv": ["/run/emulator", "-s", "atari7800", "/roms/atari7800/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atari800": {
     "argv": ["/run/emulator", "-s", "atari800", "/roms/atari800/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atarist": {
     "argv": ["/run/emulator", "-s", "atarist", "/roms/atarist/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atarijaguar": {
     "argv": ["/run/emulator", "-s", "atarijaguar", "/roms/atarijaguar/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "atarilynx": {
     "argv": ["/run/emulator", "-s", "atarilynx", "/roms/atarilynx/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "amiga": {
     "argv": ["/run/emulator", "-s", "amiga", "/roms/amiga/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "amiga600": {
     "argv": ["/run/emulator", "-s", "amiga600", "/roms/amiga600/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "amiga1200": {
     "argv": ["/run/emulator", "-s", "amiga1200", "/roms/amiga1200/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "amigacd32": {
     "argv": ["/run/emulator", "-s", "amigacd32", "/roms/amigacd32/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "c64": {
     "argv": ["/run/emulator", "-s", "c64", "/roms/c64/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "vic20": {
     "argv": ["/run/emulator", "-s", "vic20", "/roms/vic20/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "plus4": {
     "argv": ["/run/emulator", "-s", "plus4", "/roms/plus4/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "amstradcpc": {
     "argv": ["/run/emulator", "-s", "amstradcpc", "/roms/amstradcpc/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "zxspectrum": {
     "argv": ["/run/emulator", "-s", "zxspectrum", "/roms/zxspectrum/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "zx81": {
     "argv": ["/run/emulator", "-s", "zx81", "/roms/zx81/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "msx": {
     "argv": ["/run/emulator", "-s", "msx", "/roms/msx/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "msx2": {
     "argv": ["/run/emulator", "-s", "msx2", "/roms/msx2/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "apple2": {
     "argv": ["/run/emulator", "-s", "apple2", "/roms/apple2/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "macintosh": {
     "argv": ["/run/emulator", "-s", "macintosh", "/roms/macintosh/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "bbcmicro": {
     "argv": ["/run/emulator", "-s", "bbcmicro", "/roms/bbcmicro/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "x1": {
     "argv": ["/run/emulator", "-s", "x1", "/roms/x1/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "x68000": {
     "argv": ["/run/emulator", "-s", "x68000", "/roms/x68000/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "moto": {
     "argv": ["/run/emulator", "-s", "moto", "/roms/moto/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "3do": {
     "argv": ["/run/emulator", "-s", "3do", "/roms/3do/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "colecovision": {
     "argv": ["/run/emulator", "-s", "colecovision", "/roms/colecovision/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "intellivision": {
     "argv": ["/run/emulator", "-s", "intellivision", "/roms/intellivision/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "vectrex": {
     "argv": ["/run/emulator", "-s", "vectrex", "/roms/vectrex/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "odyssey2": {
     "argv": ["/run/emulator", "-s", "odyssey2", "/roms/odyssey2/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "cdimono1": {
     "argv": ["/run/emulator", "-s", "cdimono1", "/roms/cdimono1/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "channelf": {
     "argv": ["/run/emulator", "-s", "channelf", "/roms/channelf/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "arcadia": {
     "argv": ["/run/emulator", "-s", "arcadia", "/roms/arcadia/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "supervision": {
     "argv": ["/run/emulator", "-s", "supervision", "/roms/supervision/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "wonderswan": {
     "argv": ["/run/emulator", "-s", "wonderswan", "/roms/wonderswan/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "wonderswancolor": {
     "argv": ["/run/emulator", "-s", "wonderswancolor", "/roms/wonderswancolor/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "megaduck": {
     "argv": ["/run/emulator", "-s", "megaduck", "/roms/megaduck/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "arcade": {
     "argv": ["/run/emulator", "-s", "arcade", "/roms/arcade/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "mame": {
     "argv": ["/run/emulator", "-s", "mame", "/roms/mame/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "fbneo": {
     "argv": ["/run/emulator", "-s", "fbneo", "/roms/fbneo/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "j2me": {
     "argv": ["/run/emulator", "-s", "j2me", "/roms/j2me/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "scummvm": {
     "argv": ["/run/emulator", "-s", "scummvm", "/roms/scummvm/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "doom": {
     "argv": ["/run/emulator", "-s", "doom", "/roms/doom/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "quake": {
     "argv": ["/run/emulator", "-s", "quake", "/roms/quake/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "easyrpg": {
     "argv": ["/run/emulator", "-s", "easyrpg", "/roms/easyrpg/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "pico8": {
     "argv": ["/run/emulator", "-s", "pico8", "/roms/pico8/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "tic80": {
     "argv": ["/run/emulator", "-s", "tic80", "/roms/tic80/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "uzebox": {
     "argv": ["/run/emulator", "-s", "uzebox", "/roms/uzebox/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "wasm4": {
     "argv": ["/run/emulator", "-s", "wasm4", "/roms/wasm4/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "vircon32": {
     "argv": ["/run/emulator", "-s", "vircon32", "/roms/vircon32/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "n3ds": {
     "argv": ["/run/emulator", "-s", "n3ds", "/roms/n3ds/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "wiiu": {
     "argv": ["/run/emulator", "-s", "wiiu", "/roms/wiiu/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "ps3": {
     "argv": ["/run/emulator", "-s", "ps3", "/roms/ps3/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "psvita": {
     "argv": ["/run/emulator", "-s", "psvita", "/roms/psvita/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "xbox": {
     "argv": ["/run/emulator", "-s", "xbox", "/roms/xbox/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "flash": {
     "argv": ["/run/emulator", "-s", "flash", "/roms/flash/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "solarus": {
     "argv": ["/run/emulator", "-s", "solarus", "/roms/solarus/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "openbor": {
     "argv": ["/run/emulator", "-s", "openbor", "/roms/openbor/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "dragon32": {
     "argv": ["/run/emulator", "-s", "dragon32", "/roms/dragon32/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   },
   "coco": {
     "argv": ["/run/emulator", "-s", "coco", "/roms/coco/game.bin"],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      }
+    ],
+    "sessionIni": {
+      "base": "config",
+      "path": "retroarch/retroarch.cfg"
+    },
     "settingsEdits": []
   }
 }

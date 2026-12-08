@@ -7539,3 +7539,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2g (#660): RetroDECK's session (sectionless settings in the editor, `sessionIni` on its `retroarch.cfg`) and its table entry.
+
+## 2026-12-08 04:20 UTC session cse_0178hDCAdqvA6eHv6KX4WjXP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #684 (M7-12 part 2f, ADR 0020), merged at a5c5c21a39a68dbf4f73c3de77c2bd6dd94c591f. Evaluator: PASS on the first review. CI: x64 6:54, arm64 1:10.
+- Worked on: M7-12 part 2g (tracking #660), this PR: RetroDECK's session and its table entry (ADR 0020, point 2).
+  - The settings editor reads a file with no sections (the empty section is the lines before any header) and RetroArch's quoted values: a quoted value keeps its quotes when set, and a key added to the empty section is quoted.
+  - RetroDECK's `sessionSettings` turn `input_quit_gamepad_combo` to `0` in its `retroarch/retroarch.cfg` through `sessionIni`, journalled and put back. `retroarchControlSettings` in `controls.ts` serves both RetroArch's session and RetroDECK's.
+  - `EMULATOR_CONTROLS.retrodeck`: menu L3+R3 (RetroDECK's own), quit off for the session. A new test says every offered emulator has an entry, EmuDeck still to come.
+- Evidence: `settingsedit.test.ts` 2 new, `controls.test.ts` 2 new, `inioverlay.test.ts` 1 new (RetroArch rewrites the file on exit and the player's value comes back), `session.test.ts` and the RetroDECK launch snapshot updated for the session.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has RetroDECK. M7-12 `passes: false`.
+- Next: M7-12 part 2h (#660): EmuDeck's RetroArch launcher (`--appendconfig` with both quit combos and `input_exit_emulator_btn` off).
