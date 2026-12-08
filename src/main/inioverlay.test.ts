@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { editSetting, readSetting } from '@config/emulators'
 import { EDEN_CLEARED_SEQUENCE, edenHotkeyKey } from '@config/emulators/controls.ts'
 import { eden } from '@config/emulators/eden/index.ts'
+import { retrodeck } from '@config/emulators/retrodeck/index.ts'
 import {
   applyOverlay,
   overlayJournal,
@@ -251,4 +252,17 @@ test('an empty sequence would come back from Eden as its default, hiding the pla
   const exit = edenHotkeyKey('Exit Eden')
   const closed = edenCloses(`[UI]\n${exit}\\default=false\n${exit}=\n`)
   assert.equal(readSetting(closed, 'UI', `${exit}\\default`), 'true')
+})
+
+test("RetroDECK's quit combo is off for the session, and back after RetroArch rewrites its file", async () => {
+  const cfg = join(root, 'emu', 'retroarch.cfg')
+  const player = 'config_save_on_exit = "true"\ninput_quit_gamepad_combo = "4"\n'
+  writeFileSync(cfg, player)
+  const keys = retrodeck.sessionSettings?.({ system: 'snes' }) ?? []
+  await applyOverlay(journal, [{ path: cfg, keys }], backups)
+  assert.equal(readFileSync(cfg, 'utf8'), player.replace('"4"', '"0"'))
+  // RetroArch saves its whole config as it closes, in its own spelling.
+  writeFileSync(cfg, `${readFileSync(cfg, 'utf8')}video_driver = "vulkan"\n`)
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 1, kept: 0 })
+  assert.equal(readFileSync(cfg, 'utf8'), `${player}video_driver = "vulkan"\n`)
 })
