@@ -7527,3 +7527,15 @@ Lines the tooling reads (exact forms):
 - Notes: this entry's PR (#683) first failed the x64 leg's `pr-body` gate for a body without a `Feature:` line; the body was fixed and this note pushed.
 - Device / acceptance: `pads.flycast` runs at the Deck's next nightly. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 (#660): RetroDECK and EmuDeck, the test that every offered emulator has an entry, then part 3.
+
+## 2026-12-08 04:00 UTC session cse_0178hDCAdqvA6eHv6KX4WjXP (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2f (tracking #660), this PR: ADR 0020, RetroDECK's and EmuDeck's pad controls kept clear of the exit for a session.
+  - Read as spec: RetroDECK's components at `fcd0d72` and EmuDeck at `d181675`. RetroDECK's RetroArch quits on Start with Select (`input_quit_gamepad_combo = "4"`); its standalones' hotkeys are keyboard-only. EmuDeck puts Select with Start on exit in RetroArch, Dolphin, DuckStation, PCSX2, Eden and Citron.
+  - Decision: RetroDECK's sessions turn that one combo off in its `retroarch.cfg` through `sessionIni`; EmuDeck's launchers get each emulator's own session over the arguments the scripts pass on, one launcher per part. Neither device has either manager.
+- Evidence: docs only. check.sh run before push.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none. M7-12 `passes: false`.
+- Next: M7-12 part 2g (#660): RetroDECK's session (sectionless settings in the editor, `sessionIni` on its `retroarch.cfg`) and its table entry.
