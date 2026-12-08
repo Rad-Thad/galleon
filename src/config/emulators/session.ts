@@ -1,21 +1,34 @@
 import type { SessionSetting } from './types.ts'
 
 /**
+ * Where a session's settings are given: on a command line or in an appended
+ * config (`line`), or overlaid on the emulator's own settings file (`file`).
+ */
+export type SessionTarget = 'line' | 'file'
+
+/**
  * Why a session's settings cannot be given to an emulator as they stand, or
  * null when they can.
  *
  * Each emulator reads a key once, so a key named twice, in any case, would
  * leave which value won to the emulator, and a session put back afterwards
- * would restore the wrong one. A key with a space in it never reads back as
- * that key. A value with spaces around it never reads back as the value
+ * would restore the wrong one. On a command line or in RetroArch's config a
+ * key ends at its first space, so a key with one never reads back as that
+ * key there. A settings file overlaid for a session (`sessionIni`) reads a
+ * key up to its `=`, so `file` settings may hold single spaces inside a key,
+ * as PPSSPP's `Exit App` does. A value with spaces around it never reads back as the value
  * set, so a journalled key holding it would look changed by the player and
  * never be put back. Line breaks, and the quote RetroArch wraps a value in,
  * would end the line early and start another setting of their own.
  */
-export function sessionSettingsProblem(settings: readonly SessionSetting[]): string | null {
+export function sessionSettingsProblem(
+  settings: readonly SessionSetting[],
+  where: SessionTarget = 'line'
+): string | null {
   const seen = new Set<string>()
+  const spaced = where === 'file' ? /^\s|\s$|[^\S ]| {2}/ : /\s/
   for (const { section, key, value } of settings) {
-    if (key === '' || /\s/.test(key)) return `bad-key:${key}`
+    if (key === '' || spaced.test(key)) return `bad-key:${key}`
     if (section !== section.trim()) return `bad-section:${section}`
     if (value !== value.trim()) return `untrimmed-value:${key}`
     for (const part of [section, key, value]) {
@@ -39,10 +52,11 @@ export function sessionSettingsProblem(settings: readonly SessionSetting[]): str
  * moment they become a command line or a file.
  */
 export function checkedSessionSettings(
-  settings: readonly SessionSetting[] | undefined
+  settings: readonly SessionSetting[] | undefined,
+  where: SessionTarget = 'line'
 ): readonly SessionSetting[] {
   const list = settings ?? []
-  const problem = sessionSettingsProblem(list)
+  const problem = sessionSettingsProblem(list, where)
   if (problem !== null) throw new Error(`session settings refused: ${problem}`)
   return list
 }

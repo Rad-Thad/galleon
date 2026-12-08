@@ -278,8 +278,33 @@ test("EmuDeck's DuckStation and PCSX2 launchers get their pad exit cleared in th
     )
   }
   // A standalone with no pad exit of EmuDeck's takes no file.
-  assert.equal(emudeck.sessionIni?.({ system: 'psp' }), null)
-  assert.deepEqual(emudeck.sessionSettings?.({ system: 'psp' }), [])
+  assert.equal(emudeck.sessionIni?.({ system: 'nds', variant: 'melonds' }), null)
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'nds', variant: 'melonds' }), [])
+})
+
+test("EmuDeck's PPSSPP launcher gets its pad exit cleared in PPSSPP's own controls", () => {
+  // EmuDeck's `Exit App`, PPSSPP's SDL codes for Select with Start, collides with both exits.
+  assert.equal(exitCollisions({ buttons: ['select', 'start'], hold: false }).length, 2)
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'psp' }), [
+    { section: 'ControlMapping', key: 'Exit App', value: '' }
+  ])
+  // The flatpak EmuDeck runs, below the home folder.
+  assert.deepEqual(emudeck.sessionIni?.({ system: 'psp' }), {
+    base: 'home',
+    path: '.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini'
+  })
+  // Its arguments are the launcher's own: nothing of the session.
+  assert.deepEqual(
+    emudeck.launch({
+      exec: [],
+      installRef: '/e/tools/launchers',
+      system: 'psp',
+      romPath: '/e/roms/psp/game.iso',
+      launcherDir: '/galleon/launch',
+      session: emudeck.sessionSettings?.({ system: 'psp' })
+    }),
+    ['/e/tools/launchers/ppsspp.sh', '-f', '-g', '/e/roms/psp/game.iso']
+  )
 })
 
 test("EmuDeck's Eden, Citron and yuzu launchers get Eden's session under each one's name for its exit", () => {

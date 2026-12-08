@@ -219,3 +219,24 @@ test('a launch whose session takes no file still puts back what an earlier one l
     }
   })
 })
+
+test('a key with a space inside it goes into the file, where a key reads up to its `=`', async () => {
+  await withSession(async () => {
+    const descriptor = ppsspp as {
+      -readonly [K in keyof EmulatorDescriptor]: EmulatorDescriptor[K]
+    }
+    // As EmuDeck's PPSSPP launcher clears `Exit App` in `controls.ini`.
+    descriptor.sessionSettings = () => [{ section: 'General', key: 'Exit App', value: '' }]
+    const m = made()
+    try {
+      await launch(m)
+      assert.match(
+        readFileSync(join(m.root, 'seen'), 'utf8'),
+        /Language = en_US\r\nExit App = \r\n/
+      )
+      assert.equal(readFileSync(m.ini, 'utf8'), PLAYER_INI)
+    } finally {
+      rmSync(m.root, { recursive: true, force: true })
+    }
+  })
+})

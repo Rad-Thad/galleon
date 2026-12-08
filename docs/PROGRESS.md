@@ -7647,3 +7647,16 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand. `test:install` fails on the VM's rm guard, as on main.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2l (#660): an ADR amending ADR 0020's facts, then RMG, Supermodel and (if needed) PPSSPP through `STANDALONE_SESSIONS`.
+
+## 2026-12-08 09:50 UTC session cse_0178hDCCmKvTnxnsQM68wv5z (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2l (tracking #660), this PR: ADR 0022, more of EmuDeck's pad exits, and EmuDeck's PPSSPP cleared for a session.
+  - EmuDeck's PPSSPP `controls.ini` binds `Exit App = 10-196:10-197`, which PPSSPP's SDL input sends for Select and Start (`SDLJoystick::getKeycodeForButton`, v1.19.3): the `ppsspp.sh` launch sets it empty in the flatpak's file, journalled and put back. Its pause (Select with R3) stays EmuDeck's.
+  - A file session may name a key with single inner spaces (`SessionTarget`); line sessions (Dolphin `-C`, Flycast `-config`, RetroArch's append) still refuse one.
+  - The earlier finding about Supermodel was wrong: `InputEscape` is Fighting Vipers 2's Escape move (`Inputs.cpp`), not a way out. RMG's `steamdeck` profile does shut down on Select with Start; its section name holds double quotes and its file reads an unquoted empty value as a number, so it is its own part.
+- Evidence: `controls.test.ts` 1 new; `session.test.ts` 1 new; `inioverlay.test.ts` 1 new (EmuDeck's BOM file back byte for byte); `launcheroverlay.test.ts` 1 new (fails before the launcher change); EmuDeck launch snapshot changes for psp only. check.sh: 3902 unit tests pass, coverage 97.65/94.68/95.89. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2m (#660): RMG's session (quoted section, a key added only where present), then the launchers not yet read.
