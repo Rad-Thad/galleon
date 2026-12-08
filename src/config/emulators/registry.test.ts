@@ -301,9 +301,9 @@ test("RetroArch's appended config is RomMix's own file, and never its retroarch.
   assert.ok(!argv.some((arg) => arg.endsWith('retroarch.cfg')))
 })
 
-test('no emulator but RetroArch and Flycast has launch files yet', () => {
+test('no emulator but RetroArch, Flycast and EmuDeck has launch files yet', () => {
   for (const descriptor of EMULATORS) {
-    if (descriptor.id !== 'retroarch' && descriptor.id !== 'flycast')
+    if (!['retroarch', 'flycast', 'emudeck'].includes(descriptor.id))
       assert.equal(descriptor.launchFiles, undefined, descriptor.id)
   }
 })
@@ -608,6 +608,9 @@ test('EmuDeck passes RomMix nothing to guess for a libretro system', () => {
   })
   assert.deepEqual(argv, [
     '/e/tools/launchers/retroarch.sh',
+    // The session's appended config (ADR 0020), which the script passes on.
+    '--appendconfig',
+    '/galleon/launch/retroarch-append.cfg',
     '-L',
     'snes9x_libretro.so',
     '/e/roms/snes/game.sfc'

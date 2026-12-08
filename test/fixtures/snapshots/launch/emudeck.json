@@ -3,12 +3,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen_libretro.so",
       "/roms/nes/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -16,12 +39,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen_libretro.so",
       "/roms/nes/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -29,12 +75,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen_libretro.so",
       "/roms/famicom/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -42,12 +111,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen_libretro.so",
       "/roms/famicom/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -55,12 +147,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen_libretro.so",
       "/roms/fds/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -68,12 +183,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen_libretro.so",
       "/roms/fds/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -81,12 +219,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "snes9x_libretro.so",
       "/roms/snes/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -94,12 +255,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "snes9x_libretro.so",
       "/roms/snes/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -107,12 +291,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "snes9x_libretro.so",
       "/roms/snesna/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -120,12 +327,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "snes9x_libretro.so",
       "/roms/snesna/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -133,12 +363,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "snes9x_libretro.so",
       "/roms/sfc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -146,12 +399,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "snes9x_libretro.so",
       "/roms/sfc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -159,12 +435,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen-s_libretro.so",
       "/roms/sgb/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -172,12 +471,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mesen-s_libretro.so",
       "/roms/sgb/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -185,12 +507,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mupen64plus_next_libretro.so",
       "/roms/n64/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -198,12 +543,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mupen64plus_next_libretro.so",
       "/roms/n64/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -302,12 +670,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "gambatte_libretro.so",
       "/roms/gb/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -315,12 +706,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "gambatte_libretro.so",
       "/roms/gb/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -335,12 +749,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "gambatte_libretro.so",
       "/roms/gbc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -348,12 +785,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "gambatte_libretro.so",
       "/roms/gbc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -368,12 +828,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mgba_libretro.so",
       "/roms/gba/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -381,12 +864,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mgba_libretro.so",
       "/roms/gba/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -401,12 +907,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "melondsds_libretro.so",
       "/roms/nds/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -414,12 +943,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "melondsds_libretro.so",
       "/roms/nds/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -462,12 +1014,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_vb_libretro.so",
       "/roms/virtualboy/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -475,12 +1050,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_vb_libretro.so",
       "/roms/virtualboy/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -488,12 +1086,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/mastersystem/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -501,12 +1122,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/mastersystem/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -514,12 +1158,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/genesis/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -527,12 +1194,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/genesis/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -540,12 +1230,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/megadrive/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -553,12 +1266,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/megadrive/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -566,12 +1302,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/segacd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -579,12 +1338,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/segacd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -592,12 +1374,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/megacd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -605,12 +1410,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/megacd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -618,12 +1446,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/gamegear/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -631,12 +1482,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "genesis_plus_gx_libretro.so",
       "/roms/gamegear/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -644,12 +1518,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "picodrive_libretro.so",
       "/roms/sega32x/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -657,12 +1554,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "picodrive_libretro.so",
       "/roms/sega32x/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -670,12 +1590,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "kronos_libretro.so",
       "/roms/saturn/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -683,12 +1626,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "kronos_libretro.so",
       "/roms/saturn/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -696,12 +1662,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_saturn_libretro.so",
       "/roms/saturn/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -709,12 +1698,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "yabause_libretro.so",
       "/roms/saturn/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -722,12 +1734,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "flycast_libretro.so",
       "/roms/dreamcast/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -735,12 +1770,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "flycast_libretro.so",
       "/roms/dreamcast/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -755,12 +1813,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "flycast_libretro.so",
       "/roms/naomi/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -768,12 +1849,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "flycast_libretro.so",
       "/roms/naomi/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -940,12 +2044,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "dosbox_pure_libretro.so",
       "/roms/dos/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -953,12 +2080,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "dosbox_pure_libretro.so",
       "/roms/dos/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -966,12 +2116,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/pcengine/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -979,12 +2152,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/pcengine/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -992,12 +2188,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/tg16/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1005,12 +2224,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/tg16/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1018,12 +2260,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/pcenginecd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1031,12 +2296,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/pcenginecd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1044,12 +2332,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/tg-cd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1057,12 +2368,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pce_libretro.so",
       "/roms/tg-cd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1070,12 +2404,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pcfx_libretro.so",
       "/roms/pcfx/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1083,12 +2440,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_pcfx_libretro.so",
       "/roms/pcfx/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1096,12 +2476,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "np2kai_libretro.so",
       "/roms/pc98/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1109,12 +2512,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "np2kai_libretro.so",
       "/roms/pc98/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1122,12 +2548,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/neogeo/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1135,12 +2584,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/neogeo/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1148,12 +2620,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/neogeocd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1161,12 +2656,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/neogeocd/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1174,12 +2692,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_ngp_libretro.so",
       "/roms/ngp/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1187,12 +2728,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_ngp_libretro.so",
       "/roms/ngp/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1200,12 +2764,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_ngp_libretro.so",
       "/roms/ngpc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1213,12 +2800,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_ngp_libretro.so",
       "/roms/ngpc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1226,12 +2836,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "stella_libretro.so",
       "/roms/atari2600/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1239,12 +2872,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "stella_libretro.so",
       "/roms/atari2600/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1252,12 +2908,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_lynx_libretro.so",
       "/roms/atarilynx/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1265,12 +2944,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_lynx_libretro.so",
       "/roms/atarilynx/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1278,12 +2980,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "virtualjaguar_libretro.so",
       "/roms/atarijaguar/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1291,12 +3016,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "virtualjaguar_libretro.so",
       "/roms/atarijaguar/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1311,12 +3059,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amiga/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1324,12 +3095,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amiga/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1337,12 +3131,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amiga600/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1350,12 +3167,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amiga600/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1363,12 +3203,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amiga1200/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1376,12 +3239,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amiga1200/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1389,12 +3275,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amigacd32/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1402,12 +3311,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "puae_libretro.so",
       "/roms/amigacd32/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1415,12 +3347,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "vice_x64_libretro.so",
       "/roms/c64/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1428,12 +3383,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "vice_x64_libretro.so",
       "/roms/c64/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1441,12 +3419,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "vice_xvic_libretro.so",
       "/roms/vic20/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1454,12 +3455,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "vice_xvic_libretro.so",
       "/roms/vic20/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1467,12 +3491,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "vice_xplus4_libretro.so",
       "/roms/plus4/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1480,12 +3527,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "vice_xplus4_libretro.so",
       "/roms/plus4/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1493,12 +3563,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "cap32_libretro.so",
       "/roms/amstradcpc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1506,12 +3599,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "cap32_libretro.so",
       "/roms/amstradcpc/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1519,12 +3635,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fuse_libretro.so",
       "/roms/zxspectrum/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1532,12 +3671,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fuse_libretro.so",
       "/roms/zxspectrum/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1545,12 +3707,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "px68k_libretro.so",
       "/roms/x68000/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1558,12 +3743,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "px68k_libretro.so",
       "/roms/x68000/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1571,12 +3779,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "opera_libretro.so",
       "/roms/3do/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1584,12 +3815,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "opera_libretro.so",
       "/roms/3do/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1597,12 +3851,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "freeintv_libretro.so",
       "/roms/intellivision/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1610,12 +3887,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "freeintv_libretro.so",
       "/roms/intellivision/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1623,12 +3923,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "same_cdi_libretro.so",
       "/roms/cdimono1/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1636,12 +3959,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "same_cdi_libretro.so",
       "/roms/cdimono1/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1649,12 +3995,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_wswan_libretro.so",
       "/roms/wonderswan/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1662,12 +4031,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_wswan_libretro.so",
       "/roms/wonderswan/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1675,12 +4067,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_wswan_libretro.so",
       "/roms/wonderswancolor/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1688,12 +4103,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mednafen_wswan_libretro.so",
       "/roms/wonderswancolor/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1701,12 +4139,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/arcade/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1714,12 +4175,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/arcade/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1727,12 +4211,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/fbneo/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1740,12 +4247,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "fbneo_libretro.so",
       "/roms/fbneo/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1753,12 +4283,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mame2003_plus_libretro.so",
       "/roms/mame/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1766,12 +4319,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "mame2003_plus_libretro.so",
       "/roms/mame/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1793,12 +4369,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "prboom_libretro.so",
       "/roms/doom/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1806,12 +4405,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "prboom_libretro.so",
       "/roms/doom/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1843,12 +4465,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "easyrpg_libretro.so",
       "/roms/easyrpg/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1856,12 +4501,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "easyrpg_libretro.so",
       "/roms/easyrpg/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1869,12 +4537,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "retro8_libretro.so",
       "/roms/pico8/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1882,12 +4573,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "retro8_libretro.so",
       "/roms/pico8/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1895,12 +4609,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "tic80_libretro.so",
       "/roms/tic80/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   },
@@ -1908,12 +4645,35 @@
     "argv": [
       "/run/emulator",
       "/opt/install/retroarch.sh",
+      "--appendconfig",
+      "/galleon/launch/retroarch-append.cfg",
       "-L",
       "tic80_libretro.so",
       "/roms/tic80/game.bin"
     ],
-    "launchFiles": [],
-    "session": [],
+    "launchFiles": [
+      {
+        "name": "retroarch-append.cfg",
+        "content": "config_save_on_exit = \"false\"\ninput_menu_toggle_gamepad_combo = \"2\"\ninput_quit_gamepad_combo = \"0\"\ninput_exit_emulator_btn = \"nul\"\n"
+      }
+    ],
+    "session": [
+      {
+        "section": "",
+        "key": "input_menu_toggle_gamepad_combo",
+        "value": "2"
+      },
+      {
+        "section": "",
+        "key": "input_quit_gamepad_combo",
+        "value": "0"
+      },
+      {
+        "section": "",
+        "key": "input_exit_emulator_btn",
+        "value": "nul"
+      }
+    ],
     "sessionIni": null,
     "settingsEdits": []
   }
