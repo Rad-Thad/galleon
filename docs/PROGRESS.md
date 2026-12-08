@@ -7694,7 +7694,7 @@ Lines the tooling reads (exact forms):
   - EmuDeck's Flycast mapping puts `btn_menu` on Select (joystick button 6 of an X-Box 360 pad), as Flycast's default does: it needs ADR 0019's session, a later part.
   - Cemu (pad hotkeys unbound by default), Ryujinx (keyboard hotkeys) and RPCS3 (PS button on Home) give a pad nothing that collides.
 - Evidence: `controls.test.ts` 1 new; `inioverlay.test.ts` 1 new (the key added under `[keymapper]`, the file back byte for byte after ScummVM rewrites it); EmuDeck launch snapshot changes for scummvm only. check.sh: 3907 unit tests pass, coverage 97.65/94.67/95.88. `test:install` fails on the VM's rm guard, as on main; CI runs it.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review (check.sh rerun: 3907/3907, licence guard OK).
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2o (#660): EmuDeck's Flycast through ADR 0019's mapping folder; then Azahar, Citra, Lime3DS, xemu, Xenia and BigPEmu.
