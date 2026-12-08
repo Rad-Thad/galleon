@@ -7490,3 +7490,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e-d (#660): the device check (Flycast's `Opened joystick` line seen, then no `Resetting SDL gamepad to default`).
+
+## 2026-12-08 02:00 UTC session cse_0178hDCBWgqSQjDhrW3p3rHd (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #679 (M7-12 part 2e-c-2, Flycast's pads remembered from its own output), merged at 26b7a89144a8c292d69dde8bda3e7a9b5201b51b. Evaluator: PASS on the second review (the first failed only the missing PROGRESS entry). CI: x64 7:45, arm64 1:48.
+- Result: this run merged 1 pull request: #679.
+- Parked: M7-12 part 2e-d (#660), the device check. The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 part 2e-d onward still eligible. The device check adds a self-test scenario and a TESTING.md catalogue entry, which is better started fresh.
+- Notes: init.sh found Docker's daemon down on the VM; this unit needed no Docker.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2e-d (#660).
