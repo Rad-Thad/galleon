@@ -406,6 +406,11 @@ function cleared(section: string, keys: readonly string[]): readonly SessionSett
  *   Start as its ninth and tenth buttons (`SDLJoystick::getKeycodeForButton`),
  *   the two EmuDeck's `Exit App` holds. An empty mapping is one PPSSPP reads as
  *   not bound (`KeyMap::LoadFromIni`).
+ * - RMG is the flatpak EmuDeck installs. Its first pad takes the input
+ *   profile `steamdeck` (`UseProfile`), whose shutdown hotkey EmuDeck binds to
+ *   Select with Start. The four keys that make up the binding are set empty,
+ *   as EmuDeck's other profiles leave them; mupen64plus reads an empty value
+ *   as an empty string (`config.c`), quoted or not.
  */
 const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'dolphin-emu.sh': {
@@ -435,6 +440,13 @@ const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'ppsspp.sh': {
     ini: { base: 'home', path: '.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini' },
     settings: cleared('ControlMapping', ['Exit App'])
+  },
+  'rosaliesmupengui.sh': {
+    ini: { base: 'home', path: '.var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg' },
+    settings: cleared(
+      `Rosalie's Mupen GUI - Input Plugin User Profile "steamdeck"`,
+      ['InputType', 'Name', 'Data', 'ExtraData'].map((part) => `Hotkey_Shutdown_${part}`)
+    )
   }
 }
 

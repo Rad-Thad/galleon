@@ -44,6 +44,20 @@ test('settings that would read back wrong or start a setting of their own are re
   assert.equal(one({ section: '', key: 'a b', value: 'x' }), 'bad-key:a b')
 })
 
+test('a settings file takes a quote in a section, and refuses a bracket there', () => {
+  const inFile = (section: string, key = 'k', value = '') =>
+    sessionSettingsProblem([{ section, key, value }], 'file')
+  const section = 'Input Profile "steamdeck"'
+  assert.equal(inFile(section), null)
+  assert.equal(inFile('a]b'), 'bad-section:a]b')
+  assert.equal(inFile('a[b'), 'bad-section:a[b')
+  assert.equal(inFile('S', 'k"'), 'bad-character:k"')
+  assert.equal(inFile('S', 'k', 'x"'), 'bad-character:k')
+  assert.equal(inFile('a\nb'), 'bad-character:k')
+  // On a command line a quote stays refused everywhere.
+  assert.equal(sessionSettingsProblem([{ section, key: 'k', value: '' }]), 'bad-character:k')
+})
+
 test('a settings file takes a key with single spaces inside it, and nothing else spaced', () => {
   const inFile = (key: string) =>
     sessionSettingsProblem([{ section: 'ControlMapping', key, value: '' }], 'file')

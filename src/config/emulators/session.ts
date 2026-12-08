@@ -16,10 +16,13 @@ export type SessionTarget = 'line' | 'file'
  * key ends at its first space, so a key with one never reads back as that
  * key there. A settings file overlaid for a session (`sessionIni`) reads a
  * key up to its `=`, so `file` settings may hold single spaces inside a key,
- * as PPSSPP's `Exit App` does. A value with spaces around it never reads back as the value
- * set, so a journalled key holding it would look changed by the player and
- * never be put back. Line breaks, and the quote RetroArch wraps a value in,
- * would end the line early and start another setting of their own.
+ * as PPSSPP's `Exit App` does. A value with spaces around it never reads
+ * back as the value set, so a journalled key holding it would look changed
+ * by the player and never be put back. Line breaks, and the quote RetroArch
+ * wraps a value in, would end the line early and start another setting of
+ * their own. In a file a section is only ever written between brackets, so
+ * a quote there is a character like any other, as in RMG's section names,
+ * and a bracket is what would end it early.
  */
 export function sessionSettingsProblem(
   settings: readonly SessionSetting[],
@@ -31,9 +34,10 @@ export function sessionSettingsProblem(
     if (key === '' || spaced.test(key)) return `bad-key:${key}`
     if (section !== section.trim()) return `bad-section:${section}`
     if (value !== value.trim()) return `untrimmed-value:${key}`
-    for (const part of [section, key, value]) {
-      if (/[\r\n"]/.test(part)) return `bad-character:${key}`
-    }
+    if ([section, key, value].some((part) => /[\r\n]/.test(part))) return `bad-character:${key}`
+    const quotable = where === 'file' ? [key, value] : [section, key, value]
+    if (quotable.some((part) => part.includes('"'))) return `bad-character:${key}`
+    if (where === 'file' && /[[\]]/.test(section)) return `bad-section:${section}`
     // What separates a section from its key, and a key from its value, on a
     // command line (`Section.Key=Value`, `section:key=value`).
     if (/[=:]/.test(key)) return `bad-key:${key}`
