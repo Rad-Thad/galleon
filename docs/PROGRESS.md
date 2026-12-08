@@ -7907,7 +7907,7 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL on the first review (no PROGRESS entry yet; the Start on boot recovery said to turn it off in a Galleon opened from the applications menu, where the switch is not shown), PASS on the second after both were fixed with its notes.
 - PASSES M8-05: its one acceptance line (every README command run in CI or marked device-only, links checked in CI) held by #714's guard, and the description's player content is in.
 
-## 2026-12-08 22:10 UTC session cse_0178hDCBk8U9bJqSMqdh6ZcD (routine run)
+## 2026-12-08 22:04 UTC session cse_0178hDCBk8U9bJqSMqdh6ZcD (routine run)
 
 - Device results: none new since 1c01f21.
 - Previous unit: #721 (M8-05 part 2, the player's README), merged at 367326e38c878371a1fbc0cdf4f9d1268eac68ff. Evaluator: PASS on the second review. CI: x64 8:36, arm64 1:41. M8-05 passes; #713 closed.
