@@ -399,9 +399,9 @@ function cleared(section: string, keys: readonly string[]): readonly SessionSett
  *   the game on Plus and Minus with a shoulder, and Citron's and yuzu's exit on
  *   Minus with Plus; Eden's copy binds that exit under Citron's name, which
  *   Eden never reads, so Eden keeps its own. Each gets Galleon's own Eden
- *   session under its own name for its exit (`edenLineSessionSettings`). A
- *   launcher that finds no AppImage runs a flatpak, which reads another file
- *   and keeps EmuDeck's hotkeys.
+ *   session under its own name for its exit (`edenLineSessionSettings`).
+ *   Eden's and Citron's launchers run a flatpak when they find no AppImage,
+ *   which reads another file and keeps EmuDeck's hotkeys.
  */
 const STANDALONE_SESSIONS: Readonly<Record<string, StandaloneSession>> = {
   'dolphin-emu.sh': {
