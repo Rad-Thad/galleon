@@ -59,9 +59,12 @@ export const MAX_READINGS = 12
  * How many times faster than the slowest `TRACE_MS` step of a reading's window
  * its fastest may be for the window to count as steady. Past it the network
  * swung within the window, and a smoothing that is right by design still
- * reads off the window's average.
+ * reads off the window's average. Low enough that the app's own smoothing
+ * (`sampleRate`) of any window it lets through lands within `TOLERANCE_PCT`
+ * of that window's rate, with room left for the bytes' bursts within a step;
+ * the pieces' tests hold the two together.
  */
-export const STEADY_RATIO = 2
+export const STEADY_RATIO = 1.5
 
 /** The span the measured rate is taken over, ending at each reading. */
 export const WINDOW_MS = 2_000
