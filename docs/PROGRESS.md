@@ -7636,3 +7636,14 @@ Lines the tooling reads (exact forms):
 - CI wall time: first head x64 8:13, arm64 1:55; the final head's in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2l (#660): `EMULATOR_CONTROLS.emudeck` and `CONTROLS_READ_AT.emudeck`, and the "every offered emulator" test with nothing missing.
+
+## 2026-12-08 09:10 UTC session cse_0178hDCB79VEbYUS6Kicct6h (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #692 (M7-12 part 2k, EmuDeck's Eden, Citron and yuzu exits off), merged at bd6b783d0fe83325dd9584380e7c35348c3142cb. Evaluator: PASS on the first review. CI: x64 9:28, arm64 1:34.
+- Result: this run merged 1 pull request: #692.
+- Finding for part 2l: ADR 0020's list of EmuDeck's pad exits is incomplete. At EmuDeck `d181675`, RMG's `steamdeck` profile shuts down on Select with Start, Supermodel's `InputEscape` is one face button, and PPSSPP's `controls.ini` binds `Exit App` on pad codes still to be checked against PPSSPP's SDL input. Details and the launchers not yet checked are on #660. `EMULATOR_CONTROLS.emudeck` waits for them (ADR 0020 point 1).
+- Parked: M7-12 (#660), with the steps on the issue; no `agent-working` label is held.
+- Notes: init.sh found Docker's daemon down and stopped before `npm ci`, which was run by hand. `test:install` fails on the VM's rm guard, as on main.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2l (#660): an ADR amending ADR 0020's facts, then RMG, Supermodel and (if needed) PPSSPP through `STANDALONE_SESSIONS`.
