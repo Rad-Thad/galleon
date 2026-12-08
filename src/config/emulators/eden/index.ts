@@ -226,6 +226,7 @@ export const eden: EmulatorDescriptor = {
   sessionIni: { base: 'config', path: 'eden/qt-config.ini' },
   launchLog: undefined,
   padNamesFromOutput: undefined,
+  padDefaultedFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

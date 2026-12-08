@@ -213,3 +213,20 @@ test('a launch folder Flycast would read as more than one folder is left off its
     assert.deepEqual(argv, ['flycast', '/roms/game.chd'], launcherDir)
   }
 })
+
+test("Flycast's line for a pad given its own default is told from its other lines", () => {
+  const defaulted = flycast.padDefaultedFromOutput
+  assert.equal(
+    defaulted?.(
+      '00:00:01.300 sdl/sdl_gamepad.cpp:652 N[INPUT]: Resetting SDL gamepad to default: 0 0'
+    ),
+    true
+  )
+  assert.equal(
+    defaulted?.(
+      "00:00:01.234 sdl/sdl_gamepad.cpp:221 N[INPUT]: SDL: Opened joystick 0 on port 0: 'Steam Virtual Gamepad' unique_id=x"
+    ),
+    false
+  )
+  assert.equal(defaulted?.(''), false)
+})

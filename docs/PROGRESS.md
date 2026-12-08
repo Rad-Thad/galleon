@@ -7501,3 +7501,17 @@ Lines the tooling reads (exact forms):
 - Notes: init.sh found Docker's daemon down on the VM; this unit needed no Docker.
 - Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
 - Next: M7-12 part 2e-d (#660).
+
+## 2026-12-08 02:45 UTC session cse_0178hDCCkXYyqD5XPLeUkPsw (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Worked on: M7-12 part 2e-d (tracking #660), this PR: the device check for Flycast's session pad files (ADR 0019, Consequences).
+  - `pads.<emulator>` (`src/main/selftestpads.ts`): two sandboxed starts with the payload, output read a line at a time. The first learns the pads the emulator names; the second has the descriptor's `launchFiles` for them, built from the app's `SDL_GAMECONTROLLERCONFIG` (never the owner's files), and passes when a pad is named and none is given the emulator's own default. `no-session-file` fails (ADR 0019, point 6); the written folders are removed after the start.
+  - `EmulatorDescriptor.padDefaultedFromOutput`: Flycast's is `flycastPadDefaultedInLog` (`Resetting SDL gamepad to default`), the rest `undefined`.
+  - `startPlan` reads a child's output when given `onLine`; the cycle passes it through.
+  - run.sh asks for `pads.flycast` with `launch.flycast`; TESTING.md has the catalogue row and the scenario's rules.
+- Evidence: `selftestpads.test.ts` 12 pass, `padfiles.test.ts` 1 new, `selftestemulators.test.ts` 1 new, all pass. check.sh: 3884 unit tests pass, coverage 97.63/94.68/95.86. `test:install` fails on the VM's rm guard, as on main; CI runs it.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: `pads.flycast` runs at the Deck's next nightly. M7-12 stays `acceptance`, `passes: false`.
+- Next: M7-12 (#660): RetroDECK and EmuDeck, the test that every offered emulator has an entry, and part 3.

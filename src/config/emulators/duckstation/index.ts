@@ -151,6 +151,7 @@ export const duckstation: EmulatorDescriptor = {
   sessionIni: { base: 'data', path: 'duckstation/settings.ini' },
   launchLog: undefined,
   padNamesFromOutput: undefined,
+  padDefaultedFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: undefined

@@ -8,7 +8,7 @@ import type {
   SandboxRecipe,
   SessionSetting
 } from '../types.ts'
-import { flycastPadNamesFromLog } from './mapping.ts'
+import { flycastPadDefaultedInLog, flycastPadNamesFromLog } from './mapping.ts'
 import { FLYCAST_SESSION_MAPPINGS, flycastSessionMappingFiles } from './padfiles.ts'
 
 /**
@@ -217,6 +217,12 @@ export const flycast: EmulatorDescriptor = {
    * its console unless the player's `emu.cfg` turns that off.
    */
   padNamesFromOutput: flycastPadNamesFromLog,
+  /**
+   * Flycast's line when it finds no mapping file for a pad and builds its
+   * own default (`resetMappingToDefault`), the case ADR 0019, point 6
+   * leaves the menu on Select.
+   */
+  padDefaultedFromOutput: flycastPadDefaultedInLog,
   /**
    * ADR 0005 chose a VMU per game for the Dreamcast, the shape Argosy's
    * Dreamcast handler converts from (SPEC.md). `PerGameVmu` in `[config]` is

@@ -534,6 +534,7 @@ export const retroarch: EmulatorDescriptor = {
   sessionIni: undefined,
   launchLog: LAUNCH_LOG,
   padNamesFromOutput: undefined,
+  padDefaultedFromOutput: undefined,
   settingsEdits: undefined,
   extras: undefined,
   commands: COMMANDS
