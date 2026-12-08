@@ -7777,3 +7777,22 @@ Lines the tooling reads (exact forms):
 ## 2026-12-08 15:35 UTC session cse_0178hDCCKqkFgyMdw6gtadTc (routine run)
 
 - Device results: none new since 559ded2. Stopped: nothing is eligible; M2-17's `saves.journal` (then M3-01) waits on the Deck, whose bridge last skipped `not on the charger` (last seen 2026-12-07 02:01 UTC); M7-12 part 2q still cannot fetch BigPEmu (HTTP 409) and waits on #702. Notified: M2-17 waits on the Deck; bridge skip `not on the charger`.
+
+## 2026-12-08 16:40 UTC session cse_0178hDCB63mBzFDsnxLREkJe (routine run)
+
+- Device results: two new Deck runs. No safety failures.
+  - DEVICE-RESULTS 9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck complete
+  - DEVICE-RESULTS ce056f29348330e1275e76c0aaf69d63e7fd21c9@deck complete
+  - PASSES M2-17 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M3-05 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M3-06 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M3-09 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - PASSES M9-04 device:9ed426a8a37b65b2fa7a9600bd6b6894ea49700b@deck
+  - Regression: M0-21's `selftest.complete` fails on both (`checks-not-run`, 1). M0-21 goes back to `passes: false`; tracked on #542.
+- Worked on: the M0-21 regression (#542), this PR. The one check not run is `psp.dlc` (M6-06), on its first device run: `error dlc-download-failed` after the title id was read (4 range reads). The scenario fetched the DLC into `psp-dlc/<rom id>/` without making the folder; the real `RommClient.downloadRomFile` makes none (the download queue makes it first), so its `.part` could not be opened. The test's fake client made the folder itself, which hid it.
+  - Fix: the scenario makes the game's folder before the fetch, inside the same `try`, so a failure still cleans up.
+  - Evidence: the fake now refuses a missing folder as the real client does; before the fix 4 of `selftestpspdlc.test.ts`'s 10 tests fail with `dlc-download-failed`, after it all 10 pass. check.sh: 3911 unit tests pass, coverage 97.65/94.67/95.86.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- READY-FOR-DEVICE M0-21: `selftest.complete` on the next Deck nightly with this change; `psp.dlc` (M6-06) runs there too.
+- Also seen, for later units: `pads.flycast` fails `no-session-file`; `grid.scroll@performance` and `@balanced` now run (M9-04's levels apply) and fail over threshold, as `startup.cold` does.

@@ -1,4 +1,4 @@
-import { readdir, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rm, stat } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { EMULATORS, supportsSystem } from '@config/emulators'
 import type {
@@ -197,6 +197,9 @@ export function pspDlcScenario(deps: PspDlcDeps): Scenario {
     let recorded = false
     const outcome = await (async (): Promise<[CheckResult['result'], string | null]> => {
       try {
+        // The client writes into the folder it is given and makes none, which
+        // the download queue allows for too; see `DownloadManager`.
+        await mkdir(gameDir, { recursive: true })
         for (const file of dlc) {
           if (signal.aborted) return ['skip', 'aborted']
           await deps.client.downloadRomFile(

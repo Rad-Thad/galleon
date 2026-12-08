@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import {
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -127,7 +126,11 @@ function client(server: Server): PspDlcDeps['client'] {
     downloadRomFile: async (f, destination) => {
       server.fetched.push(f.file_name)
       server.fetchedRows.push(f.rom_id)
-      mkdirSync(dirname(destination), { recursive: true })
+      // The real client writes into the folder it is given and makes none, so
+      // a folder the scenario has not made fails here as it does on a device.
+      if (!existsSync(dirname(destination))) {
+        throw Object.assign(new Error(`ENOENT: ${destination}.part`), { code: 'ENOENT' })
+      }
       if (server.failOn === f.file_name) {
         writeFileSync(`${destination}.part`, 'x')
         throw new Error('terminated')
