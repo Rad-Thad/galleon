@@ -7595,7 +7595,7 @@ Lines the tooling reads (exact forms):
   - `sessionIni` is a function of the launch's system and variant (null for a launch that takes its session elsewhere); the launcher still puts back an earlier session's journal when this launch has no file. A `home` based file is allowed only below `.var/app/`.
   - EmuDeck's `dolphin-emu.sh` launches (GameCube, Wii) set `General/Exit` and `General/Stop` empty in the Dolphin flatpak's `Hotkeys.ini`, journalled and put back. Read as spec at EmuDeck `d181675`: the launcher, `Hotkeys.ini`, and `dolphinGamepads.py` (rewrites only the `Device` line before each launch).
 - Evidence: `controls.test.ts` 1 new (EmuDeck's Dolphin), `inioverlay.test.ts` 2 new (round trip across EmuDeck's `Device` rewrite; `sessionIniPath` with `home`), `launcheroverlay.test.ts` 1 new (a launch with no file still restores a stale journal), `session.test.ts` per-launch, EmuDeck launch snapshot updated (gc, wii only). check.sh: 3894 unit tests pass, coverage 97.64/94.69/95.87. `test:install` fails on the VM's rm guard, as on main; CI runs it.
-- Evaluator: in the PR.
+- Evaluator: PASS on the first review; its one note (Dolphin reads an empty hotkey as unbound, rather than writing one) is taken in the comment and ADR 0021.
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2j (#660): EmuDeck's DuckStation (`PowerOff`) and PCSX2 (`ShutdownVM`) launchers through their own files.
