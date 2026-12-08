@@ -359,6 +359,42 @@ test("EmuDeck's Eden, Citron and yuzu launchers get Eden's session under each on
   assert.deepEqual(emudeck.sessionSettings?.({ system: 'switch', variant: 'ryujinx' }), [])
 })
 
+test("EmuDeck's RMG launcher gets its pad shutdown cleared in its first pad's profile", () => {
+  // EmuDeck's `Hotkey_Shutdown`, back with start, collides with both exits.
+  assert.equal(exitCollisions({ buttons: ['select', 'start'], hold: false }).length, 2)
+  const section = `Rosalie's Mupen GUI - Input Plugin User Profile "steamdeck"`
+  assert.deepEqual(emudeck.sessionSettings?.({ system: 'n64', variant: 'rmg' }), [
+    { section, key: 'Hotkey_Shutdown_InputType', value: '' },
+    { section, key: 'Hotkey_Shutdown_Name', value: '' },
+    { section, key: 'Hotkey_Shutdown_Data', value: '' },
+    { section, key: 'Hotkey_Shutdown_ExtraData', value: '' }
+  ])
+  // The flatpak EmuDeck runs, below the home folder.
+  assert.deepEqual(emudeck.sessionIni?.({ system: 'n64', variant: 'rmg' }), {
+    base: 'home',
+    path: '.var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg'
+  })
+  // Its arguments are the launcher's own: nothing of the session.
+  assert.deepEqual(
+    emudeck.launch({
+      exec: [],
+      installRef: '/e/tools/launchers',
+      system: 'n64',
+      variant: 'rmg',
+      romPath: '/e/roms/n64/game.z64',
+      launcherDir: '/galleon/launch',
+      session: emudeck.sessionSettings?.({ system: 'n64', variant: 'rmg' })
+    }),
+    [
+      '/e/tools/launchers/rosaliesmupengui.sh',
+      '--fullscreen',
+      '--nogui',
+      '--quit-after-emulation',
+      '/e/roms/n64/game.z64'
+    ]
+  )
+})
+
 test("Eden's session clears each pad hotkey an exit would fire, and its own way out", () => {
   assert.deepEqual(edenCombo('L+Plus+Minus'), { buttons: ['l1', 'start', 'select'], hold: false })
   assert.deepEqual(edenCombo('Home+A'), { buttons: ['home', 'b'], hold: false })

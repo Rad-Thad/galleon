@@ -342,3 +342,26 @@ test("EmuDeck's PPSSPP exit is off for the session, and back byte for byte after
   assert.deepEqual(await restoreOverlay(journal, backups), { restored: 1, kept: 0 })
   assert.equal(readFileSync(controls, 'utf8'), player)
 })
+
+test("EmuDeck's RMG shutdown is off in its pad's profile only, and back after RMG saves", async () => {
+  const cfg = join(root, 'emu', 'mupen64plus.cfg')
+  const shutdown = (name: string, data: string, type: string) =>
+    `Hotkey_Shutdown_InputType = "${type}"\nHotkey_Shutdown_Name = "${name}"\n` +
+    `Hotkey_Shutdown_Data = "${data}"\nHotkey_Shutdown_ExtraData = "${type}"\n`
+  const steamdeck = `Rosalie's Mupen GUI - Input Plugin User Profile "steamdeck"`
+  const player =
+    `[Rosalie's Mupen GUI - Input Plugin Profile 0]\n${shutdown('', '', '')}UseProfile = "steamdeck"\n\n` +
+    `[${steamdeck}]\nSensitivity = 100\n${shutdown('back;start', '4;6', '0;0')}\n` +
+    `[Rosalie's Mupen GUI - Input Plugin User Profile "steamdeck2"]\n${shutdown('back;start', '4;6', '0;0')}`
+  writeFileSync(cfg, player)
+  const keys = emudeck.sessionSettings?.({ system: 'n64', variant: 'rmg' }) ?? []
+  await applyOverlay(journal, [{ path: cfg, keys }], backups)
+  const during = readFileSync(cfg, 'utf8')
+  // Set empty in their quotes, and nowhere but the profile the first pad uses.
+  assert.equal(during, player.replace(shutdown('back;start', '4;6', '0;0'), shutdown('', '', '')))
+  assert.equal(readSetting(during, steamdeck, 'Hotkey_Shutdown_Name'), '')
+  // mupen64plus saves its file as RMG closes, each value it read written back.
+  writeFileSync(cfg, during)
+  assert.deepEqual(await restoreOverlay(journal, backups), { restored: 4, kept: 0 })
+  assert.equal(readFileSync(cfg, 'utf8'), player)
+})

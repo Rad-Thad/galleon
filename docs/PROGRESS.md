@@ -7660,3 +7660,17 @@ Lines the tooling reads (exact forms):
 - CI wall time: in the next entry.
 - Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
 - Next: M7-12 part 2m (#660): RMG's session (quoted section, a key added only where present), then the launchers not yet read.
+
+## 2026-12-08 10:20 UTC session cse_0178hDCCmKvTnxnsQM68wv5z (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #694 (M7-12 part 2l, ADR 0022, EmuDeck's PPSSPP exit off), merged at a2a99f67cac2881f19e8a824d91fcc9d428309de. Evaluator: PASS on the first review. CI: x64 9:52, arm64 1:37.
+- Worked on: M7-12 part 2m (tracking #660), this PR: ADR 0023, EmuDeck's RMG cleared for a session.
+  - `rosaliesmupengui.sh` launches set the four `Hotkey_Shutdown_*` keys empty in the RMG flatpak's `mupen64plus.cfg`, in the `steamdeck` user profile EmuDeck gives the first pad; journalled and put back.
+  - A file session may name a section holding a double quote (RMG's profile names); a bracket is refused there instead. Line sessions still refuse a quote anywhere.
+  - ADR 0022's worry that mupen64plus reads an unquoted empty value as a number was wrong (`ConfigInit` in `config.c`: an empty string); ADR 0023 says so.
+- Evidence: `controls.test.ts` 1 new; `session.test.ts` 1 new; `inioverlay.test.ts` 1 new (only the first pad's profile changes, back byte for byte); EmuDeck launch snapshot changes for `n64/rmg` only. check.sh: 3905 unit tests pass, coverage 97.65/94.68/95.89. `test:install` fails on the VM's rm guard, as on main.
+- Evaluator: in the PR.
+- CI wall time: in the next entry.
+- Device / acceptance: none; neither device has EmuDeck. M7-12 `passes: false`.
+- Next: M7-12 part 2n (#660): read the launchers not yet checked (Cemu, Azahar, xemu, RPCS3, Ryujinx, ScummVM, BigPEmu, Xenia, Flycast's EmuDeck mappings), then `EMULATOR_CONTROLS.emudeck`.

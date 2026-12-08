@@ -1,6 +1,6 @@
 # 0022: More of EmuDeck's pad exits: PPSSPP and RMG, and Supermodel's that is not one
 
-- Status: **Accepted** (2026-12-08).
+- Status: **Accepted** (2026-12-08). Point 4 amended by [ADR 0023](0023-emudeck-rmg-session.md) (RMG's session).
 - Deciders: the agent, for M7-12 (acceptance line 1). No owner question: neither device has EmuDeck installed (DEVICE-FACTS.md), it reuses the per-launch session file of ADR 0021, and it crosses no rail.
 - Amends: [ADR 0020](0020-managers-pad-controls-in-a-session.md), the facts about EmuDeck.
 

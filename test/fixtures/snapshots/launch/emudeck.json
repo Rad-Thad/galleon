@@ -585,8 +585,32 @@
       "/roms/n64/game.bin"
     ],
     "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
+    "session": [
+      {
+        "section": "Rosalie's Mupen GUI - Input Plugin User Profile \"steamdeck\"",
+        "key": "Hotkey_Shutdown_InputType",
+        "value": ""
+      },
+      {
+        "section": "Rosalie's Mupen GUI - Input Plugin User Profile \"steamdeck\"",
+        "key": "Hotkey_Shutdown_Name",
+        "value": ""
+      },
+      {
+        "section": "Rosalie's Mupen GUI - Input Plugin User Profile \"steamdeck\"",
+        "key": "Hotkey_Shutdown_Data",
+        "value": ""
+      },
+      {
+        "section": "Rosalie's Mupen GUI - Input Plugin User Profile \"steamdeck\"",
+        "key": "Hotkey_Shutdown_ExtraData",
+        "value": ""
+      }
+    ],
+    "sessionIni": {
+      "base": "home",
+      "path": ".var/app/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg"
+    },
     "settingsEdits": []
   },
   "gc": {
