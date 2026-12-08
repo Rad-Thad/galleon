@@ -37,10 +37,14 @@ or its updates. RomMix's own website is https://leclercb.github.io/rommix/.
 
 [Features](#-features) · [Screenshots](#-screenshots) ·
 [Requirements](#-requirements) · [Install](#-install) ·
-[Signing in](#-signing-in) · [Controls](#-controls) · [Using it](#-using-it) ·
+[Game Mode](#-game-mode) · [Signing in](#-signing-in) ·
+[Controls](#-controls) · [Using it](#-using-it) ·
+[Games on an SD card](#-games-on-an-sd-card) ·
+[Saves, and Argosy on Android](#-saves-and-argosy-on-android) ·
 [Emulators](#-emulators) · [Settings](#-settings) ·
 [Where your files go](#-where-your-files-go) ·
-[Troubleshooting](#-troubleshooting) · [Development](#-development) ·
+[Troubleshooting](#-troubleshooting) · [Recovery](#-recovery) ·
+[Reporting a problem](#-reporting-a-problem) · [Development](#-development) ·
 [Contributing](#-contributing) · [Support](#-support) · [Licence](#-licence)
 
 ---
@@ -118,8 +122,17 @@ curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | 
 It puts the AppImage and `galleon-steam.sh` in `~/Applications`, checked
 against the release's `SHA256SUMS`, and a desktop entry in
 `~/.local/share/applications`, then prints the steps to add it to Steam. It
-installs the aarch64 build; on a Steam Deck or any other x86_64 machine, pass
-`--arch x86_64`.
+installs the aarch64 build, the one for the Retroid Pocket Nova; on a Steam Deck
+or any other x86_64 machine, say so:
+
+<!-- commands: ci: test/install/install.test.ts -->
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --arch x86_64
+```
+
+Your settings, sign-in, saves and games are never touched by it, so running it
+again is also the way to repair an install (see [Recovery](#-recovery)).
 
 With Steam closed, `--add-to-steam` adds Galleon to every Steam user's library
 itself, backing each shortcut list up beside it first:
@@ -132,6 +145,35 @@ curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | 
 
 While Steam is running it changes nothing and says to quit Steam first, since
 Steam rewrites that list when it exits.
+
+### From Game Mode, with the Decky panel
+
+With [Decky Loader](https://decky.xyz) installed, Galleon has a panel in
+Steam's Quick Access menu that installs it, updates it and adds it to Steam
+without leaving Game Mode. It also shows the game being played, whether every
+save has reached RomM, and a **Quit game** button.
+
+1. Press the Quick Access button (**…**), open the Decky tab and its gear, and
+   turn on **Developer mode** under **General**.
+2. On the **Developer** tab choose **Install Plugin from URL** and enter the
+   address of `Galleon-decky.zip` from a release: the newest release is
+   `https://github.com/Rad-Thad/galleon/releases/latest/download/Galleon-decky.zip`,
+   and the build from the tip of `main` is
+   `https://github.com/Rad-Thad/galleon/releases/download/canary/Galleon-decky.zip`.
+3. Reopen Quick Access and open the **Galleon** tab. Under **Setup**, choose
+   **Install or update Galleon**. It installs the release the panel came from,
+   checked against that release's `SHA256SUMS`, into `~/Applications`, and says
+   when it is done. **Install the nightly build** installs the nightly instead.
+4. Choose **Add Galleon to Steam**. Pressing it again, or after setting Galleon
+   up from Desktop Mode, repairs the one entry rather than adding a second.
+
+### Updating
+
+Galleon updates itself (Settings → System → **Updates**, below): the new
+version is downloaded in the background and used the next time Galleon starts.
+Under Steam, Galleon cannot restart itself, so quit it and press **Play** again.
+Running the install line again, or **Install or update Galleon** in the panel,
+does the same by hand.
 
 ### By hand
 
@@ -176,6 +218,35 @@ so a shortcut can name them in **Launch options** without shell syntax around
 ### Build it yourself
 
 See [Getting set up](CONTRIBUTING.md#getting-set-up) in CONTRIBUTING.md.
+
+---
+
+## 🚀 Game Mode
+
+Galleon is made to be started from Steam's Game Mode, like a game.
+
+**Adding it to Steam by hand.** The install line prints these steps, needed
+once (an update needs none of them):
+
+1. In Desktop Mode, open Steam.
+2. **Games** → **Add a Non-Steam Game to My Library…**
+3. Tick **Galleon** in the list. Do not use **Browse**: on the Nova its file
+   picker does not open.
+4. **Add Selected Programs**, then go back to Game Mode.
+
+Galleon is then in your library under **Non-Steam**. Hold **Start** in any game
+it started to come back to Galleon; the emulator is asked to close rather than
+stopped, so it can write its save first.
+
+**On the Retroid Pocket Nova** (armadaOS), Galleon is laid out for its 4:3
+screen. Settings → System → **Start on boot** makes Game Mode open Galleon by
+itself once Steam has started. It can be turned on only when Galleon was started
+from Steam. If Game Mode ever fails to start, hold **Select** during the boot
+splash to start in Desktop Mode instead, and see [Recovery](#-recovery).
+
+**On a Steam Deck docked to a TV**, install the x86_64 build (above).
+Settings → General → Interface → **Scale** makes the interface larger or smaller
+for how far away you sit.
 
 ---
 
@@ -261,6 +332,64 @@ game keeps its cover, its details, its screenshots and its Play button. Only
 Collections goes, having no local half. Everything returns on its own once RomM
 answers again: the transfers the network stopped carry on, and any save that
 could not be sent is sent.
+
+---
+
+## 💳 Games on an SD card
+
+Settings → Games → **Library folder** says where games are kept, and offers
+**This device** and each SD card that is mounted, with the room free on each.
+On the Nova a fresh install keeps them on the SD card when an ext4 card is
+inserted (a card labelled `NovaSD` first), and on the device otherwise. Saves
+and BIOS files stay where the emulators expect them.
+
+Choosing another folder moves nothing until you agree: Galleon first shows how
+many games would move, how large they are and how much room is free there. On
+one drive each game is renamed; between drives each is copied and checked, and
+the old copy is removed only once the new one is whole.
+
+With the card out, its games say **Card not inserted** rather than offering to
+download them again, nothing on it is forgotten, and a download meant for it
+waits until you insert the card and resume it, instead of filling the device.
+Settings → System → **Pre-flight check** names the drive the library is on, its
+file system and its free space.
+
+---
+
+## 💾 Saves, and Argosy on Android
+
+Galleon keeps your saves on your RomM server, so a game saved on one device
+carries on on another. With the switches under Settings → Games → **Save sync**
+on (below), Galleon checks RomM for a newer save before a game starts, and
+sends what the session wrote after you quit. A save that could not be
+sent, because RomM was not reachable or Galleon was closed part-way, is kept in
+a queue on disk and sent the next time it can be.
+
+**Before you switch the Nova to Android**, look for **All saves uploaded** on
+Home (or the Galleon panel in Quick Access). It appears only when nothing is
+waiting to be sent. **Saves waiting to upload** means some are not on RomM yet:
+connect to your network, or, with **Ask before sending saves to RomM** on,
+approve them when Galleon asks.
+
+**Argosy.** Galleon sends and reads saves in the same form
+[Argosy](https://github.com/rommapp/argosy-launcher), the RomM launcher for
+Android, uses with RomM, so that a game saved in Argosy on Android can continue
+in Galleon on armadaOS, and back. That round trip is still being confirmed
+system by system; until it is, keep **Ask before sending saves to RomM** on (it is on by
+default).
+
+**When both sides changed.** If RomM has a save from another device that this
+device has not seen, and this device has a new one too, Galleon asks which to
+keep, showing both side by side with the device, time and size of each:
+
+- **Keep this device's** replaces RomM's copy with this device's.
+- **Keep RomM's** sets this device's copy aside first, then takes RomM's.
+- **Skip** changes nothing; the game's **Saves** tab offers **Settle conflicts**
+  until it is decided.
+
+Galleon never overwrites a save on RomM unless you choose **Keep this
+device's**, and never deletes one. Emulators that keep one memory card for every
+game cannot have one game's save synced, and the game's **Saves** tab says so.
 
 ---
 
@@ -527,6 +656,20 @@ that do not are worth reporting with that name.
 **The interface is tiny on a 4K television.** Settings → General → Interface →
 **Scale**; set 200% by hand if Auto did not.
 
+### On the Nova's 4:3 screen
+
+**Text is too small or too large to read.** Settings → General → Interface →
+**Scale**.
+
+**A game has black bars above and below.** The Nova's screen is 4:3, so a game
+made for a wide screen is shown whole, with bars, rather than cut off at the
+sides.
+
+**The game runs slowly, or the battery drains fast.** Settings → System →
+**Performance overlay** shows the frame times and the clock speeds in a corner,
+and holding **L3** and **R3** together shows or hides it anywhere. That overlay
+is worth a screenshot in a problem report.
+
 ### The log
 
 `~/galleon/logs/app.log` holds everything Galleon does — the command each
@@ -543,6 +686,59 @@ A new file each day, or sooner if one gets large; the old ones sit beside it
 under the date they cover and are deleted once they have aged out.
 `ROMMIX_LOG=debug`
 adds every request and probe; `ROMMIX_LOG=off` writes nothing.
+
+---
+
+## 🛟 Recovery
+
+**Galleon does not start after an update.** In Desktop Mode, run the install
+line again (see [Install](#-install)); in Game Mode, choose **Install or update
+Galleon** in the Galleon panel. Either one puts back the release's own files,
+checked against its `SHA256SUMS`, and leaves your settings, sign-in, saves and
+games as they were.
+
+**Going back to an earlier version.** Each release is listed on the
+[releases page](https://github.com/Rad-Thad/galleon/releases) under its tag,
+such as `v1.0.0`. In Desktop Mode, install that one by its tag (on a Steam
+Deck, add `--arch x86_64`):
+
+<!-- commands: ci: test/install/install.test.ts -->
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Rad-Thad/galleon/main/install.sh | bash -s -- --tag v1.0.0
+```
+
+With updates on **Automatic**, Galleon would fetch the newer version again, so
+first set Settings → System → **Updates** to **Tell me**.
+
+**Game Mode does not start after turning on Start on boot.** Hold **Select**
+during the boot splash to start in Desktop Mode. Open Steam there and start
+Galleon from Steam's library, not from the applications menu: the switch is
+shown only when Galleon was started from Steam. Turn **Start on boot** off.
+Without Steam, the setting is one line ending in `# galleon:start-on-boot` in
+`~/.config/gamescope-session-plus/sessions.d/steam`; deleting that line, and
+only that one, turns it off.
+
+**Signed out, or the server moved.** Settings → General → **Disconnect**, then sign in
+again (see [Signing in](#-signing-in)). Your games and saves on the device stay
+where they are.
+
+---
+
+## 📮 Reporting a problem
+
+Settings → System → **Report a problem** (also offered in the dialog that asks
+whether to quit) saves one zip file in `~/galleon/reports/`: the logs, the
+pre-flight check, the versions in use and the last few launches. Server
+addresses, passwords and tokens are removed first, and your sign-in is never
+included.
+
+On a device that runs Galleon's device tests, there is nothing more to do: the
+report is picked up automatically the next time those tests run. Anywhere else,
+[open an issue](https://github.com/Rad-Thad/galleon/issues/new) saying what you
+did, what you expected and what happened, and attach the zip. If Galleon will
+not start at all, attach `~/galleon/logs/launcher.log` instead (see
+[Troubleshooting](#-troubleshooting)).
 
 ---
 
