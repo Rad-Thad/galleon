@@ -7438,3 +7438,14 @@ Lines the tooling reads (exact forms):
 - Evaluator: in the PR.
 - Device / acceptance: none. M7-12 `passes: false`.
 - Next: M7-12 part 2e-c (#660): the session mapping folder in Flycast's descriptor.
+
+## 2026-12-08 00:10 UTC session cse_0178hDCBog2q22tkbZwoPNwY (routine run)
+
+- Device results: none new since 559ded2 (the Deck's bridge last skipped `not on the charger`, 2026-12-07 02:01 UTC). No safety failures, no regressions.
+- Previous unit: #675 (M7-12 part 2e-b, Flycast's default pad layout from Steam's SDL mapping), merged at ce4abd3c863d5b32c036a66e45d7e697f9b352cf. Evaluator: PASS on the second review (the first failed a `platform:` filter SDL does not apply to `SDL_GAMECONTROLLERCONFIG`). CI: x64 8:26, arm64 1:47.
+- Result: this run merged 1 pull request: #675.
+- Parked: M7-12 part 2e-c (#660). The steps are on #660; no `agent-working` label is held.
+- Stopped with M7-12 part 2e-c onward still eligible. Part 2e-c adds main-process plumbing (the player's Flycast `mappings/`, Steam's SDL mapping from the environment, pad names remembered from the log), which is better started fresh.
+- Notes: init.sh found Docker's daemon down on the VM; this unit needed no Docker.
+- Device / acceptance: none new. #579's safe default applies on 2026-12-09, #617's on 2026-12-10.
+- Next: M7-12 part 2e-c (#660).
