@@ -7871,3 +7871,17 @@ Lines the tooling reads (exact forms):
 - Result: this run merged #711 and #712 (M3-01, READY-FOR-ACCEPTANCE) and #714 (M8-05 part 1).
 - Parked: M8-05 part 2 (#713), the player content of the README, with the steps on the issue. It needs a fresh read of several features (SD card, Argosy saves, recovery, Decky), better started with a fresh context than at the end of this one. No `agent-working` label is held.
 - Next: M8-05 part 2; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
+
+## 2026-12-08 20:55 UTC session cse_0178hDCC7GhrmLeVqNGDvXjE (routine run)
+
+- Device results: one new Deck run, of main after #712. No safety failures (`safety.owner-state`, `safety.server-readonly` pass). Two checks newly failing, so three features go back to `passes: false` (`--apply`, regression issues #716, #717, #718):
+  - DEVICE-RESULTS 4dd0617fc5a29301d54b8c02f96a718297ea73c9@deck complete
+  - `harness.run` fails "the power profile could not be put back as it was" (M0-22, M9-01). `power.deck-profile` fails `limit-not-restored` (M9-04): 15 W before, both levels applied (`performance:15 balanced:10 balanced:10`), 6 W after.
+- Worked on: the regressions (#716, #717, #718), this PR.
+  - Cause: nothing in `test/device/` or the power code changed since 2375de4. After the app exited, something else held 6 W, a limit no level sets (Steam's own TDP setting, as on every Deck run from 4 to 7 December, ADR 0017), and `set-tdp-limit 15` did not hold against it. The record was kept, so every later run would have failed `harness.run` again.
+  - Fix: `DeckPower.put_back` counts a limit in force that no level sets, after the recorded one failed to read back, as held by something else: `restore` logs `the limit is held at <watts> W by something else`, removes the record and exits 0. A level's limit left in force may be the run's, so its record is still kept and fails `harness.run`. `power.deck-profile` still compares before and after, so it keeps failing while Steam holds the limit; M9-04 is back to ADR 0017's situation and #718 stays open.
+- Evidence: `test_powerprofile.py` 2 new (the 4dd0617 sequence drops the record and names the held limit; through the CLI, exit 0 and `power.deck-profile` still `fail limit-not-restored` 15/6). `device-bundle-power.test.ts` 1 new (run.sh with a fake steamosctl whose limit something else holds after the first set: `harness.run` passes, the record is gone, `power.deck-profile` fails 15/6); it fails against origin/main's powerprofile.py. `python3 -B -m unittest discover -s test/device` 300 OK. check.sh: format, lint, typecheck, 3965 unit tests, feature list, bridge, Decky, bundle helpers and shellcheck green; `test:install` fails on this VM only (`rm: command not found` under the VM's `rm` guard, as before); README and licence guards run by hand, green.
+- Evaluator: PASS on the first review (both new tests fail on the old helper; a record is never dropped for a value the run sets; `power.deck-profile` not weakened; #718 not fixed by this and stays open).
+- CI wall time: in the next entry.
+- Device / acceptance: READY-FOR-DEVICE M0-22, M9-01 (`harness.run` on the next Deck nightly with this change). M9-04 waits on Steam's limit, ADR 0017.
+- Next: M8-05 part 2 (#713); adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
