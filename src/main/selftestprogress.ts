@@ -57,7 +57,7 @@ export const READING_MS = 500
  * Once a reading has been judged, another is taken only when the bytes still
  * to come before the stop, at the rate just measured, last for it and this
  * too; otherwise X is pressed at once. The acceptance's cap and its first
- * three seconds leave a fast network room for one reading, not always two.
+ * three seconds leave a fast network room for one reading, not always `READINGS`.
  */
 export const PRESS_MS = 500
 
