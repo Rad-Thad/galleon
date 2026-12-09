@@ -8102,3 +8102,10 @@ Lines the tooling reads (exact forms):
 - Device results: none new since 21e6ff7.
 - Previous unit: #744 (M1-18's fast network, regression #743), merged at 0478025c902a9746ca754ac04242ddbe784dfdf3. Evaluator: FAIL on the first review (a comment stated `READINGS`' value), PASS on the second. CI: x64 8:44, arm64 1:18. #743 has no `agent-working` label and stays open until a Deck run passes `download.progress`.
 - Stopped for the same reason as the 04:46 UTC entry, with M1-18 now also waiting on the Deck's next run; nothing was notified.
+
+## 2026-12-09 17:30 UTC session cse_0178hDC9G6SBJb3tCnWs5qvu (routine run)
+
+- Device results: one new Deck run, of main after #745 (with #744's fix). No safety failures, no regressions. `download.progress` passes, so M1-18 is back to `passes: true` (`--apply`); regression #743 closed.
+  - DEVICE-RESULTS 1e36146e474d2c80d76347de136918ea36a9a758@deck complete
+  - PASSES M1-18 device:1e36146e474d2c80d76347de136918ea36a9a758@deck
+- Stopped for the same reason as the 04:46 UTC entry; nothing was notified.
