@@ -8035,3 +8035,4 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS c04d87ac041de112c59306ffd10ca1d80352b4fb@deck complete
 - Previous unit: #734 (M6-11 passes; #579's default, ADR 0029). CI: x64 7:40, arm64 1:16.
 - Stopped for the same reason as the 04:46 UTC entry; nothing was notified.
+- CI: the first run failed only the PR-body gate (`Feature: none` without its reason); body fixed, proved by this push.
