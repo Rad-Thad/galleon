@@ -717,7 +717,8 @@ function previewUpdate(): UpdateStatus {
     blockedReason: say('demo.nothingToReplace'),
     restartBlocked: null,
     error: null,
-    checkedAt: new Date().toISOString()
+    checkedAt: new Date().toISOString(),
+    rollback: null
   }
 }
 
@@ -1161,6 +1162,8 @@ const bridge: RomMixBridge = {
     check: () => later(previewUpdate(), 700),
     download: () => refuse(),
     restart: () => refuse(),
+    goBack: () => refuse(),
+    keepBuild: () => later(previewUpdate()),
     onStatus: noSubscription
   },
   system: {

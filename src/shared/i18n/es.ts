@@ -1108,6 +1108,16 @@ export const es: Catalog = {
   'update.noCanaryCommit': 'La etiqueta canary no designa ningún commit.',
   'update.nothingToDownload': 'No hay ninguna versión nueva que descargar',
   'update.nothingToRestartInto': 'No hay ninguna versión descargada a la que reiniciar',
+  'rollback.title': '¿Volver a la versión anterior?',
+  'rollback.body':
+    'Esta versión de Galleon se ha cerrado sola poco después de iniciarse, varias veces seguidas. La versión que tenías antes de la última actualización sigue aquí y puedes volver a ella.',
+  'rollback.running': 'En uso ahora:',
+  'rollback.previous': 'Versión anterior:',
+  'rollback.build': 'compilada el {date}, commit {commit}',
+  'rollback.steamQuits':
+    'Volver cierra Galleon. Pulsa Jugar de nuevo en Steam para iniciar la versión anterior.',
+  'rollback.keep': 'Conservar esta versión',
+  'rollback.goBack': 'Volver',
   'update.nothingToGoBackTo': 'No hay ninguna versión anterior a la que volver.',
   'update.devBuild': 'Esto es una compilación de desarrollo, Galleon no la reemplazará.',
   'update.notAppImage':

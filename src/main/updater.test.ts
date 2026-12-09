@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { afterEach, before, describe, test } from 'node:test'
+import { afterEach, before, describe, mock, test } from 'node:test'
 import { app } from 'electron'
 import { createHash } from 'node:crypto'
 import {
@@ -15,7 +15,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { UpdatePolicy, UpdateStatus } from '@shared/types'
 import { Updater } from './update.ts'
-import { previousBuild, previousImagePath } from './rollback.ts'
+import {
+  CRASH_WINDOW_MS,
+  StartLog,
+  decline,
+  keepPrevious,
+  previousBuild,
+  previousImagePath
+} from './rollback.ts'
 import { Store } from './store.ts'
 
 /**
@@ -742,6 +749,257 @@ describe('rehearsing the update for the self-test', () => {
     assert.equal((await subject.rehearse(scratch())).failure, 'no-image')
     serveCanary([image], '')
     assert.equal((await subject.rehearse(scratch())).failure, 'no-checksums')
+  })
+})
+
+describe('going back after crashes on start', () => {
+  const RUNNING = 'b'.repeat(40)
+  const KEPT = { commit: 'a'.repeat(40), builtAt: '2026-11-30T09:00:00+00:00' }
+
+  /** An image with the build before it kept, and the running build stamped. */
+  async function installed(): Promise<{ image: string; dir: string }> {
+    const dir = scratch()
+    const path = join(dir, image)
+    writeFileSync(path, 'the build before', { mode: 0o755 })
+    await keepPrevious(path, KEPT)
+    // A new file, as an update's rename leaves: the kept one is a hard link.
+    rmSync(path)
+    writeFileSync(path, 'the running build', { mode: 0o755 })
+    process.env.APPIMAGE = path
+    ;(globalThis as { BUILD_COMMIT?: string }).BUILD_COMMIT = RUNNING
+    ;(globalThis as { BUILD_DATE?: string }).BUILD_DATE = '2026-12-01T10:00:00+00:00'
+    return { image: path, dir }
+  }
+
+  /** `starts` starts of the running build, none of which settled. */
+  async function crashed(log: StartLog, starts: number, at = 0): Promise<void> {
+    for (let i = 0; i < starts; i += 1) await log.started(RUNNING, at + i)
+  }
+
+  function watchExit(): { relaunched: string[]; exited: number[] } {
+    const relaunched: string[] = []
+    const exited: number[] = []
+    app.relaunch = ((options?: { execPath?: string }) => {
+      relaunched.push(options?.execPath ?? '')
+    }) as typeof app.relaunch
+    app.exit = ((code?: number) => {
+      exited.push(code ?? 0)
+    }) as typeof app.exit
+    return { relaunched, exited }
+  }
+
+  test('two crashes in a row offer the build before, each named by build date and commit', async () => {
+    const { image: path, dir } = await installed()
+    const log = new StartLog(join(dir, 'starts.json'))
+    await crashed(log, 2)
+    const { updater: subject, seen } = updater()
+
+    await subject.watchStart(log, join(dir, 'declined.json'), path, () => 10)
+    await subject.quitting()
+
+    assert.deepEqual(subject.status.rollback, {
+      running: { commit: RUNNING, builtAt: '2026-12-01T10:00:00+00:00' },
+      previous: KEPT
+    })
+    // Pushed, so a window already open hears of it.
+    assert.ok(seen.some((one) => one.rollback !== null))
+  })
+
+  test('one crash is not offered, nor two with nothing kept to go back to', async () => {
+    const { image: path, dir } = await installed()
+    const once = new StartLog(join(dir, 'once.json'))
+    await crashed(once, 1)
+    const first = updater().updater
+    await first.watchStart(once, join(dir, 'declined.json'), path, () => 10)
+    await first.quitting()
+    assert.equal(first.status.rollback, null)
+
+    const twice = new StartLog(join(dir, 'twice.json'))
+    await crashed(twice, 2)
+    const second = updater().updater
+    await second.watchStart(twice, join(dir, 'declined.json'), join(dir, 'other.AppImage'))
+    await second.quitting()
+    assert.equal(second.status.rollback, null)
+  })
+
+  test('a start that quits is not a crash, so it does not count toward the next offer', async () => {
+    const { image: path, dir } = await installed()
+    const log = new StartLog(join(dir, 'starts.json'))
+    await crashed(log, 1)
+    const quits = updater().updater
+    await quits.watchStart(log, join(dir, 'declined.json'), path, () => 10)
+    await quits.quitting()
+
+    const next = updater().updater
+    await next.watchStart(log, join(dir, 'declined.json'), path, () => 20)
+    await next.quitting()
+
+    assert.equal(next.status.rollback, null)
+  })
+
+  test('a start still up once the crash window has passed is settled on its own', async () => {
+    const { image: path, dir } = await installed()
+    const file = join(dir, 'starts.json')
+    const settled = (): boolean =>
+      (JSON.parse(readFileSync(file, 'utf8')) as { settled?: true }[]).at(-1)?.settled === true
+    mock.timers.enable({ apis: ['setTimeout'] })
+    try {
+      // The clock is behind the timer once, as a suspended device's is: the
+      // start is looked at again rather than given up on.
+      let clock = 0
+      const subject = updater().updater
+      await subject.watchStart(new StartLog(file), join(dir, 'declined.json'), path, () => clock)
+      clock = CRASH_WINDOW_MS - 1
+      mock.timers.tick(CRASH_WINDOW_MS)
+      await subject.looked()
+      assert.equal(settled(), false)
+      clock = 2 * CRASH_WINDOW_MS
+      mock.timers.tick(CRASH_WINDOW_MS)
+      await subject.looked()
+    } finally {
+      mock.timers.reset()
+    }
+    assert.equal(settled(), true)
+  })
+
+  test('while going back is on offer nothing is checked, so the kept build stays the one before', async () => {
+    const { image: path, dir } = await installed()
+    const log = new StartLog(join(dir, 'starts.json'))
+    await crashed(log, 2)
+    const subject = updater('auto').updater
+    await subject.watchStart(log, join(dir, 'declined.json'), path, () => 10)
+    await subject.quitting()
+    const asked = serve(() => release('v1.2.0', [image]))
+
+    await subject.check()
+
+    assert.deepEqual(asked, [])
+    assert.deepEqual(await previousBuild(path), KEPT)
+  })
+
+  test('keeping this build takes the offer away and leaves the kept one', async () => {
+    const { image: path, dir } = await installed()
+    const log = new StartLog(join(dir, 'starts.json'))
+    await crashed(log, 2)
+    const subject = updater().updater
+    await subject.watchStart(log, join(dir, 'declined.json'), path, () => 10)
+    await subject.quitting()
+
+    assert.equal(subject.keepBuild().rollback, null)
+    assert.deepEqual(await previousBuild(path), KEPT)
+    assert.equal(readFileSync(path, 'utf8'), 'the running build')
+  })
+
+  test('going back restores the build before by commit, writes the one left down, and starts it', async () => {
+    const { image: path, dir } = await installed()
+    const log = new StartLog(join(dir, 'starts.json'))
+    await crashed(log, 2)
+    const subject = updater().updater
+    await subject.watchStart(log, join(dir, 'declined.json'), path, () => 10)
+    await subject.quitting()
+    const { relaunched, exited } = watchExit()
+    const order: string[] = []
+
+    await subject.goBack(async () => {
+      order.push(`shutdown with ${readFileSync(path, 'utf8')}`)
+    })
+
+    assert.deepEqual(order, ['shutdown with the build before'])
+    assert.equal(readFileSync(path, 'utf8'), 'the build before')
+    assert.equal(await previousBuild(path), null)
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'declined.json'), 'utf8')), {
+      commit: RUNNING,
+      version: '1.0.0'
+    })
+    assert.deepEqual(relaunched, [path])
+    assert.deepEqual(exited, [0])
+    assert.equal(subject.status.rollback, null)
+  })
+
+  test('under Steam going back quits, for the player to press Play again', async () => {
+    const { image: path, dir } = await installed()
+    const heldSteam = process.env.SteamGameId
+    process.env.SteamGameId = '1'
+    try {
+      const log = new StartLog(join(dir, 'starts.json'))
+      await crashed(log, 2)
+      const subject = updater().updater
+      await subject.watchStart(log, join(dir, 'declined.json'), path, () => 10)
+      await subject.quitting()
+      const { relaunched, exited } = watchExit()
+
+      await subject.goBack(async () => undefined)
+
+      assert.deepEqual(relaunched, [])
+      assert.deepEqual(exited, [0])
+      assert.equal(readFileSync(path, 'utf8'), 'the build before')
+    } finally {
+      if (heldSteam === undefined) delete process.env.SteamGameId
+      else process.env.SteamGameId = heldSteam
+    }
+  })
+
+  test('going back with nothing on offer closes nothing and changes nothing', async () => {
+    const { image: path } = await installed()
+    const subject = updater().updater
+    const { relaunched, exited } = watchExit()
+    let shutdowns = 0
+
+    await assert.rejects(() =>
+      subject.goBack(async () => {
+        shutdowns += 1
+      })
+    )
+
+    assert.equal(shutdowns, 0)
+    assert.deepEqual(relaunched, [])
+    assert.deepEqual(exited, [])
+    assert.equal(readFileSync(path, 'utf8'), 'the running build')
+  })
+
+  test('the release gone back from is not taken again, and the one after it is', async () => {
+    const { image: path, dir } = await installed()
+    const declinedPath = join(dir, 'declined.json')
+    await decline(declinedPath, { commit: 'c'.repeat(40), version: '1.2.0' })
+    const subject = updater().updater
+    await subject.watchStart(new StartLog(join(dir, 'starts.json')), declinedPath, path)
+    await subject.quitting()
+
+    serve(() => release('v1.2.0', [image]))
+    assert.equal((await subject.check()).state, 'idle')
+    serve(() => release('v1.2.1', [image]))
+    assert.equal((await subject.check()).state, 'available')
+  })
+
+  test('on the canary the commit gone back from is not taken again, and the next one is', async () => {
+    const { image: path, dir } = await installed()
+    process.env.ROMMIX_CANARY = '1'
+    const declinedPath = join(dir, 'declined.json')
+    await decline(declinedPath, { commit: 'c'.repeat(40), version: '1.0.0' })
+    const subject = updater().updater
+    await subject.watchStart(new StartLog(join(dir, 'starts.json')), declinedPath, path)
+    await subject.quitting()
+
+    const at = (commit: string): void => {
+      serve((url) =>
+        url.includes('/commits/') ? new Response(commit) : release('canary', [image])
+      )
+    }
+    at('c'.repeat(40))
+    assert.equal((await subject.check()).state, 'idle')
+    at('d'.repeat(40))
+    assert.equal((await subject.check()).state, 'available')
+  })
+
+  test('a start that cannot be written down costs the offer, never the start', async () => {
+    const { image: path, dir } = await installed()
+    const subject = updater().updater
+    const nowhere = new StartLog(join(dir, 'missing', 'folder', 'starts.json'))
+
+    await subject.watchStart(nowhere, join(dir, 'declined.json'), path)
+    await subject.quitting()
+
+    assert.equal(subject.status.rollback, null)
   })
 })
 

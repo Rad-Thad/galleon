@@ -34,6 +34,25 @@ export type UpdateChannel =
   /** The tip of `main`: `ROMMIX_CANARY`. */
   | 'canary'
 
+/** A build as the player is shown it: by the commit it was built from and when. */
+export interface Build {
+  /** The commit it was built from. */
+  commit: string
+  /** When it was built, as an ISO 8601 date. */
+  builtAt: string
+}
+
+/**
+ * Going back to the build before, offered when this one has crashed soon
+ * after starting too often in a row (M6-11). See `StartLog.started`.
+ */
+export interface RollbackOffer {
+  /** The build running now, the one that keeps crashing. */
+  running: Build
+  /** The build kept from before the last update, which going back restores. */
+  previous: Build
+}
+
 /** Where RomMix's update of *itself* has got to. See `Updater`. */
 export type UpdateState =
   /** Nothing to do: never checked, or checked and already current. */
@@ -108,4 +127,9 @@ export interface UpdateStatus {
   error: string | null
   /** When the last check finished, ISO. Null before the first one. */
   checkedAt: string | null
+  /**
+   * Going back to the build before, while it is on offer. Null otherwise,
+   * which is nearly always.
+   */
+  rollback: RollbackOffer | null
 }

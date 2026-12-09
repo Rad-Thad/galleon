@@ -295,6 +295,9 @@ export class RomMixApp {
       // So neither a check nor a connection poll can fire into a window that
       // is closing.
       this.updates.stop()
+      // Written down before anything else can go wrong on the way out: a
+      // quit, however soon after starting, is not a crash.
+      await this.updates.quitting()
       this.wake.stop()
       this.connection.stop()
       this.watchOrphans(false)

@@ -1132,6 +1132,16 @@ export const de: Catalog = {
   'update.nothingToDownload': 'Es gibt keine neue Version zum Herunterladen',
   'update.nothingToRestartInto':
     'Es gibt keine heruntergeladene Version, in die neu gestartet werden könnte',
+  'rollback.title': 'Zur vorherigen Version zurückkehren?',
+  'rollback.body':
+    'Diese Version von Galleon hat sich kurz nach dem Start mehrmals hintereinander von selbst geschlossen. Die Version vor dem letzten Update ist noch vorhanden, und du kannst zu ihr zurückkehren.',
+  'rollback.running': 'Läuft jetzt:',
+  'rollback.previous': 'Vorherige Version:',
+  'rollback.build': 'erstellt {date}, Commit {commit}',
+  'rollback.steamQuits':
+    'Zurückkehren schließt Galleon. Drücke in Steam erneut auf Spielen, um die vorherige Version zu starten.',
+  'rollback.keep': 'Diese Version behalten',
+  'rollback.goBack': 'Zurückkehren',
   'update.nothingToGoBackTo': 'Es gibt keine frühere Version, zu der zurückgekehrt werden könnte.',
   'update.devBuild': 'Dies ist ein Entwicklungs-Build, Galleon ersetzt ihn nicht.',
   'update.notAppImage':

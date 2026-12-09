@@ -10,7 +10,7 @@ const window = installDom()
 
 const { act, useEffect, useLayoutEffect, useState } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { FocusProvider, useAction, useFocusable, useFocusContext, useFocusWithin } =
+const { FocusLayer, FocusProvider, useAction, useFocusable, useFocusContext, useFocusWithin } =
   await import('./focus.tsx')
 
 /**
@@ -289,5 +289,52 @@ describe('whether the highlight is inside a row', () => {
     assert.equal(within, true, 'on a button inside it')
     focus('outside')
     assert.equal(within, false, 'on something else')
+  })
+})
+
+/** A button that takes the highlight as it arrives, as Home's hero does. */
+function Arriving({ name }: { name: string }): JSX.Element {
+  const { ref, props } = useFocusable({ id: name, onSelect: () => undefined, autoFocus: true })
+  return <button ref={ref as unknown as Ref<HTMLButtonElement>} data-name={name} {...props} />
+}
+
+describe('a screen that arrives under a dialog', () => {
+  test('does not take the highlight from the dialog, and has it once the dialog closes', () => {
+    // A dialog up at start-up (going back to the build before, M6-11) is drawn
+    // before Home's shelves answer; the hero that then arrives under it must
+    // not pull the highlight off the dialog's buttons and out of reach.
+    let showHome = (): void => undefined
+    let closeDialog = (): void => undefined
+    function Host(): JSX.Element {
+      const [home, setHome] = useState(false)
+      const [dialog, setDialog] = useState(true)
+      useEffect(() => {
+        showHome = () => setHome(true)
+        closeDialog = () => setDialog(false)
+      }, [])
+      return (
+        <>
+          {home ? <Arriving name="hero" /> : null}
+          {dialog ? (
+            <FocusLayer>
+              <Arriving name="keep" />
+            </FocusLayer>
+          ) : null}
+        </>
+      )
+    }
+    const host = mount(
+      <FocusProvider>
+        <Host />
+      </FocusProvider>
+    )
+    const holder = (): string | undefined =>
+      host.querySelector<HTMLElement>('[data-focused="true"]')?.dataset.name
+
+    assert.equal(holder(), 'keep')
+    act(() => showHome())
+    assert.equal(holder(), 'keep')
+    act(() => closeDialog())
+    assert.equal(holder(), 'hero')
   })
 })

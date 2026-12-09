@@ -697,6 +697,14 @@ Galleon** in the Galleon panel. Either one puts back the release's own files,
 checked against its `SHA256SUMS`, and leaves your settings, sign-in, saves and
 games as they were.
 
+**Galleon keeps closing by itself right after an update.** Galleon keeps the
+build it replaced. When the new one closes by itself soon after starting more
+than once in a row, Galleon asks whether to go back, naming both builds by the
+date they were built and their commit. **Go back** puts the build before back
+in place and starts it; started from Steam, it closes Galleon, and pressing
+Play again starts the build before. Galleon does not fetch the build you went
+back from again; the next one after it arrives as usual.
+
 **Going back to an earlier version.** Each release is listed on the
 [releases page](https://github.com/Rad-Thad/galleon/releases) under its tag,
 such as `v1.0.0`. In Desktop Mode, install that one by its tag (on a Steam
