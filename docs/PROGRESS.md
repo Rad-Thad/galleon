@@ -8036,3 +8036,13 @@ Lines the tooling reads (exact forms):
 - Previous unit: #734 (M6-11 passes; #579's default, ADR 0029). CI: x64 7:40, arm64 1:16.
 - Stopped for the same reason as the 04:46 UTC entry; nothing was notified.
 - CI: the first run failed only the PR-body gate (`Feature: none` without its reason); body fixed, proved by this push.
+
+## 2026-12-09 09:50 UTC session cse_0178hDCC2hNpZudgjBoACUq3 (routine run)
+
+- Device results: none new since c04d87a.
+- Previous unit: #735 (the Deck's run of c04d87a ingested). Its push to main failed the x64 leg (run 48246730354), the code being c04d87a's, which was green.
+- Flaky #736, this PR: `test/app/interface.test.ts` "the end of the library" timed out waiting for the grid; the screen was still the game page of Cave Story MD, the hero's game, opened by the scenario before it.
+  - Cause: `goTo` (`test/app/driver.ts`) presses Escape to reach the menu, and on a game opened from Home that goes back to Home, which asks for its shelves again. Their hero takes the highlight with `autoFocus`; arriving between `goTo` reaching Library in the bar and pressing Enter, it turned Enter into a press on the hero. `goTo` waited for Home to settle only when Home was where it was going.
+  - Fix: after any Escape that lands on Home, `goTo` waits for it to settle (no spinner, hero holding the highlight or no hero) before walking the bar. The app is unchanged; Home taking the highlight on arrival is how it is meant to behave (`atHome`).
+  - Evidence: a new interface test, "backing through home on the way elsewhere waits for it to settle too (#736)", slows the ROM listings, backs from the hero's game to Library and fails if Enter is pressed while Home shows a spinner: it failed before the fix ("goTo pressed Enter while the home it backed into was still filling") and passes after; `interface.test.ts` 3/3 runs (106 tests each); full `npm run test:app` 337/337 in three shards (Electron through a `--no-sandbox` wrapper in the scratchpad, as root).
+  - `check.sh` green up to `test:install`, which fails on this VM only (a PATH wrapper for `rm` outside the repo, as on earlier runs; install.sh untouched); the README and licence guards after it pass when run alone.
