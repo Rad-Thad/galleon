@@ -8097,7 +8097,7 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: READY-FOR-DEVICE M1-18
 - CI wall time: in the next entry.
 
-## 2026-12-09 16:20 UTC session cse_0178hDCAaitzzdF25UkwEmWQ (routine run)
+## 2026-12-09 16:10 UTC session cse_0178hDCAaitzzdF25UkwEmWQ (routine run)
 
 - Device results: none new since 21e6ff7.
 - Previous unit: #744 (M1-18's fast network, regression #743), merged at 0478025c902a9746ca754ac04242ddbe784dfdf3. Evaluator: FAIL on the first review (a comment stated `READINGS`' value), PASS on the second. CI: x64 8:44, arm64 1:18. #743 has no `agent-working` label and stays open until a Deck run passes `download.progress`.
