@@ -8005,7 +8005,7 @@ Lines the tooling reads (exact forms):
 - READY-FOR-DEVICE M6-11
 - CI: the first run failed only the PR-body gate (no `Feature:` line in the body); body fixed, CI wall time in the next entry.
 
-## 2026-12-09 03:40 UTC session cse_0178hDCDPckDMVPucwCNMSFr (routine run)
+## 2026-12-09 03:30 UTC session cse_0178hDCDPckDMVPucwCNMSFr (routine run)
 
 - Device results: none new since 2fcc245.
 - Previous unit: #730 (M6-11 part 2b, `update.rollback`), merged at 7889a39353bcb321b513aef94df9a015d130ebb8. Evaluator: PASS on the first review. CI: x64 8:50, arm64 1:54 (the first run failed only the PR-body gate; the body gained its `Feature:` line). READY-FOR-DEVICE M6-11. #725's `agent-working` label removed.
