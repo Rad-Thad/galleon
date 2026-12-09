@@ -8130,6 +8130,6 @@ Lines the tooling reads (exact forms):
 
 - Device results: one new Deck run, of main after #748. No safety failures, no regressions, nothing newly passing.
   - DEVICE-RESULTS a2a37a744ee96ab48cf7664d59e15d3160147572@deck complete
-  - `grid.scroll@held` ran for the first time (no level took, so the scroll was measured at the held 6 W) and fails `over-threshold`: p95 16.8 ms against 16.7, 1.2% dropped, on a 59.86 Hz display. That is #617's question (reading G1-4's 16.7 ms just under 60 Hz), whose safe default applies on 2026-12-10; it is Gate 1 data, not a feature's check.
+  - `grid.scroll@held` is back, since no level took this run (the scroll was measured at the held 6 W). It fails `over-threshold` again: p95 16.8 ms against 16.7, 1.2% dropped, on a 59.86 Hz display. That is #617's question (reading G1-4's 16.7 ms just under 60 Hz), whose safe default applies on 2026-12-10; it is Gate 1 data, not a feature's check.
   - `power.deck-profile` still fails, now `level-not-applied`: the limit read 6 W before, during and after (`performance:6 balanced:6 balanced:6`), and every profile request was answered `unchanged:6W`. That is Steam holding its own TDP setting for the whole run (ADR 0017), so M9-04 stays `passes: false` and #747 stays open until a Deck run passes the check.
 - Stopped for the same reason as the 18:40 UTC entry; nothing was notified.
