@@ -3,6 +3,24 @@
     "bridgeVersion": 4,
     "counts": {
       "error": 0,
+      "fail": 5,
+      "pass": 38,
+      "skip": 12
+    },
+    "device": {
+      "machine": "x86_64",
+      "profile": "deck"
+    },
+    "finishedAt": "2026-12-09T18:18:21Z",
+    "path": "results/8689b0bf356c3159475d3adab6e21f4aaca93c8e@deck/summary.json",
+    "runSeconds": 489,
+    "sha": "8689b0bf356c3159475d3adab6e21f4aaca93c8e",
+    "status": "complete"
+  },
+  {
+    "bridgeVersion": 4,
+    "counts": {
+      "error": 0,
       "fail": 4,
       "pass": 39,
       "skip": 12
