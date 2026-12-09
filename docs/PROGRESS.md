@@ -8046,3 +8046,9 @@ Lines the tooling reads (exact forms):
   - Fix: after any Escape that lands on Home, `goTo` waits for it to settle (no spinner, hero holding the highlight or no hero) before walking the bar. The app is unchanged; Home taking the highlight on arrival is how it is meant to behave (`atHome`).
   - Evidence: a new interface test, "backing through home on the way elsewhere waits for it to settle too (#736)", slows the ROM listings, backs from the hero's game to Library and fails if Enter is pressed while Home shows a spinner: it failed before the fix ("goTo pressed Enter while the home it backed into was still filling") and passes after; `interface.test.ts` 3/3 runs (106 tests each); full `npm run test:app` 337/337 in three shards (Electron through a `--no-sandbox` wrapper in the scratchpad, as root).
   - `check.sh` green up to `test:install`, which fails on this VM only (a PATH wrapper for `rm` outside the repo, as on earlier runs; install.sh untouched); the README and licence guards after it pass when run alone.
+
+## 2026-12-09 10:05 UTC session cse_0178hDCC2hNpZudgjBoACUq3 (routine run)
+
+- Device results: none new since c04d87a.
+- Previous unit: #737 (flaky #736, `goTo` lets a Home it backs into settle), merged at 15eb0a4542137d0e5cc7711b8923799627c72a80. Evaluator: PASS on the first review. CI: x64 8:10, arm64 1:47. #736 closed, its `agent-working` label removed.
+- Stopped for the same reason as the 04:46 UTC entry; nothing was notified.
