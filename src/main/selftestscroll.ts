@@ -63,6 +63,21 @@ export const THRESHOLDS: Readonly<Record<string, { p95Ms: number; droppedPct: nu
 const STRICTEST = THRESHOLDS.performance
 
 /**
+ * A frame-time limit read as one refresh of the display measured (ADR 0030):
+ * the catalogue's figure is one refresh at 60 Hz, and a display slower than
+ * that cannot draw a frame sooner than its own refresh, so the limit becomes
+ * that refresh, rounded up to the tenth the percentiles are rounded to. A
+ * frame that misses a refresh is still dropped (`frameStats`), so this cannot
+ * pass a scroll that misses refreshes.
+ */
+export function p95LimitMs(p95Ms: number, hz: number): number {
+  if (!Number.isFinite(hz) || hz <= 0) return p95Ms
+  // Rounded first so a refresh that is a whole tenth in decimal stays one.
+  const refreshTenths = Math.ceil(Number((10_000 / hz).toFixed(6)))
+  return Math.max(p95Ms, refreshTenths / 10)
+}
+
+/**
  * The scroll taken at the limit Steam holds on the Deck when neither level
  * could be put in force (ADR 0017): measured once, as `grid.scroll@held`, and
  * judged against Gate 1's Performance row (docs/PLAN.md section 9), since the
@@ -663,10 +678,10 @@ async function measure(
     idleDroppedPct: idle?.droppedPct ?? null,
     idleWaitMs: Math.round(run.idleWaitMs)
   })
-  const limit = thresholdsFor(profile)
+  const limit = thresholdsFor(profile, hz)
   const ok =
     (metrics.p95Ms as number) <= limit.p95Ms && (metrics.droppedPct as number) <= limit.droppedPct
-  return outcome(id, ok ? 'pass' : 'fail', ok ? null : 'over-threshold', metrics, profile)
+  return outcome(id, ok ? 'pass' : 'fail', ok ? null : 'over-threshold', metrics, profile, hz)
 }
 
 interface FrameStats {
@@ -704,9 +719,13 @@ function median(times: readonly number[]): number | null {
     : null
 }
 
-function thresholdsFor(profile: string | null): { p95Ms: number; droppedPct: number } {
-  if (profile === HELD) return HELD_THRESHOLDS
-  return (profile !== null ? THRESHOLDS[profile] : undefined) ?? STRICTEST
+/** The limits a scroll is judged by; with the display's rate, read per `p95LimitMs`. */
+function thresholdsFor(profile: string | null, hz?: number): { p95Ms: number; droppedPct: number } {
+  const listed =
+    profile === HELD
+      ? HELD_THRESHOLDS
+      : ((profile !== null ? THRESHOLDS[profile] : undefined) ?? STRICTEST)
+  return hz === undefined ? listed : { ...listed, p95Ms: p95LimitMs(listed.p95Ms, hz) }
 }
 
 function outcome(
@@ -714,7 +733,15 @@ function outcome(
   result: CheckResult['result'],
   reason: string | null,
   metrics: CheckResult['metrics'],
-  profile: string | null = null
+  profile: string | null = null,
+  hz?: number
 ): CheckResult {
-  return { id, result, metrics, thresholds: { ...thresholdsFor(profile) }, reason, evidence: [] }
+  return {
+    id,
+    result,
+    metrics,
+    thresholds: { ...thresholdsFor(profile, hz) },
+    reason,
+    evidence: []
+  }
 }
