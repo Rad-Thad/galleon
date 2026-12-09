@@ -8159,3 +8159,9 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS 454334b65a747bccfbaf36874212f56a19e3a621@deck complete
   - Every check has the same result and reason as 36f4cb7's run: `power.deck-profile` fails `level-not-applied` (`performance:6 balanced:6 balanced:6`, Steam holding its own TDP setting, ADR 0017), so M9-04 stays `passes: false` and #747 stays open; `grid.scroll@held` fails `over-threshold` (p95 16.8 ms against 16.7, 1.1% dropped, 59.86 Hz display), #617's question, whose safe default applies on 2026-12-10.
 - Stopped for the same reason as the 18:40 UTC entry; nothing was notified.
+
+## 2026-12-09 21:43 UTC session cse_0178hDCC21TCU8q8GF98YoCh (routine run)
+
+- Device results: none new since 454334b.
+- Previous unit: #754 (the Deck's run of 454334b ingested), merged at a185c2425f713780ef5f2e8daace57db1fc357bf. Evaluator: PASS on the first review. CI: x64 8:10, arm64 1:08.
+- Stopped for the same reason as the 18:40 UTC entry; nothing was notified.
