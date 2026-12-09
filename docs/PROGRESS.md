@@ -7990,3 +7990,17 @@ Lines the tooling reads (exact forms):
 - Previous unit: #728 (M6-11 part 2a), merged at 2698bf4f455d7d24a20e4078ae5dff953f09850b. Evaluator: PASS on the second review. CI: x64 9:07, arm64 1:45.
 - Parked: M6-11 part 2b (#725), with its steps on the issue, to start in a fresh context. It is the self-test scenario `update.rollback` in the test home, with run.sh's previous tested AppImage as the old build, proved in CI against fakes, then READY-FOR-DEVICE. No `agent-working` label is held.
 - Next: M6-11 part 2b; adopt #579's default after 2026-12-09 04:45 UTC, #617's on 2026-12-10, #702's on 2026-12-11.
+
+## 2026-12-09 02:50 UTC session cse_0178hDCDPckDMVPucwCNMSFr (routine run)
+
+- Device results: one new Deck run, of main after #729. No safety failures, no regressions, nothing newly passing.
+  - DEVICE-RESULTS 2fcc2454239c59f3ef15916fa636f5d9523ff2b1@deck complete
+- Worked on: M6-11 (tracking #725), part 2b, this PR: the device check `update.rollback`.
+  - run.sh names the build tested before (`selftestrequest.py --previous-from $GALLEON_TEST_ROOT --image-name ...`): of the run folders the bridge keeps, the other commit's with the newest `results/summary.json` and a plain-file AppImage; the request carries it as `previousBuild` (refused as `request-previous-build` when malformed).
+  - `src/main/selftestrollback.ts`: in `$GALLEON_HOME/update-rollback/`, the build before is copied in as installed, kept (`keepPrevious`) and a copy of `APPIMAGE` renamed on; two unsettled starts of this build are written; a fresh `Updater` must offer both builds by commit (`watchStart`), and `goBack` on the copy (with an ending that leaves the run up) must leave the image byte-for-byte the build before, nothing kept, this build declined. Both real images are fingerprinted before and after; the folder is removed.
+  - `Updater.goBack` takes the image and the ending, defaulting to `APPIMAGE` and relaunch/exit.
+  - TESTING.md paragraph for `update.rollback`.
+- Evidence: `selftestrollback.test.ts` 8 (pass with a real Updater; skips; not offered / other builds; not restored / not ended; a real image changed fails first; rehearsal failure empties the home; abort before and during); `selftest.test.ts` 2 new; `test_selftestrequest.py` 6 new; `test/app/selftestrollback.test.ts` 2 in the built app (pass on stand-in images outside the test home, both untouched; skip with no build before). App tests 33/33 (rollback, selftestrollback, selftestupdate, selftest). `check.sh` green except `test:install`, which fails on this VM only because of a PATH wrapper for `rm` outside the repo (install.sh untouched); CI runs it.
+- Evaluator: PASS on the first review (coverage 97.66/94.76/95.78, 4012 unit tests).
+- READY-FOR-DEVICE M6-11
+- CI wall time: in the next entry.
