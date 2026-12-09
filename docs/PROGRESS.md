@@ -8152,3 +8152,10 @@ Lines the tooling reads (exact forms):
 - Device results: none new since 36f4cb7.
 - Previous unit: #752 (the Deck's run of 36f4cb7 ingested), merged at a562f8ada8cda21b473761b62437e684f5acde3a. Evaluator: FAIL on the first review (the run was called "of main after #750"; 36f4cb7 is #751's merge), PASS on the second. CI: x64 8:07, arm64 1:02.
 - Stopped for the same reason as the 18:40 UTC entry; nothing was notified.
+
+## 2026-12-09 21:27 UTC session cse_0178hDCC21TCU8q8GF98YoCh (routine run)
+
+- Device results: one new Deck run, of main after #753. No safety failures, no regressions, nothing newly passing.
+  - DEVICE-RESULTS 454334b65a747bccfbaf36874212f56a19e3a621@deck complete
+  - Every check has the same result and reason as 36f4cb7's run: `power.deck-profile` fails `level-not-applied` (`performance:6 balanced:6 balanced:6`, Steam holding its own TDP setting, ADR 0017), so M9-04 stays `passes: false` and #747 stays open; `grid.scroll@held` fails `over-threshold` (p95 16.8 ms against 16.7, 1.1% dropped, 59.86 Hz display), #617's question, whose safe default applies on 2026-12-10.
+- Stopped for the same reason as the 18:40 UTC entry; nothing was notified.
