@@ -7983,3 +7983,10 @@ Lines the tooling reads (exact forms):
 - Evaluator: FAIL on the first review (the flaky timer test; Go back sometimes unreachable after start-up, hidden by a swallowed error), both fixed as above; PASS on the second (timer test 25 of 25, the focus test fails with the fix taken out, full test:app 333 pass in three shards, rollback app test 5 of 5).
 - CI wall time: in the next entry.
 - Next for M6-11 (part 2b): the self-test scenario `update.rollback` (TESTING.md's catalogue) in the test home, with run.sh's previous tested AppImage as the old build; prove it in CI against fakes; READY-FOR-DEVICE M6-11.
+
+## 2026-12-09 01:28 UTC session cse_0178hDCBfD3Up7rkJvCRLR8N (routine run)
+
+- Device results: none new since f93c932.
+- Previous unit: #728 (M6-11 part 2a), merged at 2698bf4f455d7d24a20e4078ae5dff953f09850b. Evaluator: PASS on the second review. CI: x64 9:07, arm64 1:45.
+- Parked: M6-11 part 2b (#725), with its steps on the issue, to start in a fresh context. It is the self-test scenario `update.rollback` in the test home, with run.sh's previous tested AppImage as the old build, proved in CI against fakes, then READY-FOR-DEVICE. No `agent-working` label is held.
+- Next: M6-11 part 2b; adopt #579's default after 2026-12-09 04:45 UTC, #617's on 2026-12-10, #702's on 2026-12-11.
