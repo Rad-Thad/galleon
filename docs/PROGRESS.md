@@ -7963,7 +7963,7 @@ Lines the tooling reads (exact forms):
 - Parked: M6-11 part 2 (#725), with its steps on the issue, to start in a fresh context: it spans start-up and quit wiring, a screen, the updater and a new self-test scenario. No `agent-working` label is held.
 - Next: M6-11 part 2; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
 
-## 2026-12-09 00:55 UTC session cse_0178hDCBfD3Up7rkJvCRLR8N (routine run)
+## 2026-12-09 00:44 UTC session cse_0178hDCBfD3Up7rkJvCRLR8N (routine run)
 
 - Device results: one new Deck run, of main after #727. No safety failures, no regressions, nothing newly passing.
   - DEVICE-RESULTS f93c93272c5b95f73e1e5ee43565e4920f1ee15c@deck complete
