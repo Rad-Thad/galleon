@@ -22,6 +22,7 @@ import {
   frameStats,
   heldWatts,
   largestPlatform,
+  p95LimitMs,
   powerMetrics,
   runScroll,
   scrollLength,
@@ -425,6 +426,26 @@ describe('frameStats', () => {
   test('nothing measurable is null', () => {
     assert.equal(frameStats([], 120), null)
     assert.equal(frameStats([0, -1, Number.NaN, Infinity], 120), null)
+  })
+})
+
+describe('p95LimitMs (ADR 0030)', () => {
+  test('at 60 Hz and faster the figure stands as written', () => {
+    assert.equal(p95LimitMs(16.7, 60), 16.7)
+    assert.equal(p95LimitMs(16.7, 120), 16.7)
+    assert.equal(p95LimitMs(25, 59.855), 25)
+  })
+
+  test("just under 60 Hz it is one of the display's refreshes, rounded up to a tenth", () => {
+    // The Deck's TV: one refresh lasts 16.707 ms.
+    assert.equal(p95LimitMs(16.7, 59.855125427246094), 16.8)
+    assert.equal(p95LimitMs(16.7, 50), 20)
+  })
+
+  test('a rate that is no answer leaves the figure as written', () => {
+    for (const hz of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      assert.equal(p95LimitMs(16.7, hz), 16.7)
+    }
   })
 })
 
@@ -835,6 +856,30 @@ describe('scrollScenario', () => {
       assert.deepEqual([within.id, within.result], [`${GRID_CHECK}@held`, 'pass'])
       const [, over] = await run(deck(held6, scrolled(1000, 60)), ['performance'])
       assert.deepEqual([over.result, over.reason], ['fail', 'over-threshold'])
+    })
+
+    test('on a display just under 60 Hz, p95 is read against one refresh, and a missed refresh still drops (ADR 0030)', async () => {
+      /** Every frame one refresh of the Deck's TV, measured a little late. */
+      const atRefresh = (missed: number): ScrollRun => ({
+        ...scrolled(1000),
+        intervals: Array.from({ length: 1000 }, (_, i) => (i < missed ? 33.4 : 16.75))
+      })
+      const tv = (scroll: ScrollRun, hz: number): Fake => {
+        const f = deck(held6, scroll)
+        f.deps.displayHz = () => hz
+        return f
+      }
+      const [, onTv] = await run(tv(atRefresh(0), 59.855125427246094), ['performance'])
+      assert.deepEqual([onTv.result, onTv.metrics.p95Ms], ['pass', 16.8])
+      assert.deepEqual(onTv.thresholds, { ...HELD_THRESHOLDS, p95Ms: 16.8 })
+
+      const [, at60] = await run(tv(atRefresh(0), 60), ['performance'])
+      assert.deepEqual([at60.result, at60.reason], ['fail', 'over-threshold'])
+      assert.deepEqual(at60.thresholds, HELD_THRESHOLDS)
+
+      const [, missing] = await run(tv(atRefresh(60), 59.855125427246094), ['performance'])
+      assert.deepEqual([missing.result, missing.reason], ['fail', 'over-threshold'])
+      assert.equal(missing.metrics.droppedPct, 6)
     })
 
     test('a level that took means no `@held`', async () => {
