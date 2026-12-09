@@ -4,6 +4,24 @@
     "counts": {
       "error": 0,
       "fail": 4,
+      "pass": 39,
+      "skip": 12
+    },
+    "device": {
+      "machine": "x86_64",
+      "profile": "deck"
+    },
+    "finishedAt": "2026-12-09T04:20:04Z",
+    "path": "results/fe1b478fac104598241faced10bdafa23ef547fe@deck/summary.json",
+    "runSeconds": 478,
+    "sha": "fe1b478fac104598241faced10bdafa23ef547fe",
+    "status": "complete"
+  },
+  {
+    "bridgeVersion": 4,
+    "counts": {
+      "error": 0,
+      "fail": 4,
       "pass": 38,
       "skip": 12
     },
