@@ -8109,3 +8109,13 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS 1e36146e474d2c80d76347de136918ea36a9a758@deck complete
   - PASSES M1-18 device:1e36146e474d2c80d76347de136918ea36a9a758@deck
 - Stopped for the same reason as the 04:46 UTC entry; nothing was notified.
+
+## 2026-12-09 18:40 UTC session cse_0178hDC9JUJrB69w3Y4Crek4 (routine run)
+
+- Device results: one new Deck run, of main after #746. No safety failures. One check newly failing, so M9-04 goes back to `passes: false` (`--apply`, regression issue #747):
+  - DEVICE-RESULTS 8689b0bf356c3159475d3adab6e21f4aaca93c8e@deck complete
+  - `power.deck-profile` fails `limit-not-restored`: 15 W before, both levels applied and read back (`performance:15 balanced:10 balanced:10`), 6 W after. `restore` logged `the limit is held at 6 W by something else` and `harness.run` passed (#719).
+  - Cause: the sequence of 4dd0617 (#718), Steam's own TDP setting coming back during the run (ADR 0017); the 12 Deck runs from f261656 to 1e36146 passed with the same code, and nothing in `test/device/` or the power code changed since. The harness may not touch Steam's setting (rail 6) and the acceptance does not change, so there is no code fix; #747 stays open until a Deck run passes `power.deck-profile` again.
+- Evaluator: PASS on the first review (two wording notes fixed: the run count, and 4dd0617 as the matching run).
+- CI: the first run failed only the PR-body gate (`Feature:` was not on a line of its own); the body is fixed, and CI wall time goes in the next entry.
+- Stopped for the same reason as the 04:46 UTC entry, with M9-04 also waiting on the Deck's next run; nothing was notified.
