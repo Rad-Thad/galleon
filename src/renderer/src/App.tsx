@@ -34,6 +34,7 @@ import { SettingsScreen } from './screens/Settings'
 import { RunningOverlay } from './RunningOverlay'
 import { PowerHint } from './PowerHint'
 import { ThemesNotice } from './ThemesNotice'
+import { RollbackNotice } from './RollbackNotice'
 import { Toasts } from './Toasts'
 
 /**
@@ -361,6 +362,7 @@ export function App(): JSX.Element {
           and the pad, and a dialog nobody can answer would be waiting behind
           it. See `ThemesNotice`. */}
       {covered ? null : <ThemesNotice />}
+      {covered ? null : <RollbackNotice />}
       {covered ? null : <PowerHint />}
       <PairingPreview />
       <KeyboardPreview />

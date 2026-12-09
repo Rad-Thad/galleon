@@ -7962,3 +7962,20 @@ Lines the tooling reads (exact forms):
 - Result: this run merged #724 (M1-18's steady window) and #726 (M6-11 part 1), and closed #716, #717 and #723.
 - Parked: M6-11 part 2 (#725), with its steps on the issue, to start in a fresh context: it spans start-up and quit wiring, a screen, the updater and a new self-test scenario. No `agent-working` label is held.
 - Next: M6-11 part 2; adopt #579's default on 2026-12-09, #617's on 2026-12-10, #702's on 2026-12-11.
+
+## 2026-12-09 00:55 UTC session cse_0178hDCBfD3Up7rkJvCRLR8N (routine run)
+
+- Device results: one new Deck run, of main after #727. No safety failures, no regressions, nothing newly passing.
+  - DEVICE-RESULTS f93c93272c5b95f73e1e5ee43565e4920f1ee15c@deck complete
+- Worked on: M6-11 (tracking #725), part 2a of 2, this PR: the start log, the offer and going back, wired into the app.
+  - Start-up (`index.ts`, not in a self-test or its child): `Updater.watchStart` writes the start into `config/starts.json` and, when `StartLog.started` says this build ended early without quitting `CRASHES_TO_OFFER` times in a row and an older build is kept beside `APPIMAGE` (`previousBuild`), sets `UpdateStatus.rollback` to both builds. A timer settles the start once `CRASH_WINDOW_MS` has passed (looked at again if the clock is behind); `RomMixApp.shutdown` settles it on any quit (`Updater.quitting`), which a SIGTERM reaches too.
+  - `RollbackNotice`: an overlay over whatever is on screen (not while something covers Galleon), naming each build by build date and commit, with Keep this build (focused) and Go back; under Steam it says going back closes Galleon and Play starts the build before. Strings in all four catalogues.
+  - `Updater.goBack` (`update:goBack`): writes the build gone back from to `config/declined-build.json` (commit and version), renames the kept image onto `APPIMAGE` (`rollBack`), runs the shutdown, then relaunches the image, or under Steam only exits. `keepBuild` (`update:keepBuild`) takes the offer away.
+  - The updater does not take the build gone back from again: a canary tag on its commit, or a release of its version, reads as nothing new; the next one after it is taken. While the offer stands nothing is checked, so a download cannot keep the crashing build in the place of the one before.
+  - README, Recovery: what the offer is and what Go back does.
+- Evidence:
+  - `updater.test.ts` 13 new (67 pass): two crashes offer both builds by date and commit; one crash, or nothing kept, does not; a quit start does not count; the timer settles a start still up past the window and looks again when the clock is behind; nothing is checked while the offer stands; Keep; Go back restores by commit, declines, shuts down first and relaunches the image; under Steam it exits without relaunching; going back with nothing on offer closes nothing; the declined release and canary commit are refused and the next taken; a start that cannot be written costs only the offer.
+  - `RollbackNotice.test.tsx` 4: both builds named; drawn only on offer; each button's call; the Steam sentence only under Steam.
+  - `test/app/rollback.test.ts` 4 (built app, Xvfb): two SIGKILLed starts and the third offers, Keep focused and closes it with nothing moved; two quit starts do not offer; two SIGTERMed starts (Steam's way) do not offer; under Steam, Go back quits, the image is the build before, the kept copy is gone and the build gone back from is written down.
+  - `npm run shots:nova`: 36 screens, new `rollback-offer.png` looked at: title, body, both builds by date and commit, Keep this build highlighted, Go back beside it, fits 1280x960; `home.png` unchanged (no offer without a kept build).
+- Next for M6-11 (part 2b): the self-test scenario `update.rollback` (TESTING.md's catalogue) in the test home, with run.sh's previous tested AppImage as the old build; prove it in CI against fakes; READY-FOR-DEVICE M6-11.

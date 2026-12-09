@@ -442,6 +442,13 @@ export interface RomMixBridge {
     /** Restart into the version already downloaded. Never happens on its own. */
     restart(): Promise<void>
     /**
+     * Go back to the build kept from before the last update, while
+     * `UpdateStatus.rollback` offers it. Ends this run.
+     */
+    goBack(): Promise<void>
+    /** Turn the offer to go back down, and stay on this build. */
+    keepBuild(): Promise<UpdateStatus>
+    /**
      * Every state the update passes through, checks and downloads included.
      *
      * This is what makes a new version a notification: the check runs on a

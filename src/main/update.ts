@@ -5,7 +5,15 @@ import type { UpdateChannel, UpdatePolicy, UpdateStatus } from '@shared/types'
 import { fetchToFile } from './fetchfile.ts'
 import { digestFromChecksums, parseDigest, verifyDownload, type Digest } from './integrity.ts'
 import { log } from './log.ts'
-import { keepPrevious } from './rollback.ts'
+import {
+  CRASH_WINDOW_MS,
+  type StartLog,
+  decline,
+  declined,
+  keepPrevious,
+  previousBuild,
+  rollBack
+} from './rollback.ts'
 // The architecture predicate, which is about this machine rather than about
 // emulators — RomMix publishes an x86_64 and an arm64 image per release, and
 // the rule for telling them apart is the one already written there.
@@ -473,7 +481,8 @@ function initialStatus(): UpdateStatus {
     // Decided once, at start: how RomMix was launched cannot change under it.
     restartBlocked: startedBySteam() ? t('update.steamBlocked') : null,
     error: null,
-    checkedAt: null
+    checkedAt: null,
+    rollback: null
   }
 }
 
@@ -492,6 +501,12 @@ export class Updater {
   /** The delayed first check, and the one that repeats. See `schedule`. */
   private first: NodeJS.Timeout | null = null
   private timer: NodeJS.Timeout | null = null
+  /** This run's start, once written down. See `watchStart`. */
+  private starts: StartLog | null = null
+  /** Looks again once the start can no longer be a crash. See `watchStart`. */
+  private settling: NodeJS.Timeout | null = null
+  /** Where the build gone back from is written. See `Declined`. */
+  private declinedPath: string | null = null
 
   constructor(store: Store, emit: (status: UpdateStatus) => void) {
     this.store = store
@@ -616,6 +631,10 @@ export class Updater {
     // already fetched — the running version does not change when the file
     // does — and download it again for as long as RomMix stays up.
     if (this.current.state === 'ready') return this.current
+    // While going back is on offer, the image kept beside this one is the way
+    // back. A download now would keep this build in its place, and going back
+    // would then restore the very build that keeps crashing.
+    if (this.current.rollback) return this.current
 
     // Settled before anything is asked of GitHub, because nothing GitHub could
     // answer makes a build carrying no commit comparable to one: a source
@@ -683,8 +702,14 @@ export class Updater {
       const newer = canary
         ? commit !== runningCommit()
         : compareVersions(latest, this.current.current) > 0
+      // The build the player went back from is not offered again: it is the
+      // one that could not stay up. The next one after it is.
+      const gaveUp = this.declinedPath ? await declined(this.declinedPath) : null
+      const refused =
+        gaveUp !== null && (canary ? commit === gaveUp.commit : latest === gaveUp.version)
+      if (refused) log.info('update', 'the newest build is the one gone back from', { latest })
 
-      if (!newer) {
+      if (!newer || refused) {
         log.info(
           'update',
           canary ? 'already on the commit the tag names' : 'already on the newest version',
@@ -1036,6 +1061,102 @@ export class Updater {
     })
     await beforeExit()
     app.relaunch({ execPath: this.current.readyPath })
+    app.exit(0)
+  }
+
+  /**
+   * Write this start down, and offer going back when it is due.
+   *
+   * Offered when the start log says this build ended early without quitting
+   * `CRASHES_TO_OFFER` times in a row, and only with an older build kept
+   * beside the image to go back to. Looked at again once `CRASH_WINDOW_MS`
+   * has passed, which is when this start stops being able to count as a
+   * crash. A start that cannot be written down is logged and forgotten: it
+   * costs the offer, never the start.
+   */
+  async watchStart(
+    starts: StartLog,
+    declinedPath: string,
+    image: string | undefined,
+    now: () => number = Date.now
+  ): Promise<void> {
+    this.declinedPath = declinedPath
+    const commit = runningCommit()
+    if (!commit) return
+    try {
+      const crashed = await starts.started(commit, now())
+      this.starts = starts
+      this.settleLater(now)
+      const previous = crashed && image ? await previousBuild(image) : null
+      if (!previous || previous.commit === commit) return
+      log.warn('update', 'this build has crashed soon after starting, going back is offered', {
+        running: commit,
+        previous: previous.commit
+      })
+      this.update({ rollback: { running: { commit, builtAt: buildDate() }, previous } })
+    } catch (cause) {
+      log.warn('update', 'could not write this start down', { cause })
+    }
+  }
+
+  private settleLater(now: () => number): void {
+    this.settling = setTimeout(() => {
+      this.settling = null
+      void this.starts
+        ?.alive(now())
+        .then((settled) => {
+          if (!settled) this.settleLater(now)
+        })
+        .catch((cause: unknown) => log.warn('update', 'could not settle this start', { cause }))
+    }, CRASH_WINDOW_MS)
+    this.settling.unref()
+  }
+
+  /** This run is quitting as asked: its start was not a crash. */
+  async quitting(): Promise<void> {
+    if (this.settling) clearTimeout(this.settling)
+    this.settling = null
+    await this.starts?.quit().catch((cause: unknown) => {
+      log.warn('update', 'could not settle this start', { cause })
+    })
+  }
+
+  /** Keep this build: the offer goes, and the kept one stays for another time. */
+  keepBuild(): UpdateStatus {
+    if (this.current.rollback) {
+      log.info('update', 'the player kept the build that crashed')
+      this.update({ rollback: null })
+    }
+    return this.current
+  }
+
+  /**
+   * Go back to the build kept from before the last update, and start it.
+   *
+   * The build gone back from is written down first, so the updater does not
+   * fetch it again (see `Declined`). Then the kept image takes the running
+   * one's place, and this run ends as `restart` ends one: relaunched into the
+   * image, or under Steam, which will not have a relaunch, quit, for the
+   * player to press Play again.
+   */
+  async goBack(beforeExit: () => Promise<void>): Promise<void> {
+    const image = process.env.APPIMAGE
+    const offer = this.current.rollback
+    if (!offer || !image) throw new Error(t('update.nothingToGoBackTo'))
+    if (this.declinedPath) {
+      await decline(this.declinedPath, {
+        commit: offer.running.commit,
+        version: this.current.current
+      })
+    }
+    const restored = await rollBack(image)
+    log.info('update', 'went back to the build before', {
+      from: offer.running.commit,
+      to: restored.commit
+    })
+    this.update({ rollback: null })
+    await beforeExit()
+    if (!this.current.restartBlocked) app.relaunch({ execPath: image })
     app.exit(0)
   }
 

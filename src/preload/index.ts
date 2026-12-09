@@ -162,6 +162,8 @@ const bridge: RomMixBridge = {
     check: () => ipcRenderer.invoke('update:check'),
     download: () => ipcRenderer.invoke('update:download'),
     restart: () => ipcRenderer.invoke('update:restart'),
+    goBack: () => ipcRenderer.invoke('update:goBack'),
+    keepBuild: () => ipcRenderer.invoke('update:keepBuild'),
     onStatus: (listener: (status: UpdateStatus) => void) =>
       subscribe<UpdateStatus>('update:status', listener)
   },

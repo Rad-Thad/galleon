@@ -1106,6 +1106,16 @@ export const en = {
   'update.noCanaryCommit': 'The canary tag does not name a commit.',
   'update.nothingToDownload': 'There is no new version to download',
   'update.nothingToRestartInto': 'There is no downloaded version to restart into',
+  'rollback.title': 'Go back to the build before?',
+  'rollback.body':
+    'This build of Galleon has closed by itself soon after starting, more than once in a row. The build you had before the last update is still here, and you can go back to it.',
+  'rollback.running': 'Running now:',
+  'rollback.previous': 'The build before:',
+  'rollback.build': 'built {date}, commit {commit}',
+  'rollback.steamQuits':
+    'Going back closes Galleon. Press Play again in Steam to start the build before.',
+  'rollback.keep': 'Keep this build',
+  'rollback.goBack': 'Go back',
   'update.nothingToGoBackTo': 'There is no earlier build to go back to.',
   'update.devBuild': 'This is a development build, so Galleon will not replace it.',
   'update.notAppImage':

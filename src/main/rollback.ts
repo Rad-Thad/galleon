@@ -1,4 +1,5 @@
 import { copyFile, link, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import type { Build } from '@shared/types'
 import { t } from './i18n.ts'
 
 /**
@@ -32,13 +33,7 @@ export const CRASHES_TO_OFFER = 2
 /** How many starts the log keeps: enough to see the crashes in a row, and no more. */
 const STARTS_KEPT = 8
 
-/** A build as the player is shown it. */
-export interface Build {
-  /** The commit it was built from. */
-  commit: string
-  /** When it was built, as an ISO 8601 date. */
-  builtAt: string
-}
+export type { Build }
 
 /** Where the build before this one is kept, beside the image so the swap back is a rename. */
 export function previousImagePath(image: string): string {
@@ -101,6 +96,30 @@ export async function rollBack(image: string): Promise<Build> {
   await rename(previousImagePath(image), image)
   await rm(previousRecordPath(image), { force: true })
   return build
+}
+
+/**
+ * The build the player went back from, so the updater does not hand it
+ * straight back. Named both ways a channel names a build: the canary by its
+ * commit, the releases by their version.
+ */
+export interface Declined {
+  commit: string
+  version: string
+}
+
+/** Write down the build gone back from. See `Declined`. */
+export async function decline(path: string, build: Declined): Promise<void> {
+  await writeAtomic(path, JSON.stringify(build))
+}
+
+/** The build gone back from, or null when there is none. */
+export async function declined(path: string): Promise<Declined | null> {
+  const value = await readJson(path)
+  if (typeof value !== 'object' || value === null) return null
+  const { commit, version } = value as Partial<Declined>
+  if (typeof commit !== 'string' || typeof version !== 'string') return null
+  return { commit, version }
 }
 
 /** One start in the log. */

@@ -1,4 +1,5 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { SHARED_LIBRARY } from '@shared/types'
@@ -899,6 +900,51 @@ async function quitGameMode(): Promise<void> {
   }
 }
 
+/**
+ * The offer to go back to the build before (M6-11), as a start finds it: two
+ * starts of this build in a row that never settled, and an older build kept
+ * beside the image. The image is a stand-in file; nothing starts it.
+ */
+async function rollbackOffer(): Promise<void> {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  const images = mkdtempSync(join(tmpdir(), 'galleon-shots-rollback-'))
+  const image = join(images, 'Galleon-x86_64.AppImage')
+  writeFileSync(image, 'this build')
+  writeFileSync(`${image}.previous`, 'the build before')
+  writeFileSync(
+    `${image}.previous.json`,
+    JSON.stringify({
+      commit: '0123456789abcdef0123456789abcdef01234567',
+      builtAt: '2026-11-30T09:00:00Z'
+    })
+  )
+  // Not `startScenario`, which waits for Home to take the focus: the offer has it.
+  const server = await startFakeRomm()
+  const app = await startApp({
+    viewport: NOVA,
+    home: join(HOMES, 'rollback'),
+    baseUrl: server.baseUrl,
+    token: server.token,
+    env: { APPIMAGE: image },
+    files: {
+      'config/starts.json': JSON.stringify([
+        { commit, at: 1 },
+        { commit, at: 2 }
+      ])
+    }
+  })
+  try {
+    await attempt('rollback-offer', async () => {
+      await app.waitFor(`document.querySelector('[data-rollback-offer]')`, 'the offer')
+      await shoot(app, 'rollback-offer')
+    })
+  } finally {
+    await app.stop()
+    await server.close()
+    rmSync(images, { recursive: true, force: true })
+  }
+}
+
 rmSync(OUT, { recursive: true, force: true })
 mkdirSync(OUT, { recursive: true })
 await signedIn()
@@ -910,6 +956,7 @@ if (wanted('settings-library-move')) await libraryMove()
 if (wanted('settings-stock')) await stockLibrary()
 if (wanted('settings-startup')) await startOnBoot()
 if (wanted('quit-gamemode')) await quitGameMode()
+if (wanted('rollback-offer')) await rollbackOffer()
 if (wanted('library-steam') || wanted('running-steam')) await steamRunning()
 await setup()
 if (wanted('setup-keyboard')) await setupKeyboard()

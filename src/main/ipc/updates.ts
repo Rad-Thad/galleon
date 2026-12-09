@@ -28,4 +28,9 @@ export function registerUpdateIpc(rommix: RomMixApp, handle: Handle): void {
   handle('update:download', () => updates.download())
 
   handle('update:restart', () => updates.restart(() => rommix.shutdown()))
+
+  /** Going back to the build before, offered after crashes on start (M6-11). */
+  handle('update:goBack', () => updates.goBack(() => rommix.shutdown()))
+
+  handle('update:keepBuild', () => updates.keepBuild())
 }

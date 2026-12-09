@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { BrowserWindow, app, powerMonitor, protocol, safeStorage, screen } from 'electron'
 import {
   gamescopeReader,
@@ -94,6 +95,7 @@ import { STARTUP_CHECK, startupScenario, startupStart, watchHome } from './selft
 import { UPDATE_CHECK, readyPage, updateScenario, updateSource } from './selftestupdate.ts'
 import { ADD_TO_STEAM_FLAG, addToSteamCommand } from './steam/addtosteamcli.ts'
 import { buildStamp } from './update.ts'
+import { StartLog } from './rollback.ts'
 import { missingCardTest, missingCardTestUnder, readVolumes } from './volumes.ts'
 import { currentUser } from './librarydefault.ts'
 
@@ -224,6 +226,17 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       return
     }
     const took = log.since()
+    // Not for a self-test or the child it plays: their starts and kills are
+    // the test's own, in a home of their own, and `update.rollback` drives a
+    // start log of its own. Before anything that could crash the start.
+    if (!selfTest && !child) {
+      const config = rootPaths().config
+      await rommix.updates.watchStart(
+        new StartLog(join(config, 'starts.json')),
+        join(config, 'declined-build.json'),
+        process.env.APPIMAGE
+      )
+    }
     rommix.registerImageProtocol()
     await rommix.chooseDefaultLibrary()
     const pruned = rommix.store.pruneInstalled()
