@@ -8119,3 +8119,9 @@ Lines the tooling reads (exact forms):
 - Evaluator: PASS on the first review (two wording notes fixed: the run count, and 4dd0617 as the matching run).
 - CI: the first run failed only the PR-body gate (`Feature:` was not on a line of its own); the body is fixed, and CI wall time goes in the next entry.
 - Stopped for the same reason as the 04:46 UTC entry, with M9-04 also waiting on the Deck's next run; nothing was notified.
+
+## 2026-12-09 19:00 UTC session cse_0178hDC9JUJrB69w3Y4Crek4 (routine run)
+
+- Device results: none new since 8689b0b.
+- Previous unit: #748 (the Deck's run of 8689b0b, M9-04 back to false), merged at a2a37a744ee96ab48cf7664d59e15d3160147572. Evaluator: PASS on the first review. CI: x64 7:58, arm64 1:18. #747 has no `agent-working` label and stays open until a Deck run passes `power.deck-profile`.
+- Stopped for the same reason as the 18:40 UTC entry; nothing was notified.
