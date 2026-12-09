@@ -8028,3 +8028,11 @@ Lines the tooling reads (exact forms):
 - Stopped: nothing else is eligible. M3-03, M6-08 and M7-12's `pads.flycast` wait on the Deck; M9-02 on M1-23, M6-07 and M3-08's scenarios; M9-04 on Steam's held limit (ADR 0017); M3-01 and M3-02 on the acceptance session; the armadaOS-only features on the Nova's acceptance run; M4 and M9's screens on Gate 1; #617's default applies on 2026-12-10, #702's on 2026-12-11. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-09 04:20 UTC). Notified: the remaining features wait on the Deck's runs; bridge skip `no new nightly`.
 - Evidence: `check.sh` green up to `test:install`, which fails on this VM only (a PATH wrapper for `rm` outside the repo, as on earlier runs); the README and licence guards after it pass when run alone. TESTING.md's `focus.suspend` paragraph now points to ADR 0029.
 - CI wall time for this PR: in the next entry.
+
+## 2026-12-09 06:30 UTC session cse_0178hDCABRgKgVm2ZhQouvkB (routine run)
+
+- Device results: one new Deck run, of main after #734. No safety failures, no regressions, nothing newly passing.
+  - DEVICE-RESULTS c04d87ac041de112c59306ffd10ca1d80352b4fb@deck complete
+- Previous unit: #734 (M6-11 passes; #579's default, ADR 0029). CI: x64 7:40, arm64 1:16.
+- Stopped for the same reason as the 04:46 UTC entry; nothing was notified.
+- CI: the first run failed only the PR-body gate (`Feature: none` without its reason); body fixed, proved by this push.
