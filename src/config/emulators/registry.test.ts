@@ -652,6 +652,12 @@ test('EmuDeck offers a choice where it ships more than one way to run a system',
   assert.equal(launchVariants(emudeck, 'not-a-system').length, 0)
 })
 
+test("EmuDeck offers no Xbox emulator, since xemu's menu sits on Galleon's exit (ADR 0031)", () => {
+  assert.equal(supportsSystem(emudeck, 'xbox'), false)
+  assert.equal(launchVariants(emudeck, 'xbox').length, 0)
+  assert.equal(supportsSystem(emudeck, 'xbox360'), true)
+})
+
 test('emulators with a single way to run a system offer no choice at all', () => {
   for (const system of ['snes', 'ps2']) {
     assert.equal(launchVariants(retrodeck, system).length, 0)

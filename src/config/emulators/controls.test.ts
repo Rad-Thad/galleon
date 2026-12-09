@@ -45,8 +45,8 @@ test('the table names only emulators Galleon offers', () => {
 
 test('every emulator Galleon offers has an entry, but for EmuDeck, which is still to come', () => {
   // EmuDeck's entry lands once each of its launchers with a pad exit is
-  // cleared for the session (ADR 0020, point 1); BigPEmu and xemu are left
-  // (ADR 0026).
+  // cleared for the session (ADR 0020, point 1); BigPEmu is left (ADR 0026),
+  // and xemu is not offered (ADR 0031).
   const missing = EMULATORS.map(({ id }) => id).filter((id) => !(id in EMULATOR_CONTROLS))
   assert.deepEqual(missing, ['emudeck'])
 })
