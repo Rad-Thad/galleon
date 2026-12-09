@@ -2346,32 +2346,6 @@
     },
     "settingsEdits": []
   },
-  "xbox": {
-    "argv": [
-      "/run/emulator",
-      "/opt/install/xemu-emu.sh",
-      "-full-screen",
-      "-dvd_path",
-      "/roms/xbox/game.bin"
-    ],
-    "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
-    "settingsEdits": []
-  },
-  "xbox/xemu": {
-    "argv": [
-      "/run/emulator",
-      "/opt/install/xemu-emu.sh",
-      "-full-screen",
-      "-dvd_path",
-      "/roms/xbox/game.bin"
-    ],
-    "launchFiles": [],
-    "session": [],
-    "sessionIni": null,
-    "settingsEdits": []
-  },
   "xbox360": {
     "argv": ["/run/emulator", "/opt/install/xenia.sh", "Z:/roms/xbox360/game.bin"],
     "launchFiles": [],

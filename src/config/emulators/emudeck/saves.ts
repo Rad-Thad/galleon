@@ -29,7 +29,6 @@ export const SAVE_FOLDER_BY_SCRIPT: Readonly<Record<string, string>> = {
   'rosaliesmupengui.sh': 'RMG',
   'dolphin-emu.sh': 'dolphin',
   'pcsx2-qt.sh': 'pcsx2',
-  'xemu-emu.sh': 'xemu',
   'cemu.sh': 'Cemu',
   'vita3k.sh': 'Vita3K',
   'bigpemu.sh': 'BigPEmu'
@@ -158,11 +157,6 @@ export const FOLDERS: Readonly<Record<string, FolderSaves>> = {
     saves: shared(joinPath(root, 'saves')),
     states: perRom(joinPath(root, 'states'), [root]),
     unsyncableReason: 'saves.azaharStates'
-  }),
-  xemu: (_ctx, root) => ({
-    saves: shared(joinPath(root, 'saves')),
-    states: null,
-    unsyncableReason: 'saves.xemu'
   }),
   xenia: (_ctx, root) => ({
     saves: shared(joinPath(root, 'saves')),
