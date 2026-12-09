@@ -463,7 +463,11 @@ export function standInEmulator(options: { stubborn?: boolean } = {}): {
       // used to fail *both* — and the test then timed out on exactly the
       // ambiguity this guard exists to remove.
       '  mkdir -p "$(dirname "$ROMMIX_STAND_IN_SAVE")"',
-      '  cp "$ROMMIX_STAND_IN_SAVE" "$ROMMIX_STAND_IN_SAVE.found" 2>/dev/null || : > "$ROMMIX_STAND_IN_SAVE.found"',
+      // Made under another name and renamed on: `cp` makes its file before it
+      // has copied a byte, and `found` reads the file as soon as it is there,
+      // so a copy a busy machine stalls would read as an empty save (#732).
+      '  cp "$ROMMIX_STAND_IN_SAVE" "$ROMMIX_STAND_IN_SAVE.found.part" 2>/dev/null || : > "$ROMMIX_STAND_IN_SAVE.found.part"',
+      '  mv -f "$ROMMIX_STAND_IN_SAVE.found.part" "$ROMMIX_STAND_IN_SAVE.found"',
       '  printf %s "$ROMMIX_STAND_IN_SAVE_CONTENT" > "$ROMMIX_STAND_IN_SAVE"',
       'fi',
       // An emulator that runs until the test says, and writes once more as it
