@@ -187,6 +187,14 @@ describe('taking the request', () => {
     )
   })
 
+  test('the build before is a whole commit, an absolute image and a date, and nothing else', () => {
+    assert.equal(request().previousBuild, null)
+    const before = { commit: 'c'.repeat(40), image: '/runs/c/Galleon.AppImage', builtAt: '' }
+    assert.deepEqual(request({ previousBuild: { ...before, extra: 1 } }).previousBuild, before)
+    const dated = { ...before, builtAt: '2026-12-08T02:00:00.000Z' }
+    assert.deepEqual(request({ previousBuild: dated }).previousBuild, dated)
+  })
+
   test('the fake RomM is an address on loopback with an absolute token file, or none', () => {
     assert.equal(request().fakeRomm, null)
     const fake = { baseUrl: 'http://127.0.0.1:40123', tokenFile: '/tmp/fake-romm/token' }
@@ -215,6 +223,21 @@ describe('taking the request', () => {
       [{ playlist: { emulator: 'retroarch' } }, 'request-playlist'],
       [{ playlist: { emulator: 'retroarch', payload: 'a.m3u', variant: 3 } }, 'request-playlist'],
       [{ playlist: [] }, 'request-playlist'],
+      [{ previousBuild: 'c' }, 'request-previous-build'],
+      [{ previousBuild: { commit: 'c', image: '/a', builtAt: '' } }, 'request-previous-build'],
+      [
+        { previousBuild: { commit: 'c'.repeat(40), image: 'a', builtAt: '' } },
+        'request-previous-build'
+      ],
+      [
+        { previousBuild: { commit: 'c'.repeat(40), image: '/a\0', builtAt: '' } },
+        'request-previous-build'
+      ],
+      [
+        { previousBuild: { commit: 'c'.repeat(40), image: '/a', builtAt: 'today' } },
+        'request-previous-build'
+      ],
+      [{ previousBuild: { commit: 'c'.repeat(40), image: '/a' } }, 'request-previous-build'],
       [{ steamTarget: 1 }, 'request-steam-target'],
       [{ steamTarget: '123 ; rm' }, 'request-steam-target'],
       [{ steamTarget: '' }, 'request-steam-target'],

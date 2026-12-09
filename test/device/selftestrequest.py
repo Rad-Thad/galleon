@@ -14,6 +14,7 @@ asked for: they are what keep a device run from leaving a trace.
       [--payload EMULATOR=PATH ...] [--saving EMULATOR ...] [--screenshot NAME ...]
       [--playlist EMULATOR=PATH [--playlist-variant VARIANT]]
       [--steam-target GAMEID] [--fake-romm-url URL --fake-romm-token-file PATH]
+      [--previous-from TEST_ROOT --image-name NAME]
   selftestrequest.py remove --home H    the request and the app's taken copy
 
 Exits ERROR_EXIT when the request cannot be written or would be refused.
@@ -36,6 +37,12 @@ SHA = re.compile(r"[0-9a-f]{40}")
 VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,63}")
 # The fake RomM's address as the app takes it (selftest.ts, LOOPBACK_URL).
 LOOPBACK_URL = re.compile(r"http://127\.0\.0\.1:([1-9][0-9]{0,4})")
+# A build date as the app takes it (selftest.ts, ISO_TIME).
+ISO_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z")
+# Where the bridge leaves a run's summary, and the bundle's build-info.json,
+# inside that run's folder (galleon_device_bridge.py, test_build).
+SUMMARY = os.path.join("results", "summary.json")
+BUILD_INFO = os.path.join("bundle", "build-info.json")
 
 
 class RequestError(ValueError):
@@ -54,8 +61,49 @@ def _fake_romm(url, token_file, control_url):
     return record
 
 
+def previous_build(test_root, sha, image_name):
+    """The build tested before `sha`, as (commit, image, built at), or None.
+
+    The bridge keeps a few runs' folders in the test root, each named by its
+    commit and holding the AppImage it tested. A run counts once it left a
+    summary; the newest summary names the build before. The image must be a
+    plain file: a link could name anything on the device. The date is the
+    bundle's, or empty when it cannot be read.
+    """
+    runs = []
+    try:
+        names = os.listdir(test_root)
+    except OSError:
+        return None
+    for name in names:
+        if name == sha or not SHA.fullmatch(name):
+            continue
+        folder = os.path.join(test_root, name)
+        image = os.path.join(folder, image_name)
+        try:
+            if os.path.islink(folder) or not os.path.isdir(folder):
+                continue
+            if os.path.islink(image) or not os.path.isfile(image):
+                continue
+            runs.append((os.stat(os.path.join(folder, SUMMARY)).st_mtime, name, image))
+        except OSError:
+            continue
+    if not runs:
+        return None
+    _, name, image = max(runs)
+    built_at = ""
+    try:
+        with open(os.path.join(test_root, name, BUILD_INFO), encoding="utf-8") as handle:
+            stamp = json.load(handle).get("builtAt")
+        if isinstance(stamp, str) and ISO_TIME.fullmatch(stamp):
+            built_at = stamp
+    except (OSError, ValueError, AttributeError):
+        pass
+    return name, image, built_at
+
+
 def request(sha, version, budget, results, handshake, checks, profiles, payloads, saving, screenshots,
-            deadline=None, steam_target=None, fake_romm=None, playlist=None):
+            deadline=None, steam_target=None, fake_romm=None, playlist=None, previous=None):
     """The request as the app expects it, or RequestError naming what is wrong.
 
     `deadline` is when the app's run must end, in seconds since the epoch; the
@@ -64,6 +112,8 @@ def request(sha, version, budget, results, handshake, checks, profiles, payloads
     None; the control URL may be None, since only saves.journal steers it.
     `playlist` is multidisc.playlist's (emulator, payload path, variant), the
     variant None for the emulator's own choice, or None for no playlist.
+    `previous` is update.rollback's build before, as `previous_build` gives
+    it, or None.
     """
     if not SHA.fullmatch(sha):
         raise RequestError("the sha is not a full commit")
@@ -90,6 +140,14 @@ def request(sha, version, budget, results, handshake, checks, profiles, payloads
             raise RequestError("the playlist is not an emulator and a payload in the test home")
         if variant is not None and not variant:
             raise RequestError("the playlist's variant is empty")
+    if previous is not None:
+        commit, image, built_at = previous
+        if not SHA.fullmatch(commit) or commit == sha:
+            raise RequestError("the build before is not another full commit")
+        if not os.path.isabs(image) or "\0" in image:
+            raise RequestError("the build before's image is not an absolute path")
+        if built_at and not ISO_TIME.fullmatch(built_at):
+            raise RequestError("the build before's date is not a time")
     if fake_romm is not None:
         url, token_file, control_url = fake_romm
         if not _loopback(url):
@@ -123,6 +181,9 @@ def request(sha, version, budget, results, handshake, checks, profiles, payloads
         record["playlist"] = {"emulator": emulator, "payload": path}
         if variant is not None:
             record["playlist"]["variant"] = variant
+    if previous is not None:
+        commit, image, built_at = previous
+        record["previousBuild"] = {"commit": commit, "image": image, "builtAt": built_at}
     if deadline is not None:
         record["deadline"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(deadline))
     return record
@@ -187,6 +248,8 @@ def main(argv=None):
     put.add_argument("--fake-romm-url")
     put.add_argument("--fake-romm-token-file")
     put.add_argument("--fake-romm-control-url")
+    put.add_argument("--previous-from")
+    put.add_argument("--image-name")
     for command in (put, commands.add_parser("remove")):
         command.add_argument("--home", required=True)
     args = parser.parse_args(argv)
@@ -199,11 +262,18 @@ def main(argv=None):
         if (args.fake_romm_url is not None or args.fake_romm_token_file is not None
                 or args.fake_romm_control_url is not None):
             fake_romm = (args.fake_romm_url, args.fake_romm_token_file, args.fake_romm_control_url)
+        if (args.previous_from is None) != (args.image_name is None):
+            raise RequestError("--previous-from and --image-name go together")
+        previous = None
+        if args.previous_from is not None:
+            if not args.image_name or "/" in args.image_name:
+                raise RequestError("the image name is not a file name")
+            previous = previous_build(args.previous_from, args.sha, args.image_name)
         record = request(args.sha, args.version, args.budget, args.results, args.handshake,
                          args.check, args.profile, dict(args.payload), args.saving, args.screenshot,
                          args.deadline, args.steam_target, fake_romm,
                          None if args.playlist is None
-                         else (*args.playlist, args.playlist_variant))
+                         else (*args.playlist, args.playlist_variant), previous)
         if args.playlist is None and args.playlist_variant is not None:
             raise RequestError("a playlist variant without a playlist")
         write(args.home, record)

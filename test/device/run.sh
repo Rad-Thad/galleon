@@ -390,7 +390,7 @@ if [ -n "$home_ok" ] && rm -rf -- "$app_results" "$handshake" &&
     --results "$app_results" --handshake "$handshake" \
     --check selftest.complete --check build.identity --check startup.cold \
     --check grid.scroll --check server.heartbeat --check download.small \
-    --check update.verify --check report.bundle --check storage.sdcard \
+    --check update.verify --check update.rollback --check report.bundle --check storage.sdcard \
     --check focus.return --check focus.no-new-window \
     --check steam.list \
     --check power.read --check power.hint --check download.progress --check network.resume \
@@ -400,6 +400,7 @@ if [ -n "$home_ok" ] && rm -rf -- "$app_results" "$handshake" &&
     --check gamemode.detect --check keyboard.osk --check psp.dlc "$@" \
     ${fake_url:+--fake-romm-url "$fake_url" --fake-romm-token-file "$fake_state/token"} \
     ${fake_url:+${fake_control:+--fake-romm-control-url "$fake_control"}} \
+    ${GALLEON_APPIMAGE:+--previous-from "$GALLEON_TEST_ROOT" --image-name "${GALLEON_APPIMAGE##*/}"} \
     --screenshot settings --screenshot bios --screenshot emulators 2>>"$log"; then
   selftest_ok=1
 fi

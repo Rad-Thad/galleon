@@ -697,6 +697,7 @@ describe('device-bundle', () => {
         savingPayloads: ['retroarch'],
         playlist: null,
         steamTarget: null,
+        previousBuild: null,
         fakeRomm: { baseUrl: 'http://127.0.0.1:40123', tokenFile: join(home, 'fake-romm/token') },
         readOnlyServer: true,
         privacy: true,
