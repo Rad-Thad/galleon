@@ -1270,6 +1270,9 @@ export async function startApp(options: StartOptions): Promise<App> {
    * Home is waited for until it has settled, for the reason `atHome` gives: its
    * hero takes the highlight when the shelves answer, and a walk to the next
    * section started before then has its last press land on the hero's game.
+   * The same goes for a Home backed out onto on the way somewhere else: it
+   * asks for its shelves again, and their hero arriving while the walk is in
+   * the bar turns the press meant for the section into one on the hero (#736).
    * The hero is only drawn when a shelf has something, so a library with
    * nothing in it has settled once the shelves have answered. Choosing home
    * from home redraws nothing, so the highlight stays in the bar and there is
@@ -1288,15 +1291,31 @@ export async function startApp(options: StartOptions): Promise<App> {
         `document.querySelector(${JSON.stringify(item)})?.matches('[data-focused="true"]') ?? false`
       )
 
+    const onHome = (): Promise<boolean> =>
+      read<boolean>(`Boolean(document.querySelector('[data-screen="home"]'))`)
+    const homeSettled = `(() => {
+      const screen = document.querySelector('[data-screen="home"]')
+      return Boolean(screen) && !screen.querySelector('.spinner')
+    })()`
+    const homeSettledOnHero = `${homeSettled} && (() => {
+      const hero = document.querySelector('[data-screen="home"] .hero')
+      return !hero || hero.dataset.focused === 'true'
+    })()`
+
     // Three goes at it, because a screen still filling can move the highlight
     // out of the bar between measuring the distance and walking it — which is
     // not a broken menu, just a slow one, and the answer is to look again.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       for (let step = 0; step < 5 && !(await inBar()); step += 1) {
+        const wasHome = await onHome()
         await press('Escape')
         if (await read<boolean>(`Boolean(document.querySelector('.overlay'))`)) {
           throw new Error('backing out to the menu reached the quit confirmation')
         }
+        // Backed out onto Home, which asks for its shelves again: the hero
+        // they bring takes the highlight wherever the walk has got to.
+        if (!wasHome && (await onHome()))
+          await waitFor(homeSettledOnHero, 'the home screen to settle')
       }
       if (!(await inBar())) continue
 
@@ -1318,20 +1337,10 @@ export async function startApp(options: StartOptions): Promise<App> {
         await press(distance > 0 ? 'Right' : 'Left')
       }
       if (await arrived()) {
-        const homeSettled = `(() => {
-          const screen = document.querySelector('[data-screen="home"]')
-          return Boolean(screen) && !screen.querySelector('.spinner')
-        })()`
         const settledAlready = route === 'home' && (await read<boolean>(homeSettled))
         await press('Enter')
         if (route === 'home' && !settledAlready) {
-          await waitFor(
-            `${homeSettled} && (() => {
-               const hero = document.querySelector('[data-screen="home"] .hero')
-               return !hero || hero.dataset.focused === 'true'
-             })()`,
-            'the home screen to settle'
-          )
+          await waitFor(homeSettledOnHero, 'the home screen to settle')
         }
         return
       }

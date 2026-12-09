@@ -541,6 +541,38 @@ describe('driving it with a controller', () => {
     await app.waitFor(`document.querySelector('[data-screen="library"]')`, 'the library')
   })
 
+  test('backing through home on the way elsewhere waits for it to settle too (#736)', async () => {
+    // A game opened from Home backs out onto Home, which asks for its shelves
+    // again. A walk along the menu started before they answer is the same
+    // window as above, reached from the other side: the press meant for
+    // Library opened the hero's game.
+    await app.goTo('home')
+    await app.choose('.hero')
+    await app.waitFor(`document.querySelector('.game-hero__title')`, 'the game to load')
+    // Kept by the page, so it outlives the screens the walk passes through.
+    await app.read(`(() => {
+      window.enterOnUnsettledHome = false
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && document.querySelector('[data-screen="home"] .spinner')) {
+          window.enterOnUnsettledHome = true
+        }
+      }, true)
+      return true
+    })()`)
+    server.slowRomListings(1500)
+    try {
+      await app.goTo('library')
+      assert.equal(
+        await app.read<boolean>(`window.enterOnUnsettledHome`),
+        false,
+        'goTo pressed Enter while the home it backed into was still filling'
+      )
+    } finally {
+      server.slowRomListings(0)
+    }
+    await app.waitFor(`document.querySelector('[data-screen="library"]')`, 'the library')
+  })
+
   test('the d-pad moves the highlight and A opens what it is on', async () => {
     await app.goTo('library')
     await app.waitFor(`document.querySelector('[data-rom="1"]')`, 'the library grid')
