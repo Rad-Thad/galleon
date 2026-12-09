@@ -8004,3 +8004,9 @@ Lines the tooling reads (exact forms):
 - Evaluator: PASS on the first review (coverage 97.66/94.76/95.78, 4012 unit tests).
 - READY-FOR-DEVICE M6-11
 - CI: the first run failed only the PR-body gate (no `Feature:` line in the body); body fixed, CI wall time in the next entry.
+
+## 2026-12-09 03:12 UTC session cse_0178hDCDPckDMVPucwCNMSFr (routine run)
+
+- Device results: none new since 2fcc245.
+- Previous unit: #730 (M6-11 part 2b, `update.rollback`), merged at 7889a39353bcb321b513aef94df9a015d130ebb8. Evaluator: PASS on the first review. CI: x64 8:50, arm64 1:54 (the first run failed only the PR-body gate; the body gained its `Feature:` line). READY-FOR-DEVICE M6-11. #725's `agent-working` label removed.
+- Stopped: nothing else is eligible. M6-11 waits on a Deck nightly with #730's bundle; M9-02 on M1-23, M6-07 and M3-08's scenarios; the other listed features on the Deck, the Nova's acceptance run or Gate 1; #579's default applies after 2026-12-09 04:45 UTC, #617's on 2026-12-10, #702's on 2026-12-11. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-09 02:13 UTC). Notified: M6-11 waits on the Deck's next nightly; bridge skip `no new nightly`.
