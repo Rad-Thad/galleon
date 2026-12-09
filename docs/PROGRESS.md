@@ -8080,3 +8080,19 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS a8b8029ee8eaff9ae1ab5a144ef8fae6a88e2d92@deck complete
 - Previous unit: #741 (the Deck's run of 3edfe19 ingested).
 - Stopped for the same reason as the 04:46 UTC entry; nothing was notified.
+
+## 2026-12-09 15:40 UTC session cse_0178hDCAaitzzdF25UkwEmWQ (routine run)
+
+- Device results: one new Deck run, of main after #742. No safety failures. One check newly failing, so M1-18 goes back to `passes: false` (`--apply`, regression issue #743):
+  - DEVICE-RESULTS 21e6ff78317da3af4275b49f22ec7905e9923eb3@deck complete
+  - `download.progress` fails `cap-reached`: the network ran at about 100 MiB/s (`rateTrace` `103.6 104.9 98.3 100.9 96.5 107.7`). One reading was taken, at 0.4% off. The scenario's own stop (`STOP_BYTES`) then came before the second reading. Earlier Deck runs passed at 60 to 100 MiB/s, at up to 317 MiB fetched.
+- Worked on: #743 (M1-18 regression), this PR.
+  - Cause: the acceptance's 400 MB cap and its first three seconds leave a network this fast room for one reading and the press, but not two. The check always waited for two.
+  - Fix: once a reading has been judged, the check takes another only if the bytes left before the stop, at the rate just measured, last for `READING_MS` plus `PRESS_MS` (the time kept for X). Otherwise it presses X at once. At least one reading is always judged. A network too fast for even one reading still fails `cap-reached`. The tolerance, window, steady limit, cap and acceptance line are unchanged. A new metric, `judgedReadings`, records how many readings were judged.
+- Evidence: `selftestprogress.test.ts` 35/35. Three tests are new:
+  - at 105 MiB/s through the app's own smoothing, the check judges one reading and presses X under the stop. This test failed `cap-reached` before the fix.
+  - at 60 MiB/s, the check judges both readings.
+  - a speed 30% off is still failed when there is room for only one reading.
+- More evidence: `npm run test:app -- test/app/selftest.test.ts` 25/25. `check.sh` is green up to `test:install`, which fails on this VM only (`rm` is not found through a PATH wrapper). `test:install` is green (15 tests) with `/usr/bin` first on PATH, and the README and licence guards pass. TESTING.md's `download.progress` paragraph now describes the fewer readings and `judgedReadings`.
+- Device / acceptance: READY-FOR-DEVICE M1-18
+- CI wall time: in the next entry.

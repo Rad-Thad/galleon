@@ -11,6 +11,7 @@ import {
   MIN_GAME_BYTES,
   PROGRESS_CHECK,
   PROGRESS_FAILED,
+  READINGS,
   STEADY_RATIO,
   STOP_BYTES,
   TOLERANCE_PCT,
@@ -338,6 +339,31 @@ describe('download.progress', () => {
     const h = harness(rom(7, 3800 * MB), { line: '1% - 60.0 MB / 3.8 GB - stalled' })
     const { check } = await run(h)
     assert.equal(check.reason, PROGRESS_FAILED.line)
+  })
+
+  test('a network that leaves room for one reading before the stop judges it and presses X (#743)', async () => {
+    const h = harness(rom(7, 3800 * MB), { rate: 105 * MB, smoothed: true })
+    const { check, safety: counted } = await run(h)
+    assert.equal(check.result, 'pass', JSON.stringify(check))
+    assert.equal(check.metrics.judgedReadings, 1)
+    assert.deepEqual(h.xPresses, [7])
+    assert.ok(Number(check.metrics.receivedBytes) < STOP_BYTES, String(check.metrics.receivedBytes))
+    assert.ok(counted.romsDownloadedBytes <= CAP_BYTES)
+  })
+
+  test('a network with room for every reading judges all of them', async () => {
+    const h = harness(rom(7, 3800 * MB), { rate: 60 * MB, smoothed: true })
+    const { check } = await run(h)
+    assert.equal(check.result, 'pass', JSON.stringify(check))
+    assert.equal(check.metrics.judgedReadings, READINGS)
+  })
+
+  test('a speed off the mark is still failed when there is room for only one reading', async () => {
+    const h = harness(rom(7, 3800 * MB), { rate: 105 * MB, shownFactor: 1.3 })
+    const { check } = await run(h)
+    assert.equal(check.result, 'fail')
+    assert.equal(check.reason, PROGRESS_FAILED.speed)
+    assert.deepEqual(h.xPresses, [])
   })
 
   test('a network fast enough to reach the cap before the readings fails, under the cap', async () => {

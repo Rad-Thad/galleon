@@ -44,9 +44,22 @@ export const FIRST_BYTE_MS = 60_000
 /** From the first byte to the first reading: the smoothing's time to settle. */
 export const SETTLE_MS = 3_000
 
-/** How many readings are judged, and how far apart. */
+/**
+ * How many readings are judged, and how far apart. A network fast enough to
+ * bring `STOP_BYTES` before another reading and the press gets fewer, never
+ * none: see `PRESS_MS`.
+ */
 export const READINGS = 2
 export const READING_MS = 500
+
+/**
+ * The time kept in hand before `STOP_BYTES` for X to be pressed and answered.
+ * Once a reading has been judged, another is taken only when the bytes still
+ * to come before the stop, at the rate just measured, last for it and this
+ * too; otherwise X is pressed at once. The acceptance's cap and its first
+ * three seconds leave a fast network room for one reading, not always `READINGS`.
+ */
+export const PRESS_MS = 500
 
 /**
  * The most readings taken while waiting for `READINGS` the network was steady
@@ -358,9 +371,15 @@ export function progressScenario(deps: ProgressDeps): Scenario {
       let speedOff = 0
       let timeOff = 0
       let judged = 0
+      let measured = 0
       const shown: string[] = []
       metrics.unsteadyReadings = 0
+      metrics.judgedReadings = 0
       for (let reading = 0; judged < READINGS; reading += 1) {
+        if (judged > 0) {
+          const left = STOP_BYTES - looks[looks.length - 1].bytes
+          if ((left * 1000) / measured < READING_MS + PRESS_MS) break
+        }
         // Past `READINGS` the run is only waiting for the network to settle:
         // running out of readings, or into the cap, says nothing of the row.
         if (reading >= MAX_READINGS) return ['skip', PROGRESS_FAILED.unsteady]
@@ -377,7 +396,7 @@ export function progressScenario(deps: ProgressDeps): Scenario {
         const last = looks[looks.length - 1]
         const from = looks.findIndex((one) => one.at >= last.at - WINDOW_MS)
         const first = looks[from]
-        const measured =
+        measured =
           last.at > first.at ? ((last.bytes - first.bytes) * 1000) / (last.at - first.at) : 0
         metrics.measuredBps = Math.round(measured)
         metrics.shownBps = now.rate?.speed == null ? null : Math.round(now.rate.speed)
@@ -397,6 +416,7 @@ export function progressScenario(deps: ProgressDeps): Scenario {
           continue
         }
         judged += 1
+        metrics.judgedReadings = judged
         const measuredLeft = (now.totalBytes - now.receivedBytes) / measured
         speedOff = Math.max(speedOff, offByPct(now.rate.speed, measured))
         timeOff = Math.max(timeOff, secondsLeftOffPct(now.rate.secondsLeft, measuredLeft))
