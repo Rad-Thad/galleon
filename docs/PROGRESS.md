@@ -8017,3 +8017,13 @@ Lines the tooling reads (exact forms):
   - #731 (this run's earlier stop entry) closed: its entry is folded in here.
 - Stopped: nothing else is eligible. M6-11 waits on a Deck nightly with #730's bundle; M9-02 on M1-23, M6-07 and M3-08's scenarios; the other listed features on the Deck, the Nova's acceptance run or Gate 1; #579's default applies after 2026-12-09 04:45 UTC, #617's on 2026-12-10, #702's on 2026-12-11. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-09 02:13 UTC). Notified: M6-11 waits on the Deck's next nightly; bridge skip `no new nightly`.
 - CI wall time for this PR: in the next entry.
+
+## 2026-12-09 04:46 UTC session cse_0178hDC9e33pBTtCspeDLLkQ (routine run)
+
+- Device results: one new Deck run, of main after #733. No safety failures, no regressions.
+  - DEVICE-RESULTS fe1b478fac104598241faced10bdafa23ef547fe@deck complete
+  - PASSES M6-11 device:fe1b478fac104598241faced10bdafa23ef547fe@deck: `update.rollback` passes on the Deck with #730's bundle. #725 closed.
+- Previous unit: #733 (flaky #732, the stand-in writes what it found whole), merged at fe1b478. Evaluator: PASS on the first review.
+- Worked on: #579's safe default (option 1), adopted after 2026-12-09 04:45 UTC with no answer: ADR 0029. The held-Start read stays on while a game of Galleon's has the screen, and `focus.suspend` counts it apart as `heldStartReads` and fails any frame or other timer. The code and TESTING.md already follow it; nothing else changes. #579 commented and closed.
+- Stopped: nothing else is eligible. M3-03, M6-08 and M7-12's `pads.flycast` wait on the Deck; M9-02 on M1-23, M6-07 and M3-08's scenarios; M9-04 on Steam's held limit (ADR 0017); M3-01 and M3-02 on the acceptance session; the armadaOS-only features on the Nova's acceptance run; M4 and M9's screens on Gate 1; #617's default applies on 2026-12-10, #702's on 2026-12-11. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-09 04:20 UTC). Notified: the remaining features wait on the Deck's runs; bridge skip `no new nightly`.
+- CI wall time for this PR: in the next entry.
