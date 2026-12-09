@@ -157,7 +157,10 @@ describe('a build that crashes soon after starting', () => {
     assert.match(steam, /Press Play again in Steam/)
 
     const exited = gone(third.pid)
-    await third.choose('[data-action="rollback-go-back"]').catch(() => undefined)
+    // Reached with the pad like any other control, and a failure to reach it
+    // fails here; only the press may lose its answer, as the app exits on it.
+    await third.reach('[data-action="rollback-go-back"]')
+    await third.press('Enter').catch(() => undefined)
     await exited
 
     assert.equal(readFileSync(image, 'utf8'), 'the build before')

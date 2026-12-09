@@ -842,12 +842,6 @@ describe('going back after crashes on start', () => {
     const file = join(dir, 'starts.json')
     const settled = (): boolean =>
       (JSON.parse(readFileSync(file, 'utf8')) as { settled?: true }[]).at(-1)?.settled === true
-    /** Until the timer's own read and write, which are real file work, are done. */
-    const settle = async (): Promise<void> => {
-      for (let turn = 0; turn < 50 && !settled(); turn += 1) {
-        await new Promise((resolve) => setImmediate(resolve))
-      }
-    }
     mock.timers.enable({ apis: ['setTimeout'] })
     try {
       // The clock is behind the timer once, as a suspended device's is: the
@@ -857,11 +851,11 @@ describe('going back after crashes on start', () => {
       await subject.watchStart(new StartLog(file), join(dir, 'declined.json'), path, () => clock)
       clock = CRASH_WINDOW_MS - 1
       mock.timers.tick(CRASH_WINDOW_MS)
-      await settle()
+      await subject.looked()
       assert.equal(settled(), false)
       clock = 2 * CRASH_WINDOW_MS
       mock.timers.tick(CRASH_WINDOW_MS)
-      await settle()
+      await subject.looked()
     } finally {
       mock.timers.reset()
     }

@@ -74,6 +74,11 @@ interface FocusContextValue {
   isFocusWithin(element: HTMLElement): boolean
   subscribeFocus(listener: () => void): () => void
   setFocus(id: string): void
+  /**
+   * Focus an element arriving with `autoFocus`. One arriving under a dialog
+   * waits for the dialog to close instead of taking the highlight from it.
+   */
+  arrive(id: string): void
   /** `held` for a repeat of a direction held down. See `revealElement`. */
   move(direction: Direction, held?: boolean): void
   /**
@@ -416,6 +421,25 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
       applyFocus(id)
     },
     [applyFocus]
+  )
+
+  /**
+   * See `arrive` on the context. A screen whose data answers after a dialog
+   * opened (Home's hero under a dialog up at start-up) would otherwise pull
+   * the highlight onto a layer no press can reach, leaving the dialog's own
+   * buttons beyond the pad; it becomes the place the dialog's closing
+   * returns to.
+   */
+  const arrive = useCallback(
+    (id: string): void => {
+      const entry = entries.current.get(id)
+      if (entry && entry.layer < layerRef.current) {
+        restorePoints.current.set(entry.layer, id)
+        return
+      }
+      setFocus(id)
+    },
+    [setFocus]
   )
 
   /** See `enterZone` on the context. */
@@ -846,6 +870,7 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
       isFocusWithin,
       subscribeFocus,
       setFocus,
+      arrive,
       move,
       enterZone,
       activate,
@@ -862,6 +887,7 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
       isFocusWithin,
       subscribeFocus,
       setFocus,
+      arrive,
       move,
       enterZone,
       activate,
@@ -980,7 +1006,7 @@ export function useFocusable(options: {
   id?: string
 }): UseFocusableResult {
   const { onSelect, enabled = true, autoFocus = false, actionLabel } = options
-  const { register, isFocused, subscribeFocus, setFocus, reportAction, noteInput } =
+  const { register, isFocused, subscribeFocus, setFocus, arrive, reportAction, noteInput } =
     useFocusContext()
   const layer = useContext(LayerContext)
   const zone = useContext(ZoneContext)
@@ -1020,8 +1046,8 @@ export function useFocusable(options: {
   useEffect(() => {
     if (claimed.current || !autoFocus || !enabled) return
     claimed.current = true
-    setFocus(id)
-  }, [autoFocus, enabled, id, setFocus])
+    arrive(id)
+  }, [autoFocus, enabled, id, arrive])
 
   /**
    * Subscribed to rather than read off a context value.

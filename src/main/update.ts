@@ -505,6 +505,8 @@ export class Updater {
   private starts: StartLog | null = null
   /** Looks again once the start can no longer be a crash. See `watchStart`. */
   private settling: NodeJS.Timeout | null = null
+  /** The look `settling` last started, still writing perhaps. See `looked`. */
+  private looking: Promise<void> = Promise.resolve()
   /** Where the build gone back from is written. See `Declined`. */
   private declinedPath: string | null = null
 
@@ -1102,8 +1104,10 @@ export class Updater {
   private settleLater(now: () => number): void {
     this.settling = setTimeout(() => {
       this.settling = null
-      void this.starts
-        ?.alive(now())
+      const starts = this.starts
+      if (!starts) return
+      this.looking = starts
+        .alive(now())
         .then((settled) => {
           if (!settled) this.settleLater(now)
         })
@@ -1112,10 +1116,19 @@ export class Updater {
     this.settling.unref()
   }
 
+  /**
+   * Once the last look at the start log has written what it found: a quit
+   * writes the same file, and two writers would race for its name.
+   */
+  looked(): Promise<void> {
+    return this.looking
+  }
+
   /** This run is quitting as asked: its start was not a crash. */
   async quitting(): Promise<void> {
     if (this.settling) clearTimeout(this.settling)
     this.settling = null
+    await this.looked()
     await this.starts?.quit().catch((cause: unknown) => {
       log.warn('update', 'could not settle this start', { cause })
     })

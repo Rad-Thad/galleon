@@ -55,7 +55,11 @@ export function RollbackNoticeFor({ update }: { update: UpdateStatus | null }): 
           <FocusButton
             icon="restart"
             action="rollback-go-back"
-            onSelect={() => void window.rommix.updates.goBack()}
+            onSelect={() => {
+              // A refusal (the kept build gone since the offer) is announced
+              // centrally on `app:error`, and the offer stays to be kept.
+              window.rommix.updates.goBack().catch(() => undefined)
+            }}
           >
             {t('rollback.goBack')}
           </FocusButton>
