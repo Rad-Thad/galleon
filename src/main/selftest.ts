@@ -64,6 +64,11 @@ export interface SelfTestRequest {
    * takes it, or null when the harness made none.
    */
   steamTarget: string | null
+  /**
+   * The build tested before this one, which `update.rollback` goes back to, or
+   * null when the harness kept none.
+   */
+  previousBuild: PreviousBuild | null
   /** The on-device fake RomM run.sh started (M2-20), or null when it started none. */
   fakeRomm: FakeRomm | null
   readOnlyServer: true
@@ -244,6 +249,14 @@ export function parseRequest(raw: unknown): Taken {
   if (steamTarget !== null && (typeof steamTarget !== 'string' || !/^\d+$/.test(steamTarget))) {
     return refuse('request-steam-target')
   }
+  const rawPrevious = r.previousBuild ?? null
+  if (rawPrevious !== null && !isPreviousBuild(rawPrevious)) return refuse('request-previous-build')
+  // Only these fields, as with `fakeRomm`.
+  const previousBuild = rawPrevious && {
+    commit: rawPrevious.commit,
+    image: rawPrevious.image,
+    builtAt: rawPrevious.builtAt
+  }
   const rawFake = r.fakeRomm ?? null
   // The save checks write to this address, so it is held to loopback here,
   // whatever the harness wrote.
@@ -270,6 +283,7 @@ export function parseRequest(raw: unknown): Taken {
       savingPayloads: r.savingPayloads ?? [],
       playlist,
       steamTarget,
+      previousBuild,
       fakeRomm,
       readOnlyServer: true,
       privacy: true,
@@ -298,6 +312,31 @@ export function isFakeRomm(value: unknown): value is FakeRomm {
     typeof tokenFile === 'string' &&
     isAbsolute(tokenFile) &&
     !tokenFile.includes('\0')
+  )
+}
+
+/**
+ * The build before, as the harness names it: a whole commit, and an image by
+ * an absolute path, which `update.rollback` only ever reads.
+ */
+export interface PreviousBuild {
+  commit: string
+  image: string
+  /** When it was built, as an ISO 8601 date, or empty when the harness could not say. */
+  builtAt: string
+}
+
+function isPreviousBuild(value: unknown): value is PreviousBuild {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const { commit, image, builtAt } = value as Record<string, unknown>
+  return (
+    typeof commit === 'string' &&
+    SHA.test(commit) &&
+    typeof image === 'string' &&
+    isAbsolute(image) &&
+    !image.includes('\0') &&
+    typeof builtAt === 'string' &&
+    (builtAt === '' || isIsoTime(builtAt))
   )
 }
 

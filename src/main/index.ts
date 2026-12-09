@@ -92,9 +92,10 @@ import { fileSystemEnvironment } from './saveenv.ts'
 import { BIOS_TARGETS_CHECK, biosTargetsScenario } from './selftestbios.ts'
 import { MANUAL_CHECK, manualPage, manualScenario } from './selftestmanual.ts'
 import { STARTUP_CHECK, startupScenario, startupStart, watchHome } from './selfteststartup.ts'
+import { ROLLBACK_CHECK, rollbackScenario } from './selftestrollback.ts'
 import { UPDATE_CHECK, readyPage, updateScenario, updateSource } from './selftestupdate.ts'
 import { ADD_TO_STEAM_FLAG, addToSteamCommand } from './steam/addtosteamcli.ts'
-import { buildStamp } from './update.ts'
+import { Updater, buildStamp, runningCommit } from './update.ts'
 import { StartLog } from './rollback.ts'
 import { missingCardTest, missingCardTestUnder, readVolumes } from './volumes.ts'
 import { currentUser } from './librarydefault.ts'
@@ -351,6 +352,17 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
                 rommix.updates.status.restartBlocked
               ),
               resultsDir: selfTest.request.resultsDir
+            })
+          ],
+          [
+            ROLLBACK_CHECK,
+            rollbackScenario({
+              home: resolveRoot(),
+              installed: process.env.APPIMAGE ?? null,
+              commit: runningCommit(),
+              // Its own updater, telling no one: the offer it makes is the
+              // rehearsal's, never put in front of the screen.
+              updater: () => new Updater(rommix.store, () => undefined)
             })
           ],
           [

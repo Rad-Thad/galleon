@@ -94,6 +94,8 @@ const ALLOWED: Record<string, string> = {
   'main/selftestshots.ts': "the screenshots in the request's results folder",
   'main/selftestwatch.ts': "mpv's own home below the test home for watch.play, and its removal",
   'main/selftestupdate.ts': "the update rehearsal's folder in the test home",
+  'main/selftestrollback.ts':
+    "the rollback rehearsal's folder in the test home, with copies of the two images",
   'main/settingsedits.ts': "the staged copy of an emulator's own settings file, beside it",
   'main/startonboot.ts': "the user's own Game Mode session file, for Start on boot",
   'main/steam/registersteam.ts':

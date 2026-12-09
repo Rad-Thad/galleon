@@ -10,6 +10,7 @@ import unittest
 import selftestrequest
 
 SHA = "a" * 40
+IMAGE = "Galleon-x86_64.AppImage"
 
 
 class SelfTestRequestTest(unittest.TestCase):
@@ -126,6 +127,77 @@ class SelfTestRequestTest(unittest.TestCase):
                 code, _ = self.write(*extra)
                 self.assertEqual(code, selftestrequest.ERROR_EXIT)
                 self.assertFalse(os.path.exists(os.path.join(self.home, selftestrequest.NAME)))
+
+    def make_run(self, root, sha, mtime, image=True, summary=True, built_at="2026-12-08T02:00:00.000Z"):
+        folder = os.path.join(root, sha)
+        os.makedirs(os.path.join(folder, "results"))
+        os.makedirs(os.path.join(folder, "bundle"))
+        if image:
+            with open(os.path.join(folder, IMAGE), "wb") as handle:
+                handle.write(sha.encode())
+        if built_at is not None:
+            with open(os.path.join(folder, "bundle", "build-info.json"), "w", encoding="utf-8") as handle:
+                json.dump({"sha": sha, "builtAt": built_at}, handle)
+        if summary:
+            path = os.path.join(folder, "results", "summary.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("{}")
+            os.utime(path, (mtime, mtime))
+        return folder
+
+    def test_the_build_before_is_the_newest_other_run_that_left_a_summary(self):
+        root = os.path.join(self.tmp.name, "runs")
+        self.make_run(root, SHA, 300)
+        self.make_run(root, "b" * 40, 100)
+        newest = self.make_run(root, "c" * 40, 200)
+        self.make_run(root, "d" * 40, 250, summary=False)
+        self.make_run(root, "e" * 40, 260, image=False)
+        os.mkdir(os.path.join(root, "not-a-run"))
+        code, err = self.write("--previous-from", root, "--image-name", IMAGE)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.read()["previousBuild"], {
+            "commit": "c" * 40, "image": os.path.join(newest, IMAGE),
+            "builtAt": "2026-12-08T02:00:00.000Z"})
+
+    def test_an_image_that_is_a_link_is_never_named(self):
+        root = os.path.join(self.tmp.name, "runs")
+        folder = self.make_run(root, "b" * 40, 100, image=False)
+        os.symlink("/etc/passwd", os.path.join(folder, IMAGE))
+        self.assertEqual(self.write("--previous-from", root, "--image-name", IMAGE)[0], 0)
+        self.assertNotIn("previousBuild", self.read())
+
+    def test_a_date_that_cannot_be_read_is_left_empty(self):
+        root = os.path.join(self.tmp.name, "runs")
+        self.make_run(root, "b" * 40, 100, built_at="yesterday")
+        self.assertEqual(self.write("--previous-from", root, "--image-name", IMAGE)[0], 0)
+        self.assertEqual(self.read()["previousBuild"]["builtAt"], "")
+        os.unlink(os.path.join(root, "b" * 40, "bundle", "build-info.json"))
+        self.assertEqual(self.write("--previous-from", root, "--image-name", IMAGE)[0], 0)
+        self.assertEqual(self.read()["previousBuild"]["builtAt"], "")
+
+    def test_no_run_before_or_no_test_root_leaves_the_field_out(self):
+        root = os.path.join(self.tmp.name, "runs")
+        self.make_run(root, SHA, 100)
+        for where in (root, os.path.join(self.tmp.name, "missing")):
+            with self.subTest(where=where):
+                self.assertEqual(self.write("--previous-from", where, "--image-name", IMAGE)[0], 0)
+                self.assertNotIn("previousBuild", self.read())
+
+    def test_the_previous_build_options_go_together_and_name_a_file(self):
+        root = os.path.join(self.tmp.name, "runs")
+        for extra in (("--previous-from", root), ("--image-name", IMAGE),
+                      ("--previous-from", root, "--image-name", "x/" + IMAGE)):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.write(*extra)[0], selftestrequest.ERROR_EXIT)
+                self.assertFalse(os.path.exists(os.path.join(self.home, selftestrequest.NAME)))
+
+    def test_a_build_before_that_is_this_one_or_not_a_path_is_refused(self):
+        for previous in ((SHA, "/runs/x.AppImage", ""), ("b" * 40, "x.AppImage", ""),
+                         ("b" * 39, "/runs/x.AppImage", ""), ("b" * 40, "/runs/x.AppImage", "today")):
+            with self.subTest(previous=previous):
+                with self.assertRaises(selftestrequest.RequestError):
+                    selftestrequest.request(SHA, None, 600, self.results, None, ["selftest.complete"],
+                                            [], {}, [], [], previous=previous)
 
     def test_refuses_what_the_app_would_refuse_and_writes_nothing(self):
         cases = [

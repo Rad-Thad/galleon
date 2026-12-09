@@ -161,7 +161,7 @@ export function buildDate(): string {
  * for somebody running their own build of that commit is the better answer
  * anyway, RomMix having nothing to offer them but the bytes they compiled.
  */
-function runningCommit(): string {
+export function runningCommit(): string {
   return buildStamp().split('-')[0] ?? ''
 }
 
@@ -1151,9 +1151,15 @@ export class Updater {
    * one's place, and this run ends as `restart` ends one: relaunched into the
    * image, or under Steam, which will not have a relaunch, quit, for the
    * player to press Play again.
+   *
+   * `image` and `leave` are the running image and that ending; `update.rollback`
+   * hands over a copy in the test home and an ending that leaves the run be.
    */
-  async goBack(beforeExit: () => Promise<void>): Promise<void> {
-    const image = process.env.APPIMAGE
+  async goBack(
+    beforeExit: () => Promise<void>,
+    image: string | undefined = process.env.APPIMAGE,
+    leave: (image: string) => void = (restored) => this.leave(restored)
+  ): Promise<void> {
     const offer = this.current.rollback
     if (!offer || !image) throw new Error(t('update.nothingToGoBackTo'))
     if (this.declinedPath) {
@@ -1169,6 +1175,11 @@ export class Updater {
     })
     this.update({ rollback: null })
     await beforeExit()
+    leave(image)
+  }
+
+  /** Relaunched into `image`, or under Steam only quit. */
+  private leave(image: string): void {
     if (!this.current.restartBlocked) app.relaunch({ execPath: image })
     app.exit(0)
   }
