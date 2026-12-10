@@ -8207,3 +8207,9 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS b4e795381e496877388326b8406420df6dd351ca@deck complete
   - Every check has the same result and reason as 4780f6e's run: `grid.scroll@held` passes (p95 16.8 ms against ADR 0030's 16.8, 1.2% dropped); `power.deck-profile` fails `level-not-applied` (`performance:6 balanced:6 balanced:6`, Steam holding its own TDP setting, ADR 0017), so M9-04 stays `passes: false` and #747 stays open; `startup.cold` fails `over-threshold` (6600 ms against 4000, `powersave` governor).
 - Stopped for the same reason as the 2026-12-09 23:33 UTC entry; nothing was notified.
+
+## 2026-12-10 01:43 UTC session cse_0178hDCBhMXU5AjrEm83v5zZ (routine run)
+
+- Device results: none new since b4e7953.
+- Previous unit: #761 (the Deck's run of b4e7953 ingested), merged at b34113e1cacdb59bebe12f0345cee518b8b5dfc0. Evaluator: PASS on the first review. CI: x64 8:03, arm64 1:05.
+- Stopped for the same reason as the 2026-12-09 23:33 UTC entry; nothing was notified.
