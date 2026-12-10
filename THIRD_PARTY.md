@@ -172,7 +172,7 @@ Electron (MIT) and the parts of Chromium it carries are credited in two files th
 
 - Project: Chromium's copy of FFmpeg, https://chromium.googlesource.com/chromium/third_party/ffmpeg
 - Licence: LGPL-2.1-or-later. Chromium builds only libavcodec, libavformat and libavutil (with Chromium's libopus, Opus-Patent-BSD-3-Clause), never with `--enable-gpl`. The full LGPL-2.1 text is in FFmpeg's entry in `LICENSES.chromium.html`.
-- Source for the build that ships: Electron's release names its Chromium version (`DEPS` in https://github.com/electron/electron at the tag `v<electron version>`). That Chromium version's `DEPS` pins `src/third_party/ffmpeg` to a commit of the repository above. Electron's own changes are in `patches/ffmpeg` at the same Electron tag. For Electron 45.5.0: Chromium 156.0.8078.109, FFmpeg at `9db86ce5b5b454dfc96c435f9f0723012980c37f`.
+- Source for the build that ships: Electron's release names its Chromium version (`DEPS` in https://github.com/electron/electron at the tag `v<electron version>`). That Chromium version's `DEPS` pins `src/third_party/ffmpeg` to a commit of the repository above. Electron's own changes are in `patches/ffmpeg` at the same Electron tag. For Electron 45.6.1: Chromium 156.0.8078.129, FFmpeg at `9db86ce5b5b454dfc96c435f9f0723012980c37f`.
 - Replacing it: extract the image with `./Galleon-x86_64.AppImage --appimage-extract` (or `Galleon-arm64.AppImage`) and replace `squashfs-root/libffmpeg.so`, for example with Electron's own build without the proprietary codecs (no H.264 or AAC), `ffmpeg-v<electron version>-linux-x64.zip` (or `-linux-arm64.zip`) on the same Electron release. Run `squashfs-root/AppRun`.
 
 # Test payloads
