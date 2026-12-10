@@ -115,10 +115,11 @@ class LiftTest(unittest.TestCase):
     def test_a_held_limit_is_switched_off_and_put_back_as_it_was(self):
         fake = FakeSteam(enabled=True, limit=6, gameid=42)
         steam = self.steam(fake)
-        self.assertEqual(steamtdp.lift(steam, self.path), "lifted")
+        self.assertEqual(steamtdp.lift(steam, self.path),
+                         ("lifted", {"gameid": 42, "enabled": True, "limit": 6}))
         self.assertEqual(fake.profiles[42], {"enabled": False, "limit": 6})
         with open(self.path, encoding="utf-8") as handle:
-            self.assertEqual(json.load(handle), {"gameid": "42", "limit": 6})
+            self.assertEqual(json.load(handle), {"profiles": [{"gameid": "42", "limit": 6}]})
         self.assertTrue(steamtdp.put_back(steam, self.path))
         self.assertEqual(fake.profiles[42], {"enabled": True, "limit": 6})
         self.assertFalse(os.path.lexists(self.path))
@@ -126,7 +127,7 @@ class LiftTest(unittest.TestCase):
 
     def test_nothing_is_sent_when_steam_holds_no_limit(self):
         fake = FakeSteam(enabled=False, limit=15)
-        self.assertEqual(steamtdp.lift(self.steam(fake), self.path), "not-held")
+        self.assertEqual(steamtdp.lift(self.steam(fake), self.path)[0], "not-held")
         self.assertEqual(fake.updates, [])
         self.assertFalse(os.path.lexists(self.path))
         self.assertFalse(steamtdp.put_back(self.steam(fake), self.path))
@@ -136,9 +137,64 @@ class LiftTest(unittest.TestCase):
         with open(self.path, "w", encoding="utf-8") as handle:
             json.dump({"gameid": "0", "limit": 6}, handle)
         fake = FakeSteam(enabled=False, limit=6)
-        self.assertEqual(steamtdp.lift(self.steam(fake), self.path), "lifted")
+        self.assertEqual(steamtdp.lift(self.steam(fake), self.path)[0], "lifted")
         self.assertEqual(fake.updates, [])
         steamtdp.put_back(self.steam(fake), self.path)
+        self.assertEqual(fake.profiles[0], {"enabled": True, "limit": 6})
+
+    def test_the_shortcuts_profile_swapped_in_later_is_lifted_and_both_are_put_back(self):
+        # Steam holds no limit at the library, and the shortcut's own profile holds one once it runs.
+        fake = FakeSteam(enabled=False, limit=15)
+        fake.profiles[77] = {"enabled": True, "limit": 6}
+        steam = self.steam(fake)
+        self.assertEqual(steamtdp.lift(steam, self.path)[0], "not-held")
+        self.assertFalse(os.path.lexists(self.path))
+        fake.gameid = 77
+        self.assertEqual(steamtdp.lift(steam, self.path),
+                         ("lifted", {"gameid": 77, "enabled": True, "limit": 6}))
+        self.assertEqual(fake.profiles[77], {"enabled": False, "limit": 6})
+        # Asked again for the next level: already lifted, nothing more is recorded.
+        self.assertEqual(steamtdp.lift(steam, self.path)[0], "lifted")
+        fake.gameid = 0
+        self.assertEqual(steamtdp.lift(steam, self.path)[0], "lifted")
+        with open(self.path, encoding="utf-8") as handle:
+            self.assertEqual(json.load(handle), {"profiles": [{"gameid": "77", "limit": 6}]})
+        self.assertTrue(steamtdp.put_back(steam, self.path))
+        self.assertEqual(fake.profiles, {0: {"enabled": False, "limit": 15},
+                                         77: {"enabled": True, "limit": 6}})
+        self.assertFalse(os.path.lexists(self.path))
+
+    def test_every_profile_lifted_is_recorded_and_put_back(self):
+        fake = FakeSteam(enabled=True, limit=8)
+        fake.profiles[77] = {"enabled": True, "limit": 6}
+        steam = self.steam(fake)
+        steamtdp.lift(steam, self.path)
+        fake.gameid = 77
+        steamtdp.lift(steam, self.path)
+        with open(self.path, encoding="utf-8") as handle:
+            self.assertEqual(json.load(handle), {"profiles": [{"gameid": "0", "limit": 8},
+                                                              {"gameid": "77", "limit": 6}]})
+        fake.gameid = 0
+        self.assertTrue(steamtdp.put_back(steam, self.path))
+        self.assertEqual(fake.profiles, {0: {"enabled": True, "limit": 8},
+                                         77: {"enabled": True, "limit": 6}})
+
+    def test_a_recorded_limit_steam_shows_on_again_is_switched_off_and_its_record_kept(self):
+        # Steam reloaded its settings mid-run: the record still holds the owner's limit.
+        with open(self.path, "w", encoding="utf-8") as handle:
+            json.dump({"profiles": [{"gameid": "0", "limit": 6}]}, handle)
+        fake = FakeSteam(enabled=True, limit=9)
+        self.assertEqual(steamtdp.lift(self.steam(fake), self.path)[0], "lifted")
+        self.assertEqual(fake.profiles[0], {"enabled": False, "limit": 9})
+        steamtdp.put_back(self.steam(fake), self.path)
+        self.assertEqual(fake.profiles[0], {"enabled": True, "limit": 6})
+
+    def test_a_record_of_one_profile_alone_is_put_back(self):
+        # The shape a stopped run of an earlier bundle leaves.
+        with open(self.path, "w", encoding="utf-8") as handle:
+            json.dump({"gameid": "0", "limit": 6}, handle)
+        fake = FakeSteam(enabled=False, limit=6)
+        self.assertTrue(steamtdp.put_back(self.steam(fake), self.path))
         self.assertEqual(fake.profiles[0], {"enabled": True, "limit": 6})
 
     def test_a_switch_steam_ignores_is_an_error_and_its_record_stays(self):
@@ -161,8 +217,12 @@ class LiftTest(unittest.TestCase):
         self.assertFalse(os.path.lexists(self.path))
 
     def test_a_record_this_did_not_write_is_refused(self):
+        entry = {"gameid": "0", "limit": 6}
         for kept in ({"gameid": 0, "limit": 6}, {"gameid": "0", "limit": True},
-                     {"gameid": "0", "limit": 6, "extra": 1}, ["0", 6]):
+                     {"gameid": "0", "limit": 6, "extra": 1}, ["0", 6],
+                     {"profiles": []}, {"profiles": entry}, {"profiles": [entry, entry]},
+                     {"profiles": [{"gameid": str(n), "limit": 6} for n in range(5)]},
+                     {"profiles": [entry], "extra": 1}):
             with open(self.path, "w", encoding="utf-8") as handle:
                 json.dump(kept, handle)
             with self.assertRaises(steamtdp.SteamTdpError):
