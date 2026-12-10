@@ -45,7 +45,7 @@
     "decky": "node scripts/decky-package.mjs"
   },
   "dependencies": {
-    "lucide-react": "^1.84.0",
+    "lucide-react": "^1.88.0",
     "qrcode-generator": "^2.0.4",
     "yauzl": "^3.4.0"
   },
