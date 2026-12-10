@@ -25,4 +25,4 @@ Third-party actions, pinned by commit; none of them ships inside the AppImage.
 
 | Name                                | Version                                             | Licence | Why                                                                                                                |
 | ----------------------------------- | --------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `crazy-max/ghaction-github-labeler` | v6.0.0 (`548a7c3603594ec17c819e1239f281a3b801ab4d`) | MIT     | Syncs `.github/labels.yml` to the repository's labels without deleting any (`.github/workflows/labels.yml`, M0-16) |
+| `crazy-max/ghaction-github-labeler` | v7.0.0 (`092cfbf23c7572d3b5d55be3d667ede3df412e52`) | MIT     | Syncs `.github/labels.yml` to the repository's labels without deleting any (`.github/workflows/labels.yml`, M0-16) |
