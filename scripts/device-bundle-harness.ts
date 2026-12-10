@@ -255,20 +255,29 @@ export function fakeArmadaPower(profile = 'balanced') {
  * steamos-manager's client as powerprofile.py asks it on the Deck: the TDP
  * limit lives beside it, and every call is logged. With `heldAfter`, once that
  * many sets have taken, something else holds `heldWatts` over every later set,
- * as Steam's own TDP setting does when it comes back.
+ * as Steam's own TDP setting does when it comes back. With `downloadHandles`,
+ * Steam holds that many handles on the low-power download mode, which drops
+ * every set as steamos-manager does.
  */
-export function fakeSteamosctl(watts = 12, held?: { heldAfter: number; heldWatts: number }) {
+export function fakeSteamosctl(
+  watts = 12,
+  held?: { heldAfter: number; heldWatts: number },
+  downloadHandles = 0
+) {
   const bin = mkdtempSync(join(tmpdir(), 'bundle-steamosctl-'))
   writeFileSync(join(bin, 'tdp'), `${watts}\n`)
   if (held) writeFileSync(join(bin, 'held'), `${held.heldAfter} ${held.heldWatts}\n`)
+  if (downloadHandles) writeFileSync(join(bin, 'handles'), `${downloadHandles}\n`)
   writeFileSync(
     join(bin, 'steamosctl'),
     '#!/bin/sh\n' +
       'd=$(dirname "$0")\n' +
       'echo "$*" >>"$d/steamosctl.log"\n' +
       'if [ "$*" = get-tdp-limit ]; then echo "TDP limit: $(cat "$d/tdp")"\n' +
-      'elif [ "$*" = list-low-power-download-mode-handles ]; then echo "steam: 1"\n' +
+      'elif [ "$*" = list-low-power-download-mode-handles ]; then\n' +
+      '  if [ -f "$d/handles" ]; then echo "Steam: $(cat "$d/handles")"; fi\n' +
       'elif [ "$1" = set-tdp-limit ] && [ $# = 2 ]; then\n' +
+      '  if [ -f "$d/handles" ]; then exit 0; fi\n' +
       '  if [ -f "$d/held" ]; then\n' +
       '    read -r after watts <"$d/held"\n' +
       '    sets=$(grep -c "^set-tdp-limit " "$d/steamosctl.log")\n' +
