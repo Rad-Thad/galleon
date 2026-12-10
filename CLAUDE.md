@@ -32,7 +32,7 @@ Read deeper docs only when the task needs them:
    - No code outside `src/config/` names an emulator, and nothing in `src/config/` imports `node:`.
    - Every user-facing string goes in all four `src/shared/i18n/*.ts` catalogues. A new key can carry English text in fr/de/es, marked `// TODO(i18n)`.
    - Comments explain why, not values or history (RomMix house rules below).
-6. **Never cross the device limits:** don't write to `/usr` or `/etc` on the device; don't replace Steam as the session client; don't map a new window while a game runs; signal only processes you spawned. On the Deck (a shared TV): never start a test while any game, player or app other than the test's own is in front or someone used a controller in the quiet period, never leave the TV lit by a test, and touch Steam only for the two test shortcuts (ADR 0012).
+6. **Never cross the device limits:** don't write to `/usr` or `/etc` on the device; don't replace Steam as the session client; don't map a new window while a game runs; signal only processes you spawned. On the Deck (a shared TV): never start a test while any game, player or app other than the test's own is in front or someone used a controller in the quiet period, never leave the TV lit by a test, and touch Steam only for the two test shortcuts and, for the length of a run, its TDP limit, put back after (ADR 0012, ADR 0032).
 7. **CI is the gate:**
    - Never push to `main` (the ruleset blocks it) and never push to `device-results` (only the bridge and the acceptance session write it).
    - Never rename the `release.yml` workflow, its `build` job or matrix keys (they are the required checks). Add every new gate as a step inside `build`; never a job-level `if:` on `build`.

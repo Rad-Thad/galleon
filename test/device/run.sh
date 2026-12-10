@@ -62,7 +62,8 @@ if [ "${1:-}" = --cleanup ]; then
     python3 "$(dirname -- "$0")/fakeromm.py" stop --dir "$GALLEON_TEST_DIR/fake-romm" || cleaned=1
   fi
   if [ -n "${GALLEON_TEST_ROOT:-}" ]; then
-    python3 "$(dirname -- "$0")/powerprofile.py" restore --state "$GALLEON_TEST_ROOT/profile.json" || cleaned=1
+    python3 "$(dirname -- "$0")/powerprofile.py" restore --state "$GALLEON_TEST_ROOT/profile.json" \
+      ${GALLEON_STEAM_CEF:+--steam-cef "$GALLEON_STEAM_CEF"} || cleaned=1
     # A TV's sink is added again only some moments after the screen wakes.
     python3 "$(dirname -- "$0")/audio.py" restore --state "$GALLEON_TEST_ROOT/audio.json" \
       --wait "${GALLEON_AUDIO_RESTORE_WAIT_SECONDS:-20}" || cleaned=1
@@ -434,8 +435,16 @@ profile_state="$GALLEON_TEST_ROOT/profile.json"
 # never starts a journal of its own, so the last run's goes first.
 profile_journal="$GALLEON_TEST_DIR/deck-power.json"
 rm -f -- "$profile_journal"
+# On the Deck, Steam's own TDP limit is switched off for the run as well, or
+# no level could take over it (ADR 0032); the restore below, or --cleanup,
+# switches it on again.
+steam_tdp=
+if [ "${GALLEON_DEVICE_PROFILE:-}" = deck ]; then
+  steam_tdp="${GALLEON_STEAM_CEF:-http://127.0.0.1:8080}"
+fi
 if [ -n "$muted" ]; then
-  python3 "$here/powerprofile.py" record --state "$profile_state" --journal "$profile_journal" >>"$log" 2>&1 ||
+  python3 "$here/powerprofile.py" record --state "$profile_state" --journal "$profile_journal" \
+    ${steam_tdp:+--steam-cef "$steam_tdp"} >>"$log" 2>&1 ||
     echo "power profile: not recorded, so not switched" >>"$log"
 fi
 
@@ -816,7 +825,7 @@ fi
 # kept record again before each later run (recover_audio).
 profile_restored=1
 python3 "$here/powerprofile.py" restore --state "$profile_state" --journal "$profile_journal" \
-  >>"$log" 2>&1 || profile_restored=
+  ${steam_tdp:+--steam-cef "$steam_tdp"} >>"$log" 2>&1 || profile_restored=
 
 # power.deck-profile (M9-04): on the Deck, each level the app asked for was set
 # and read back, and the limit read after the restore is the one read before.

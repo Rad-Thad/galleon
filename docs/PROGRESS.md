@@ -8213,3 +8213,10 @@ Lines the tooling reads (exact forms):
 - Device results: none new since b4e7953.
 - Previous unit: #761 (the Deck's run of b4e7953 ingested), merged at b34113e1cacdb59bebe12f0345cee518b8b5dfc0. Evaluator: PASS on the first review. CI: x64 8:03, arm64 1:05.
 - Stopped for the same reason as the 2026-12-09 23:33 UTC entry; nothing was notified.
+
+## 2026-12-10 02:18 UTC session cse_0178hDCBhMXU5AjrEm83v5zZ (owner request)
+
+- The owner, in this session: the Deck is available for testing at any time, and the harness may change the power limit. Recorded as [ADR 0032](decisions/0032-harness-switches-steams-tdp-limit.md), superseding ADR 0017's decisions 1 and 3 and amending rail 6 and ADR 0012 decision 5 for this one setting. The Deck's bridge already runs at any hour (`WINDOW` any hour, ADR 0012); it skipped only because no newer nightly existed.
+- Done in this unit, for M9-04 and #747: `test/device/steamtdp.py` reads Steam's performance state through its CEF debugger and, when Steam holds a TDP limit, switches it off unsaved (`skip_storage_update`), recording the profile and limit in `steam-tdp.json` beside the power profile's record. `powerprofile.py record --steam-cef` (run.sh passes it on the Deck only) lifts it before the app starts; `restore` (also from `--cleanup`) switches it on again first. `power.deck-profile` gains a `steamLimit` metric and fails `limit-not-restored` when Steam's limit was lifted and not put back.
+- Tests: `test_steamtdp.py` (the messages, lift and put-back against a fake Steam, refused records); `test_powerprofile.py`'s `SteamHeldLimitTest` (a Deck run with Steam holding 6 W passes `power.deck-profile` with `steamLimit: lifted` and ends with Steam's limit on at 6 W; without `--steam-cef` nothing is sent; Steam not answering leaves `unavailable`; Steam ignoring the put-back fails the restore and the check; a cleanup puts it back). `device-bundle-power.test.ts`: run.sh passes the address only on the Deck.
+- The CEF calls are proven only against a fake Steam. The next Deck nightly shows whether Steam accepts them: `steamLimit` in `power.deck-profile`, and harness.log names what failed. READY-FOR-DEVICE M9-04.

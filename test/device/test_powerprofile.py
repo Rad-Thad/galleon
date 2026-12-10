@@ -11,6 +11,8 @@ import unittest
 import unittest.mock
 
 import powerprofile as power_profile
+import steamtdp
+from test_steamtdp import FakeSteam
 
 # armada-power as far as powerprofile.py asks it: the profile in force lives beside
 # it, a switch moves the governor in the fake sysfs unless `lagging`, and
@@ -475,7 +477,8 @@ class DeckProfileTest(unittest.TestCase):
         self.assertEqual((check["id"], check["result"], check["reason"]), ("power.deck-profile", "pass", None))
         self.assertEqual(check["metrics"], {"beforeWatts": 12, "afterWatts": 12, "levelsAsked": 2,
                                             "levelsApplied": 2,
-                                            "seenWatts": "performance:15 balanced:10"})
+                                            "seenWatts": "performance:15 balanced:10",
+                                            "steamLimit": None})
 
     def test_power_deck_profile_shows_a_set_that_never_took(self):
         journal = os.path.join(self.tmp.name, "deck-power.json")
@@ -582,6 +585,103 @@ class DeckProfileTest(unittest.TestCase):
         code, _, err = run("record", "--state", self.state)
         self.assertEqual(code, power_profile.ERROR_EXIT)
         self.assertIn("steamosctl get-tdp-limit exited 1", err)
+
+
+class SteamHeldLimitTest(unittest.TestCase):
+    """The Deck with Steam's own TDP limit on, which the run switches off and back on (ADR 0032)."""
+
+    CEF = "http://127.0.0.1:1"
+
+    def setUp(self):
+        DeckProfileTest.setUp(self)
+        self.set_world(tdp=6, stuck=True)
+        self.steam = FakeSteam(enabled=True, limit=6)
+
+        def evaluate(cef, expression):
+            # Steam as steamosctl sees it: while its limit is on, that limit holds.
+            self.cefs.append(cef)
+            answer = self.steam.evaluate(cef, expression)
+            held = self.steam.profiles[self.steam.gameid]
+            if held["enabled"]:
+                self.set_world(tdp=held["limit"], stuck=True)
+            else:
+                self.set_world(tdp=self.tdp(), stuck=False)
+            return answer
+
+        self.cefs = []
+        real = steamtdp.SteamTdp
+        self.factory = unittest.mock.patch.object(
+            steamtdp, "SteamTdp", lambda cef: real(cef, evaluate=evaluate))
+        self.factory.start()
+        self.journal = os.path.join(self.tmp.name, "deck-power.json")
+
+    def tearDown(self):
+        self.factory.stop()
+        DeckProfileTest.tearDown(self)
+
+    # The Deck's fakes and helpers, without DeckProfileTest's own tests.
+    run_cli = DeckProfileTest.run_cli
+    check = DeckProfileTest.check
+    ask = DeckProfileTest.ask
+    set_world = DeckProfileTest.set_world
+    tdp = DeckProfileTest.tdp
+
+    def a_run(self, *record_args):
+        self.assertEqual(self.run_cli("record", "--state", self.state, "--journal", self.journal,
+                                      *record_args)[0], 0)
+        for name in ("performance", "balanced"):
+            self.ask(f"{name}\n")
+            self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                         "--journal", self.journal, "--allow", "performance", "--allow", "balanced")
+            for left in ("want-profile", "profile-set"):
+                os.unlink(os.path.join(self.handshake, left))
+        return self.run_cli("restore", "--state", self.state, "--journal", self.journal, *record_args)
+
+    def test_the_levels_take_once_steams_limit_is_off_and_it_is_on_again_after(self):
+        code, out, _ = self.a_run("--steam-cef", self.CEF)
+        self.assertEqual(code, 0, out)
+        check = self.check(self.journal)
+        self.assertEqual((check["result"], check["reason"]), ("pass", None))
+        self.assertEqual(check["metrics"], {"beforeWatts": 6, "afterWatts": 6, "levelsAsked": 2,
+                                            "levelsApplied": 2,
+                                            "seenWatts": "performance:15 balanced:10",
+                                            "steamLimit": "lifted"})
+        self.assertEqual(self.steam.profiles[0], {"enabled": True, "limit": 6})
+        self.assertEqual(self.tdp(), 6)
+        self.assertFalse(os.path.lexists(steamtdp.record_path(self.state)))
+        self.assertEqual(set(self.cefs), {self.CEF})
+
+    def test_without_the_cef_address_steam_is_left_alone(self):
+        self.a_run()
+        check = self.check(self.journal)
+        self.assertEqual(check["reason"], "level-not-applied")
+        self.assertIsNone(check["metrics"]["steamLimit"])
+        self.assertEqual(self.steam.updates, [])
+
+    def test_steam_not_answering_leaves_the_levels_unapplied_and_the_run_going(self):
+        self.steam.down = True
+        code, _, _ = self.a_run("--steam-cef", self.CEF)
+        self.assertEqual(code, 0)
+        check = self.check(self.journal)
+        self.assertEqual(check["reason"], "level-not-applied")
+        self.assertEqual(check["metrics"]["steamLimit"], "unavailable")
+
+    def test_steam_left_off_fails_the_check_and_the_restore(self):
+        self.run_cli("record", "--state", self.state, "--journal", self.journal, "--steam-cef", self.CEF)
+        self.steam.ignores_updates = True
+        code, _, err = self.run_cli("restore", "--state", self.state, "--journal", self.journal,
+                                    "--steam-cef", self.CEF)
+        self.assertEqual(code, power_profile.ERROR_EXIT)
+        self.assertIn("Steam's TDP limit was not switched on again", err)
+        self.assertTrue(os.path.lexists(steamtdp.record_path(self.state)))
+        self.assertEqual(self.check(self.journal)["reason"], "limit-not-restored")
+
+    def test_a_cleanup_puts_steams_limit_back_without_being_told_where_steam_is(self):
+        self.run_cli("record", "--state", self.state, "--steam-cef", self.CEF)
+        self.assertFalse(self.steam.profiles[0]["enabled"])
+        self.assertEqual(self.run_cli("restore", "--state", self.state)[0], 0)
+        self.assertEqual(self.steam.profiles[0], {"enabled": True, "limit": 6})
+        self.assertEqual(self.cefs[-1], steamtdp.steamcef.CEF)
 
 
 if __name__ == "__main__":

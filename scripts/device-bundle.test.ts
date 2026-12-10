@@ -97,6 +97,7 @@ describe('device-bundle', () => {
       './session.py',
       './audio.py',
       './powerprofile.py',
+      './steamtdp.py',
       './selftestrequest.py',
       './mergesummary.py',
       './payloads.py',
