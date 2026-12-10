@@ -559,6 +559,21 @@ class DeckProfileTest(unittest.TestCase):
         self.assertEqual(self.tdp(), 12)
         self.assertFalse(os.path.exists(self.state))
 
+    def test_an_owners_limit_equal_to_the_modes_is_still_owed_while_the_mode_holds(self):
+        # The owner's 6 W, a level set, then the mode: steamos-manager holds
+        # 6 W and puts the run's level back at its end.
+        self.set_world(tdp=6)
+        power_profile.record(self.power, self.state)
+        self.ask("balanced\n")
+        self.assertEqual(self.answer(), "balanced")
+        self.set_world(tdp=6, handles=1)
+        with self.assertRaises(power_profile.ProfileError):
+            power_profile.restore(self.power, self.state)
+        self.assertTrue(os.path.exists(self.state))
+        self.set_world(tdp=self.levels["balanced"])
+        self.assertEqual(power_profile.restore(self.power, self.state)["tdpWatts"], 6)
+        self.assertEqual(self.tdp(), 6)
+
     def test_a_steamos_manager_without_the_handle_list_is_read_as_before(self):
         self.set_world(tdp=12)
         self.assertIsNone(power_profile.DeckPower(os.path.join(self.bin, "missing")).download_handles())

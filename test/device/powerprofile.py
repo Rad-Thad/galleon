@@ -281,10 +281,13 @@ class DeckPower:
         """The limit to put back. One read while the download mode holds the
         limit is the mode's, not the owner's: such a record marks it, and its
         run sets nothing and puts nothing back (see put_back)."""
+        # Asked on both sides of the read, so a mode that ends between them
+        # still marks a limit that may be its own.
+        held = self.download_handles()
         watts = self.limit()
         name = next((n for n, level in self.LEVELS.items() if level == watts), "custom")
         kept = {"profile": name, "tdpWatts": watts}
-        if self.download_handles():
+        if self.download_handles() or held:
             kept["downloadMode"] = True
         return kept
 
@@ -314,13 +317,14 @@ class DeckPower:
             self.held = self.limit()
             return True
         watts = record["tdpWatts"]
-        if self.limit() == watts:
-            return True
         if self.download_handles():
-            # The mode began during the run: the set would be dropped, and the
+            # The mode began during the run: the limit read is the mode's,
+            # even when it equals the owner's, a set would be dropped, and the
             # limit steamos-manager sets at its end may be a level the run
             # set. The record stays, so a later restore puts the owner's back.
             return False
+        if self.limit() == watts:
+            return True
         self._set(watts)
         if _settles(lambda _: self.limit() == watts, None):
             return True
