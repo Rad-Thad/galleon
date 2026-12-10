@@ -137,7 +137,8 @@ describe('device-bundle: power and cleanup', () => {
       levelsApplied: 2,
       seenWatts: 'performance:15 balanced:10',
       // The fake Steam has no shared context to ask about its own limit (ADR 0032).
-      steamLimit: 'unavailable'
+      steamLimit: 'unavailable',
+      downloadHandles: 0
     })
     // Asked before the app starts and again with each level, for the profile then in force.
     assert.equal(
@@ -150,11 +151,6 @@ describe('device-bundle: power and cleanup', () => {
     const facts = readFileSync(join(results, 'logs/power-facts.txt'), 'utf8')
     assert.ok(facts.includes('== steamosctl get-tdp-limit\nTDP limit: 12\n(exit 0)'), facts)
     assert.ok(facts.includes('== steamosctl --help\n'), facts)
-    // The handles on the low-power download mode, as steamos-manager lists them.
-    assert.ok(
-      facts.includes('== steamosctl list-low-power-download-mode-handles\nsteam: 1\n(exit 0)'),
-      facts
-    )
     // What else can hold the limit, each asked with a getter only.
     for (const getter of [
       'get-tdp-limit-max',
@@ -218,6 +214,44 @@ describe('device-bundle: power and cleanup', () => {
     const check = deckPowerCheck(results)
     assert.deepEqual([check.result, check.reason], ['fail', 'limit-not-restored'])
     assert.deepEqual([check.metrics.beforeWatts, check.metrics.afterWatts], [15, 6])
+  })
+
+  test("on the Deck, Steam's low-power download mode leaves every limit alone and fails power.deck-profile as download-mode", () => {
+    // f270ea0@deck: Steam held a handle on steamos-manager's low-power
+    // download mode, which drops every set and holds the limit at 6 W.
+    const deck = fakeSteamosctl(6, undefined, 1)
+    const seen = join(mkdtempSync(join(tmpdir(), 'bundle-seen-')), 'answers')
+    const { run, results, testRoot } = runHarness(
+      unpackLikeTheBridge(built()),
+      SHA,
+      profileAskingApp(seen, ['performance', 'balanced']),
+      { PATH: `${deck}:${process.env.PATH}`, GALLEON_DEVICE_PROFILE: 'deck' }
+    )
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(readFileSync(seen, 'utf8'), 'unchanged:6W unchanged:6W')
+    const calls = readFileSync(join(deck, 'steamosctl.log'), 'utf8').split('\n')
+    assert.deepEqual(
+      calls.filter((call) => call.startsWith('set-')),
+      [],
+      'no limit is set while the mode holds it'
+    )
+    assert.ok(!existsSync(join(testRoot, 'profile.json')))
+    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+    assert.equal(summary.checks[0].id, 'harness.run')
+    assert.equal(summary.checks[0].result, 'pass', summary.checks[0].reason)
+    const log = readFileSync(join(results, 'logs/harness.log'), 'utf8')
+    assert.match(log, /low-power download mode holds the limit at 6 W, so the run sets no level/)
+    // Steam's own limit is not switched for a run that sets nothing.
+    assert.doesNotMatch(log, /Steam's TDP limit/)
+    const check = deckPowerCheck(results)
+    assert.deepEqual([check.result, check.reason], ['fail', 'download-mode'])
+    assert.equal(check.metrics.downloadHandles, 1)
+    // The handles as steamos-manager lists them, to read the check against.
+    const facts = readFileSync(join(results, 'logs/power-facts.txt'), 'utf8')
+    assert.ok(
+      facts.includes('== steamosctl list-low-power-download-mode-handles\nSteam: 1\n(exit 0)'),
+      facts
+    )
   })
 
   test('power.deck-profile is reported only on the Deck', () => {

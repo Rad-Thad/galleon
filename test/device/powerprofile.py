@@ -178,6 +178,9 @@ class Power:
             raise ProfileError("armada-power names no profile")
         return {"profile": name}
 
+    def switches(self, record):
+        return True
+
     def valid(self, record):
         return set(record) == {"profile"}
 
@@ -203,6 +206,27 @@ class DeckPower:
         self.seen = []
         # The limit something else held over the last put-back (see put_back).
         self.held = None
+        # The handles on the low-power download mode the last read found (see download_handles).
+        self.handles = None
+
+    def download_handles(self):
+        """How many handles hold steamos-manager's low-power download mode, or
+        None when it does not say.
+
+        While any is held, steamos-manager drops every set without an error
+        and holds the device's own download-mode limit, and once the last is
+        released it sets the limit it found when the mode began
+        (`TdpManagerService` in its source). Steam takes one for its
+        screen-off downloads. Only the counts are read, never the holders'
+        names.
+        """
+        try:
+            listed = _run(self.steamosctl, ["list-low-power-download-mode-handles"])
+        except ProfileError:
+            self.handles = None
+            return None
+        self.handles = sum(int(count) for count in re.findall(r":\s*(\d+)\s*$", listed, re.M))
+        return self.handles
 
     def limit(self):
         """The TDP limit in force, in watts; ProfileError when steamosctl gives none."""
@@ -238,6 +262,11 @@ class DeckPower:
         self.seen = []
         if name not in self.LEVELS:
             return False
+        if self.download_handles():
+            # A set would be dropped, and the limit the mode puts back at its
+            # end is not the run's to choose.
+            self.seen.append(self.limit())
+            return False
         self._set(self.LEVELS[name])
 
         def read_back(_):
@@ -249,14 +278,28 @@ class DeckPower:
         return _settles(read_back, name)
 
     def snapshot(self):
+        """The limit to put back. One read while the download mode holds the
+        limit is the mode's, not the owner's: such a record marks it, and its
+        run sets nothing and puts nothing back (see put_back)."""
+        # Asked on both sides of the read, so a mode that ends between them
+        # still marks a limit that may be its own.
+        held = self.download_handles()
         watts = self.limit()
         name = next((n for n, level in self.LEVELS.items() if level == watts), "custom")
-        return {"profile": name, "tdpWatts": watts}
+        kept = {"profile": name, "tdpWatts": watts}
+        if self.download_handles() or held:
+            kept["downloadMode"] = True
+        return kept
 
     def valid(self, record):
         watts = record.get("tdpWatts")
-        return (set(record) == {"profile", "tdpWatts"} and isinstance(watts, int)
-                and not isinstance(watts, bool) and watts > 0)
+        return (set(record) in ({"profile", "tdpWatts"}, {"profile", "tdpWatts", "downloadMode"})
+                and record.get("downloadMode", True) is True
+                and isinstance(watts, int) and not isinstance(watts, bool) and watts > 0)
+
+    def switches(self, record):
+        """Whether a run with this record may set a level at all."""
+        return not record.get("downloadMode")
 
     def put_back(self, record):
         """Whether the recorded limit is in force again, or something else holds one.
@@ -269,7 +312,17 @@ class DeckPower:
         force may be the run's, so its record stays.
         """
         self.held = None
+        if record.get("downloadMode"):
+            # The run set nothing, and the limit recorded was the mode's.
+            self.held = self.limit()
+            return True
         watts = record["tdpWatts"]
+        if self.download_handles():
+            # The mode began during the run: the limit read is the mode's,
+            # even when it equals the owner's, a set would be dropped, and the
+            # limit steamos-manager sets at its end may be a level the run
+            # set. The record stays, so a later restore puts the owner's back.
+            return False
         if self.limit() == watts:
             return True
         self._set(watts)
@@ -355,8 +408,8 @@ def answer(power, state_file, handshake, allowed):
     if name in allowed and os.path.lexists(state_file):
         try:
             # A record that does not read is not one to switch away from.
-            _read(power, state_file)
-            switched = power.in_force(name) or power.switch(name)
+            kept = _read(power, state_file)
+            switched = power.switches(kept) and (power.in_force(name) or power.switch(name))
         except (ProfileError, OSError, ValueError) as error:
             print(f"powerprofile.py: {error}", file=sys.stderr)
     if switched:
@@ -376,6 +429,9 @@ def restore(power, state_file):
         return None
     kept = _read(power, state_file)
     if not power.put_back(kept):
+        if getattr(power, "handles", None):
+            raise ProfileError(f"steamos-manager's low-power download mode holds the limit, so"
+                               f" {kept['profile']} cannot be put back yet; the record stays")
         raise ProfileError(f"{kept['profile']} is not in force after the switch back")
     os.unlink(state_file)
     return kept
@@ -441,6 +497,11 @@ def deck_check(noted):
     """
     asked = noted.get("asked") if isinstance(noted.get("asked"), list) else []
     before, after = noted.get("before"), noted.get("after")
+    handles = [count for count in [noted.get("downloadHandles"),
+                                   *(entry.get("downloadHandles") for entry in asked
+                                     if isinstance(entry, dict))]
+               if isinstance(count, int) and not isinstance(count, bool)]
+    held = max(handles, default=None)
     steam = noted.get("steam") if noted.get("steam") in STEAM_OUTCOMES else None
     applied = [
         entry for entry in asked
@@ -449,12 +510,16 @@ def deck_check(noted):
     ]
     if not isinstance(before, int):
         result, reason = "skip", "not-recorded"
+    elif noted.get("downloadMode") is True and noted.get("steam") != "lifted":
+        # Recorded while the download mode held the limit: nothing was set,
+        # and the limit after is whatever steamos-manager made it.
+        result, reason = "fail", "download-mode"
     elif after != before or (steam == "lifted" and noted.get("steamRestored") is not True):
         result, reason = "fail", "limit-not-restored"
     elif not asked:
         result, reason = "skip", "no-level-asked"
     elif len(applied) != len(asked):
-        result, reason = "fail", "level-not-applied"
+        result, reason = "fail", "download-mode" if held else "level-not-applied"
     else:
         result, reason = "pass", None
     return {
@@ -467,6 +532,7 @@ def deck_check(noted):
             "levelsApplied": len(applied),
             "seenWatts": _seen_watts(asked),
             "steamLimit": steam,
+            "downloadHandles": held,
         },
         "thresholds": {},
         "reason": reason,
@@ -480,6 +546,14 @@ def _steam_outcome(earlier, now):
     not answer, so a run that never read its limit is never said to have
     found none."""
     return next(outcome for outcome in ("lifted", "unavailable", now) if outcome in (earlier, now))
+
+
+def _switches(power, state_file):
+    """Whether the run's record lets it set anything; a record that does not read does not."""
+    try:
+        return power.switches(_read(power, state_file))
+    except (ProfileError, OSError, ValueError):
+        return False
 
 
 def _lift_steam(cef, state_file, journal):
@@ -531,9 +605,13 @@ def main(argv=None):
                 _write_journal(journal, {})
             kept = record(power, args.state)
             if journal:
-                _note(journal, before=kept["tdpWatts"], asked=[])
+                _note(journal, before=kept["tdpWatts"], asked=[],
+                      downloadMode=bool(kept.get("downloadMode")), downloadHandles=power.handles)
             print(f"recorded profile {kept['profile']}")
-            if args.steam_cef and isinstance(power, DeckPower):
+            if kept.get("downloadMode"):
+                print(f"steamos-manager's low-power download mode holds the limit at"
+                      f" {kept['tdpWatts']} W, so the run sets no level")
+            if args.steam_cef and isinstance(power, DeckPower) and power.switches(kept):
                 _lift_steam(args.steam_cef, args.state, journal)
         elif args.command == "answer":
             if not args.handshake:
@@ -542,9 +620,14 @@ def main(argv=None):
             wanted = _request(args.handshake) if os.path.isdir(args.handshake) else None
             # Only a run with a record to put back switches anything, Steam's limit included.
             if (wanted and args.steam_cef and isinstance(power, DeckPower)
-                    and os.path.lexists(args.state)):
+                    and os.path.lexists(args.state) and _switches(power, args.state)):
                 _lift_steam(args.steam_cef, args.state, journal)
+            if isinstance(power, DeckPower):
+                power.handles = None
             said = answer(power, args.state, args.handshake, set(args.allow))
+            if said and wanted and getattr(power, "handles", None):
+                print(f"steamos-manager's low-power download mode is held ({power.handles}"
+                      f" handle(s)), so no level was set")
             if journal and said and wanted:
                 now = _limit_or_none(power)
                 # The limit once answered ends what was seen, so a level that
@@ -552,7 +635,8 @@ def main(argv=None):
                 seen = list(power.seen)
                 if isinstance(now, int) and (not seen or seen[-1] != now):
                     seen.append(now)
-                entry = {"profile": wanted, "answer": said, "tdpWatts": now, "seen": seen}
+                entry = {"profile": wanted, "answer": said, "tdpWatts": now, "seen": seen,
+                         "downloadHandles": power.handles}
                 earlier = _journal(journal).get("asked")
                 _note(journal, asked=[*(earlier if isinstance(earlier, list) else []), entry])
             print(f"profile request answered {said}" if said else "no profile request")
@@ -579,6 +663,9 @@ def main(argv=None):
                 raise ProfileError(f"Steam's TDP limit was not switched on again: {steam_error}")
             if not kept:
                 print("nothing to restore")
+            elif kept.get("downloadMode"):
+                print(f"the run set nothing while the download mode held the limit, so nothing is"
+                      f" put back (now {power.held} W)")
             elif getattr(power, "held", None) is not None:
                 print(f"the limit is held at {power.held} W by something else, a limit no level"
                       f" sets, so nothing of the run's is left to put back")

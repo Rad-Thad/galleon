@@ -65,7 +65,8 @@ CONF = textwrap.dedent(
 
 # steamosctl as far as powerprofile.py asks it: the TDP limit lives beside it,
 # a set takes unless `stuck`, is put back to `undo` once it has been read
-# (as something else holding the limit would), and every call is logged.
+# (as something else holding the limit would), is dropped while Steam holds
+# `handles` on the low-power download mode, and every call is logged.
 FAKE_STEAMOSCTL = textwrap.dedent(
     """\
     #!{python}
@@ -77,14 +78,17 @@ FAKE_STEAMOSCTL = textwrap.dedent(
         f.write(" ".join(sys.argv[1:]) + "\\n")
     if world.get("broken"):
         sys.exit(1)
-    if sys.argv[1:] == ["get-tdp-limit"]:
+    if sys.argv[1:] == ["list-low-power-download-mode-handles"]:
+        if world.get("handles"):
+            print(f"Steam: {{world['handles']}}")
+    elif sys.argv[1:] == ["get-tdp-limit"]:
         print(f"TDP limit: {{world['tdp']}}")
         if world.get("undoing"):
             world["tdp"], world["undoing"] = world["undo"], False
             with open(os.path.join(here, "deck.json"), "w") as f:
                 json.dump(world, f)
     elif sys.argv[1] == "set-tdp-limit" and len(sys.argv) == 3:
-        if not world.get("stuck"):
+        if not world.get("stuck") and not world.get("handles"):
             world["tdp"] = int(sys.argv[2])
             world["undoing"] = "undo" in world
         with open(os.path.join(here, "deck.json"), "w") as f:
@@ -470,6 +474,122 @@ class DeckProfileTest(unittest.TestCase):
             self.set_world(tdp=stuck_after, stuck=True)
         return self.run_cli("restore", "--state", self.state, "--journal", journal)[0]
 
+    def test_a_run_recorded_in_download_mode_sets_nothing_and_puts_nothing_back(self):
+        # f270ea0@deck: Steam held one handle on the low-power download mode,
+        # and steamos-manager held its 6 W over every set.
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.set_world(tdp=6, handles=1)
+        code, out, _ = self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.assertEqual(code, 0)
+        self.assertIn("low-power download mode holds the limit at 6 W, so the run sets no level", out)
+        with open(self.state, encoding="utf-8") as handle:
+            self.assertEqual(json.load(handle), {"profile": "custom", "tdpWatts": 6, "downloadMode": True})
+        for name in ("performance", "balanced"):
+            self.ask(f"{name}\n")
+            code, out, _ = self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                                        "--journal", journal, "--allow", "performance",
+                                        "--allow", "balanced")
+            self.assertEqual(self.said(), "unchanged:6W\n")
+            for left in ("want-profile", "profile-set"):
+                os.unlink(os.path.join(self.handshake, left))
+        code, out, _ = self.run_cli("restore", "--state", self.state, "--journal", journal)
+        self.assertEqual(code, 0)
+        self.assertIn("nothing is put back (now 6 W)", out)
+        self.assertFalse(os.path.exists(self.state))
+        self.assertFalse(any(call.startswith("set-tdp-limit") for call in self.calls()))
+        check = self.check(journal)
+        self.assertEqual((check["result"], check["reason"]), ("fail", "download-mode"))
+        self.assertEqual(check["metrics"]["downloadHandles"], 1)
+        self.assertEqual(check["metrics"]["levelsApplied"], 0)
+
+    def test_the_limit_the_download_mode_puts_back_at_its_end_is_left_as_it_is(self):
+        # steamos-manager sets the limit it found once the last handle goes;
+        # a restore that set the mode's 6 W would leave the owner's Deck there.
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.set_world(tdp=6, handles=1)
+        self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.set_world(tdp=15)
+        self.ask("performance\n")
+        self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                     "--journal", journal, "--allow", "performance")
+        self.assertEqual(self.said(), "unchanged:15W\n")
+        self.assertEqual(self.run_cli("restore", "--state", self.state, "--journal", journal)[0], 0)
+        self.assertEqual(self.tdp(), 15)
+        self.assertFalse(any(call.startswith("set-tdp-limit") for call in self.calls()))
+        self.assertEqual(self.check(journal)["reason"], "download-mode")
+
+    def test_a_download_mode_held_only_once_the_app_asks_sets_nothing(self):
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.set_world(tdp=6, handles=2)
+        self.ask("performance\n")
+        code, out, _ = self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                                    "--journal", journal, "--allow", "performance")
+        self.assertIn("download mode is held (2 handle(s)), so no level was set", out)
+        self.assertEqual(self.said(), "unchanged:6W\n")
+        self.assertFalse(any(call.startswith("set-tdp-limit") for call in self.calls()))
+        os.unlink(os.path.join(self.handshake, "want-profile"))
+        os.unlink(os.path.join(self.handshake, "profile-set"))
+        # The mode ends and steamos-manager puts back the owner's limit it found.
+        self.set_world(tdp=12)
+        self.assertEqual(self.run_cli("restore", "--state", self.state, "--journal", journal)[0], 0)
+        check = self.check(journal)
+        self.assertEqual((check["result"], check["reason"]), ("fail", "download-mode"))
+        self.assertEqual(check["metrics"]["downloadHandles"], 2)
+        self.assertEqual(check["metrics"]["seenWatts"], "performance:6")
+
+    def test_a_download_mode_begun_after_a_level_took_keeps_the_record_until_it_ends(self):
+        # The mode may have found the run's level and puts it back at its end,
+        # so the owner's limit is put back only by a later restore.
+        journal = os.path.join(self.tmp.name, "deck-power.json")
+        self.run_cli("record", "--state", self.state, "--journal", journal)
+        self.ask("balanced\n")
+        self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                     "--journal", journal, "--allow", "balanced")
+        self.assertEqual(self.tdp(), self.levels["balanced"])
+        self.set_world(tdp=6, handles=1)
+        code, _, err = self.run_cli("restore", "--state", self.state, "--journal", journal)
+        self.assertEqual(code, power_profile.ERROR_EXIT)
+        self.assertIn("download mode holds the limit, so custom cannot be put back yet", err)
+        self.assertTrue(os.path.exists(self.state))
+        self.assertEqual(self.check(journal)["reason"], "limit-not-restored")
+        # Once the mode ends with the run's level, run.sh --cleanup puts the owner's back.
+        self.set_world(tdp=self.levels["balanced"])
+        self.assertEqual(self.run_cli("restore", "--state", self.state)[0], 0)
+        self.assertEqual(self.tdp(), 12)
+        self.assertFalse(os.path.exists(self.state))
+
+    def test_an_owners_limit_equal_to_the_modes_is_still_owed_while_the_mode_holds(self):
+        # The owner's 6 W, a level set, then the mode: steamos-manager holds
+        # 6 W and puts the run's level back at its end.
+        self.set_world(tdp=6)
+        power_profile.record(self.power, self.state)
+        self.ask("balanced\n")
+        self.assertEqual(self.answer(), "balanced")
+        self.set_world(tdp=6, handles=1)
+        with self.assertRaises(power_profile.ProfileError):
+            power_profile.restore(self.power, self.state)
+        self.assertTrue(os.path.exists(self.state))
+        self.set_world(tdp=self.levels["balanced"])
+        self.assertEqual(power_profile.restore(self.power, self.state)["tdpWatts"], 6)
+        self.assertEqual(self.tdp(), 6)
+
+    def test_a_steamos_manager_without_the_handle_list_is_read_as_before(self):
+        self.set_world(tdp=12)
+        self.assertIsNone(power_profile.DeckPower(os.path.join(self.bin, "missing")).download_handles())
+        power = power_profile.DeckPower(self.steamosctl)
+        self.assertEqual(power.download_handles(), 0)
+        self.set_world(tdp=12, handles=3)
+        self.assertEqual(power.download_handles(), 3)
+
+    def test_a_record_with_a_download_mode_flag_not_this_one_wrote_is_refused(self):
+        for record in ({"profile": "custom", "tdpWatts": 6, "downloadMode": False},
+                       {"profile": "custom", "tdpWatts": 6, "downloadMode": 1}):
+            with open(self.state, "w", encoding="utf-8") as handle:
+                json.dump(record, handle)
+            with self.assertRaises(power_profile.ProfileError):
+                power_profile.restore(self.power, self.state)
+
     def test_power_deck_profile_passes_when_each_level_took_and_the_limit_came_back(self):
         journal = os.path.join(self.tmp.name, "deck-power.json")
         self.assertEqual(self.a_run(journal, ["performance", "balanced"]), 0)
@@ -478,7 +598,7 @@ class DeckProfileTest(unittest.TestCase):
         self.assertEqual(check["metrics"], {"beforeWatts": 12, "afterWatts": 12, "levelsAsked": 2,
                                             "levelsApplied": 2,
                                             "seenWatts": "performance:15 balanced:10",
-                                            "steamLimit": None})
+                                            "steamLimit": None, "downloadHandles": 0})
 
     def test_power_deck_profile_shows_a_set_that_never_took(self):
         journal = os.path.join(self.tmp.name, "deck-power.json")
@@ -701,7 +821,7 @@ class SteamHeldLimitTest(unittest.TestCase):
         self.assertEqual(check["metrics"], {"beforeWatts": 6, "afterWatts": 6, "levelsAsked": 2,
                                             "levelsApplied": 2,
                                             "seenWatts": "performance:15 balanced:10",
-                                            "steamLimit": "lifted"})
+                                            "steamLimit": "lifted", "downloadHandles": 0})
         self.assertEqual(self.steam.profiles[0], {"enabled": True, "limit": 6})
         self.assertEqual(self.tdp(), 6)
         self.assertFalse(os.path.lexists(steamtdp.record_path(self.state)))
@@ -731,6 +851,16 @@ class SteamHeldLimitTest(unittest.TestCase):
         self.assertIn("Steam's TDP limit was not switched on again", err)
         self.assertTrue(os.path.lexists(steamtdp.record_path(self.state)))
         self.assertEqual(self.check(self.journal)["reason"], "limit-not-restored")
+
+    def test_steams_limit_is_left_alone_when_the_download_mode_holds_the_limit(self):
+        self.set_world(tdp=6, stuck=True, handles=1)
+        code, out, err = self.a_run("--steam-cef", self.CEF)
+        self.assertEqual(code, 0, err)
+        self.assertEqual((self.steam.updates, self.cefs), ([], []))
+        self.assertNotIn("Steam's TDP limit", out)
+        check = self.check(self.journal)
+        self.assertEqual((check["result"], check["reason"]), ("fail", "download-mode"))
+        self.assertIsNone(check["metrics"]["steamLimit"])
 
     def test_a_cleanup_puts_steams_limit_back_without_being_told_where_steam_is(self):
         self.run_cli("record", "--state", self.state, "--steam-cef", self.CEF)

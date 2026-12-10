@@ -261,6 +261,7 @@ Observed on the Deck on 2026-12-01 in a read-only survey over SSH, unless marked
 ### Power, emulators and players (Deck)
 
 - `powerprofilesctl` is absent; tuned and power-profiles-daemon are masked or inactive; the GPU's `power_dpm_force_performance_level` is `auto`. steamos-manager runs and is the way to set the Deck's power limits (M9-04) _(assumed: its interface on Bazzite is confirmed by M9-04's first run)_. Sleep targets are masked.
+- steamos-manager's low-power download mode holds the limit (f270ea0@deck; its source, MIT, `TdpManagerService` and `data/devices/steam-deck.toml`): while any handle on the mode is held, every `set-tdp-limit` is dropped and exits 0, and the limit stays at the Deck's `download_mode_limit`; once the last handle goes it sets the limit it found when the mode began. On f270ea0@deck Steam held one handle (`steamosctl list-low-power-download-mode-handles`: `Steam: 1`), the limit read 6 W with Steam's own TDP limit off, and no level took. Steam takes a handle for its screen-off downloads; when and why it took this one is not known.
 - No emulator was seen: the Flatpaks listed hold none, and Steam's library holds no games _(no full search for emulator AppImages was made)_. Installing emulators on the Deck is an owner change.
 - No mpv (neither `/usr/bin/mpv` nor the Flatpak `io.mpv.Mpv`) and no Jellyfin desktop client. The Flatpaks present include Firefox and haruna, an mpv-based player Galleon does not use.
 
