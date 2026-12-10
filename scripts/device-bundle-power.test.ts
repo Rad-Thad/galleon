@@ -135,8 +135,14 @@ describe('device-bundle: power and cleanup', () => {
       afterWatts: 12,
       levelsAsked: 2,
       levelsApplied: 2,
-      seenWatts: 'performance:15 balanced:10'
+      seenWatts: 'performance:15 balanced:10',
+      // The fake Steam has no shared context to ask about its own limit (ADR 0032).
+      steamLimit: 'unavailable'
     })
+    assert.match(
+      readFileSync(join(results, 'logs/harness.log'), 'utf8'),
+      /Steam's TDP limit: unavailable/
+    )
     // What steamos-manager offers and prints, to read the check against.
     const facts = readFileSync(join(results, 'logs/power-facts.txt'), 'utf8')
     assert.ok(facts.includes('== steamosctl get-tdp-limit\nTDP limit: 12\n(exit 0)'), facts)
@@ -216,6 +222,11 @@ describe('device-bundle: power and cleanup', () => {
     )
     assert.equal(nova.run.status, 0, nova.run.stderr)
     assert.equal(deckPowerCheck(nova.results), undefined)
+    // Steam's own limit is only the Deck's to switch.
+    assert.doesNotMatch(
+      readFileSync(join(nova.results, 'logs/harness.log'), 'utf8'),
+      /Steam's TDP limit/
+    )
   })
 
   test("a rerun of the same build that switched nothing never reports the last run's power.deck-profile", () => {

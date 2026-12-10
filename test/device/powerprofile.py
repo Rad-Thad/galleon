@@ -22,6 +22,10 @@ the recorded profile back once the app has gone.
       prints the `power.deck-profile` check from what the three above noted
       in FILE (each takes `--journal FILE` too; only the Deck's are noted)
 
+On the Deck, `record --steam-cef URL` also switches off Steam's own TDP
+limit when it holds one, so the levels can take (steamtdp.py, ADR 0032), and
+`restore` switches it on again whenever its record is there.
+
 Nothing is switched without a record to put back, so a run whose record could
 not be taken answers every request `unchanged`. The record lives where
 `run.sh --cleanup` finds it, so a stopped run's switch is undone too, and a
@@ -51,6 +55,8 @@ import stat
 import subprocess
 import sys
 import time
+
+import steamtdp
 
 ERROR_EXIT = 3
 # A hung armada-powerd or steamos-manager must not hold up the run.
@@ -422,10 +428,19 @@ def _seen_watts(asked):
     return " ".join(parts) or None
 
 
+# What record noted about Steam's own limit (steamtdp.lift), as the check reports it.
+STEAM_OUTCOMES = ("lifted", "not-held", "unavailable")
+
+
 def deck_check(noted):
-    """`power.deck-profile` from a run's journal: each level asked for applied, and the limit put back."""
+    """`power.deck-profile` from a run's journal: each level asked for applied, and the limit put back.
+
+    Steam's own limit, when the run switched it off, counts as put back only
+    once restore switched it on again.
+    """
     asked = noted.get("asked") if isinstance(noted.get("asked"), list) else []
     before, after = noted.get("before"), noted.get("after")
+    steam = noted.get("steam") if noted.get("steam") in STEAM_OUTCOMES else None
     applied = [
         entry for entry in asked
         if isinstance(entry, dict) and entry.get("answer") == entry.get("profile")
@@ -433,7 +448,7 @@ def deck_check(noted):
     ]
     if not isinstance(before, int):
         result, reason = "skip", "not-recorded"
-    elif after != before:
+    elif after != before or (steam == "lifted" and noted.get("steamRestored") is not True):
         result, reason = "fail", "limit-not-restored"
     elif not asked:
         result, reason = "skip", "no-level-asked"
@@ -450,6 +465,7 @@ def deck_check(noted):
             "levelsAsked": len(asked),
             "levelsApplied": len(applied),
             "seenWatts": _seen_watts(asked),
+            "steamLimit": steam,
         },
         "thresholds": {},
         "reason": reason,
@@ -467,6 +483,9 @@ def main(argv=None):
     parser.add_argument("--journal")
     parser.add_argument("--handshake")
     parser.add_argument("--allow", action="append", default=[])
+    # Record switches Steam's limit off only when given it; restore switches it
+    # on again whenever its record is there, at steamcef.CEF unless given another.
+    parser.add_argument("--steam-cef")
     args = parser.parse_args(argv)
     if args.command == "check":
         if not args.journal:
@@ -488,6 +507,16 @@ def main(argv=None):
             if journal:
                 _note(journal, before=kept["tdpWatts"], asked=[])
             print(f"recorded profile {kept['profile']}")
+            if args.steam_cef and isinstance(power, DeckPower):
+                try:
+                    steam = steamtdp.lift(steamtdp.SteamTdp(args.steam_cef),
+                                          steamtdp.record_path(args.state))
+                except (steamtdp.SteamTdpError, OSError, ValueError) as error:
+                    print(f"powerprofile.py: Steam's TDP limit: {error}", file=sys.stderr)
+                    steam = "unavailable"
+                if journal:
+                    _note(journal, steam=steam)
+                print(f"Steam's TDP limit: {steam}")
         elif args.command == "answer":
             if not args.handshake:
                 parser.error("answer needs --handshake")
@@ -506,11 +535,26 @@ def main(argv=None):
                 _note(journal, asked=[*(earlier if isinstance(earlier, list) else []), entry])
             print(f"profile request answered {said}" if said else "no profile request")
         else:
+            # Steam's limit first: once it is on again, the limit it holds is
+            # the one recorded before the run, and the put-back finds it there.
+            steam_error = None
+            steam_record = steamtdp.record_path(args.state)
+            if os.path.lexists(steam_record):
+                try:
+                    steamtdp.put_back(steamtdp.SteamTdp(args.steam_cef or steamtdp.steamcef.CEF),
+                                      steam_record)
+                    print("Steam's TDP limit switched on again")
+                except (steamtdp.SteamTdpError, OSError, ValueError) as error:
+                    steam_error = error
+            if journal:
+                _note(journal, steamRestored=steam_error is None and not os.path.lexists(steam_record))
             try:
                 kept = restore(power, args.state)
             finally:
                 if journal:
                     _note(journal, after=_limit_or_none(power))
+            if steam_error is not None:
+                raise ProfileError(f"Steam's TDP limit was not switched on again: {steam_error}")
             if not kept:
                 print("nothing to restore")
             elif getattr(power, "held", None) is not None:

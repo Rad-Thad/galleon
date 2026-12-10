@@ -1,6 +1,6 @@
 # 0011: Device tests run on the Deck; armadaOS is emulated in CI; the Nova runs once, at acceptance
 
-- Status: **Accepted** (2026-12-01). Decision 5 amended by [ADR 0017](0017-deck-power-levels-at-acceptance.md): G1-4 is measured at the limit Steam holds on the Deck, and the two levels once, attended, at the acceptance session.
+- Status: **Accepted** (2026-12-01). Decision 5 amended by [ADR 0017](0017-deck-power-levels-at-acceptance.md): G1-4 is measured at the limit Steam holds on the Deck, and the two levels once, attended, at the acceptance session; [ADR 0032](0032-harness-switches-steams-tdp-limit.md) measures them unattended instead.
 - Deciders: the owner, in a session on 2026-12-01.
 - Amends: [ADR 0003](0003-autonomous-verification.md) (decision 1, where the bridge runs, and decision 6, where Gate 1 is measured), [ADR 0004](0004-device-tests-any-hour.md) (the device it configures) and [ADR 0007](0007-notify-when-waiting-on-device.md) (its wording "the Nova" now means whichever device the bridge runs on).
 

@@ -1,6 +1,6 @@
 # 0017: On the Deck, G1-4 is measured at the limit Steam holds; the two levels at acceptance
 
-- Status: **Accepted** (2026-12-06).
+- Status: **Accepted** (2026-12-06). Decisions 1 and 3 superseded by [ADR 0032](0032-harness-switches-steams-tdp-limit.md): the harness switches Steam's TDP limit off for a run and back on after.
 - Deciders: the agent, adopting the safe default of [#468](https://github.com/Rad-Thad/galleon/issues/468) (its option 1) after 72 hours without an answer (CLAUDE.md, "Decisions"). The owner can reverse it, and the acceptance session re-confirms it.
 - Amends: [ADR 0011](0011-device-tests-on-the-deck.md) (decision 5, how G1-4 is measured on the Deck) and PLAN.md section 9 ("On the Deck").
 
