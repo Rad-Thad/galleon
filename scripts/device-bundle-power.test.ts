@@ -154,7 +154,8 @@ describe('device-bundle: power and cleanup', () => {
     for (const getter of [
       'get-tdp-limit-max',
       'get-gpu-performance-level',
-      'get-performance-profile'
+      'get-performance-profile',
+      'list-low-power-download-mode-handles'
     ]) {
       assert.ok(facts.includes(`== steamosctl ${getter}\n`), getter)
     }

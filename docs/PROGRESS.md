@@ -8243,3 +8243,10 @@ Lines the tooling reads (exact forms):
 - Device results: none new since 871d1ff.
 - Previous unit: #769 (M9-04: Steam's limit lifted for the profile in force once the app runs, ADR 0033), merged at 352476c5c9927e1abbef0fdfcd3c3580bb1f6ea6. Evaluator: PASS on the first review. CI: x64 9:31, arm64 1:31. M9-04 waits on the next Deck nightly: harness.log's `Steam's profile in force:` lines show which profile holds the limit.
 - Stopped: the rest is as in the 2026-12-09 23:33 UTC entry; nothing was notified.
+
+## 2026-12-10 05:34 UTC session cse_0178hDCDf1wfJdsoYQZ3tVR7 (routine run)
+
+- Device results: one new Deck run, of main after #770. No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS ca5e93700022cef383ee8a70b291fc6292d20349@deck complete
+  - The first run with ADR 0033's answer-time lift. Every time it asked, Steam named its profile in force as `game 769` with its limit off at 15 W (`steamLimit: not-held`), yet `steamosctl get-tdp-limit` and the GPU's `power1_cap` and `power2_cap` read 6 W, and each set still never took (`seenWatts` `performance:6 balanced:6 balanced:6`). So Steam's TDP setting does not hold the limit in this run. No Handheld Daemon, Decky loader or other known manager runs. `startup.cold` (6731 ms, `powersave`) and `argosy.shapes` fail as before.
+- Done in this unit, for M9-04 and #747: `logs/power-facts.txt` also holds `steamosctl list-low-power-download-mode-handles`, a getter. steamos-manager's low-power download mode (Steam's screen-off downloads) lowers the limit while any handle on it is held and leaves sets without effect, which fits a limit held at 6 W with Steam's own limit off. The next Deck run shows whether a handle is held. Test: `device-bundle-power.test.ts` asserts the getter's block (fails without the run.sh change). TESTING.md names it. check.sh: all green (with `PATH=/usr/local/bin:/usr/bin:/bin`, the session's `rm` guard aside). READY-FOR-DEVICE M9-04.
