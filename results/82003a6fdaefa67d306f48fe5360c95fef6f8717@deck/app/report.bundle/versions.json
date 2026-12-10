@@ -1,0 +1,8 @@
+{
+  "app": "0.20.0",
+  "commit": "82003a6",
+  "channel": "releases",
+  "electron": "45.6.1",
+  "chrome": "156.0.8078.129",
+  "node": "24.23.0"
+}
