@@ -8285,3 +8285,10 @@ Lines the tooling reads (exact forms):
 - Device results: none new since f270ea0.
 - Previous unit: #775 (M9-04: no Deck limit set while steamos-manager's low-power download mode holds it), merged at cf43c9e5350644093097d134485c87f1f7c50f05. Evaluator: FAIL on the first review (an owner's limit equal to the mode's 6 W was dropped from the record while a handle was still held), PASS after the fix. CI: x64 10:04, arm64 1:40 (medians 8:20 and 1:36, inside the budget). The claim taken at 07:28 UTC by cse_0178hDCC8RfV1TRNNpcay5sd had no push and was taken over under step 3.
 - Stopped: nothing else is eligible. M9-04 waits on a Deck run with no low-power download handle held (f270ea0 listed `Steam: 1`); M3-03, M6-08 and M7-12's `pads.flycast` wait on the Deck; the rest is as in the 2026-12-09 23:33 UTC entry. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-10 07:17 UTC). Notified: M9-04 waits on a Deck run without Steam's low-power download mode; bridge skip `no new nightly`.
+
+## 2026-12-10 11:35 UTC session cse_0178hDCCJpyb3twfi5gNShoD (routine run)
+
+- Device results: one new Deck run, of main after #776 (the first with #775). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 42ca2d12a5cab75a8efa071379290a7afce647fe@deck complete
+  - `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, `beforeWatts` and `afterWatts` 6): steamos-manager's low-power download mode was held for the whole run, so #775 set nothing and put nothing back, as designed. `argosy.shapes` and `startup.cold` (6712 ms, `powersave`) fail as before; `pads.flycast` passes again.
+- Stopped: the reason is the same as the 2026-12-10 10:08 UTC entry's (M9-04 waits on a Deck run with no download handle held); nothing was notified.
