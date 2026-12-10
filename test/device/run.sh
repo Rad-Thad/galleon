@@ -436,8 +436,10 @@ profile_state="$GALLEON_TEST_ROOT/profile.json"
 profile_journal="$GALLEON_TEST_DIR/deck-power.json"
 rm -f -- "$profile_journal"
 # On the Deck, Steam's own TDP limit is switched off for the run as well, or
-# no level could take over it (ADR 0032); the restore below, or --cleanup,
-# switches it on again.
+# no level could take over it (ADR 0032): before the app starts, and for the
+# profile in force whenever the app asks for a level, since Steam swaps in the
+# shortcut's own profile once it runs. The restore below, or --cleanup,
+# switches each on again.
 steam_tdp=
 if [ "${GALLEON_DEVICE_PROFILE:-}" = deck ]; then
   steam_tdp="${GALLEON_STEAM_CEF:-http://127.0.0.1:8080}"
@@ -574,7 +576,7 @@ serve_profile() {
   set --
   for name in $profiles; do set -- "$@" --allow "$name"; done
   python3 "$here/powerprofile.py" answer --state "$profile_state" --handshake "$handshake" \
-    --journal "$profile_journal" "$@" >>"$log" 2>&1 || :
+    --journal "$profile_journal" ${steam_tdp:+--steam-cef "$steam_tdp"} "$@" >>"$log" 2>&1 || :
 }
 # Once the app has asked Steam for the target (steam.launch), Steam's windows
 # are watched for the 'Launch Multiple Games' prompt and the app is told what

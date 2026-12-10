@@ -23,8 +23,9 @@ the recorded profile back once the app has gone.
       in FILE (each takes `--journal FILE` too; only the Deck's are noted)
 
 On the Deck, `record --steam-cef URL` also switches off Steam's own TDP
-limit when it holds one, so the levels can take (steamtdp.py, ADR 0032), and
-`restore` switches it on again whenever its record is there.
+limit when it holds one, so the levels can take (steamtdp.py, ADR 0032),
+`answer --steam-cef URL` does the same for the profile in force once the app
+runs, and `restore` switches each on again whenever its record is there.
 
 Nothing is switched without a record to put back, so a run whose record could
 not be taken answers every request `unchanged`. The record lives where
@@ -473,6 +474,31 @@ def deck_check(noted):
     }
 
 
+def _steam_outcome(earlier, now):
+    """What the journal says of Steam's limit over a run: lifted once any lift
+    took, since the restore then owes a put-back; unavailable once Steam did
+    not answer, so a run that never read its limit is never said to have
+    found none."""
+    return next(outcome for outcome in ("lifted", "unavailable", now) if outcome in (earlier, now))
+
+
+def _lift_steam(cef, state_file, journal):
+    """Switch Steam's limit off for the profile in force (steamtdp.lift) and note what was found."""
+    try:
+        steam, found = steamtdp.lift(steamtdp.SteamTdp(cef), steamtdp.record_path(state_file))
+        profile = steamtdp.profile_name(found["gameid"])
+        watts = "no limit set" if found["limit"] is None else f"{found['limit']} W"
+        print(f"Steam's profile in force: {profile}, limit {'on' if found['enabled'] else 'off'}"
+              f" ({watts})")
+    except (steamtdp.SteamTdpError, OSError, ValueError) as error:
+        print(f"powerprofile.py: Steam's TDP limit: {error}", file=sys.stderr)
+        steam = "unavailable"
+    if journal:
+        noted = _journal(journal)
+        _note(journal, steam=_steam_outcome(noted.get("steam"), steam))
+    print(f"Steam's TDP limit: {steam}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--armada-power", default="armada-power")
@@ -508,20 +534,16 @@ def main(argv=None):
                 _note(journal, before=kept["tdpWatts"], asked=[])
             print(f"recorded profile {kept['profile']}")
             if args.steam_cef and isinstance(power, DeckPower):
-                try:
-                    steam = steamtdp.lift(steamtdp.SteamTdp(args.steam_cef),
-                                          steamtdp.record_path(args.state))
-                except (steamtdp.SteamTdpError, OSError, ValueError) as error:
-                    print(f"powerprofile.py: Steam's TDP limit: {error}", file=sys.stderr)
-                    steam = "unavailable"
-                if journal:
-                    _note(journal, steam=steam)
-                print(f"Steam's TDP limit: {steam}")
+                _lift_steam(args.steam_cef, args.state, journal)
         elif args.command == "answer":
             if not args.handshake:
                 parser.error("answer needs --handshake")
             # Read before the answer, which leaves the request for the app to remove.
             wanted = _request(args.handshake) if os.path.isdir(args.handshake) else None
+            # Only a run with a record to put back switches anything, Steam's limit included.
+            if (wanted and args.steam_cef and isinstance(power, DeckPower)
+                    and os.path.lexists(args.state)):
+                _lift_steam(args.steam_cef, args.state, journal)
             said = answer(power, args.state, args.handshake, set(args.allow))
             if journal and said and wanted:
                 now = _limit_or_none(power)

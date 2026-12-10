@@ -8,7 +8,10 @@ harness to switch that setting off for the length of a run (ADR 0032). This
 reads Steam's performance state through its CEF debugger (steamcef.py),
 switches the limit off for the profile in force, and keeps what it found in a
 record beside the power profile's, so the run's restore, or `run.sh
---cleanup` after a stopped run, switches it on again at the same limit.
+--cleanup` after a stopped run, switches it on again at the same limit. The
+profile in force is read before the app starts and again whenever the app
+asks for a level: Steam swaps in the test shortcut's own profile once it has
+started it, and that profile's limit is the one that holds while the app runs.
 
 Every change is sent with `skip_storage_update`, so Steam applies it without
 saving it: the owner's stored setting never changes, and a Steam restart
@@ -38,6 +41,9 @@ FIELDS = {
 }
 
 RECORD = "steam-tdp.json"
+# The default profile and the test shortcut's are the ones a run meets; more
+# than a few is a record this did not write.
+MAX_PROFILES = 4
 # How long Steam is given to report its performance state once asked.
 STATE_WAIT_MS = 3000
 # A state message is a few dozen bytes; anything far larger is not one.
@@ -204,9 +210,8 @@ def _write(path, text):
     os.replace(temporary, path)
 
 
-def _read_record(path):
-    with open(path, encoding="utf-8") as handle:
-        kept = json.load(handle)
+def _entry(kept):
+    """{gameid, limit} of one recorded profile; SteamTdpError for one this did not write."""
     gameid, limit = (kept.get("gameid"), kept.get("limit")) if isinstance(kept, dict) else (None, None)
     if not (isinstance(kept, dict) and set(kept) == {"gameid", "limit"}
             and isinstance(gameid, str) and gameid.isdigit()
@@ -215,35 +220,79 @@ def _read_record(path):
     return {"gameid": int(gameid), "limit": limit}
 
 
-def lift(steam, path):
-    """Switch Steam's TDP limit off when it holds one; what happened, as a word for the journal.
+def _read_record(path):
+    """Each profile a run switched off, in the order it did.
 
-    `lifted` when it was on and is now off, with a record to put it back;
-    `not-held` when Steam holds no limit. A record already there is kept and
-    nothing is sent: it holds the owner's setting, and the one in force may be
-    a stopped run's.
+    A single `{gameid, limit}` reads as a list of one: a stopped run of an
+    earlier bundle may have left a record of that shape, and its profile is
+    put back the same way.
     """
-    if os.path.lexists(path):
-        _read_record(path)
-        return "lifted"
+    with open(path, encoding="utf-8") as handle:
+        kept = json.load(handle)
+    if isinstance(kept, dict) and set(kept) == {"profiles"}:
+        entries = kept["profiles"]
+        if not isinstance(entries, list) or not entries or len(entries) > MAX_PROFILES:
+            raise SteamTdpError("the Steam record is not one this wrote")
+        found = [_entry(entry) for entry in entries]
+        if len({entry["gameid"] for entry in found}) != len(found):
+            raise SteamTdpError("the Steam record is not one this wrote")
+        return found
+    return [_entry(kept)]
+
+
+def _write_record(path, entries):
+    _write(path, json.dumps({"profiles": [
+        {"gameid": str(entry["gameid"]), "limit": entry["limit"]} for entry in entries]}))
+
+
+def profile_name(gameid):
+    """The profile a gameid names, as the journal and the log say it."""
+    return "default" if gameid == 0 else f"game {gameid}"
+
+
+def lift(steam, path):
+    """Switch off the limit of the profile in force when Steam holds one there.
+
+    Returns (outcome, the profile in force): `lifted` when this run has a
+    limit switched off and recorded, `not-held` when it has none. It is called
+    again once the app is in front, since Steam swaps in a game's own profile
+    when its shortcut starts, and that profile's limit then holds.
+
+    A profile already recorded keeps its record, so the limit put back is
+    always the owner's: a stopped run's record may name a profile whose limit
+    Steam now shows switched off by that run. Steam shows a recorded profile's
+    limit on again only after it reloaded its settings, so it is switched off
+    again under the same record.
+    """
+    kept = _read_record(path) if os.path.lexists(path) else []
     found = steam.state()
-    if not found["enabled"]:
-        return "not-held"
-    # Recorded before the change, so a run stopped between the two still puts it back.
-    _write(path, json.dumps({"gameid": str(found["gameid"]), "limit": found["limit"]}))
-    steam.update(found["gameid"], False)
-    if steam.state()["enabled"]:
-        raise SteamTdpError("Steam's TDP limit is still on after it was switched off")
-    return "lifted"
+    if found["enabled"]:
+        if not any(entry["gameid"] == found["gameid"] for entry in kept):
+            if len(kept) >= MAX_PROFILES:
+                raise SteamTdpError("more profiles held a limit than one run switches off")
+            # Recorded before the change, so a run stopped between the two still puts it back.
+            _write_record(path, [*kept, {"gameid": found["gameid"], "limit": found["limit"]}])
+        steam.update(found["gameid"], False)
+        if steam.state()["enabled"]:
+            raise SteamTdpError("Steam's TDP limit is still on after it was switched off")
+        return "lifted", found
+    return ("lifted" if kept else "not-held"), found
 
 
 def put_back(steam, path):
-    """Switch Steam's TDP limit on again as recorded; whether there was a record to put back."""
+    """Switch each recorded limit on again; whether there was a record to put back.
+
+    Steam reports only the profile in force, so that one is read back; a
+    game's profile, out of force once the app has quit, takes the update
+    unread.
+    """
     if not os.path.lexists(path):
         return False
     kept = _read_record(path)
-    steam.update(kept["gameid"], True, kept["limit"])
-    if not steam.state()["enabled"]:
+    for entry in reversed(kept):
+        steam.update(entry["gameid"], True, entry["limit"])
+    now = steam.state()
+    if any(entry["gameid"] == now["gameid"] for entry in kept) and not now["enabled"]:
         raise SteamTdpError("Steam's TDP limit is still off after it was put back")
     os.unlink(path)
     return True

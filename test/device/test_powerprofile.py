@@ -626,16 +626,72 @@ class SteamHeldLimitTest(unittest.TestCase):
     set_world = DeckProfileTest.set_world
     tdp = DeckProfileTest.tdp
 
-    def a_run(self, *record_args):
+    def a_run(self, *record_args, started=None, quit=None):
+        """What run.sh does on the Deck; `started` and `quit` change Steam as the app starts and quits."""
         self.assertEqual(self.run_cli("record", "--state", self.state, "--journal", self.journal,
                                       *record_args)[0], 0)
+        if started:
+            started()
+        self.answers = []
         for name in ("performance", "balanced"):
             self.ask(f"{name}\n")
-            self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
-                         "--journal", self.journal, "--allow", "performance", "--allow", "balanced")
+            self.answers.append(self.run_cli(
+                "answer", "--state", self.state, "--handshake", self.handshake,
+                "--journal", self.journal, "--allow", "performance", "--allow", "balanced",
+                *record_args))
             for left in ("want-profile", "profile-set"):
                 os.unlink(os.path.join(self.handshake, left))
+        if quit:
+            quit()
         return self.run_cli("restore", "--state", self.state, "--journal", self.journal, *record_args)
+
+    SHORTCUT = 10_209_633_163_844_517_888
+
+    def shortcut_in_force(self):
+        # Steam swaps in the shortcut's own profile once it has started it, and applies its limit.
+        self.steam.gameid = self.SHORTCUT
+        held = self.steam.profiles[self.SHORTCUT]
+        self.set_world(tdp=held["limit"] if held["enabled"] else self.tdp(), stuck=held["enabled"])
+
+    def default_in_force(self):
+        self.steam.gameid = 0
+
+    def test_the_shortcuts_own_profile_is_lifted_once_the_app_asks_for_a_level(self):
+        # 871d1ff's Deck run: no limit at the library, and 6 W held by the shortcut's profile.
+        self.steam = FakeSteam(enabled=False, limit=6)
+        self.steam.profiles[self.SHORTCUT] = {"enabled": True, "limit": 6}
+        code, out, err = self.a_run("--steam-cef", self.CEF, started=self.shortcut_in_force,
+                                    quit=self.default_in_force)
+        self.assertEqual(code, 0, err)
+        check = self.check(self.journal)
+        self.assertEqual((check["result"], check["reason"]), ("pass", None))
+        self.assertEqual(check["metrics"]["seenWatts"], "performance:15 balanced:10")
+        self.assertEqual(check["metrics"]["steamLimit"], "lifted")
+        self.assertIn(f"Steam's profile in force: game {self.SHORTCUT}, limit on (6 W)",
+                      self.answers[0][1])
+        # The next level finds the shortcut's limit already off and records nothing more.
+        self.assertIn(f"Steam's profile in force: game {self.SHORTCUT}, limit off (6 W)\n"
+                      "Steam's TDP limit: lifted", self.answers[1][1])
+        self.assertEqual(self.steam.profiles, {0: {"enabled": False, "limit": 6},
+                                               self.SHORTCUT: {"enabled": True, "limit": 6}})
+        self.assertTrue(all(update["skipStorage"] == 1 for update in self.steam.updates))
+        self.assertFalse(os.path.lexists(steamtdp.record_path(self.state)))
+        self.assertEqual(self.tdp(), 6)
+
+    def test_without_the_cef_address_the_shortcuts_profile_keeps_the_levels_from_taking(self):
+        self.steam = FakeSteam(enabled=False, limit=6)
+        self.steam.profiles[self.SHORTCUT] = {"enabled": True, "limit": 6}
+        self.a_run(started=self.shortcut_in_force, quit=self.default_in_force)
+        check = self.check(self.journal)
+        self.assertEqual(check["reason"], "level-not-applied")
+        self.assertEqual(self.steam.updates, [])
+
+    def test_no_lift_is_made_for_a_request_without_a_record_to_put_back(self):
+        self.ask("performance\n")
+        self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                     "--journal", self.journal, "--allow", "performance", "--steam-cef", self.CEF)
+        self.assertEqual((self.steam.updates, self.cefs), ([], []))
+        self.assertFalse(os.path.lexists(steamtdp.record_path(self.state)))
 
     def test_the_levels_take_once_steams_limit_is_off_and_it_is_on_again_after(self):
         code, out, _ = self.a_run("--steam-cef", self.CEF)

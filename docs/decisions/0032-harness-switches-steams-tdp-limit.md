@@ -1,6 +1,6 @@
 # 0032: The Deck's harness switches Steam's TDP limit off for a run and back on after
 
-- Status: **Accepted** (2026-12-10).
+- Status: **Accepted** (2026-12-10). Decision 1 amended by [ADR 0033](0033-steam-tdp-lifted-for-the-profile-in-force.md): the limit is also lifted for the profile in force each time the app asks for a level.
 - Deciders: the owner, in a Claude Code session on 2026-12-10: "the deck is available for testing at anytime, and I give the harness permission to change the power limit its not that big of a deal".
 - Supersedes: decisions 1 and 3 of [ADR 0017](0017-deck-power-levels-at-acceptance.md). Decision 2 (G1-4 at the limit Steam holds) stays as the fallback for a run where the switch could not be made.
 - Amends: rail 6 in CLAUDE.md and decision 5 of [ADR 0012](0012-deck-bridge-any-hour-never-in-the-way.md) ("Steam is left alone beyond the test shortcuts"), for this one setting.

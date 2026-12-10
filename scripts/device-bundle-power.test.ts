@@ -139,9 +139,12 @@ describe('device-bundle: power and cleanup', () => {
       // The fake Steam has no shared context to ask about its own limit (ADR 0032).
       steamLimit: 'unavailable'
     })
-    assert.match(
-      readFileSync(join(results, 'logs/harness.log'), 'utf8'),
-      /Steam's TDP limit: unavailable/
+    // Asked before the app starts and again with each level, for the profile then in force.
+    assert.equal(
+      readFileSync(join(results, 'logs/harness.log'), 'utf8').match(
+        /Steam's TDP limit: unavailable/g
+      )?.length,
+      3
     )
     // What steamos-manager offers and prints, to read the check against.
     const facts = readFileSync(join(results, 'logs/power-facts.txt'), 'utf8')
