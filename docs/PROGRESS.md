@@ -8333,4 +8333,5 @@ Lines the tooling reads (exact forms):
 - Device results: one new Deck run, of main after #782. No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
   - DEVICE-RESULTS 1f387c305b7d52f7dd317d7db92583d5da7edc66@deck complete
   - The same results as 0401f75's run: `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after), so nothing was set or put back; `argosy.shapes` and `startup.cold` (6232 ms, `powersave`) fail as before; `download.progress` passes.
+- PR #783's first x64 leg failed only the pull-request body check (no `Feature:` line); the body was fixed and this line is the push that proves it. Evaluator: PASS (every check's result and reason identical to 0401f75's run).
 - Stopped: the reason is the same as the 2026-12-10 10:08 UTC entry's (M9-04 waits on a Deck run with no download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-10 18:17 UTC). Nothing was notified.
