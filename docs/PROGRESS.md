@@ -8263,3 +8263,10 @@ Lines the tooling reads (exact forms):
 - Previous unit: #772 (Dependabot's actions group with the labeler's v7 inputs; #768 closed in its favour), merged at 214db47dbc6a8afd3db89ee9160c70afa08e8c61. Evaluator: PASS on the first review. CI: x64 8:09, arm64 1:22.
 - Dependabot's #766 (oxlint 1.96.0, prettier 3.10.2, release-it 21.2.0; dev only) and #767 (lucide-react 1.88.0, ISC) merged as they stood at b5059751d99a153ce77dd3ee1c2a9c64ba542215 and 7f90261afad5d1c5a34d75d48fceea1f8a8af5ec: both legs green, evaluator PASS on each, no version recorded in DEPENDENCIES.md.
 - Done in this unit: Dependabot's Electron group (#765), 45.5.0 to 45.6.1, on this branch so THIRD_PARTY.md moves with it. The Deck's baseline on 45.5.0 is ca5e937's complete run. 45.6.1's `LICENSES.chromium.html` still gives FFmpeg as LGPL v2.1 or later, and its distribution adds no shared library. It is built on Chromium 156.0.8078.129 (Electron's `DEPS` at v45.6.1), whose `DEPS` pins FFmpeg at the same `9db86ce5b5b454dfc96c435f9f0723012980c37f`; THIRD_PARTY.md's worked example says so. A patch release, so no shots are needed (MAINTENANCE.md, Electron updates, step 7). check.sh: all green with `PATH=/usr/local/bin:/usr/bin:/bin` (the session's `rm` guard otherwise fails `test:install`).
+
+## 2026-12-10 06:36 UTC session cse_0178hDCDf1wfJdsoYQZ3tVR7 (routine run)
+
+- Device results: none new since ca5e937.
+- Previous unit: #773 (Dependabot's Electron group, #765 closed in its favour), merged at 70b21e50a495720b724dcdb0ecdacbbbd872d9a8. Evaluator: PASS on the first review. CI: x64 8:26, arm64 1:50.
+  - ELECTRON 45.5.0 -> 45.6.1 merged at 70b21e50a495720b724dcdb0ecdacbbbd872d9a8, waiting for device
+- Stopped: the rest is as in the 2026-12-09 23:33 UTC entry, with M9-04 waiting on the next Deck nightly's low-power download handle list (#771); nothing was notified.
