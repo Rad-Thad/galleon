@@ -8220,3 +8220,9 @@ Lines the tooling reads (exact forms):
 - Done in this unit, for M9-04 and #747: `test/device/steamtdp.py` reads Steam's performance state through its CEF debugger and, when Steam holds a TDP limit, switches it off unsaved (`skip_storage_update`), recording the profile and limit in `steam-tdp.json` beside the power profile's record. `powerprofile.py record --steam-cef` (run.sh passes it on the Deck only) lifts it before the app starts; `restore` (also from `--cleanup`) switches it on again first. `power.deck-profile` gains a `steamLimit` metric and fails `limit-not-restored` when Steam's limit was lifted and not put back.
 - Tests: `test_steamtdp.py` (the messages, lift and put-back against a fake Steam, refused records); `test_powerprofile.py`'s `SteamHeldLimitTest` (a Deck run with Steam holding 6 W passes `power.deck-profile` with `steamLimit: lifted` and ends with Steam's limit on at 6 W; without `--steam-cef` nothing is sent; Steam not answering leaves `unavailable`; Steam ignoring the put-back fails the restore and the check; a cleanup puts it back). `device-bundle-power.test.ts`: run.sh passes the address only on the Deck.
 - The CEF calls are proven only against a fake Steam. The next Deck nightly shows whether Steam accepts them: `steamLimit` in `power.deck-profile`, and harness.log names what failed. READY-FOR-DEVICE M9-04.
+
+## 2026-12-10 02:45 UTC session cse_0178hDCBhMXU5AjrEm83v5zZ (owner request)
+
+- Device results: none new since b4e7953.
+- Previous unit: #763 (M9-04: Steam's TDP limit switched off for a Deck run and back on after, ADR 0032), merged at c5ddfce18c7db1e575be28d75b95c595f77eb9e1. Evaluator: PASS on the first review; two of its notes were fixed before the push (ADR 0032 quotes the owner verbatim; `STATE_JS` reads a typed array's own view). CI: x64 8:24, arm64 1:48. M9-04 waits on the next Deck nightly.
+- Stopped: the rest is as in the 2026-12-09 23:33 UTC entry; nothing was notified.
