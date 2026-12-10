@@ -8200,3 +8200,10 @@ Lines the tooling reads (exact forms):
 - Device results: none new since 4780f6e.
 - Previous unit: #759 (the Deck's run of 4780f6e ingested), merged at b4e795381e496877388326b8406420df6dd351ca. Evaluator: PASS on the first review. CI: the first run failed only features-check (the entry was dated after the run); after the fix, x64 8:50, arm64 1:10.
 - Stopped for the same reason as the 2026-12-09 23:33 UTC entry; nothing was notified.
+
+## 2026-12-10 01:27 UTC session cse_0178hDCBhMXU5AjrEm83v5zZ (routine run)
+
+- Device results: one new Deck run, of main after #759. No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS b4e795381e496877388326b8406420df6dd351ca@deck complete
+  - Every check has the same result and reason as 4780f6e's run: `grid.scroll@held` passes (p95 16.8 ms against ADR 0030's 16.8, 1.2% dropped); `power.deck-profile` fails `level-not-applied` (`performance:6 balanced:6 balanced:6`, Steam holding its own TDP setting, ADR 0017), so M9-04 stays `passes: false` and #747 stays open; `startup.cold` fails `over-threshold` (6600 ms against 4000, `powersave` governor).
+- Stopped for the same reason as the 2026-12-09 23:33 UTC entry; nothing was notified.
