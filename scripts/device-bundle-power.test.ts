@@ -150,6 +150,11 @@ describe('device-bundle: power and cleanup', () => {
     const facts = readFileSync(join(results, 'logs/power-facts.txt'), 'utf8')
     assert.ok(facts.includes('== steamosctl get-tdp-limit\nTDP limit: 12\n(exit 0)'), facts)
     assert.ok(facts.includes('== steamosctl --help\n'), facts)
+    // The handles on the low-power download mode, as steamos-manager lists them.
+    assert.ok(
+      facts.includes('== steamosctl list-low-power-download-mode-handles\nsteam: 1\n(exit 0)'),
+      facts
+    )
     // What else can hold the limit, each asked with a getter only.
     for (const getter of [
       'get-tdp-limit-max',

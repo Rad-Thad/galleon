@@ -267,6 +267,7 @@ export function fakeSteamosctl(watts = 12, held?: { heldAfter: number; heldWatts
       'd=$(dirname "$0")\n' +
       'echo "$*" >>"$d/steamosctl.log"\n' +
       'if [ "$*" = get-tdp-limit ]; then echo "TDP limit: $(cat "$d/tdp")"\n' +
+      'elif [ "$*" = list-low-power-download-mode-handles ]; then echo "steam: 1"\n' +
       'elif [ "$1" = set-tdp-limit ] && [ $# = 2 ]; then\n' +
       '  if [ -f "$d/held" ]; then\n' +
       '    read -r after watts <"$d/held"\n' +
