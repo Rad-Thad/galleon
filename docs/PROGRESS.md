@@ -8186,3 +8186,11 @@ Lines the tooling reads (exact forms):
 - Device results: none new since bd644dc.
 - Previous unit: #757 (#702's answer, ADR 0031), merged at 8741474a9360492944414e25986c2d0d394b7430; #702 closed. Evaluator: PASS on the first review. CI: x64 8:58, arm64 1:51.
 - Stopped: nothing else is eligible. M3-03, M6-08 and M7-12's `pads.flycast` wait on the Deck. M7-12's BigPEmu reading still cannot be fetched (HTTP 409). M9-02 waits on M1-23, M6-07 and M3-08's scenarios; M9-04 on a Deck run that passes `power.deck-profile` (#747). M3-01 and M3-02 wait on the acceptance session, the armadaOS-only features on the Nova's acceptance run, and M4 and M9's screens on Gate 1. No `needs-human` decision is waiting. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-09 22:20 UTC). Nothing was notified: the reason is the same as the last `Notified:` line's.
+
+## 2026-12-10 00:40 UTC session cse_0178hDCAGJcbXWXS7Lxm9kkL (routine run)
+
+- Device results: one new Deck run, of main after #758. No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 4780f6ee7084abd1c0d6c8727ed4c75b8d48a293@deck complete
+  - `grid.scroll@held` passes for the first time on the Deck, judged by ADR 0030's limit: p95 16.8 ms against 16.8 (one refresh of the 59.86 Hz display), 0.8% dropped against 5%. It is Gate 1 data, not a feature's check; Gate 1 (M1-20) still waits on features that have not passed.
+  - `power.deck-profile` still fails `level-not-applied` (`performance:6 balanced:6 balanced:6`, Steam holding its own TDP setting, ADR 0017), so M9-04 stays `passes: false` and #747 stays open. `startup.cold` fails `over-threshold` (6797 ms against 4000, `powersave` governor) as in bd644dc's run.
+- Stopped for the same reason as the 2026-12-09 23:33 UTC entry; nothing was notified.
