@@ -507,11 +507,14 @@ fact_steamosctl() {
   fact_command status
   # On the Deck, what steamos-manager offers and the limit as it prints it, so
   # a power.deck-profile result can be read against the real subcommands,
-  # and what else steamos-manager says can hold the limit. Getters only.
+  # and what else steamos-manager says can hold the limit: its low-power
+  # download mode may lower the limit while a handle on it is held, whatever
+  # Steam's own setting says (unconfirmed; the handles listed tell). Getters only.
   fact_steamosctl --help
   for getter in get-tdp-limit get-tdp-limit-min get-tdp-limit-max \
     get-gpu-performance-level get-available-performance-profiles \
-    get-performance-profile suggested-default-performance-profile; do
+    get-performance-profile suggested-default-performance-profile \
+    list-low-power-download-mode-handles; do
     fact_steamosctl "$getter"
   done
   # The GPU's own power caps, which steamos-manager's limit stands for, read
