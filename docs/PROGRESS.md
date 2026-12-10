@@ -8292,3 +8292,10 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS 42ca2d12a5cab75a8efa071379290a7afce647fe@deck complete
   - `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, `beforeWatts` and `afterWatts` 6): steamos-manager's low-power download mode was held for the whole run, so #775 set nothing and put nothing back, as designed. `argosy.shapes` and `startup.cold` (6712 ms, `powersave`) fail as before; `pads.flycast` passes again.
 - Stopped: the reason is the same as the 2026-12-10 10:08 UTC entry's (M9-04 waits on a Deck run with no download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-10 11:15 UTC). Nothing was notified.
+
+## 2026-12-10 13:27 UTC session cse_0178hDCCVjKmTvtynN6qbUSP (routine run)
+
+- Device results: one new Deck run, of main after #777. No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS f097bad4c1e04919cee5314218ba3cd2ae91c2a8@deck complete
+  - The same results as 42ca2d1's run but one: `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after; the power facts list `Steam: 1`), so nothing was set or put back; `argosy.shapes` and `startup.cold` (6323 ms, `powersave`) fail as before; `download.progress` skips `network-unsteady` where 42ca2d1's passed (a skip, not a regression).
+- Stopped: the reason is the same as the 2026-12-10 10:08 UTC entry's (M9-04 waits on a Deck run with no download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-10 13:18 UTC). Nothing was notified.
