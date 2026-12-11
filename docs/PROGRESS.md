@@ -8473,3 +8473,4 @@ Lines the tooling reads (exact forms):
 
 - Device results: none new since 4e48d59's run.
 - Stopped: nothing else is eligible. M0-21's regression fix (#802, #801) waits on a Deck run that takes every shot; M9-04 waits on a Deck run with no low-power download handle held; the rest is as in the 2026-12-10 10:08 UTC entry. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-11 14:16 UTC). Notified: M0-21's fix and M9-04 wait on the Deck's next nightly run; bridge skip `no new nightly`.
+- CI (#803): the first push's x64 leg failed only the PR body check (no `Feature:` line; the body was fixed); arm64 passed.
