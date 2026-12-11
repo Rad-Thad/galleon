@@ -8370,3 +8370,10 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS 33bef1e7f6348b38bc40e1be8c122e2e67e8f1f8@deck complete
   - The same results as 65e9443's run: `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after), so nothing was set or put back; `argosy.shapes` and `startup.cold` (6254 ms, `powersave`) fail as before; `download.progress` passes.
 - Stopped: the reason is the same as the 2026-12-10 10:08 UTC entry's (M9-04 waits on a Deck run with no download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-10 23:16 UTC). Nothing was notified.
+
+## 2026-12-11 00:30 UTC session cse_0178hDCC2YwVjRA8CxX1C2i1 (routine run)
+
+- Device results: one new Deck run, of main after #788. No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 59149c651bafeceb135a02d9ec9c4d866504e8b3@deck complete
+  - The same results as 33bef1e's run: `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after), so nothing was set or put back; `argosy.shapes` and `startup.cold` (6727 ms, `powersave`) fail as before; `download.progress` passes.
+- Stopped: the reason is the same as the 2026-12-10 10:08 UTC entry's (M9-04 waits on a Deck run with no download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-11 00:10 UTC). Nothing was notified.
