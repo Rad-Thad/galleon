@@ -201,11 +201,13 @@ export function BiosScreen(): JSX.Element {
     )
   }
 
+  // What the report waits on is the server: its platforms, then each one's
+  // firmware, one request per platform.
   if (!report) {
     return (
       <div className="content">
         <PageTitle icon="bios">{t('nav.bios')}</PageTitle>
-        <Spinner />
+        <Spinner onServer />
       </div>
     )
   }

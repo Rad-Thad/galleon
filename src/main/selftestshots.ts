@@ -47,7 +47,7 @@ export const SHOT_MISSING = {
 /**
  * Why a screen was not reached, appended to `SHOT_MISSING.notReached`. A
  * screen still behind its spinner waits on an answer (the server's, for the
- * Emulators screen's platforms); one never drawn, or a page that stopped
+ * Emulators screen's platforms and the BIOS screen's report); one never drawn, or a page that stopped
  * answering, does not, and the fix differs. The run's app log is bundled
  * before the shots, so the entry is the only place this is read.
  */

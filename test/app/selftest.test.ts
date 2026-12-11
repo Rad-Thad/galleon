@@ -167,6 +167,30 @@ test('a server slow to list its platforms still gets the Emulators shot, noted a
   }
 })
 
+test('a server slow to list its platforms still gets the BIOS shot, noted as waiting on it', async () => {
+  const server = await startFakeRomm()
+  try {
+    // The BIOS screen draws nothing but its spinner until the server has
+    // listed its platforms and their firmware.
+    server.slowPlatformListings(SCREEN_TIMEOUT_MS + 5_000)
+    const { code, results } = await runWithRequest(
+      { ...REQUEST, checks: [RUN_CHECKS.complete], screenshots: ['bios'] },
+      server
+    )
+    assert.equal(code, 0)
+    const summary = JSON.parse(readFileSync(join(results, SUMMARY_FILE), 'utf8')) as Summary
+    assert.deepEqual(summaryErrors(summary), [])
+    assert.deepEqual(summary.notes, [`screenshot bios:${WAITING_ON_SERVER}`])
+    const complete = summary.checks.find((c) => c.id === RUN_CHECKS.complete)
+    assert.equal(complete?.result, 'pass', JSON.stringify(complete))
+    assert.deepEqual(complete.evidence, ['shots/bios.png'])
+    const png = readFileSync(join(results, 'shots/bios.png'))
+    assert.equal(png.subarray(1, 4).toString(), 'PNG')
+  } finally {
+    await server.close()
+  }
+})
+
 test("signed in, the requested screens are captured into shots/, and the library's are not", async () => {
   const server = await startFakeRomm()
   try {
