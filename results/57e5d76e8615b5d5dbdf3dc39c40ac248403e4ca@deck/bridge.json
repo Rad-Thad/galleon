@@ -5,24 +5,24 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-06T16:11:18Z",
+  "finishedAt": "2026-12-11T11:20:32Z",
   "preconditions": {
-    "freeMb": 393667,
+    "freeMb": 389392,
     "power": {
       "acOnline": true,
-      "batteryPct": 99,
+      "batteryPct": 98,
       "batteryStatus": "Not charging"
     }
   },
   "run": {
     "abortedByInput": false,
     "exitCode": 0,
-    "seconds": 327,
+    "seconds": 454,
     "timedOut": false
   },
   "sanitizer": {
     "dropped": [],
     "withheld": []
   },
-  "startedAt": "2026-12-06T16:05:51Z"
+  "startedAt": "2026-12-11T11:12:57Z"
 }
