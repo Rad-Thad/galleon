@@ -10,9 +10,9 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-11T00:10:51Z",
-  "path": "results/59149c651bafeceb135a02d9ec9c4d866504e8b3@deck/summary.json",
-  "runSeconds": 463,
-  "sha": "59149c651bafeceb135a02d9ec9c4d866504e8b3",
+  "finishedAt": "2026-12-11T01:19:41Z",
+  "path": "results/c0624273b97f59ea33396ba451adb8b32112956c@deck/summary.json",
+  "runSeconds": 453,
+  "sha": "c0624273b97f59ea33396ba451adb8b32112956c",
   "status": "complete"
 }
