@@ -8456,3 +8456,15 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS f26fd20044e7de3cfd62e97378e76b0a4255b077@deck complete
   - The same results as 57e5d76's run: `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after), so nothing was set or put back; `argosy.shapes` and `startup.cold` (6550 ms, `powersave`) fail as before; `download.progress` passes.
 - Stopped: the reason is the same as the 2026-12-10 10:08 UTC entry's (M9-04 waits on a Deck run with no download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-11 12:16 UTC). Nothing was notified.
+
+## 2026-12-11 14:33 UTC session cse_0178hDCCH7HhmV5kYQwErkdP (routine run)
+
+- Device results: one new Deck run, of main after #800. No safety failures.
+  - DEVICE-RESULTS 4e48d5921c4679934950292ecf590c986c0f78e9@deck complete
+  - Regression: `selftest.complete` fails as `screenshots-missing`; the note is `screenshot bios:screen-not-reached:still-loading`. 4e48d59 is a docs-only change from f26fd20, whose run took every shot, so the device's server latency is the cause. M0-21 goes back to `passes: false` (`device-results.mjs --apply`), regression issue #801. The rest as f26fd20's run: `power.deck-profile` fails as `download-mode`; `argosy.shapes` and `startup.cold` (6286 ms, `powersave`) fail as before; `download.progress` passes.
+- Worked on: the M0-21 regression (#801), this PR. The BIOS screen draws only its title and a spinner until the server has listed its platforms and each one's firmware, so a slow server cost its shot, as #542's did the Emulators one.
+- Result: the BIOS screen's loading spinner carries `WAITS_ON_SERVER` (`<Spinner onServer />`), so the shot is taken with it and the notes say `screenshot bios:waiting-on-server`; a screen's own spinners still make it `still-loading`.
+- Evidence: test:app "a server slow to list its platforms still gets the BIOS shot, noted as waiting on it" (the platform listing answers after the whole wait) failed before the fix with `screenshot bios:screen-not-reached:still-loading`, the Deck's note, and passes after; `test/app/selftest.test.ts` 26/26.
+- Evaluator: PASS (the mark is honest: by the shots, `ensureEmulators` is cached and the disk half is a few `readdir`s, so the wait is the server; no timeout changed; comments state why).
+- Device / acceptance: M0-21 `passes: false` until a Deck run takes every shot again.
+- Next: M9-04 waits on a Deck run with no download handle held; then the next eligible unit.
