@@ -4,11 +4,12 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "lastPublished": "2026-12-08T19:04:52Z",
-  "lastSeen": "2026-12-09T16:08:16Z",
+  "lastPublished": "2026-12-09T16:08:18Z",
+  "lastSeen": "2026-12-11T07:01:00Z",
   "lastSkip": "no new nightly",
-  "lastTested": "21e6ff78317da3af4275b49f22ec7905e9923eb3",
+  "lastTested": "e52d7225e4a4ff91112bdfc859dbc458b1395c40",
   "skipReasons": {
-    "no new nightly": 8
+    "nightly is missing Galleon-x86_64.AppImage": 1,
+    "no new nightly": 7
   }
 }
