@@ -11,6 +11,24 @@
       "machine": "x86_64",
       "profile": "deck"
     },
+    "finishedAt": "2026-12-12T18:19:38Z",
+    "path": "results/4c1d366618c81da89f43e1fc43dc957497a600c6@deck/summary.json",
+    "runSeconds": 457,
+    "sha": "4c1d366618c81da89f43e1fc43dc957497a600c6",
+    "status": "complete"
+  },
+  {
+    "bridgeVersion": 4,
+    "counts": {
+      "error": 0,
+      "fail": 3,
+      "pass": 39,
+      "skip": 14
+    },
+    "device": {
+      "machine": "x86_64",
+      "profile": "deck"
+    },
     "finishedAt": "2026-12-12T17:14:39Z",
     "path": "results/92d9d00b6aa18766e25f059b6cc114ad381d5327@deck/summary.json",
     "runSeconds": 472,
@@ -3467,20 +3485,6 @@
     "path": "results/25ca68c80a0813c31cd24e345c86f86f4c12dbf1/summary.json",
     "runSeconds": 0,
     "sha": "25ca68c80a0813c31cd24e345c86f86f4c12dbf1",
-    "status": "complete"
-  },
-  {
-    "bridgeVersion": 1,
-    "counts": {
-      "error": 0,
-      "fail": 0,
-      "pass": 1,
-      "skip": 0
-    },
-    "finishedAt": "2026-10-09T17:08:03Z",
-    "path": "results/32e6fd3c2490e5637a7a6961f1e506eb3c73d8ca/summary.json",
-    "runSeconds": 0,
-    "sha": "32e6fd3c2490e5637a7a6961f1e506eb3c73d8ca",
     "status": "complete"
   }
 ]
