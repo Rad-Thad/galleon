@@ -8650,3 +8650,4 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS 5afe0a65829fe457e13cda38cdfefb4ecdfa4f34@deck complete
   - The same results as fc845df's run: `selftest.complete` passes (every shot taken); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after), so nothing was set or put back; `argosy.shapes` and `startup.cold` (6571 ms, `powersave`) fail as before; `download.progress` passes.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-12 16:12 UTC). Nothing was notified.
+- CI: the first push's x64 leg failed only `Check the pull-request body`, because the body had no `Feature:` line; the body now carries `Feature: none (…)` and this line's push reruns both legs.
