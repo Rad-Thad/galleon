@@ -8,7 +8,7 @@
 powersave
 
 == /sys/devices/system/cpu/cpufreq/policy7/scaling_cur_freq
-1549560
+2849743
 
 == /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq
 3501250
@@ -205,7 +205,7 @@ Options:
   -V, --version  Print version
 (exit 0)
 == steamosctl get-tdp-limit
-TDP limit: 15
+TDP limit: 6
 (exit 0)
 == steamosctl get-tdp-limit-min
 TDP limit min: 3
@@ -234,8 +234,11 @@ Error: org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steam
 Caused by:
     org.freedesktop.DBus.Error.UnknownInterface: Unknown interface 'com.steampowered.SteamOSManager1.PerformanceProfile1'
 (exit 1)
+== steamosctl list-low-power-download-mode-handles
+Steam: 1
+(exit 0)
 == /sys/class/hwmon/hwmon4/power1_cap
-15000000
+6000000
 
 == /sys/class/hwmon/hwmon4/power1_cap_min
 0
@@ -244,7 +247,7 @@ Caused by:
 29000000
 
 == /sys/class/hwmon/hwmon4/power2_cap
-15000000
+6000000
 
 == /sys/class/hwmon/hwmon4/power2_cap_max
 30000000
