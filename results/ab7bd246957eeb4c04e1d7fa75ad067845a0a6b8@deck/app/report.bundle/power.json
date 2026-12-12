@@ -1,6 +1,6 @@
 {
   "cpuGovernor": "powersave",
-  "cpuCurKHz": 2675231,
+  "cpuCurKHz": 2582212,
   "cpuMaxKHz": 3501250,
   "gpuGovernor": "unknown",
   "gpuCurHz": null,
