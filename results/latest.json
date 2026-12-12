@@ -3,16 +3,16 @@
   "counts": {
     "error": 0,
     "fail": 3,
-    "pass": 38,
-    "skip": 15
+    "pass": 39,
+    "skip": 14
   },
   "device": {
     "machine": "x86_64",
     "profile": "deck"
   },
-  "finishedAt": "2026-12-12T10:11:32Z",
-  "path": "results/462cbcb757a6269b30d20e0fd153d4e49a9254d8@deck/summary.json",
-  "runSeconds": 456,
-  "sha": "462cbcb757a6269b30d20e0fd153d4e49a9254d8",
+  "finishedAt": "2026-12-12T11:14:30Z",
+  "path": "results/ef9ef8b17709d7e6e71fda31ad5fb65289f345c7@deck/summary.json",
+  "runSeconds": 469,
+  "sha": "ef9ef8b17709d7e6e71fda31ad5fb65289f345c7",
   "status": "complete"
 }
