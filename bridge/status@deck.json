@@ -4,10 +4,10 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "lastPublished": "2026-12-11T07:01:02Z",
-  "lastSeen": "2026-12-12T19:00:03Z",
+  "lastPublished": "2026-12-12T19:00:05Z",
+  "lastSeen": "2026-12-13T15:03:37Z",
   "lastSkip": "no new nightly",
-  "lastTested": "4c1d366618c81da89f43e1fc43dc957497a600c6",
+  "lastTested": "31b9e06e3082a1ca6e2f9c7a2b87ce054aa4db9e",
   "skipReasons": {
     "no new nightly": 3
   }
