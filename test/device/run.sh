@@ -544,6 +544,9 @@ fact_steamosctl() {
 START_WAIT_SECONDS=${GALLEON_START_WAIT_SECONDS:-60}
 STOP_WAIT_SECONDS=${GALLEON_STOP_WAIT_SECONDS:-30}
 LIBRARY_WAIT_SECONDS=${GALLEON_LIBRARY_WAIT_SECONDS:-60}
+# The least the library is waited for once asked, however long Steam took to
+# leave the game's screen.
+LIBRARY_ASK_SECONDS=${GALLEON_LIBRARY_ASK_SECONDS:-10}
 READY_WAIT_SECONDS=${GALLEON_READY_WAIT_SECONDS:-30}
 # How often the waits below look again; tests look more often.
 POLL_SECONDS=${GALLEON_POLL_SECONDS:-1}
@@ -750,15 +753,20 @@ echo "app: $app_note" >>"$log"
 # A game that quits leaves Steam on its page, so once the app has run Steam
 # is sent back to its library (PLAN.md 5.3 step 11), the screen the bridge
 # leaves the device at. Where Steam is comes from its debugger's window
-# list, which only looks.
+# list, which only looks. Steam's own move from the running game's screen to
+# its page can undo a library asked for before it, so the ask waits for that
+# move (steamcef.settled), within the same wait as the library.
 steam_library() {
   python3 "$here/steamcef.py" ${GALLEON_STEAM_CEF:+--cef "$GALLEON_STEAM_CEF"} \
-    library --wait "$1" >>"$log" 2>&1
+    library --wait "$@" >>"$log" 2>&1
 }
 at_library=1
-if [ -n "$app_ran" ] && ! steam_library 0; then
+library_by=$(($(date +%s) + LIBRARY_WAIT_SECONDS))
+if [ -n "$app_ran" ] && ! steam_library "$LIBRARY_WAIT_SECONDS" --settle; then
   timeout "$START_WAIT_SECONDS" steam "steam://open/games" </dev/null >>"$log" 2>&1
-  steam_library "$LIBRARY_WAIT_SECONDS" || at_library=
+  library_left=$((library_by - $(date +%s)))
+  [ "$library_left" -ge "$LIBRARY_ASK_SECONDS" ] || library_left=$LIBRARY_ASK_SECONDS
+  steam_library "$library_left" || at_library=
 fi
 
 # The screen is handed back once the app has quit, before the sound, which

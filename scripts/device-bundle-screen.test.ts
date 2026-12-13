@@ -220,7 +220,7 @@ describe('device-bundle: screen, sound and start', () => {
       unpackLikeTheBridge(built()),
       SHA,
       selfTestApp(),
-      { GALLEON_LIBRARY_WAIT_SECONDS: '1' },
+      { GALLEON_LIBRARY_WAIT_SECONDS: '1', GALLEON_LIBRARY_ASK_SECONDS: '1' },
       session
     )
     assert.equal(run.status, 0, run.stderr)
@@ -234,6 +234,28 @@ describe('device-bundle: screen, sound and start', () => {
     assert.match(
       readFileSync(join(results, 'logs/harness.log'), 'utf8'),
       /"route": "\/library\/app\/3060399406", "library": false/
+    )
+  })
+
+  test('run.sh asks for the library only once Steam has left the quitting game', () => {
+    // Device run 81bf90e: Steam still showed the running game's screen when
+    // the library was asked for, then moved to the game's page and stayed.
+    const session = fakeSession()
+    writeFileSync(join(session, 'steam.closing'), '2')
+    const { run, results } = runHarness(
+      unpackLikeTheBridge(built()),
+      SHA,
+      selfTestApp(),
+      { GALLEON_LIBRARY_WAIT_SECONDS: '8', GALLEON_LIBRARY_ASK_SECONDS: '1' },
+      session
+    )
+    assert.equal(run.status, 0, run.stderr)
+    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+    assert.equal(summary.checks[0].result, 'pass', summary.checks[0].reason)
+    assert.equal(readFileSync(join(session, 'route'), 'utf8'), '/library/home\n')
+    assert.match(
+      readFileSync(join(results, 'logs/harness.log'), 'utf8'),
+      /"route": "\/library\/app\/3060399406", "library": false\}\n(.*\n)*\{"route": "\/library\/home", "library": true\}/
     )
   })
 

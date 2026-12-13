@@ -18,8 +18,11 @@ address.
   steamcef.py ensure --test-root DIR [--saved-within SECONDS]
                                        prints {"appid", "gameid", "source"}
   steamcef.py run GAMEID               starts a shortcut through Steam
-  steamcef.py library [--wait SECONDS] prints {"route", "library"}; exits 1
-                                       unless Steam shows its library
+  steamcef.py library [--wait SECONDS] [--settle]
+                                       prints {"route", "library"}; exits 1
+                                       unless Steam shows its library; with
+                                       --settle the wait ends once Steam has
+                                       left a quitting game's screen instead
   steamcef.py ready [--wait SECONDS]   prints {"pages"} once the debugger answers
   steamcef.py prompt --handshake DIR --wait SECONDS
                                        watches for 'Launch Multiple Games' and
@@ -58,6 +61,8 @@ SHARED_CONTEXTS = ("SharedJSContext", "Steam Shared Context presented by Valveâ„
 # ROUTES; Steam has used both titles for it.
 BIG_PICTURE = ("Steam Big Picture Mode", "SP")
 ROUTES = "/routes"
+# The screen Steam shows while a game it started runs, and for a moment after.
+APP_RUNNING = "/apprunning"
 UI_HOST = "steamloopback.host"
 POLL_SECONDS = 0.5
 # The least time a request for the page list is given, however little of a wait is left.
@@ -188,8 +193,28 @@ def at_library(route):
     return not route.startswith("/library/app/")
 
 
+def settled(route):
+    """True once Steam has left the screen it shows while a game runs.
+
+    Steam goes from there to the game's page on its own when the game quits,
+    and that move can come after a `steam://open/games` sent meanwhile and
+    undo it (device run 81bf90e), so the library is asked for only after.
+    """
+    return route != APP_RUNNING and not route.startswith(APP_RUNNING + "/")
+
+
+def wait_settled(cef, seconds, clock=time.monotonic, sleep=time.sleep, timeout=TIMEOUT):
+    """The route once Steam has left a quitting game's screen, or the last one seen in time."""
+    return _wait_route(cef, seconds, settled, clock, sleep, timeout)
+
+
 def wait_library(cef, seconds, clock=time.monotonic, sleep=time.sleep, timeout=TIMEOUT):
-    """The route once Steam shows its library, or the last one seen when it does not in time.
+    """The route once Steam shows its library, or the last one seen when it does not in time."""
+    return _wait_route(cef, seconds, at_library, clock, sleep, timeout)
+
+
+def _wait_route(cef, seconds, done, clock, sleep, timeout):
+    """The route once `done` holds for it, or the last one seen when the wait ends.
 
     Steam's debugger can leave a request unanswered for longer than the whole
     wait (docs/DEVICE-FACTS.md), so no request is let run past the wait's end
@@ -207,7 +232,7 @@ def wait_library(cef, seconds, clock=time.monotonic, sleep=time.sleep, timeout=T
             if clock() >= end:
                 raise CefUnavailable(f"{error}; {tries} tries over {clock() - start:.0f} s") from None
             route = None
-        if route is not None and (at_library(route) or clock() >= end):
+        if route is not None and (done(route) or clock() >= end):
             return route
         sleep(POLL_SECONDS)
 
@@ -572,7 +597,9 @@ def main(argv=None):
     add.add_argument("--root", default="")
     add.add_argument("--saved-within", type=float)
     commands.add_parser("run").add_argument("gameid", type=int)
-    commands.add_parser("library").add_argument("--wait", type=float, default=0.0)
+    library = commands.add_parser("library")
+    library.add_argument("--wait", type=float, default=0.0)
+    library.add_argument("--settle", action="store_true")
     commands.add_parser("ready").add_argument("--wait", type=float, default=0.0)
     watch = commands.add_parser("prompt")
     watch.add_argument("--handshake", required=True)
@@ -584,7 +611,7 @@ def main(argv=None):
             print(json.dumps({"pages": len(wait_pages(args.cef, args.wait))}))
             return 0
         if args.command == "library":
-            route = wait_library(args.cef, args.wait)
+            route = (wait_settled if args.settle else wait_library)(args.cef, args.wait)
             print(json.dumps({"route": shown(route), "library": at_library(route)}))
             return 0 if at_library(route) else 1
         if args.command == "prompt":

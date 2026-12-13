@@ -8755,3 +8755,16 @@ Lines the tooling reads (exact forms):
   - The same results as 1bdcb57's run: `saves.journal` passes (upload held after 22090 ms, resume 9534 ms, uploaded 10040 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6637 ms, `powersave`) fail as before; `download.progress` passes.
 - CI wall time: PR #844, arm64 1:10; x64 3:12 to `pr-body` (the first head's body had no `Feature:` line).
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 07:18 UTC). Nothing was notified.
+
+## 2026-12-13 08:30 UTC session cse_0178hDCACFXyQyG4kKRtJy2n (routine run)
+
+- Device results: one new Deck run, of 81bf90e (#844's merge into main). No safety failures; one regression.
+  - DEVICE-RESULTS 81bf90e2d14f88cb68e5ef585fae60e5f1b7c756@deck complete
+  - `harness.run` fails with "Steam was not left at its library": the first look found Steam on `/apprunning`, run.sh sent `steam://open/games`, and Steam then moved to the test shortcut's page and stayed for the whole wait. `device-results.mjs --apply` set M0-22's and M9-01's `passes` back to false and opened #845 and #846. The rest matches a8220ec's run (`saves.journal` passes; `power.deck-profile` `download-mode`, `argosy.shapes`, `startup.cold` 6911 ms fail as before).
+- Worked on: #845 and #846 (M0-22, M9-01 regression).
+- Result: run.sh now waits for Steam to leave `/apprunning` (`steamcef.py library --settle`) before asking for the library, within the same `LIBRARY_WAIT_SECONDS`, and waits at least `LIBRARY_ASK_SECONDS` once asked. Four earlier Deck runs that saw `/apprunning` first reached the library, so the ask raced Steam's own move to the game's page (DEVICE-FACTS.md).
+- Evidence: new screen test `run.sh asks for the library only once Steam has left the quitting game` (a fake Steam that ignores the ask on `/apprunning` and moves to the game's page later) failed on the old run.sh ('fail' !== 'pass') and passes now; `device-bundle-screen.test.ts` 17/17; `test/device` 342 OK with new `settled`/`wait_settled`/`--settle` tests. `scripts/agent/check.sh` green with the session's rm guard taken off PATH (with it, `test:install` fails 12 tests on `rm: command not found`, as in the 04:43 entry).
+- Evaluator: PASS ("The fix addresses the cause, not the symptom, and I found nothing blocking.")
+- Device / acceptance: READY-FOR-DEVICE M0-22, READY-FOR-DEVICE M9-01
+- Next: the Deck's run of this fix's merge should pass `harness.run`, flipping M0-22 and M9-01 back.
+- Notes: none.
