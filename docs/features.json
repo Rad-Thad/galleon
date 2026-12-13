@@ -1169,7 +1169,7 @@
     ],
     "verification": "device",
     "depends_on": ["M2-06", "M2-07", "M2-20"],
-    "passes": true
+    "passes": false
   },
   {
     "id": "M2-18",

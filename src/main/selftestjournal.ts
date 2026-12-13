@@ -200,7 +200,7 @@ export interface JournalSources {
   }>
   /** Reads the child's state record; see `readChildState`. */
   read?: (path: string) => string
-  /** What the restart is left with when its upload does not come; see `restartFacts`. */
+  /** What a start is left with when its upload is not held or does not come; see `restartFacts`. */
   facts?: (home: string) => Promise<CheckResult['metrics']>
 }
 
@@ -300,7 +300,9 @@ export function journalScenario(sources: JournalSources): Scenario {
       const first = start()
       const startedAt = now()
       const held = await until(first, times.held, (state) => state.held >= 1)
-      if (held.kind === 'missed') return missed('upload-not-held', held.reason)
+      if (held.kind === 'missed') {
+        return missed('upload-not-held', held.reason, await factsUnlessAborted(held.reason))
+      }
       const heldMs = now() - startedAt
 
       // The kill: no chance to finish, flush or say goodbye, as a crash or a
@@ -562,10 +564,11 @@ export const RESTART_LINES = {
 export const CHILD_READY_LINE = 'ready as a self-test child'
 
 /**
- * What a restart whose upload never came is left with, as numbers: the live
- * processes of the emulator sessions the killed start noted, how many of
- * their flatpak apps flatpak says still run (the app's own test before it
- * sends a game's saves, `sessionAlive`), and the restart's catch-up lines
+ * What a start whose upload was never held, or a restart whose upload never
+ * came, is left with, as numbers: the live processes of the emulator
+ * sessions the child noted, how many of their flatpak apps flatpak says still
+ * run (the app's own test before it sends a game's saves, `sessionAlive`),
+ * and the catch-up lines after the log's last start
  * (`RESTART_LINES`). Without them a timeout says only that nothing arrived;
  * the child's log never reaches the run's results. Whether there was a log at
  * all, and how many starts and info lines it saw, tell a log that is missing

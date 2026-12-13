@@ -453,6 +453,27 @@ if (owed) {
     assert.equal((await state()).holding, false)
   })
 
+  test('reports what the first start was left with when no upload is held', async (t) => {
+    const { request, scenario } = await setup(t)
+    const home = join(dirname(request.resultsDir), CHILD_HOME)
+    const looked: string[] = []
+    const answer = (await scenario('plays', {
+      times: { held: 1_000, waiting: 1_000, uploaded: 1_000, exit: 5_000, drop: 5_000, poll: 50 },
+      facts: async (from) => {
+        looked.push(from)
+        // Read while the first start's game still runs, before the check's cleanup.
+        const game = Number(readFileSync(join(home, 'game-pid'), 'utf8'))
+        return { sessionsLeft: alive(game) ? 1 : 0 }
+      }
+    })(context(request))) as CheckResult
+    assert.equal(answer.reason, 'upload-not-held-timeout')
+    assert.deepEqual(looked, [home])
+    assert.deepEqual(answer.metrics, { sessionsLeft: 1 })
+    const game = Number(readFileSync(join(home, 'game-pid'), 'utf8'))
+    await new Promise((done) => setTimeout(done, 200))
+    assert.ok(!alive(game) || zombie(game), 'the game is ended all the same')
+  })
+
   test('kills a restart that will not stop when asked, and says so', async (t) => {
     const { request, scenario, pids } = await setup(t)
     const answer = (await scenario('stubborn', {

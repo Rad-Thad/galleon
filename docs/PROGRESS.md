@@ -8721,3 +8721,17 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS ac70a2b16e3c3fafc3b9b4a8f5a6784b4b6479f8@deck complete
   - The same results as ec65936's run: `selftest.complete` passes (every shot taken); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after), so nothing was set or put back; `argosy.shapes` and `startup.cold` (6468 ms, `powersave`) fail as before; `download.progress` passes.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 03:14 UTC). Nothing was notified.
+
+## 2026-12-13 04:43 UTC session cse_0178hDCCvNeVEz8uQaNFFQoN (routine run)
+
+- Device results: one new Deck run, of b3367cb (#839's merge into main). No safety failures; one regression.
+  - DEVICE-RESULTS b3367cb9402cafe25d6c91c07139ce33b08c2e5f@deck complete
+  - `saves.journal` fails as `upload-not-held-timeout` with no metrics: the child's first start never had an upload held within `HELD_MS`. b3367cb changed only PROGRESS.md over ac70a2b, whose run passed with the upload held after about 22 s, as had every Deck run before it. `device-results.mjs --apply` set M2-17's `passes` back to false and opened #840. The rest matches ac70a2b's run (`power.deck-profile` `download-mode`, `argosy.shapes`, `startup.cold` 6638 ms fail as before).
+- Worked on: #840 (M2-17 regression).
+- Result: the check now reports `restartFacts` (session processes left, flatpak apps running, ready/info/catch-up line counts, the words-only log trace) when the first start's upload is never held, as it already did for the restart's stages. Without the child's log in the results, nothing else says where the first start stalled. This does not fix the cause; #840 stays open until a run passes or the facts point at one. HELD_MS, retries and the pass condition are unchanged.
+- Evidence: new test `reports what the first start was left with when no upload is held` failed before the change and passes after; `src/main/selftestjournal.test.ts` 26/26. `scripts/agent/check.sh` green except `test:install`, which on this VM fails 12 tests with `rm: command not found` because the session's rm guard leads PATH (the same on clean b3367cb); with that entry removed from PATH, `test:install` passes 15/15, and readme-check and licence-guard pass.
+- CI wall time: PR #841, x64 8:49, arm64 1:39 (head 773d081; the first two heads failed `features-check` on the entry's date and the body's missing `Feature:` line, both fixed).
+- Evaluator: PASS ("does not fix the regression; it makes the next one diagnosable … an acceptable unit given the evidence").
+- Device / acceptance: READY-FOR-DEVICE M2-17
+- Next: the next Deck run either passes `saves.journal` (M2-17 back to true) or carries the facts to reproduce against fakes.
+- Notes: none.
