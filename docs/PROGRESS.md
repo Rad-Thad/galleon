@@ -8753,4 +8753,5 @@ Lines the tooling reads (exact forms):
 - Device results: one new Deck run, of a8220ec (#843's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
   - DEVICE-RESULTS a8220ec4be8207a3ce16a8e3544871492ed2d78e@deck complete
   - The same results as 1bdcb57's run: `saves.journal` passes (upload held after 22090 ms, resume 9534 ms, uploaded 10040 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6637 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #844, arm64 1:10; x64 3:12 to `pr-body` (the first head's body had no `Feature:` line).
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 07:18 UTC). Nothing was notified.
