@@ -8768,3 +8768,9 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: READY-FOR-DEVICE M0-22, READY-FOR-DEVICE M9-01
 - Next: the Deck's run of this fix's merge should pass `harness.run`, flipping M0-22 and M9-01 back.
 - Notes: none.
+
+## 2026-12-13 09:00 UTC session cse_0178hDCACFXyQyG4kKRtJy2n (routine run, stop)
+
+- Device results: none new since 81bf90e's run.
+- CI wall time: PR #847, x64 8:16, arm64 1:47 (merged as 2c2610b; #845 and #846 reopened after the merge closed them, to close once a Deck run passes `harness.run`).
+- Stopped: nothing else is eligible. M0-22 and M9-01 wait on the Deck's run of a build with #847; M9-04 waits on a Deck run with no low-power download handle held; the rest is as in the 2026-12-11 16:30 UTC entry. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 08:15 UTC). Notified: M0-22's and M9-01's harness.run regression fix waits on the Deck's next nightly run; bridge skip `no new nightly`.
