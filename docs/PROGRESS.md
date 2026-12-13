@@ -8735,3 +8735,8 @@ Lines the tooling reads (exact forms):
 - Device / acceptance: READY-FOR-DEVICE M2-17
 - Next: the next Deck run either passes `saves.journal` (M2-17 back to true) or carries the facts to reproduce against fakes.
 - Notes: none.
+
+## 2026-12-13 05:06 UTC session cse_0178hDCCvNeVEz8uQaNFFQoN (routine run)
+
+- Device results: none new since b3367cb's run.
+- Stopped: nothing else is eligible. M2-17's regression (#840) waits on the Deck's next run, which carries #841's diagnostics; M9-04 waits on a Deck run with no low-power download handle held; the rest is as in the 2026-12-11 16:30 UTC entry. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 04:20 UTC). Notified: M2-17's saves.journal regression and M9-04 wait on the Deck's next nightly run; bridge skip `no new nightly`.
