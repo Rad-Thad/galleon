@@ -565,10 +565,10 @@ export const CHILD_READY_LINE = 'ready as a self-test child'
 
 /**
  * What a start whose upload was never held, or a restart whose upload never
- * came, is left with, as numbers: the live
- * processes of the emulator sessions the killed start noted, how many of
- * their flatpak apps flatpak says still run (the app's own test before it
- * sends a game's saves, `sessionAlive`), and the restart's catch-up lines
+ * came, is left with, as numbers: the live processes of the emulator
+ * sessions the child noted, how many of their flatpak apps flatpak says still
+ * run (the app's own test before it sends a game's saves, `sessionAlive`),
+ * and the catch-up lines after the log's last start
  * (`RESTART_LINES`). Without them a timeout says only that nothing arrived;
  * the child's log never reaches the run's results. Whether there was a log at
  * all, and how many starts and info lines it saw, tell a log that is missing
