@@ -8747,3 +8747,11 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS 1bdcb579aab74f3476f773f254b98e291eb7ec54@deck complete
   - PASSES M2-17 device:1bdcb579aab74f3476f773f254b98e291eb7ec54@deck (`saves.journal` passes again: upload held after 22107 ms, resume 9535 ms, uploaded 10039 ms, as in every Deck run before b3367cb's; regression #840 closed, not reproduced, and #841's facts will name the stall if it returns). The rest as b3367cb's run: `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6543 ms, `powersave`) fail as before; `download.progress` passes.
 - Stopped: nothing else is eligible; the reason is the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 06:18 UTC). Notified: M2-17 passes again; M9-04 waits on a Deck run without Steam's low-power download mode; bridge skip `no new nightly`.
+
+## 2026-12-13 07:30 UTC session cse_0178hDCDJmnFAqTff8qqsqCH (routine run)
+
+- Device results: one new Deck run, of a8220ec (#843's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS a8220ec4be8207a3ce16a8e3544871492ed2d78e@deck complete
+  - The same results as 1bdcb57's run: `saves.journal` passes (upload held after 22090 ms, resume 9534 ms, uploaded 10040 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6637 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #844, arm64 1:10; x64 3:12 to `pr-body` (the first head's body had no `Feature:` line).
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 07:18 UTC). Nothing was notified.
