@@ -8774,3 +8774,13 @@ Lines the tooling reads (exact forms):
 - Device results: none new since 81bf90e's run.
 - CI wall time: PR #847, x64 8:16, arm64 1:47 (merged as 2c2610b; #845 and #846 reopened after the merge closed them, to close once a Deck run passes `harness.run`).
 - Stopped: nothing else is eligible. M0-22 and M9-01 wait on the Deck's run of a build with #847; M9-04 waits on a Deck run with no low-power download handle held; the rest is as in the 2026-12-11 16:30 UTC entry. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 08:15 UTC). Notified: M0-22's and M9-01's harness.run regression fix waits on the Deck's next nightly run; bridge skip `no new nightly`.
+
+## 2026-12-13 10:27 UTC session cse_0178hDC9VZ5E4hmAQLF8gsVW (routine run)
+
+- Device results: one new Deck run, of a850a8a (main after #847, the `harness.run` fix). No safety failures, no regressions.
+  - DEVICE-RESULTS a850a8ae0a4d901fd8afb8fbcd1e83940b7676e2@deck complete
+  - PASSES M0-22 device:a850a8ae0a4d901fd8afb8fbcd1e83940b7676e2@deck
+  - PASSES M9-01 device:a850a8ae0a4d901fd8afb8fbcd1e83940b7676e2@deck
+  - `harness.run` passes again (regressions #845 and #846 closed). The rest as 81bf90e's run: `saves.journal` passes (upload held after 22096 ms, resume 9531 ms, uploaded 9533 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6855 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #849, x64 7:56, arm64 0:53.
+- Stopped: nothing else is eligible; the reason is the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 10:11 UTC). Notified: M0-22 and M9-01 pass again; M9-04 waits on a Deck run without Steam's low-power download mode; bridge skip `no new nightly`.
