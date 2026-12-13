@@ -3,6 +3,24 @@
     "bridgeVersion": 4,
     "counts": {
       "error": 0,
+      "fail": 4,
+      "pass": 38,
+      "skip": 14
+    },
+    "device": {
+      "machine": "x86_64",
+      "profile": "deck"
+    },
+    "finishedAt": "2026-12-13T08:15:26Z",
+    "path": "results/81bf90e2d14f88cb68e5ef585fae60e5f1b7c756@deck/summary.json",
+    "runSeconds": 526,
+    "sha": "81bf90e2d14f88cb68e5ef585fae60e5f1b7c756",
+    "status": "complete"
+  },
+  {
+    "bridgeVersion": 4,
+    "counts": {
+      "error": 0,
       "fail": 3,
       "pass": 39,
       "skip": 14
@@ -3515,20 +3533,6 @@
     "path": "results/f49339ccc8955c8e012ffe2b109b696368619ae8/summary.json",
     "runSeconds": 0,
     "sha": "f49339ccc8955c8e012ffe2b109b696368619ae8",
-    "status": "complete"
-  },
-  {
-    "bridgeVersion": 1,
-    "counts": {
-      "error": 0,
-      "fail": 0,
-      "pass": 1,
-      "skip": 0
-    },
-    "finishedAt": "2026-10-12T10:03:03Z",
-    "path": "results/094b31768c6b16b65325101ac61aa6bd98dc4e5e/summary.json",
-    "runSeconds": 0,
-    "sha": "094b31768c6b16b65325101ac61aa6bd98dc4e5e",
     "status": "complete"
   }
 ]
