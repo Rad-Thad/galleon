@@ -8730,6 +8730,7 @@ Lines the tooling reads (exact forms):
 - Worked on: #840 (M2-17 regression).
 - Result: the check now reports `restartFacts` (session processes left, flatpak apps running, ready/info/catch-up line counts, the words-only log trace) when the first start's upload is never held, as it already did for the restart's stages. Without the child's log in the results, nothing else says where the first start stalled. This does not fix the cause; #840 stays open until a run passes or the facts point at one. HELD_MS, retries and the pass condition are unchanged.
 - Evidence: new test `reports what the first start was left with when no upload is held` failed before the change and passes after; `src/main/selftestjournal.test.ts` 26/26. `scripts/agent/check.sh` green except `test:install`, which on this VM fails 12 tests with `rm: command not found` because the session's rm guard leads PATH (the same on clean b3367cb); with that entry removed from PATH, `test:install` passes 15/15, and readme-check and licence-guard pass.
+- CI wall time: PR #841, x64 8:49, arm64 1:39 (head 773d081; the first two heads failed `features-check` on the entry's date and the body's missing `Feature:` line, both fixed).
 - Evaluator: PASS ("does not fix the regression; it makes the next one diagnosable … an acceptable unit given the evidence").
 - Device / acceptance: READY-FOR-DEVICE M2-17
 - Next: the next Deck run either passes `saves.journal` (M2-17 back to true) or carries the facts to reproduce against fakes.
