@@ -8740,3 +8740,10 @@ Lines the tooling reads (exact forms):
 
 - Device results: none new since b3367cb's run.
 - Stopped: nothing else is eligible. M2-17's regression (#840) waits on the Deck's next run, which carries #841's diagnostics; M9-04 waits on a Deck run with no low-power download handle held; the rest is as in the 2026-12-11 16:30 UTC entry. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 04:20 UTC). Notified: M2-17's saves.journal regression and M9-04 wait on the Deck's next nightly run; bridge skip `no new nightly`.
+
+## 2026-12-13 06:40 UTC session cse_0178hDCAeaaJDukhs7wZc6LF (routine run)
+
+- Device results: one new Deck run, of 1bdcb57 (main after #841, M2-17's diagnostics). No safety failures, no regressions.
+  - DEVICE-RESULTS 1bdcb579aab74f3476f773f254b98e291eb7ec54@deck complete
+  - PASSES M2-17 device:1bdcb579aab74f3476f773f254b98e291eb7ec54@deck (`saves.journal` passes again: upload held after 22107 ms, resume 9535 ms, uploaded 10039 ms, as in every Deck run before b3367cb's; regression #840 closed, not reproduced, and #841's facts will name the stall if it returns). The rest as b3367cb's run: `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6543 ms, `powersave`) fail as before; `download.progress` passes.
+- Stopped: nothing else is eligible; the reason is the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 06:18 UTC). Notified: M2-17 passes again; M9-04 waits on a Deck run without Steam's low-power download mode; bridge skip `no new nightly`.
