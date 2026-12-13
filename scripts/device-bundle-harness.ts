@@ -118,10 +118,20 @@ export function fakeSession(inactive = false) {
       // The target shortcut steam.launch asks for starts target.sh instead.
       `case $1 in steam://rungameid/${TARGET_GAMEID})\n` +
       '  (sleep "$late"; "$GALLEON_TEST_ROOT/target.sh") </dev/null >/dev/null 2>&1 &\n' +
+      // `steam.closing` holds how long Steam stays on the running game's
+      // screen once the game has quit, before it moves to the game's page;
+      // a library asked for meanwhile is undone by that move.
       ';; steam://rungameid/*)\n' +
-      '  echo /library/app/3060399406 >"$d/route"\n' +
-      '  (sleep "$late"; "$GALLEON_TEST_ROOT/launch.sh") </dev/null >/dev/null 2>&1 &\n' +
-      ';; steam://open/games) [ -e "$d/steam.stuck" ] || echo /library/home >"$d/route" ;;\n' +
+      '  if [ -e "$d/steam.closing" ]; then\n' +
+      '    echo /apprunning >"$d/route"\n' +
+      '    (sleep "$late"; "$GALLEON_TEST_ROOT/launch.sh"; sleep "$(cat "$d/steam.closing")"\n' +
+      '     echo /library/app/3060399406 >"$d/route") </dev/null >/dev/null 2>&1 &\n' +
+      '  else\n' +
+      '    echo /library/app/3060399406 >"$d/route"\n' +
+      '    (sleep "$late"; "$GALLEON_TEST_ROOT/launch.sh") </dev/null >/dev/null 2>&1 &\n' +
+      '  fi\n' +
+      ';; steam://open/games) [ -e "$d/steam.stuck" ] || [ "$(cat "$d/route")" = /apprunning ] ||\n' +
+      '  echo /library/home >"$d/route" ;;\n' +
       'esac\n'
   )
   chmodSync(join(bin, 'steam'), 0o755)

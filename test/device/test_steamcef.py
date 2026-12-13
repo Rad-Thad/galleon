@@ -383,6 +383,31 @@ class SteamCefTest(unittest.TestCase):
         self.assertEqual(steamcef.wait_library(server.url, 1, lambda: now[0], lambda s: now.__setitem__(0, now[0] + s)),
                          "/library/app/1")
 
+    def test_steam_is_settled_once_it_has_left_the_running_games_screen(self):
+        for route in ("/apprunning", "/apprunning/overlay"):
+            self.assertFalse(steamcef.settled(route), route)
+        for route in ("/library/app/1", "/library/home", "/apprunningx", "/"):
+            self.assertTrue(steamcef.settled(route), route)
+
+    def test_waits_for_steam_to_leave_a_quitting_games_screen(self):
+        # Device run 81bf90e: Steam moved from /apprunning to the game's page
+        # after the library was asked for, and that move undid the ask.
+        server = self.cef(lambda expression: value(1))
+        server.route = "/apprunning"
+        now = [0.0]
+
+        def sleep(seconds):
+            now[0] += seconds
+            if now[0] >= 2:
+                server.route = "/library/app/1"
+
+        self.assertEqual(steamcef.wait_settled(server.url, 5, lambda: now[0], sleep), "/library/app/1")
+        self.assertEqual(now[0], 2)
+        server.route = "/apprunning"
+        now[0] = 0.0
+        self.assertEqual(steamcef.wait_settled(server.url, 1, lambda: now[0], lambda s: now.__setitem__(0, now[0] + s)),
+                         "/apprunning")
+
     def test_a_window_list_that_comes_back_in_time_is_waited_for(self):
         server = self.cef(lambda expression: value(1))
         route, server.route = server.route, None
@@ -457,6 +482,13 @@ class SteamCefTest(unittest.TestCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 self.assertEqual(steamcef.main(["--cef", server.url, "library"]), code)
+            self.assertEqual(json.loads(out.getvalue()), {"route": route, "library": library})
+        # --settle ends at a game's page too, and says it is not the library.
+        for route, code, library in (("/library/home", 0, True), ("/library/app/7", 1, False)):
+            server.route = route
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(steamcef.main(["--cef", server.url, "library", "--wait", "5", "--settle"]), code)
             self.assertEqual(json.loads(out.getvalue()), {"route": route, "library": library})
         server.route = "/profile/76561198000000001"
         out = io.StringIO()
