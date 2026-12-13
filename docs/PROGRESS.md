@@ -8741,7 +8741,7 @@ Lines the tooling reads (exact forms):
 - Device results: none new since b3367cb's run.
 - Stopped: nothing else is eligible. M2-17's regression (#840) waits on the Deck's next run, which carries #841's diagnostics; M9-04 waits on a Deck run with no low-power download handle held; the rest is as in the 2026-12-11 16:30 UTC entry. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 04:20 UTC). Notified: M2-17's saves.journal regression and M9-04 wait on the Deck's next nightly run; bridge skip `no new nightly`.
 
-## 2026-12-13 06:40 UTC session cse_0178hDCAeaaJDukhs7wZc6LF (routine run)
+## 2026-12-13 06:36 UTC session cse_0178hDCAeaaJDukhs7wZc6LF (routine run)
 
 - Device results: one new Deck run, of 1bdcb57 (main after #841, M2-17's diagnostics). No safety failures, no regressions.
   - DEVICE-RESULTS 1bdcb579aab74f3476f773f254b98e291eb7ec54@deck complete
