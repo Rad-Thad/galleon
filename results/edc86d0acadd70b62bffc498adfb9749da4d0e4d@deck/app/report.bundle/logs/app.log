@@ -1,0 +1,71 @@
+2026-12-14T05:10:32.723Z INFO  app        --- RomMix starting --- {"version":"0.20.0","electron":"45.6.1","chrome":"156.0.8078.129","node":"24.23.0","platform":"linux","arch":"x64","pid":3489804,"root":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d/home","logLevel":"info"}
+2026-12-14T05:10:32.732Z WARN  store      permissions others could read were tightened {"path":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~","was":"755","now":"700"}
+2026-12-14T05:10:32.736Z INFO  store      settings this file did not carry were given defaults {"path":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~/settings.json","filledIn":["systemEmulators","emulatorPaths","systemLaunchers","emulatorRoots","systemOverrides","emulatorPriority","romStorage","libraryRoot","navigationSounds","confirmUninstall","confirmSavePush","dismissedNotices","powerProfileSeen","perfOverlay","uiScale","theme","language","dateFormat","updates","updatePrereleases","deviceName"]}
+2026-12-14T05:10:32.739Z INFO  store      state loaded {"dir":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~","server":"http://<server>:8998","authMode":"device","installed":0}
+2026-12-14T05:10:33.581Z INFO  probe      emulators detected {"available":["retroarch","duckstation","dolphin","ppsspp","flycast"],"missing":["retrodeck","emudeck","eden","shadps4","armsx2","melonds"],"ms":469}
+2026-12-14T05:10:34.219Z INFO  store      credentials loaded {"encrypted":false,"kind":"client token"}
+2026-12-14T05:10:34.293Z INFO  ipc        → saves:waiting
+2026-12-14T05:10:34.293Z INFO  ipc        ← saves:waiting {"ms":0}
+2026-12-14T05:10:34.396Z INFO  server     the server is answering again {"baseUrl":"http://<server>:8998","reason":null}
+2026-12-14T05:10:34.402Z INFO  ipc        → update:status
+2026-12-14T05:10:34.402Z INFO  ipc        ← update:status {"ms":0}
+2026-12-14T05:10:34.435Z INFO  ipc        → library:roms {"args":[{"last_played":true,"order_by":"last_played","order_dir":"desc","limit":20,"offset":0}]}
+2026-12-14T05:10:34.437Z INFO  ipc        → library:roms {"args":[{"favorite":true,"group_by_meta_id":true,"limit":20,"offset":0}]}
+2026-12-14T05:10:34.440Z INFO  ipc        → library:roms {"args":[{"order_by":"created_at","order_dir":"desc","group_by_meta_id":true,"limit":20,"offset":0}]}
+2026-12-14T05:10:34.442Z INFO  ipc        → system:powerHint
+2026-12-14T05:10:34.490Z INFO  ipc        ← system:powerHint {"ms":48}
+2026-12-14T05:10:34.559Z INFO  ipc        ← library:roms {"ms":122}
+2026-12-14T05:10:34.877Z INFO  ipc        ← library:roms {"ms":442}
+2026-12-14T05:10:37.973Z INFO  ipc        ← library:roms {"ms":3533}
+2026-12-14T05:10:38.408Z INFO  ipc        → saves:uploadState
+2026-12-14T05:10:38.409Z INFO  ipc        ← saves:uploadState {"ms":1}
+2026-12-14T05:10:38.437Z WARN  romm       GET /assets/platforms/systematic/wii-u.svg → 404 {"ms":39,"baseUrl":"http://<server>:8998"}
+2026-12-14T05:10:38.519Z WARN  romm       GET /assets/platforms/wii-u.svg → 404 {"ms":7,"baseUrl":"http://<server>:8998"}
+2026-12-14T05:10:40.456Z INFO  ipc        → library:roms {"args":[{"group_by_meta_id":true,"limit":60,"offset":0}]}
+2026-12-14T05:10:40.457Z INFO  ipc        → steam:games
+2026-12-14T05:10:40.459Z INFO  ipc        → library:platforms
+2026-12-14T05:10:40.466Z INFO  ipc        ← steam:games {"ms":9}
+2026-12-14T05:10:40.508Z INFO  ipc        ← library:platforms {"ms":49}
+2026-12-14T05:10:40.533Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":0}]}
+2026-12-14T05:10:42.461Z INFO  ipc        ← library:roms {"ms":2005}
+2026-12-14T05:10:42.597Z INFO  ipc        ← library:roms {"ms":2064}
+2026-12-14T05:10:45.584Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":60}]}
+2026-12-14T05:10:47.505Z INFO  ipc        ← library:roms {"ms":1921}
+2026-12-14T05:10:48.336Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":120}]}
+2026-12-14T05:10:51.159Z INFO  ipc        ← library:roms {"ms":2823}
+2026-12-14T05:10:51.384Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":180}]}
+2026-12-14T05:10:53.736Z INFO  ipc        ← library:roms {"ms":2351}
+2026-12-14T05:10:54.606Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":240}]}
+2026-12-14T05:10:56.560Z INFO  ipc        ← library:roms {"ms":1955}
+2026-12-14T05:10:57.388Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":300}]}
+2026-12-14T05:10:59.270Z INFO  ipc        ← library:roms {"ms":1882}
+2026-12-14T05:11:00.094Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":360}]}
+2026-12-14T05:11:02.093Z INFO  ipc        ← library:roms {"ms":2000}
+2026-12-14T05:11:02.976Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":420}]}
+2026-12-14T05:11:04.718Z INFO  ipc        ← library:roms {"ms":1742}
+2026-12-14T05:11:04.885Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":480}]}
+2026-12-14T05:11:06.911Z INFO  ipc        ← library:roms {"ms":2025}
+2026-12-14T05:11:07.810Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":540}]}
+2026-12-14T05:11:09.828Z INFO  ipc        ← library:roms {"ms":2018}
+2026-12-14T05:11:10.764Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":600}]}
+2026-12-14T05:11:12.633Z INFO  ipc        ← library:roms {"ms":1869}
+2026-12-14T05:11:12.831Z INFO  ipc        → library:roms {"args":[{"platform_ids":[6],"group_by_meta_id":true,"limit":60,"offset":660}]}
+2026-12-14T05:11:15.151Z INFO  ipc        ← library:roms {"ms":2320}
+2026-12-14T05:11:42.797Z INFO  download   queued {"romId":3451,"name":"Classic Kong Complete","system":"snes","platform":"Super Nintendo Entertainment System","totalBytes":262144,"targetPath":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~/snes/Classic Kong Complete (USA) (Unl).sfc","queued":1}
+2026-12-14T05:11:42.850Z INFO  romm       this ROM can be resumed {"romId":3451,"status":206}
+2026-12-14T05:11:42.850Z INFO  download   started {"romId":3451,"name":"Classic Kong Complete","system":"snes","emulator":"rommix:shared","totalBytes":262144,"multiFile":false,"fileByFile":false,"resumable":true,"asDirectory":false,"flat":false,"downloadTo":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~/snes/Classic Kong Complete (USA) (Unl).sfc"}
+2026-12-14T05:11:42.910Z INFO  romm       content downloaded {"kind":"ROM","romId":3451,"bytes":262144,"ms":57,"destination":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~/snes/Classic Kong Complete (USA) (Unl).sfc"}
+2026-12-14T05:11:42.947Z INFO  download   installed {"romId":3451,"name":"Classic Kong Complete","path":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~/snes/Classic Kong Complete (USA) (Unl).sfc","launchPath":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~/snes/Classic Kong Complete (USA) (Unl).sfc","sizeBytes":262144,"isDirectory":false,"ms":149}
+2026-12-14T05:11:42.951Z INFO  library    uninstalling {"romId":3451,"name":"Classic Kong Complete","path":"~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~/snes/Classic Kong Complete (USA) (Unl).sfc","files":["Classic Kong Complete (USA) (Unl).sfc"],"sizeBytes":262144}
+2026-12-14T05:11:46.804Z ERROR integrity  the download is not what was published {"kind":"update","name":"Galleon-x86_64.AppImage","required":true,"algorithm":"sha256","expected":"b57d8350ae3a6c8bac16656c1fafa0ce17759f10907a6be9e56d406960b64199","actual":"353dce779a36772710291ee8d116f0526f8b180c17baa3c87e93dce8619b8174"}
+2026-12-14T05:11:46.889Z INFO  ipc        → system:diagnostics
+2026-12-14T05:11:46.890Z INFO  ipc        → system:root
+2026-12-14T05:11:46.890Z INFO  ipc        ← system:root {"ms":0}
+2026-12-14T05:11:46.911Z INFO  ipc        → system:startOnBoot
+2026-12-14T05:11:46.912Z INFO  ipc        ← system:startOnBoot {"ms":0}
+2026-12-14T05:11:47.289Z WARN  update     this build has crashed soon after starting, going back is offered {"running":"edc86d0acadd70b62bffc498adfb9749da4d0e4d","previous":"bd825e8da8a6933d89eb19df492dcb14cac790f5"}
+2026-12-14T05:11:47.293Z INFO  update     went back to the build before {"from":"edc86d0acadd70b62bffc498adfb9749da4d0e4d","to":"bd825e8da8a6933d89eb19df492dcb14cac790f5"}
+2026-12-14T05:11:47.448Z INFO  probe      emulators detected {"available":["retroarch","duckstation","dolphin","ppsspp","flycast"],"missing":["retrodeck","emudeck","eden","shadps4","armsx2","melonds"],"ms":535}
+2026-12-14T05:11:47.730Z INFO  diagnostics pre-flight check {"flatpakAvailable":true,"flathubConfigured":true,"available":["retroarch","duckstation","dolphin","ppsspp","flycast"],"foundBy":{"retroarch":{"rule":"RETROARCH","type":"staticpath","entry":"~/.local/share/flatpak/exports/bin/org.libretro.RetroArch","source":"bundled"},"duckstation":"flatpak","dolphin":{"rule":"DOLPHIN","type":"staticpath","entry":"~/.local/share/flatpak/exports/bin/org.DolphinEmu.dolphin-emu","source":"bundled"},"ppsspp":{"rule":"PPSSPP","type":"staticpath","entry":"~/.local/share/flatpak/exports/bin/org.ppsspp.PPSSPP","source":"bundled"},"flycast":{"rule":"FLYCAST","type":"staticpath","entry":"~/.local/share/flatpak/exports/bin/org.flycast.Flycast","source":"bundled"}},"romsWritable":true,"power":{"cpuGovernor":"powersave","cpuCurKHz":2024969,"cpuMaxKHz":3501250,"gpuGovernor":"unknown","gpuCurHz":null,"gpuMaxHz":null,"profile":"unknown","profileId":"unknown","defaultProfile":"unknown","perf":"unknown"},"notes":["Games are downloaded to ~/galleon-device-tests/edc86d0acadd70b62bffc498adfb9749da4d0e4d~ Add that folder to each emulator's own game directories, or they will not list what Galleon has downloaded."]}
+2026-12-14T05:11:47.745Z INFO  ipc        ← system:diagnostics {"ms":856}
+2026-12-14T05:11:48.164Z INFO  ipc        → system:report
