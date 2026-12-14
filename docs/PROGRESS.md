@@ -8957,3 +8957,12 @@ Lines the tooling reads (exact forms):
   - The same results as 8f340f1's run: `harness.run` passes; `saves.journal` passes (upload held after 22083 ms, resume 9535 ms, uploaded 9537 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6358 ms, `powersave`) fail as before; `download.progress` passes.
 - CI wall time: PR #871, x64 9:21, arm64 1:04.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 13:18 UTC). Nothing was notified.
+
+## 2026-12-14 14:30 UTC session cse_0178hDCD9frHr5XicLgT8CHS (routine run)
+
+- Device results: one new Deck run, of c37bf64 (#872's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS c37bf649951763fb0117e6e9c3a5922ba4534307@deck complete
+  - The same results as 6206a74's run: `harness.run` passes; `saves.journal` passes (upload held after 22088 ms, resume 9531 ms, uploaded 10034 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6394 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #872, x64 8:05, arm64 1:19.
+- Checks: the VM's Docker daemon did not answer, so `scripts/agent/check.sh` was not run here (docs-only change; prettier clean).
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 14:10 UTC). Nothing was notified.
