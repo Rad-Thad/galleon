@@ -8866,3 +8866,11 @@ Lines the tooling reads (exact forms):
 
 - Flaky #860: PR #859's x64 leg failed its apt step on `403 Forbidden` from packages.microsoft.com, a repository the runner image lists and the step does not use; the rerun passed. The apt step in `release.yml`, `nightly.yml` and `stress.yml` now refreshes and installs from Ubuntu's own sources only (`Dir::Etc::SourceParts` pointed at a copy of `ubuntu.sources`, falling back to apt's defaults when the image has none). Checked on the VM: with the option apt lists only Ubuntu's archive (the VM's docker repository drops out) and still resolves `xvfb`.
 - Checks: prettier, lint, readme-check, `scripts/release-check.test.ts` and `scripts/agent/readme-check.test.ts` pass; shellcheck clean on the step's script. Evaluator: PASS.
+
+## 2026-12-14 03:30 UTC session cse_0178hDCA1caZguep9pwPuuDN (routine run)
+
+- Device results: one new Deck run, of 3214484 (#859's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 321448439b4a286f7483dabeadf4f5301ebf5da7@deck complete
+  - The same results as 31e7578's run: `harness.run` passes; `saves.journal` passes (upload held after 22102 ms, resume 9533 ms, uploaded 10037 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6572 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #859, x64 7:28 (rerun after flaky #860), arm64 1:23; PR #861, x64 9:36, arm64 1:32.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 03:13 UTC). Nothing was notified.
