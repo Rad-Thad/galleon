@@ -8861,3 +8861,8 @@ Lines the tooling reads (exact forms):
 - CI wall time: PR #858, x64 7:34, arm64 1:17.
 - Checks: `scripts/agent/check.sh` green up to `test:install`, which fails on this VM with `rm: command not found` (the session's rm guard, as in earlier entries). CI runs `test:install`.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 02:20 UTC). Nothing was notified.
+
+## 2026-12-14 03:00 UTC session cse_0178hDC9tu1iZsa1y2uejqTr (routine run, continued)
+
+- Flaky #860: PR #859's x64 leg failed its apt step on `403 Forbidden` from packages.microsoft.com, a repository the runner image lists and the step does not use; the rerun passed. The apt step in `release.yml`, `nightly.yml` and `stress.yml` now refreshes and installs from Ubuntu's own sources only (`Dir::Etc::SourceParts` pointed at a copy of `ubuntu.sources`, falling back to apt's defaults when the image has none). Checked on the VM: with the option apt lists only Ubuntu's archive (the VM's docker repository drops out) and still resolves `xvfb`.
+- Checks: prettier, lint, readme-check, `scripts/release-check.test.ts` and `scripts/agent/readme-check.test.ts` pass; shellcheck clean on the step's script. Evaluator: PASS.

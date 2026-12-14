@@ -330,10 +330,22 @@ jobs:
       # apt can hang on a mirror in a way its own timeouts and retries do not
       # catch, and then it holds the leg until the job times out. Each attempt
       # is capped by wall time and tried again, so a hang costs one attempt.
+      #
+      # The runner image also lists third-party repositories (Microsoft's
+      # among them) that these packages do not come from. One of them refusing
+      # makes `apt-get update` fail the step, so apt is pointed at Ubuntu's
+      # own sources only.
       - run: |
+          only_ubuntu=()
+          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+            sources="$RUNNER_TEMP/apt-sources"
+            mkdir -p "$sources"
+            cp /etc/apt/sources.list.d/ubuntu.sources "$sources/"
+            only_ubuntu=(-o "Dir::Etc::SourceParts=$sources")
+          fi
           for attempt in 1 2 3; do
-            timeout -k 10 180 sudo apt-get update &&
-            timeout -k 10 180 sudo apt-get install -y xvfb desktop-file-utils &&
+            timeout -k 10 180 sudo apt-get "${only_ubuntu[@]}" update &&
+            timeout -k 10 180 sudo apt-get "${only_ubuntu[@]}" install -y xvfb desktop-file-utils &&
             exit 0
             echo "apt attempt $attempt did not finish"
           done
