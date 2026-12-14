@@ -8835,3 +8835,11 @@ Lines the tooling reads (exact forms):
   - The same results as 2afbe90's run: `harness.run` passes; `saves.journal` passes (upload held after 22088 ms, resume 9532 ms, uploaded 10039 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6324 ms, `powersave`) fail as before; `download.progress` passes.
 - CI wall time: PR #855, x64 7:56, arm64 1:15. PR #856's first x64 leg failed `Check the pull-request body` (no `Feature:` line); the body was fixed and this push proves it.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-13 23:17 UTC). Nothing was notified.
+
+## 2026-12-14 00:30 UTC session cse_0178hDCAciD6ZTt6Z7xfwwzM (routine run)
+
+- Device results: one new Deck run, of 5082768 (#856's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 5082768ff7b7f6a3dcc954ba3c1eeac2df79e4c7@deck complete
+  - The same results as 7b4865f's run: `harness.run` passes; `saves.journal` passes (upload held after 22084 ms, resume 9535 ms, uploaded 9537 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6307 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #856, x64 9:07, arm64 1:15.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 00:13 UTC). Nothing was notified.
