@@ -8906,4 +8906,5 @@ Lines the tooling reads (exact forms):
   - DEVICE-RESULTS e40e5ce9f9eb3c4d5e53907b86ea2cc9cc3bad05@deck complete
   - The same results as 1fe2f4a's run: `harness.run` passes; `saves.journal` passes (upload held after 22098 ms, resume 9533 ms, uploaded 10037 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6523 ms, `powersave`) fail as before; `download.progress` passes.
 - CI wall time: PR #865, x64 9:19, arm64 0:59.
+- Checks: the VM's Docker daemon did not answer, so `scripts/agent/check.sh` was not run here (docs-only change; prettier clean). PR #866's first x64 leg failed `Check the pull-request body` because its body had no `Feature:` line; the body was fixed and checked with `scripts/agent/pr-body.mjs` before the next push.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 07:17 UTC). Nothing was notified.
