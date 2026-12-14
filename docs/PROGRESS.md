@@ -8852,3 +8852,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: PR #857, x64 9:16, arm64 1:16.
 - Checks: `scripts/agent/check.sh` green up to `test:install`, which fails on this VM with `rm: command not found` because the session's rm guard leads PATH (as in earlier entries; this session could not take it off PATH); readme-check and licence-guard pass when run alone. CI runs `test:install`.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 01:13 UTC). Nothing was notified.
+
+## 2026-12-14 02:30 UTC session cse_0178hDC9tu1iZsa1y2uejqTr (routine run)
+
+- Device results: one new Deck run, of 31e7578 (#858's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 31e7578632199458f3b7c5539021cbc871e1d10c@deck complete
+  - The same results as 283caea's run: `harness.run` passes; `saves.journal` passes (upload held after 22100 ms, resume 9526 ms, uploaded 10033 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3); `argosy.shapes` and `startup.cold` (6895 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #858, x64 7:34, arm64 1:17.
+- Checks: `scripts/agent/check.sh` green up to `test:install`, which fails on this VM with `rm: command not found` (the session's rm guard, as in earlier entries). CI runs `test:install`.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 02:20 UTC). Nothing was notified.
