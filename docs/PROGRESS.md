@@ -8882,3 +8882,12 @@ Lines the tooling reads (exact forms):
   - The same results as 3214484's run: `harness.run` passes; `saves.journal` passes (upload held after 22095 ms, resume 9534 ms, uploaded 9536 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6524 ms, `powersave`) fail as before; `download.progress` passes.
 - CI wall time: PR #862, x64 8:00, arm64 1:25.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 04:19 UTC). Nothing was notified.
+
+## 2026-12-14 05:30 UTC session cse_0178hDCBoFF8DiY4ZAxg2k2a (routine run)
+
+- Device results: one new Deck run, of edc86d0 (#863's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS edc86d0acadd70b62bffc498adfb9749da4d0e4d@deck complete
+  - The same results as bd825e8's run: `harness.run` passes; `saves.journal` passes (upload held after 22093 ms, resume 9533 ms, uploaded 10039 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6383 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #863, x64 7:40, arm64 1:09.
+- Checks: `scripts/agent/check.sh` green up to `test:install`, which fails on this VM with `rm: command not found` (the session's rm guard, as in earlier entries). CI runs `test:install`.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 05:18 UTC). Nothing was notified.
