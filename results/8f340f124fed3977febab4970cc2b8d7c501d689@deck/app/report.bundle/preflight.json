@@ -54,7 +54,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.libretro.RetroArch/config",
-        "roms": "~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~",
+        "roms": "~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~",
         "saves": "~/.var/app/org.libretro.RetroArch/config/retroarch/saves",
         "states": "~/.var/app/org.libretro.RetroArch/config/retroarch/states",
         "bios": "~/.var/app/org.libretro.RetroArch/config/retroarch/system"
@@ -109,7 +109,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.duckstation.DuckStation/config",
-        "roms": "~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~",
+        "roms": "~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~",
         "saves": "~/.var/app/org.duckstation.DuckStation/data/duckstation/memcards",
         "states": null,
         "bios": "~/.var/app/org.duckstation.DuckStation/data/duckstation/bios"
@@ -153,7 +153,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.DolphinEmu.dolphin-emu/config",
-        "roms": "~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~",
+        "roms": "~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~",
         "saves": "~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/GC",
         "states": null,
         "bios": null
@@ -180,7 +180,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.ppsspp.PPSSPP/config",
-        "roms": "~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~",
+        "roms": "~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~",
         "saves": "~/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SAVEDATA",
         "states": null,
         "bios": null
@@ -207,7 +207,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.flycast.Flycast/config",
-        "roms": "~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~",
+        "roms": "~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~",
         "saves": "~/.var/app/org.flycast.Flycast/data/flycast",
         "states": null,
         "bios": "~/.var/app/org.flycast.Flycast/data/flycast"
@@ -237,8 +237,8 @@
   "romsWritable": true,
   "drives": [
     {
-      "path": "~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~",
-      "freeBytes": 407825985536,
+      "path": "~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~",
+      "freeBytes": 407366320128,
       "totalBytes": 510405902336,
       "volume": {
         "mountPoint": "/var/home",
@@ -249,7 +249,7 @@
   ],
   "power": {
     "cpuGovernor": "powersave",
-    "cpuCurKHz": 2624734,
+    "cpuCurKHz": 2724403,
     "cpuMaxKHz": 3501250,
     "gpuGovernor": "unknown",
     "gpuCurHz": null,
@@ -259,8 +259,8 @@
     "defaultProfile": "unknown",
     "perf": "unknown"
   },
-  "logPath": "~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~/app.log",
+  "logPath": "~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~/app.log",
   "notes": [
-    "Games are downloaded to ~/galleon-device-tests/4e48d5921c4679934950292ecf590c986c0f78e9~ Add that folder to each emulator's own game directories, or they will not list what Galleon has downloaded."
+    "Games are downloaded to ~/galleon-device-tests/8f340f124fed3977febab4970cc2b8d7c501d689~ Add that folder to each emulator's own game directories, or they will not list what Galleon has downloaded."
   ]
 }
