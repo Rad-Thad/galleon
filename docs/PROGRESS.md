@@ -8891,3 +8891,11 @@ Lines the tooling reads (exact forms):
 - CI wall time: PR #863, x64 7:40, arm64 1:09.
 - Checks: `scripts/agent/check.sh` green up to `test:install`, which fails on this VM with `rm: command not found` (the session's rm guard, as in earlier entries). CI runs `test:install`.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 05:18 UTC). Nothing was notified.
+
+## 2026-12-14 06:30 UTC session cse_0178hDCBgNVywv4KvQEV3Xt9 (routine run)
+
+- Device results: one new Deck run, of 1fe2f4a (#864's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 1fe2f4a9cfca3153571e9753e123a433b07cd39b@deck complete
+  - The same results as edc86d0's run: `harness.run` passes; `saves.journal` passes (upload held after 22094 ms, resume 9533 ms, uploaded 10037 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6669 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: PR #864, x64 9:06, arm64 1:28.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 06:14 UTC). Nothing was notified.
