@@ -28,7 +28,7 @@
       "id": "deck.screen-dark",
       "metrics": {
         "darkPercent": 100,
-        "samples": 439,
+        "samples": 437,
         "woken": "yes"
       },
       "reason": null,
@@ -69,8 +69,8 @@
       "evidence": [],
       "id": "build.identity",
       "metrics": {
-        "commit": "58dbab393a906ed98d3cbdbf4345051c57ac3181",
-        "expectedCommit": "58dbab393a906ed98d3cbdbf4345051c57ac3181",
+        "commit": "a655004d12c9dc369756efb73dd0daf676c3f267",
+        "expectedCommit": "a655004d12c9dc369756efb73dd0daf676c3f267",
         "expectedVersion": "0.20.0",
         "version": "0.20.0"
       },
@@ -85,7 +85,7 @@
         "cpuGovernor": "powersave",
         "measuredFrom": "process",
         "profileObserved": "unknown",
-        "startupMs": 6847
+        "startupMs": 6434
       },
       "reason": "over-threshold",
       "result": "fail",
@@ -129,39 +129,39 @@
       "evidence": [],
       "id": "grid.scroll@held",
       "metrics": {
-        "adoptP50Ms": 76,
-        "cards": 660,
+        "adoptP50Ms": 73,
+        "cards": 720,
         "displayHz": 59.855125427246094,
-        "droppedPct": 1,
-        "frames": 1774,
+        "droppedPct": 1.1,
+        "frames": 1775,
         "games": 1106,
-        "gapP50Ms": 702,
+        "gapP50Ms": 707,
         "governor": "powersave",
         "gpuMHz": null,
         "heldWatts": 6,
-        "idleDroppedPct": 0,
-        "idleFrames": 119,
+        "idleDroppedPct": 0.8,
+        "idleFrames": 118,
         "idleP50Ms": 16.7,
         "idleP95Ms": 16.8,
-        "idleWaitMs": 11,
-        "moves": 109,
+        "idleWaitMs": 10,
+        "moves": 111,
         "p50Ms": 16.7,
         "p95Ms": 16.8,
-        "p99Ms": 17.9,
-        "pageMaxMs": 3020,
-        "pageP50Ms": 2067,
-        "pages": 10,
+        "p99Ms": 33.3,
+        "pageMaxMs": 2929,
+        "pageP50Ms": 2058,
+        "pages": 11,
         "platform": "psp",
         "policy7MaxKHz": 3501250,
         "profileObserved": "unknown",
         "profileSource": "held",
         "samples": 7,
         "scrollMs": 30000,
-        "serverP50Ms": 1852,
-        "trailMaxPx": 13,
+        "serverP50Ms": 1836,
+        "trailMaxPx": 12,
         "turns": 0,
-        "visited": 110,
-        "waitedMs": 19598
+        "visited": 112,
+        "waitedMs": 19415
       },
       "reason": null,
       "result": "pass",
@@ -174,8 +174,8 @@
       "evidence": [],
       "id": "server.heartbeat",
       "metrics": {
-        "heartbeatMs": 49,
-        "meMs": 16,
+        "heartbeatMs": 47,
+        "meMs": 14,
         "serverVersion": "5.2.0"
       },
       "reason": null,
@@ -187,7 +187,7 @@
       "id": "download.small",
       "metrics": {
         "bytes": 262144,
-        "downloadMs": 158,
+        "downloadMs": 154,
         "hashAlgorithm": "md5",
         "platform": "snes",
         "progressEvents": 3
@@ -204,7 +204,7 @@
       ],
       "id": "update.verify",
       "metrics": {
-        "bytes": 121389202,
+        "bytes": 121389101,
         "image": "Galleon-x86_64.AppImage",
         "quitExplained": 1,
         "quitOffered": 1,
@@ -221,9 +221,9 @@
       "metrics": {
         "declined": 1,
         "offered": 1,
-        "previousCommit": "ccd60b7933d886d7266f33c8bd9b59778637c9e6",
+        "previousCommit": "f042db69627c78628160271bcc02beddf6343b26",
         "restored": 1,
-        "runningCommit": "58dbab393a906ed98d3cbdbf4345051c57ac3181"
+        "runningCommit": "a655004d12c9dc369756efb73dd0daf676c3f267"
       },
       "reason": null,
       "result": "pass",
@@ -247,7 +247,7 @@
       ],
       "id": "report.bundle",
       "metrics": {
-        "bundle": "reports/2026-12-12T08-08-48Z.zip",
+        "bundle": "reports/2026-12-15T21-08-48Z.zip",
         "files": 11
       },
       "reason": null,
@@ -292,7 +292,7 @@
         "browserWindowsMost": 1,
         "emulator": "retroarch",
         "noticeDuring": 0,
-        "noticeMs": 3,
+        "noticeMs": 5,
         "windowsAfter": 2,
         "windowsBefore": 2,
         "windowsMost": 2
@@ -308,7 +308,7 @@
       "evidence": [],
       "id": "steam.list",
       "metrics": {
-        "listMs": 117,
+        "listMs": 144,
         "shortcutListsUnreadable": 0,
         "shortcuts": 0,
         "shortcutsWithCover": 0,
@@ -347,17 +347,17 @@
       "metrics": {
         "bytes": 524484608,
         "cancelMs": 101,
-        "firstByteMs": 202,
+        "firstByteMs": 200,
         "judgedReadings": 2,
-        "measuredBps": 75315775,
+        "measuredBps": 64872650,
         "platform": "psp",
-        "rateTrace": "69.1 73.1 76.1 70.5 70.9 71.5",
-        "receivedBytes": 271757349,
-        "shownBps": 74962764,
-        "shownSecondsLeft": 4,
-        "shownTrace": "71.4 71.5",
-        "speedOffPct": 1.3,
-        "timeLeftOffPct": 0,
+        "rateTrace": "67.9 72.2 57.8 55.8 61.4 66.4 64.3",
+        "receivedBytes": 239584237,
+        "shownBps": 65608858,
+        "shownSecondsLeft": 5,
+        "shownTrace": "63.4 62.6",
+        "speedOffPct": 6.2,
+        "timeLeftOffPct": 1.8,
         "unsteadyReadings": 0
       },
       "reason": null,
@@ -374,15 +374,15 @@
       "evidence": [],
       "id": "network.resume",
       "metrics": {
-        "askGapsMs": "1003 385",
+        "askGapsMs": "1004 364",
         "asksAfterWake": 3,
         "bytes": 524484608,
         "ifRangeSent": 3,
         "legs": 4,
         "loggedWaitsMs": "1000 2000",
         "platform": "psp",
-        "ranges": "- bytes=2089069- bytes=4180993- bytes=9863957-",
-        "receivedBytes": 11426192,
+        "ranges": "- bytes=2073141- bytes=4146089- bytes=5563245-",
+        "receivedBytes": 8664856,
         "statuses": "200 206 206 206"
       },
       "reason": null,
@@ -401,7 +401,7 @@
       "metrics": {
         "attempts": 2,
         "importedScheme": "http",
-        "probeMs": 51,
+        "probeMs": 50,
         "scheme": "http"
       },
       "reason": null,
@@ -416,7 +416,7 @@
         "fileMode": "600",
         "folderMode": "700",
         "keyringAvailable": "no",
-        "restartMs": 18,
+        "restartMs": 16,
         "tokenKind": "client"
       },
       "reason": null,
@@ -430,7 +430,7 @@
       "id": "manual.open",
       "metrics": {
         "dominant": 0.18,
-        "drawnMs": 1039,
+        "drawnMs": 1159,
         "platform": "dc",
         "tones": 1018,
         "viewer": "success"
@@ -519,13 +519,13 @@
         "focused": 1,
         "fullscreen": 1,
         "positionSeconds": 4.9,
-        "refocusMs": 391,
+        "refocusMs": 369,
         "refused": 0,
         "startReports": 1,
         "stopReports": 1,
         "streams": 1,
         "tokenInUrl": 0,
-        "windowMs": 1032
+        "windowMs": 1049
       },
       "reason": null,
       "result": "pass",
@@ -542,15 +542,15 @@
         "failed": 0,
         "focused": 1,
         "fullscreen": 1,
-        "positionSeconds": 29.8,
-        "refocusMs": 451,
+        "positionSeconds": 29.76,
+        "refocusMs": 364,
         "refused": 0,
         "stalls": 0,
         "startReports": 1,
         "stopReports": 1,
         "streams": 1,
         "tokenInUrl": 0,
-        "windowMs": 787
+        "windowMs": 778
       },
       "reason": null,
       "result": "pass",
@@ -612,11 +612,11 @@
       "id": "keyboard.osk",
       "metrics": {
         "address.closed": 1,
-        "address.ms": 5804,
+        "address.ms": 5772,
         "address.presses": 83,
         "address.typed": 1,
         "search.closed": 1,
-        "search.ms": 3844,
+        "search.ms": 3836,
         "search.presses": 54,
         "search.typed": 1
       },
@@ -646,7 +646,7 @@
         "biosFiles": 0,
         "focused": 1,
         "fullscreen": null,
-        "windowMs": 540
+        "windowMs": 1292
       },
       "reason": null,
       "result": "pass",
@@ -659,9 +659,9 @@
       "id": "exit.retroarch",
       "metrics": {
         "code": 0,
-        "exitMs": 279,
+        "exitMs": 268,
         "killed": 0,
-        "refocusMs": 3,
+        "refocusMs": 2,
         "refocused": 1,
         "saveChanged": 1,
         "signal": null,
@@ -700,7 +700,7 @@
         "biosFiles": 0,
         "focused": 1,
         "fullscreen": null,
-        "windowMs": 1583
+        "windowMs": 1578
       },
       "reason": null,
       "result": "pass",
@@ -713,7 +713,7 @@
       "id": "exit.dolphin",
       "metrics": {
         "code": 0,
-        "exitMs": 530,
+        "exitMs": 767,
         "killed": 0,
         "refocusMs": 2,
         "refocused": 1,
@@ -737,7 +737,7 @@
         "biosFiles": 0,
         "focused": 1,
         "fullscreen": null,
-        "windowMs": 803
+        "windowMs": 1033
       },
       "reason": null,
       "result": "pass",
@@ -750,7 +750,7 @@
       "id": "exit.ppsspp",
       "metrics": {
         "code": 0,
-        "exitMs": 523,
+        "exitMs": 528,
         "killed": 0,
         "refocusMs": 3,
         "refocused": 1,
@@ -774,7 +774,7 @@
         "biosFiles": 0,
         "focused": 1,
         "fullscreen": null,
-        "windowMs": 530
+        "windowMs": 526
       },
       "reason": null,
       "result": "pass",
@@ -787,9 +787,9 @@
       "id": "exit.flycast",
       "metrics": {
         "code": 0,
-        "exitMs": 265,
+        "exitMs": 276,
         "killed": 0,
-        "refocusMs": 3,
+        "refocusMs": 2,
         "refocused": 1,
         "saveChanged": 0,
         "signal": null,
@@ -854,7 +854,7 @@
       "metrics": {
         "galleonSurvived": 1,
         "prompt": "none",
-        "startMs": 1236,
+        "startMs": 1230,
         "started": 1,
         "targetEnded": 1
       },
@@ -866,7 +866,7 @@
       "evidence": [],
       "id": "focus.suspend",
       "metrics": {
-        "awayMs": 3001,
+        "awayMs": 3000,
         "emulator": "retroarch",
         "frames": 0,
         "heldStartReads": 30,
@@ -909,8 +909,8 @@
       "id": "saves.fake-server",
       "metrics": {
         "bytes": 32768,
-        "downloadMs": 6,
-        "uploadMs": 71
+        "downloadMs": 11,
+        "uploadMs": 107
       },
       "reason": null,
       "result": "pass",
@@ -924,10 +924,10 @@
       "id": "saves.journal",
       "metrics": {
         "dropped": 1,
-        "heldMs": 22096,
-        "resumeMs": 9535,
+        "heldMs": 22099,
+        "resumeMs": 9532,
         "stored": 1,
-        "uploadedMs": 10039
+        "uploadedMs": 10036
       },
       "reason": null,
       "result": "pass",
@@ -970,7 +970,7 @@
     }
   ],
   "device": {},
-  "finishedAt": "2026-12-12T08:15:03Z",
+  "finishedAt": "2026-12-15T21:15:01Z",
   "notes": [
     "harness checks: harness.run and safety.owner-state; the app's follow once it has started",
     "sign-in: bridge-readonly-token",
@@ -983,13 +983,13 @@
   "safety": {
     "deviceIdOnSaveRequests": 0,
     "ownerStateChanged": [],
-    "romsDownloadedBytes": 283707845,
+    "romsDownloadedBytes": 248773397,
     "romsLeft": 0,
     "serverWritesAttempted": 0
   },
   "schema": 1,
-  "sha": "58dbab393a906ed98d3cbdbf4345051c57ac3181",
-  "startedAt": "2026-12-12T08:07:25Z",
+  "sha": "a655004d12c9dc369756efb73dd0daf676c3f267",
+  "startedAt": "2026-12-15T21:07:25Z",
   "status": "complete",
   "version": "0.20.0"
 }
