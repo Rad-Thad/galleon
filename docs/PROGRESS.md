@@ -9020,3 +9020,10 @@ Lines the tooling reads (exact forms):
 - CI wall time: median over the last 10 pull requests, x64 8:10, arm64 1:17.
 - Checks: docs-only change; prettier clean.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 21:12 UTC). Nothing was notified.
+
+## 2026-12-15 12:30 UTC session cse_0178hDCD14BHtgeNQ2GY7vB1 (routine run)
+
+- Device results: none new since f86f79d's run.
+- Red on `main`: release.yml's `canary` job for 8b322b4 (#879's merge) failed in `publish-nightly`. `softprops/action-gh-release` lost its connection (`other side closed`) while uploading `galleon-device-tests.tar.gz`, after the old assets had been deleted. The `nightly` release was left without its device-test bundle and the tag did not move, so the Deck's bridge had nothing to run (`no new nightly`). Both `build` legs were green. Re-ran the failed job only (run 49399012263): success, all six assets present, `nightly` at 8b322b4. A network fault in a release upload, not a test; if it recurs, the publish step needs to upload before it deletes.
+- Checks: docs-only change; prettier clean.
+- Stopped: the rest is as in the 2026-12-11 16:30 UTC entry (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-14 21:12 UTC). Nothing was notified.
