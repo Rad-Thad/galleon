@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "sha": "b3367cb9402cafe25d6c91c07139ce33b08c2e5f",
+  "sha": "86bf8de108c8dddaa9c174d8cdba444aea78ac29",
   "version": "0.20.0",
   "status": "complete",
   "reason": null,
-  "startedAt": "2026-12-13T04:10:29Z",
-  "finishedAt": "2026-12-13T04:20:12Z",
+  "startedAt": "2026-12-16T18:11:10Z",
+  "finishedAt": "2026-12-16T18:18:28Z",
   "device": {},
   "power": {},
   "safety": {
     "serverWritesAttempted": 0,
     "deviceIdOnSaveRequests": 0,
     "ownerStateChanged": [],
-    "romsDownloadedBytes": 294151629,
+    "romsDownloadedBytes": 223189605,
     "romsLeft": 0
   },
   "checks": [
@@ -21,9 +21,9 @@
       "result": "pass",
       "metrics": {
         "version": "0.20.0",
-        "commit": "b3367cb9402cafe25d6c91c07139ce33b08c2e5f",
+        "commit": "86bf8de108c8dddaa9c174d8cdba444aea78ac29",
         "expectedVersion": "0.20.0",
-        "expectedCommit": "b3367cb9402cafe25d6c91c07139ce33b08c2e5f"
+        "expectedCommit": "86bf8de108c8dddaa9c174d8cdba444aea78ac29"
       },
       "thresholds": {},
       "reason": null,
@@ -36,7 +36,7 @@
         "measuredFrom": "process",
         "profileObserved": "unknown",
         "cpuGovernor": "powersave",
-        "startupMs": 6638
+        "startupMs": 6377
       },
       "thresholds": {
         "startupMs": 4000
@@ -90,29 +90,29 @@
         "policy7MaxKHz": 3501250,
         "gpuMHz": null,
         "samples": 7,
-        "visited": 111,
-        "moves": 110,
+        "visited": 107,
+        "moves": 106,
         "turns": 0,
-        "waitedMs": 19570,
-        "cards": 720,
-        "trailMaxPx": 9,
-        "pages": 11,
-        "pageP50Ms": 2212,
-        "pageMaxMs": 2931,
-        "gapP50Ms": 708,
-        "serverP50Ms": 1936,
-        "adoptP50Ms": 76,
-        "frames": 1778,
+        "waitedMs": 19893,
+        "cards": 660,
+        "trailMaxPx": 13,
+        "pages": 10,
+        "pageP50Ms": 2020,
+        "pageMaxMs": 3469,
+        "gapP50Ms": 722,
+        "serverP50Ms": 1803,
+        "adoptP50Ms": 71,
+        "frames": 1776,
         "p50Ms": 16.7,
         "p95Ms": 16.8,
-        "p99Ms": 18.8,
+        "p99Ms": 29.2,
         "droppedPct": 1,
         "displayHz": 59.855125427246094,
         "idleFrames": 119,
         "idleP50Ms": 16.7,
         "idleP95Ms": 16.8,
         "idleDroppedPct": 0,
-        "idleWaitMs": 1
+        "idleWaitMs": 9
       },
       "thresholds": {
         "p95Ms": 16.8,
@@ -127,7 +127,7 @@
       "metrics": {
         "serverVersion": "5.2.0",
         "heartbeatMs": 48,
-        "meMs": 14
+        "meMs": 15
       },
       "thresholds": {},
       "reason": null,
@@ -139,7 +139,7 @@
       "metrics": {
         "platform": "snes",
         "bytes": 262144,
-        "downloadMs": 141,
+        "downloadMs": 154,
         "progressEvents": 3,
         "hashAlgorithm": "md5"
       },
@@ -154,7 +154,7 @@
       "result": "pass",
       "metrics": {
         "image": "Galleon-x86_64.AppImage",
-        "bytes": 121389188,
+        "bytes": 121389125,
         "steam": 1,
         "quitExplained": 1,
         "restartOffered": 0,
@@ -170,8 +170,8 @@
       "id": "update.rollback",
       "result": "pass",
       "metrics": {
-        "runningCommit": "b3367cb9402cafe25d6c91c07139ce33b08c2e5f",
-        "previousCommit": "ac70a2b16e3c3fafc3b9b4a8f5a6784b4b6479f8",
+        "runningCommit": "86bf8de108c8dddaa9c174d8cdba444aea78ac29",
+        "previousCommit": "dfe7473788302765acb816000a79feaabb74fe57",
         "offered": 1,
         "restored": 1,
         "declined": 1
@@ -187,7 +187,7 @@
       "result": "pass",
       "metrics": {
         "files": 11,
-        "bundle": "reports/2026-12-13T04-11-43Z.zip"
+        "bundle": "reports/2026-12-16T18-12-24Z.zip"
       },
       "thresholds": {},
       "reason": null,
@@ -246,7 +246,7 @@
         "windowsAfter": 2,
         "browserWindowsMost": 1,
         "noticeDuring": 0,
-        "noticeMs": 3
+        "noticeMs": 5
       },
       "thresholds": {
         "windowsChanged": 0,
@@ -266,7 +266,7 @@
         "testShortcuts": 2,
         "steamFilesUnreadable": 0,
         "shortcutListsUnreadable": 0,
-        "listMs": 133
+        "listMs": 132
       },
       "thresholds": {
         "steamFilesUnreadable": 0,
@@ -298,18 +298,18 @@
       "metrics": {
         "platform": "psp",
         "bytes": 524484608,
-        "firstByteMs": 100,
+        "firstByteMs": 102,
         "unsteadyReadings": 0,
         "judgedReadings": 2,
-        "rateTrace": "67.8 77.6 77.6 82.6 82.0 79.2",
-        "measuredBps": 82566532,
-        "shownBps": 83439507,
-        "shownSecondsLeft": 3,
-        "shownTrace": "77.5 79.6",
-        "speedOffPct": 2.6,
+        "rateTrace": "55.7 57.0 57.4 61.1 56.3 57.8 54.6",
+        "measuredBps": 59950818,
+        "shownBps": 60080533,
+        "shownSecondsLeft": 6,
+        "shownTrace": "58.2 57.3",
+        "speedOffPct": 0.4,
         "timeLeftOffPct": 0,
         "cancelMs": 101,
-        "receivedBytes": 283979277
+        "receivedBytes": 211162365
       },
       "thresholds": {
         "minBytes": 524288000,
@@ -329,12 +329,12 @@
         "bytes": 524484608,
         "loggedWaitsMs": "1000 2000",
         "legs": 4,
-        "ranges": "- bytes=2080381- bytes=4165065- bytes=5826933-",
+        "ranges": "- bytes=2096309- bytes=4176649- bytes=9335437-",
         "statuses": "200 206 206 206",
         "ifRangeSent": 3,
         "asksAfterWake": 3,
         "askGapsMs": "1003 369",
-        "receivedBytes": 9648048
+        "receivedBytes": 11502936
       },
       "thresholds": {
         "drops": 2,
@@ -353,7 +353,7 @@
         "scheme": "http",
         "importedScheme": "http",
         "attempts": 2,
-        "probeMs": 56
+        "probeMs": 53
       },
       "thresholds": {},
       "reason": null,
@@ -368,7 +368,7 @@
         "fileMode": "600",
         "backend": "file",
         "tokenKind": "client",
-        "restartMs": 18
+        "restartMs": 19
       },
       "thresholds": {},
       "reason": null,
@@ -382,7 +382,7 @@
         "viewer": "success",
         "tones": 1018,
         "dominant": 0.18,
-        "drawnMs": 1085
+        "drawnMs": 1213
       },
       "thresholds": {
         "minTones": 8,
@@ -420,7 +420,7 @@
         "addFailed": 0,
         "duplicated": 0,
         "notUpdated": 0,
-        "roundtripMs": 11
+        "roundtripMs": 12
       },
       "thresholds": {
         "notExact": 0,
@@ -466,17 +466,17 @@
       "id": "watch.play",
       "result": "pass",
       "metrics": {
-        "windowMs": 857,
+        "windowMs": 793,
         "focused": 1,
         "fullscreen": 1,
-        "positionSeconds": 4.7,
+        "positionSeconds": 4.8,
         "failed": 0,
         "streams": 1,
         "refused": 0,
         "tokenInUrl": 0,
         "startReports": 1,
         "stopReports": 1,
-        "refocusMs": 421
+        "refocusMs": 345
       },
       "thresholds": {
         "windowMs": 30000,
@@ -490,17 +490,17 @@
       "id": "watch.live",
       "result": "pass",
       "metrics": {
-        "windowMs": 788,
+        "windowMs": 799,
         "focused": 1,
         "fullscreen": 1,
-        "positionSeconds": 29.68,
+        "positionSeconds": 29.72,
         "failed": 0,
         "streams": 1,
         "refused": 0,
         "tokenInUrl": 0,
         "startReports": 1,
         "stopReports": 1,
-        "refocusMs": 441,
+        "refocusMs": 352,
         "stalls": 0
       },
       "thresholds": {
@@ -561,11 +561,11 @@
       "metrics": {
         "search.typed": 1,
         "search.presses": 54,
-        "search.ms": 3861,
+        "search.ms": 3860,
         "search.closed": 1,
         "address.typed": 1,
         "address.presses": 83,
-        "address.ms": 5770,
+        "address.ms": 5771,
         "address.closed": 1
       },
       "thresholds": {},
@@ -594,7 +594,7 @@
       "id": "launch.retroarch",
       "result": "pass",
       "metrics": {
-        "windowMs": 542,
+        "windowMs": 550,
         "focused": 1,
         "fullscreen": null,
         "biosFiles": 0
@@ -609,12 +609,12 @@
       "id": "exit.retroarch",
       "result": "pass",
       "metrics": {
-        "exitMs": 276,
+        "exitMs": 269,
         "code": 0,
         "signal": null,
         "killed": 0,
         "straysRemoved": 0,
-        "refocusMs": 3,
+        "refocusMs": 2,
         "refocused": 1,
         "saveChanged": 1
       },
@@ -648,7 +648,7 @@
       "id": "launch.dolphin",
       "result": "pass",
       "metrics": {
-        "windowMs": 1575,
+        "windowMs": 1572,
         "focused": 1,
         "fullscreen": null,
         "biosFiles": 0
@@ -663,12 +663,12 @@
       "id": "exit.dolphin",
       "result": "pass",
       "metrics": {
-        "exitMs": 528,
+        "exitMs": 520,
         "code": 0,
         "signal": null,
         "killed": 0,
         "straysRemoved": 0,
-        "refocusMs": 2,
+        "refocusMs": 3,
         "refocused": 1,
         "saveChanged": 0
       },
@@ -685,7 +685,7 @@
       "id": "launch.ppsspp",
       "result": "pass",
       "metrics": {
-        "windowMs": 791,
+        "windowMs": 798,
         "focused": 1,
         "fullscreen": null,
         "biosFiles": 0
@@ -700,7 +700,7 @@
       "id": "exit.ppsspp",
       "result": "pass",
       "metrics": {
-        "exitMs": 514,
+        "exitMs": 530,
         "code": 0,
         "signal": null,
         "killed": 0,
@@ -722,7 +722,7 @@
       "id": "launch.flycast",
       "result": "pass",
       "metrics": {
-        "windowMs": 530,
+        "windowMs": 529,
         "focused": 1,
         "fullscreen": null,
         "biosFiles": 0
@@ -737,7 +737,7 @@
       "id": "exit.flycast",
       "result": "pass",
       "metrics": {
-        "exitMs": 281,
+        "exitMs": 285,
         "code": 0,
         "signal": null,
         "killed": 0,
@@ -804,7 +804,7 @@
       "result": "pass",
       "metrics": {
         "started": 1,
-        "startMs": 1234,
+        "startMs": 1026,
         "prompt": "none",
         "targetEnded": 1,
         "galleonSurvived": 1
@@ -823,7 +823,7 @@
         "intervals": 0,
         "timeouts": 0,
         "heldStartReads": 30,
-        "redrawMs": 3,
+        "redrawMs": 4,
         "shotPixels": 1,
         "shotSameShare": 0.153,
         "shotSameDark": 0,
@@ -861,7 +861,7 @@
       "metrics": {
         "bytes": 32768,
         "uploadMs": 77,
-        "downloadMs": 7
+        "downloadMs": 6
       },
       "thresholds": {},
       "reason": null,
@@ -869,11 +869,20 @@
     },
     {
       "id": "saves.journal",
-      "result": "fail",
-      "metrics": {},
+      "result": "pass",
+      "metrics": {
+        "heldMs": 22100,
+        "resumeMs": 9534,
+        "dropped": 1,
+        "stored": 1,
+        "uploadedMs": 10039
+      },
       "thresholds": {},
-      "reason": "upload-not-held-timeout",
-      "evidence": []
+      "reason": null,
+      "evidence": [
+        "shots/journal-home-waiting.png",
+        "shots/journal-home-all-uploaded.png"
+      ]
     },
     {
       "id": "safety.server-readonly",
