@@ -9200,3 +9200,13 @@ Lines the tooling reads (exact forms):
 - CI wall time: median over the last 10 pull requests, x64 8:12, arm64 1:11.
 - Checks: docs-only change; prettier clean.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-16 07:16 UTC). Nothing was notified.
+
+## 2026-12-16 10:30 UTC session cse_0178hDCAzKiAbZ8BocHUCqgX (routine run)
+
+- Device results: one new Deck run, of 6691130 (#899's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 669113011951c5f876151548db500966a288b703@deck complete
+  - The same results as d070976's run: `harness.run` passes; `saves.journal` passes (upload held after 22107 ms, resume 9539 ms, uploaded 10043 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6777 ms, `powersave`) fail as before; `download.progress` passes.
+- Supersedes #900 (the 08:30 UTC run's ingestion of the same run), whose x64 `build` failed only at `pr-body.mjs`: its body had no `Feature:` line. Not a flaky test; the rerun would read the same body, so this pull request carries the entry with a valid body and #900 is closed.
+- CI wall time: median over the last 10 pull requests, x64 8:12, arm64 1:09.
+- Checks: docs-only change; prettier clean.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-16 09:02 UTC). Nothing was notified.
