@@ -4,11 +4,12 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "lastPublished": "2026-12-13T15:03:39Z",
-  "lastSeen": "2026-12-14T17:02:39Z",
+  "lastPublished": "2026-12-14T17:02:42Z",
+  "lastSeen": "2026-12-16T09:02:23Z",
   "lastSkip": "no new nightly",
-  "lastTested": "c9735de17635acc6cac78c2601e3307a90ac7d84",
+  "lastTested": "669113011951c5f876151548db500966a288b703",
   "skipReasons": {
-    "no new nightly": 6
+    "nightly is missing galleon-device-tests.tar.gz": 15,
+    "no new nightly": 1
   }
 }
