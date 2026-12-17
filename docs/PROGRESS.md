@@ -9318,3 +9318,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: median over the last 10 pull requests, x64 8:19, arm64 1:14.
 - Checks: docs-only change; prettier clean.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-16 22:10 UTC). Nothing was notified.
+
+## 2026-12-17 00:30 UTC session cse_0178hDCBaU3YTN42xfw8nMCD (routine run)
+
+- Device results: one new Deck run, of dbb4881 (#913's merge into main). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS dbb4881cb0b6082dbda267b6b96885150accd53c@deck complete
+  - The same results as 11d92a5's run: `harness.run` passes; `saves.journal` passes (upload held after 22095 ms, resume 9536 ms, uploaded 10040 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6278 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: median over the last 10 pull requests, x64 8:19, arm64 1:14.
+- Checks: docs-only change; prettier clean.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-17 00:13 UTC). Nothing was notified.
