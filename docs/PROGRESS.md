@@ -9369,3 +9369,12 @@ Lines the tooling reads (exact forms):
 - Previous unit: #922 (Dependabot's Electron group, #918 closed in its favour), merged at c6402ae3ae08fc1ee99245f21b824dbcb82f3401. Evaluator: PASS on the first review. CI: x64 9:18, arm64 2:07.
   - ELECTRON 45.6.1 -> 45.7.0 merged at c6402ae3ae08fc1ee99245f21b824dbcb82f3401, waiting for device
 - Stopped: the rest is as in the 2026-12-11 16:30 UTC entry (M9-04 waits on a Deck run with no low-power download handle held); the next Deck run, of the first nightly from c6402ae, is also the Electron 45.7.0 comparison (MAINTENANCE.md, Electron updates, step 6). Nothing was notified.
+
+## 2026-12-17 05:30 UTC session cse_0178hDCBoUdMQE3Uk8MCJGPh (routine run)
+
+- Device results: one new Deck run, of 2132dbe (#920's merge into main, still Electron 45.6.1). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS 2132dbe7b08ce9a6cad249976943797c3c10374b@deck complete
+  - The same results as e93bb4c's run: `harness.run` passes; `saves.journal` passes (upload held after 22097 ms, resume 9534 ms, uploaded 10040 ms); `power.deck-profile` fails as `download-mode` (`downloadHandles: 1`, `levelsApplied: 0` of 3, 6 W before and after); `argosy.shapes` and `startup.cold` (6344 ms, `powersave`) fail as before; `download.progress` passes.
+- CI wall time: median over the last 10 pull requests, x64 8:34, arm64 1:31.
+- Checks: docs-only change; prettier clean. The first push of #924 failed the pull-request body check (no `Feature:` line); the body now carries `Feature: none (...)`.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Electron 45.7.0 comparison still waits for the first Deck run of a nightly from c6402ae or later. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-17 05:11 UTC). Nothing was notified.
