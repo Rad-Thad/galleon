@@ -1,7 +1,7 @@
 shortcut: {"appid": 2377115461, "gameid": 10209633163844517888, "source": "record", "reason": null}
 target shortcut: {"appid": 3012914934, "gameid": 12940371107193552896, "source": "record", "reason": null}
 sign-in: bridge-readonly-token
-fake RomM: http://127.0.0.1:45057
+fake RomM: http://127.0.0.1:36907
 argosy.shapes: fail
 muted sink 66
 recorded profile custom
@@ -19,7 +19,7 @@ screen: woken after the run: "yes"
 the run set nothing while the download mode held the limit, so nothing is put back (now 6 W)
 restored sink 66
 owner state: pass
-fake-romm: SIGTERM to 2424149
+fake-romm: SIGTERM to 1723642
 audio: muted and put back
 minimal harness: version 0.20.0, harness.run pass
 {"added": false, "needsAttended": false}
