@@ -9378,3 +9378,12 @@ Lines the tooling reads (exact forms):
 - CI wall time: median over the last 10 pull requests, x64 8:34, arm64 1:31.
 - Checks: docs-only change; prettier clean. The first push of #924 failed the pull-request body check (no `Feature:` line); the body now carries `Feature: none (...)`.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Electron 45.7.0 comparison still waits for the first Deck run of a nightly from c6402ae or later. The Deck's bridge last skipped `no new nightly` (last seen 2026-12-17 05:11 UTC). Nothing was notified.
+
+## 2026-12-17 06:30 UTC session cse_0178hDC9GpbVktrgAHC8V17g (routine run)
+
+- Device results: one new Deck run, of bf2ffd5 (#924's merge into main), the first Deck run on Electron 45.7.0 (its `versions.json` gives Electron 45.7.0, Chrome 156.0.8078.129). No safety failures, no regressions; no feature's `passes` changed (`device-results.mjs --apply` changed nothing).
+  - DEVICE-RESULTS bf2ffd5fd07ac145f46b438393ab971fdb5b5af3@deck complete
+  - Every check has the same result as 2132dbe's run on 45.6.1: `harness.run` passes; `saves.journal` passes (upload held after 22083 ms, resume 9533 ms, uploaded 10037 ms); `power.deck-profile` fails as `download-mode`; `argosy.shapes` and `startup.cold` (6307 ms, `powersave`) fail as before; `download.progress` passes.
+  - ELECTRON 45.7.0 device:bf2ffd5fd07ac145f46b438393ab971fdb5b5af3 no new failures
+- Checks: docs-only change; prettier clean.
+- Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-17 06:17 UTC). Nothing was notified.
