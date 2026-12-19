@@ -4,11 +4,11 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "lastPublished": "2026-12-18T05:05:13Z",
-  "lastSeen": "2026-12-19T01:08:09Z",
+  "lastPublished": "2026-12-19T01:08:11Z",
+  "lastSeen": "2026-12-19T22:07:41Z",
   "lastSkip": "no new nightly",
   "lastTested": "24e562cab0cf83fe4f45f0e6627be65034cf8cde",
   "skipReasons": {
-    "no new nightly": 19
+    "no new nightly": 21
   }
 }
