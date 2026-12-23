@@ -299,9 +299,9 @@ dialog offers **Back to Steam** and, where the session can switch,
 
 ### While a game is running
 
-**Hold Start by itself for about a second and a half** to come back to
-Galleon. Save in the game first. A quick tap goes to the game and may pause
-it. Let go when you leave; don't hold it again to force a close while a save
+**Hold Start by itself until the emulator starts closing** (allow about
+two seconds), then release. Save in the game first. A quick tap goes to the
+game and may pause it. Don't hold Start again to force a close while a save
 is being written.
 
 In Galleon, **A** (bottom) confirms, **B** (right) goes back and **LB/RB**

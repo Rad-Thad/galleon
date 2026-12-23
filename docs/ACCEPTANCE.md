@@ -16,11 +16,11 @@ The local Claude session copies the server's saves for the games this session us
 
 On Galleon 0.20.0; decides M7-12.
 
-1. In Galleon, open Emulators, then Platforms with RB. Note which emulator runs each platform. The Mac will read the [controls guide](../README.md#while-a-game-is-running) for each one. Use one backed-up, downloaded game per emulator. Don't change assignments or install anything.
+1. Choose Emulators in the top bar with A. Press Down on the D-pad past the emulator list to Platforms. Read the emulator beside each platform without selecting it. The Mac will read the [controls guide](../README.md#while-a-game-is-running) for each one. Use one backed-up, downloaded game per emulator. Don't change assignments or install anything.
 2. Open Library, choose the game with A, then press A on Play. In the game's own menu, open an option and back out without changing it. Use the buttons it shows for confirm and cancel. Try both shoulders in play, including the triggers for Dreamcast.
 3. For RetroArch and Flycast, click both sticks together. With a manager, use the shortcut in the guide for that launcher. Check the emulator menu opens, then choose Resume or the equivalent, without saving settings. Where the guide lists no shortcut, check the game's buttons didn't open an emulator menu.
-4. Once the game has finished saving, hold Start alone for about a second and a half, then release. Galleon should come back without a second hold. If it doesn't, stop and say what happened rather than forcing it.
-5. Repeat for the other emulators. Say which buttons felt wrong, opened the wrong menu or interfered with play. Record any untested emulator and mark the item skipped rather than passing an incomplete round.
+4. Once the game has finished saving, hold Start alone until the emulator starts closing (allow about two seconds), then release. Galleon should come back without a second hold. If it doesn't, release Start, stop and report the failure rather than forcing it.
+5. Repeat for the other emulators. Record a fail if any button feels wrong, opens the wrong menu, interferes with play or doesn't work as described, even if the round stopped early. Note any untested emulator. Skip an incomplete round only if nothing failed.
 
 It passes when: In every emulator, confirm, cancel, the shoulders, the emulator's own menu and holding Start to leave do what Galleon's guide says, and they feel right in the hand.
 

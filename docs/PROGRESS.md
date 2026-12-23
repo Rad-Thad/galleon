@@ -9416,4 +9416,5 @@ Lines the tooling reads (exact forms):
 
 - Previous unit: #929 merged at a098e143690ed6bc0b9c6adec8e06ee7e8526b83. Evaluator: PASS after the readback fix. CI: x64 9:42, arm64 1:38. No new device results.
 - M7-12 (#660): BigPEmu 1.221 names the positions in EmuDeck d181675 (ADR 0026, reading completed). Its menu is Select with R3 and Exit has no triggers. No new overlay. The menu and quit collision test now covers every offered descriptor, including EmuDeck's different menus by launcher.
+- #930 first review: FAIL. Platforms is below the list, not a tab. The guide and round allow for the first input poll before the hold is timed. An observed failure must be recorded even if it ends the round early.
 - READY-FOR-ACCEPTANCE M7-12. README's controls guide and the 12-minute Nova round cover the buttons, menu and return to Galleon. `pads.flycast` passed on the Deck, not evidence of how the Nova feels. Neither manager is installed on the devices. `passes` stays false.
