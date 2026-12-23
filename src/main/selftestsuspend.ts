@@ -585,8 +585,10 @@ async function countAway(
     while (!shown.aborted && now() < until) await sleep(Math.min(POLL_MS, until - now()))
   }
   await wait(SETTLE_MS)
+  // The display read may span a change of focus. A callback that ran
+  // before it established coverage is not a callback behind the target.
+  if (atStart) await atStart()
   const first = await page.read(atStart ? 'start' : undefined)
-  await atStart?.()
   const from = now()
   await wait(AWAY_MS)
   const last = await page.read(atStart ? 'end' : undefined)

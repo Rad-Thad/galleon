@@ -414,7 +414,9 @@ describe('focus.suspend behind the Steam target', () => {
     clock: { at: number }
   }
 
-  function targetFake(): TargetFake & { half: ReturnType<typeof targetHalf> } {
+  function targetFake(
+    duringOpening?: (f: TargetFake) => void
+  ): TargetFake & { half: ReturnType<typeof targetHalf> } {
     const f: TargetFake = {
       log: [],
       counts: { frames: 0, intervals: 0, timeouts: 0, heldStart: 0 },
@@ -469,6 +471,10 @@ describe('focus.suspend behind the Steam target', () => {
       },
       focused: async () => {
         const before = !f.launched
+        if (!before && !f.ended.signal.aborted && duringOpening) {
+          duringOpening(f)
+          observe(f.countState)
+        }
         const focusedApp = before
           ? f.focusedBefore
           : !f.ended.signal.aborted
@@ -529,6 +535,23 @@ describe('focus.suspend behind the Steam target', () => {
       f.half.half
     )(context())) as CheckResult
   }
+
+  test('a visible frame while the opening read waits for the target is outside the count', async () => {
+    const f = targetFake((page) => {
+      page.clock.at += 50
+      page.counts.frames++
+      page.clock.at += 450
+      page.focused = TARGET
+      page.countState = 'background'
+    })
+    f.focused = STEAM_UI_APP
+    f.shown = OWN
+    f.countState = 'overlay'
+    const result = await measure(f)
+    assert.equal(result.result, 'pass', JSON.stringify(result))
+    assert.equal(result.metrics['target.frames'], 0)
+    assert.equal(result.metrics['target.awayMs'], AWAY_MS)
+  })
 
   test('passes when both halves do, with the target half under target.', async () => {
     const f = targetFake()
