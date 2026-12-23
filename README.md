@@ -770,9 +770,8 @@ rather than a public issue — see [SECURITY.md](SECURITY.md).
 
 ## ☕ Support
 
-To thank Benjamin Leclerc, who wrote RomMix:
-
-<a href="https://buymeacoffee.com/leclercb"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-2aa9e0?style=for-the-badge&logo=buymeacoffee&logoColor=0b0d13&labelColor=0b0d13" alt="Buy me a coffee"></a>
+To thank Benjamin Leclerc for creating RomMix, see
+[Support in the RomMix README](https://github.com/leclercb/rommix#-support).
 
 ---
 
