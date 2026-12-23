@@ -54,7 +54,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.libretro.RetroArch/config",
-        "roms": "~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~",
+        "roms": "~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~",
         "saves": "~/.var/app/org.libretro.RetroArch/config/retroarch/saves",
         "states": "~/.var/app/org.libretro.RetroArch/config/retroarch/states",
         "bios": "~/.var/app/org.libretro.RetroArch/config/retroarch/system"
@@ -103,19 +103,24 @@
       "dispatch": "rommix",
       "available": true,
       "install": {
-        "kind": "flatpak",
-        "ref": "org.duckstation.DuckStation",
-        "location": "~/.local/share/flatpak/app/org.duckstation.DuckStation/x86_64/stable/f7a8cd13d0d46cbfd38c6ff7f999abacf241c96979654ea27f73d87199111329"
+        "kind": "appimage",
+        "ref": "~/Applications/DuckStation-x64.AppImage",
+        "foundBy": {
+          "rule": "DUCKSTATION",
+          "type": "staticpath",
+          "entry": "~/Applications/DuckStation*.AppImage",
+          "source": "bundled"
+        }
       },
       "paths": {
-        "home": "~/.var/app/org.duckstation.DuckStation/config",
-        "roms": "~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~",
-        "saves": "~/.var/app/org.duckstation.DuckStation/data/duckstation/memcards",
+        "home": "~/.config",
+        "roms": "~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~",
+        "saves": "~/.local/share/duckstation/memcards",
         "states": null,
-        "bios": "~/.var/app/org.duckstation.DuckStation/data/duckstation/bios"
+        "bios": "~/.local/share/duckstation/bios"
       },
-      "configDir": "~/.var/app/org.duckstation.DuckStation/config",
-      "dataDir": "~/.var/app/org.duckstation.DuckStation/data",
+      "configDir": "~/.config",
+      "dataDir": "~/.local/share",
       "unavailableReason": null
     },
     {
@@ -153,7 +158,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.DolphinEmu.dolphin-emu/config",
-        "roms": "~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~",
+        "roms": "~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~",
         "saves": "~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/GC",
         "states": null,
         "bios": null
@@ -180,7 +185,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.ppsspp.PPSSPP/config",
-        "roms": "~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~",
+        "roms": "~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~",
         "saves": "~/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SAVEDATA",
         "states": null,
         "bios": null
@@ -207,7 +212,7 @@
       },
       "paths": {
         "home": "~/.var/app/org.flycast.Flycast/config",
-        "roms": "~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~",
+        "roms": "~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~",
         "saves": "~/.var/app/org.flycast.Flycast/data/flycast",
         "states": null,
         "bios": "~/.var/app/org.flycast.Flycast/data/flycast"
@@ -237,8 +242,8 @@
   "romsWritable": true,
   "drives": [
     {
-      "path": "~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~",
-      "freeBytes": 407783923712,
+      "path": "~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~",
+      "freeBytes": 407356993536,
       "totalBytes": 510405902336,
       "volume": {
         "mountPoint": "/var/home",
@@ -249,7 +254,7 @@
   ],
   "power": {
     "cpuGovernor": "powersave",
-    "cpuCurKHz": 2754104,
+    "cpuCurKHz": 3149923,
     "cpuMaxKHz": 3501250,
     "gpuGovernor": "unknown",
     "gpuCurHz": null,
@@ -259,8 +264,8 @@
     "defaultProfile": "unknown",
     "perf": "unknown"
   },
-  "logPath": "~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~/app.log",
+  "logPath": "~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~/app.log",
   "notes": [
-    "Games are downloaded to ~/galleon-device-tests/bd825e8da8a6933d89eb19df492dcb14cac790f5~ Add that folder to each emulator's own game directories, or they will not list what Galleon has downloaded."
+    "Games are downloaded to ~/galleon-device-tests/cf7e1e62cdeea72607c59a42941ecf31d3214d7f~ Add that folder to each emulator's own game directories, or they will not list what Galleon has downloaded."
   ]
 }
