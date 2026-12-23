@@ -141,6 +141,9 @@ export interface DirSpec {
   path: string
 }
 
+/** Some settings live in ~/.local/share even with XDG_DATA_HOME set elsewhere. */
+export type SessionIniSpec = DirSpec | { base: 'localShare'; path: string }
+
 export interface EmulationPaths {
   home: string | null
   roms: string | null
@@ -333,7 +336,12 @@ export type LaunchFilesContext = Pick<
    * none are read; a session that needs them is then refused rather than
    * built without the player's settings.
    */
-  player?: Pick<SaveContext, 'home' | 'configDir' | 'env' | 'romPath'>
+  player?: Pick<SaveContext, 'home' | 'configDir' | 'env' | 'romPath'> & {
+    /** The install actually being launched, including a link's target for portable mode. */
+    install?: ResolvedInstall | null
+    readonly installTarget?: string | null
+    configHomeSet?: boolean
+  }
   /**
    * The SDL controller mappings Galleon's environment hands to the programs
    * it starts (`SDL_GAMECONTROLLERCONFIG`, which Steam sets for the games it
@@ -822,7 +830,11 @@ interface EmulatorFields {
    * descriptor that declares them has to pass every one of them on.
    */
   readonly sessionSettings:
-    ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => readonly SessionSetting[]) | undefined
+    | ((
+        ctx: Pick<LaunchContext, 'system' | 'variant'>,
+        player?: LaunchFilesContext['player']
+      ) => readonly SessionSetting[])
+    | undefined
 
   /**
    * The settings of a session this launch leaves out, from what the player's
@@ -840,13 +852,16 @@ interface EmulatorFields {
    * journalled before it is set and put back when the session ends, or as
    * Galleon next starts when the session never reached its end. Null for a
    * launch whose settings go on its command line instead, as a manager's
-   * launcher for an emulator that takes them there (ADR 0021). `config` or
-   * `data` based, or `home` for a manager's emulator kept outside the
-   * manager's own folders; never a sandbox's: the self-test's launches set
-   * none. Undefined for an emulator that never takes one.
+   * launcher for an emulator that takes them there (ADR 0021). `configHomeSet`
+   * distinguishes an explicit XDG_CONFIG_HOME (including Flatpak's) from
+   * the usual fallback to .config. The self-test uses its own sandbox files,
+   * never the player's. Undefined for an emulator that never takes one.
    */
   readonly sessionIni:
-    ((ctx: Pick<LaunchContext, 'system' | 'variant'>) => DirSpec | null) | undefined
+    | ((
+        ctx: Pick<LaunchContext, 'system' | 'variant'> & { configHomeSet?: boolean }
+      ) => SessionIniSpec | null)
+    | undefined
 
   /**
    * The log a launch has the emulator write into `launcherDir` (its

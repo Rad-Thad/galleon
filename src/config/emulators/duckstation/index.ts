@@ -1,11 +1,47 @@
 import { dirName, joinPath, perRom } from '../savepaths.ts'
-import type { EmulatorDescriptor, SandboxContext, SandboxRecipe } from '../types.ts'
+import type {
+  EmulatorDescriptor,
+  LaunchFilesContext,
+  SandboxContext,
+  SandboxRecipe
+} from '../types.ts'
 
 /**
  * Files that switch DuckStation to a portable layout, rooted beside the
  * program instead of in the XDG folders.
  */
 const PORTABLE_MARKERS = ['portable.txt', 'settings.ini']
+
+// QtHost's SIGTERM handler requests a normal exit, including the confirmation
+// dialog even with -batch -nogui. The hold already confirmed the player's exit.
+const EXIT = { section: 'Main', key: 'ConfirmPowerOff', value: 'false' } as const
+const SESSION = [EXIT] as const
+const INI = 'duckstation/settings.ini'
+
+function portable(path: string, exists: (path: string) => boolean): boolean {
+  return PORTABLE_MARKERS.some((name) => exists(joinPath(dirName(path), name)))
+}
+
+function redirected(path: string, exists: (path: string) => boolean): boolean {
+  return portable(path, exists) || exists(`${path}.home`) || exists(`${path}.config`)
+}
+
+/** Never overlay an unrelated desktop profile for a portable executable. */
+function session(player?: LaunchFilesContext['player']) {
+  if (!player) return SESSION
+  const { env, install } = player
+  if (install?.kind === 'appimage' || install?.kind === 'binary') {
+    const target = player.installTarget
+    if (
+      !target ||
+      redirected(target, env.exists) ||
+      (target !== install.ref && redirected(install.ref, env.exists))
+    )
+      return []
+  }
+  const root = player.configHomeSet ? player.configDir : joinPath(player.home, '.local/share')
+  return root && env.exists(joinPath(root, INI)) ? SESSION : []
+}
 
 /**
  * DuckStation started in its sandbox, on a settings file written there.
@@ -27,16 +63,17 @@ const PORTABLE_MARKERS = ['portable.txt', 'settings.ini']
  */
 function sandboxRecipe(ctx: SandboxContext): SandboxRecipe | null {
   if (ctx.installKind !== 'appimage') return null
-  const beside = [dirName(ctx.installRef), dirName(ctx.installTarget)]
-  const marked = beside.some((dir) =>
-    PORTABLE_MARKERS.some((name) => ctx.owner.env.exists(joinPath(dir, name)))
+  if (
+    portable(ctx.installRef, ctx.owner.env.exists) ||
+    portable(ctx.installTarget, ctx.owner.env.exists)
   )
-  if (marked) return null
+    return null
   const { folders } = ctx
   const settings = [
     '[Main]',
     'SetupWizardIncomplete = false',
     'NoDesktopFile = true',
+    `${EXIT.key} = ${EXIT.value}`,
     '',
     '[BIOS]',
     `SearchDirectory = ${folders.bios}`,
@@ -146,9 +183,14 @@ export const duckstation: EmulatorDescriptor = {
   launch: ({ exec, romPath }) => [...exec, '-batch', '-fullscreen', '-nogui', '--', romPath],
   sandbox: sandboxRecipe,
   launchFiles: undefined,
-  sessionSettings: undefined,
+  sessionSettings: (_ctx, player) => session(player),
   sessionHeldBack: undefined,
-  sessionIni: () => ({ base: 'data', path: 'duckstation/settings.ini' }),
+  // Core::GetBaseSettingsPath follows XDG_CONFIG_HOME when absolute,
+  // otherwise ~/.local/share, not XDG_DATA_HOME.
+  sessionIni: ({ configHomeSet }) => ({
+    base: configHomeSet ? 'config' : 'localShare',
+    path: INI
+  }),
   launchLog: undefined,
   padNamesFromOutput: undefined,
   padDefaultedFromOutput: undefined,

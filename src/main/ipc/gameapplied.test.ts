@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { duckstation } from '@config/emulators'
+import { fileSystemEnvironment } from '../saveenv.ts'
 import { appliedSettings } from './game.ts'
 
 /** What `game:variants` tells the game's page the launcher applies (M7-02). */
@@ -31,6 +33,33 @@ test('nothing for an emulator that takes no session settings, or none known', ()
     []
   )
   assert.deepEqual(appliedSettings(null, 'snes', undefined), [])
+})
+
+test('the game page only lists the exit choice for an existing, non-portable profile', () => {
+  const files = new Set<string>()
+  const player = {
+    home: '/h',
+    configDir: '/x/config',
+    configHomeSet: true,
+    install: { kind: 'appimage' as const, ref: '/apps/game.AppImage' },
+    installTarget: '/real/game.AppImage',
+    env: { ...fileSystemEnvironment(), exists: (path: string) => files.has(path) },
+    romPath: '/roms/game.cue'
+  }
+  const applied = () => appliedSettings(duckstation, 'psx', undefined, player)
+  assert.deepEqual(applied(), [])
+  files.add('/x/config/duckstation/settings.ini')
+  assert.deepEqual(applied(), [{ section: 'Main', key: 'ConfirmPowerOff', value: 'false' }])
+  for (const path of [
+    '/real/settings.ini',
+    '/apps/portable.txt',
+    '/real/game.AppImage.home',
+    '/apps/game.AppImage.config'
+  ]) {
+    files.add(path)
+    assert.deepEqual(applied(), [], path)
+    files.delete(path)
+  }
 })
 
 test("what the player's install would have the launch leave out is not listed (M7-11)", () => {

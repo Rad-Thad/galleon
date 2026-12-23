@@ -1,8 +1,37 @@
+import { realpathSync } from 'node:fs'
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import type { LaunchFile } from '@config/emulators'
+import type { EmulatorState, LaunchFile, LaunchFilesContext } from '@config/emulators'
+import { fileSystemEnvironment } from './saveenv.ts'
+import { realHome } from './xdg.ts'
 import { rootPaths } from './root.ts'
 import { t } from './i18n.ts'
+
+/** The game page and the launcher must agree about which settings will apply. */
+export function launchPlayer(
+  emulator: EmulatorState,
+  romPath: string
+): NonNullable<LaunchFilesContext['player']> {
+  const { install, configDir } = emulator
+  return {
+    home: realHome(),
+    configDir,
+    env: fileSystemEnvironment(),
+    romPath,
+    install,
+    configHomeSet:
+      install?.kind === 'flatpak' || process.env.XDG_CONFIG_HOME?.startsWith('/') === true,
+    // Only a descriptor that checks for a portable install needs to resolve links.
+    get installTarget() {
+      if (!install?.ref.startsWith('/')) return null
+      try {
+        return realpathSync(install.ref)
+      } catch {
+        return null
+      }
+    }
+  }
+}
 
 /** The folder of RomMix's own an emulator's launch files live in. */
 export function launcherDir(emulatorId: string, root = rootPaths().config): string {

@@ -4,8 +4,8 @@ import {
   editSetting,
   readSetting,
   removeSetting,
-  type DirSpec,
-  type EmulatorState
+  type EmulatorState,
+  type SessionIniSpec
 } from '@config/emulators'
 import { log } from './log.ts'
 import { rootPaths } from './root.ts'
@@ -233,10 +233,11 @@ export async function recoverOverlays(
  * install has no folder of that kind.
  */
 export function sessionIniPath(
-  spec: DirSpec,
+  spec: SessionIniSpec,
   emulator: Pick<EmulatorState, 'configDir' | 'dataDir'>,
   home: string
 ): string | null {
+  if (spec.base === 'localShare') return join(home, '.local', 'share', spec.path)
   const base =
     spec.base === 'config'
       ? emulator.configDir
