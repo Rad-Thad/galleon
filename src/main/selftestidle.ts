@@ -4,7 +4,7 @@ import type { PowerState } from '@shared/types'
 import thresholds from '../../test/device/thresholds.json' with { type: 'json' }
 import { log } from './log.ts'
 import type { CheckResult, Scenario } from './selftest.ts'
-import type { ProfileAnswer } from './selftestscroll.ts'
+import { offArmada, type ProfileAnswer } from './selftestscroll.ts'
 import { homeProbe } from './selfteststartup.ts'
 
 /**
@@ -180,7 +180,9 @@ export function idleScenario(deps: IdleScenarioDeps): Scenario {
     metrics.profileObserved = before?.profileId.toLowerCase() ?? 'unknown'
     metrics.governor = before?.cpuGovernor ?? 'unknown'
     if (signal.aborted) return result('skip', 'aborted-by-user')
-    if (metrics.profileObserved !== MEASURED_ON) {
+    if (now !== MEASURED_ON && answer === 'set' && offArmada(before)) {
+      metrics.profileSource = 'harness'
+    } else if (metrics.profileObserved !== MEASURED_ON) {
       metrics.profileAnswer = answer
       return result('skip', 'profile-not-set')
     }
