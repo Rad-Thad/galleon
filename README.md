@@ -332,8 +332,11 @@ them. These are the shortcuts for games started from Galleon:
 - **RetroDECK:** click both sticks for RetroArch. For Xbox and PS3, avoid
   Select with Start: it opens the emulator menu and holding it can also
   leave the game. Use Home for that menu if Steam passes it through.
-- **EmuDeck:** click both sticks for RetroArch or Flycast. Select with R3
-  opens the menu in RetroArch, DuckStation, PCSX2, PPSSPP and BigPEmu.
+- **EmuDeck:** if the game's page offers **Run with**, open it to see
+  which launcher is highlighted. Press B to back out. If Play asks you
+  to choose, there's no saved choice yet. Click both sticks for RetroArch
+  or Flycast. Select with R3 opens the menu in RetroArch, DuckStation,
+  PCSX2, PPSSPP and BigPEmu.
   RPCS3 uses Home if Steam passes it through. The other launchers have no
   emulator menu shortcut here. In BigPEmu avoid holding Start with a trigger:
   fast forward and rewind also hold the button that leaves the game.
