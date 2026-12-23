@@ -26,3 +26,24 @@ EmuDeck's entry in `EMULATOR_CONTROLS` waits on every launcher whose emulator, a
 - A test holds the launchers of point 1 to no session, so a later change cannot give them one without saying why here.
 - EmuDeck's entry in `EMULATOR_CONTROLS` now waits on BigPEmu's reading and on #702.
 - Proved in CI only by that test; neither device has EmuDeck.
+
+## BigPEmu reading completed (2026-12-23)
+
+[ADR 0031](0031-emudeck-xemu-not-offered.md) settled #702. For point 2, compare
+the active pad in [EmuDeck's configuration](https://github.com/dragoonDorise/EmuDeck/blob/d181675eb9ab43b270daf8b459d178b829258c5c/configs/bigpemu/BigPEmuConfig.bigpcfg)
+with `STR_EMUBUTTON` numbers in `bigpemu/Strings/strings_en.txt` from
+[BigPEmu 1.221 for Linux](https://www.richwhitehouse.com/jaguar/builds/BigPEmu_Linux64_v1221.tar.gz).
+EmuDeck's `functions/EmuScripts/emuDeckBigPEmu.sh` installs the Linux build.
+Read as specification only, counting from zero:
+
+- Slot 3 is the Jaguar's Pause button. Slot 37 opens the emulator menu on
+  Select with R3 (modifier 6, button 9). Slot 49, Exit, has no triggers.
+  The [older Proton guide](https://emudeck.github.io/emulators/steamos/bigpemu/#bigpemu-hotkeys)
+  also names Select with R3, but its Select with Start exit is not in this file.
+- Slots 38 and 39 are fast forward and rewind, not menu or quit. They use
+  Start with a trigger, so holding them long enough also asks Galleon to leave.
+  Slots 40 to 43 save state, load state, take a screenshot and toggle the overlay.
+  ADR 0020 point 4 leaves those hotkeys alone. No BigPEmu file is overlaid.
+
+That completes the menu and quit table for the shipped layouts. Neither
+manager is installed on the two devices; a reading is not a play test.

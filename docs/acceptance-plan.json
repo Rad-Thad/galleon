@@ -67,7 +67,14 @@
       "feature": "M7-12",
       "place": "nova",
       "minutes": 12,
-      "passWhen": "In every emulator, confirm, cancel, the shoulders, the emulator's own menu and holding Start to leave do what Galleon's guide says, and they feel right in the hand."
+      "passWhen": "In every emulator, confirm, cancel, the shoulders, the emulator's own menu and holding Start to leave do what Galleon's guide says, and they feel right in the hand.",
+      "steps": [
+        "In Galleon, open Emulators, then Platforms with RB. Note which emulator runs each platform. The Mac will read the [controls guide](../README.md#while-a-game-is-running) for each one. Use one backed-up, downloaded game per emulator. Don't change assignments or install anything.",
+        "Open Library, choose the game with A, then press A on Play. In the game's own menu, open an option and back out without changing it. Use the buttons it shows for confirm and cancel. Try both shoulders in play, including the triggers for Dreamcast.",
+        "For RetroArch and Flycast, click both sticks together. With a manager, use the shortcut in the guide for that launcher. Check the emulator menu opens, then choose Resume or the equivalent, without saving settings. Where the guide lists no shortcut, check the game's buttons didn't open an emulator menu.",
+        "Once the game has finished saving, hold Start alone for about a second and a half, then release. Galleon should come back without a second hold. If it doesn't, stop and say what happened rather than forcing it.",
+        "Repeat for the other emulators. Say which buttons felt wrong, opened the wrong menu or interfered with play. Record any untested emulator and mark the item skipped rather than passing an incomplete round."
+      ]
     },
     {
       "feature": "M3-08",

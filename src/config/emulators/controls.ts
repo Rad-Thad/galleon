@@ -42,6 +42,8 @@ export type PadAction = 'menu' | 'quit'
 export interface PadBinding extends PadCombo {
   action: PadAction
   setBy: 'session' | 'emulator'
+  /** For a manager whose menus differ by launcher, the scripts this row covers. */
+  scripts?: readonly string[]
 }
 
 /**
@@ -94,6 +96,14 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
   { buttons: ['l2', 'r2'], hold: false }
 ]
 
+/** RetroArch and Flycast use the same session menu, including under EmuDeck. */
+const stickMenu: PadBinding = {
+  action: 'menu',
+  buttons: ['l3', 'r3'],
+  hold: false,
+  setBy: 'session'
+}
+
 /**
  * Each emulator's controls, by descriptor id.
  *
@@ -128,10 +138,7 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  * session turns off in RetroDECK's `retroarch.cfg`.
  */
 export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> = {
-  retroarch: [
-    { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'session' },
-    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
-  ],
+  retroarch: [stickMenu, { action: 'quit', buttons: [], hold: false, setBy: 'session' }],
   dolphin: [
     { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
@@ -157,10 +164,7 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ],
   // The session's mapping folder moves its menu off Select (ADR 0019).
-  flycast: [
-    { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'session' },
-    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
-  ],
+  flycast: [stickMenu, { action: 'quit', buttons: [], hold: false, setBy: 'session' }],
   // Its pause and its ways out are cleared for the session; see `EDEN_SESSION_CLEARED`.
   eden: [
     { action: 'menu', buttons: [], hold: false, setBy: 'session' },
@@ -170,6 +174,26 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
   // turned off for the session (ADR 0020).
   retrodeck: [
     { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
+  ],
+  // The menus left after the sessions in ADRs 0020–0026. RetroArch also
+  // keeps EmuDeck's Select + R3 alongside the session's two-stick combo.
+  emudeck: [
+    { ...stickMenu, scripts: ['retroarch.sh', 'flycast.sh'] },
+    {
+      action: 'menu',
+      buttons: ['select', 'r3'],
+      hold: false,
+      setBy: 'emulator',
+      scripts: ['retroarch.sh', 'duckstation.sh', 'pcsx2-qt.sh', 'ppsspp.sh', 'bigpemu.sh']
+    },
+    {
+      action: 'menu',
+      buttons: ['home'],
+      hold: false,
+      setBy: 'emulator',
+      scripts: ['rpcs3.sh']
+    },
     { action: 'quit', buttons: [], hold: false, setBy: 'session' }
   ]
 }
@@ -209,6 +233,25 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
         'pcsx2/rd_assets/rd_config/PCSX2.ini',
         'ppsspp/rd_assets/rd_config/controls.ini',
         'melonds/rd_assets/rd_config/melonDS.toml'
+      ]
+    },
+    emudeck: {
+      tag: 'EmuDeck d181675, BigPEmu Linux 1.221',
+      files: [
+        'configs/org.libretro.RetroArch/config/retroarch/retroarch.cfg',
+        'configs/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini',
+        'configs/duckstation/settings.ini',
+        'configs/pcsx2qt/.config/PCSX2/inis/PCSX2.ini',
+        'configs/eden/config/qt-config.ini',
+        'configs/citron/config/qt-config.ini',
+        'configs/org.yuzu_emu.yuzu/config/yuzu/qt-config.ini',
+        'configs/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini',
+        'configs/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg',
+        'configs/org.scummvm.ScummVM/config/scummvm/scummvm.ini',
+        'configs/org.flycast.Flycast/config/flycast/mappings/SDL_controller_neptune.cfg',
+        'configs/rpcs3/input_configs/global/Default.yml',
+        'configs/bigpemu/BigPEmuConfig.bigpcfg',
+        'bigpemu/Strings/strings_en.txt'
       ]
     },
     eden: {

@@ -297,6 +297,46 @@ quit to. Under Steam's Game Mode those belong to Steam's own menu instead: the
 dialog offers **Back to Steam** and, where the session can switch,
 **Switch to Desktop**.
 
+### While a game is running
+
+**Hold Start by itself for about a second and a half** to come back to
+Galleon. Save in the game first. A quick tap goes to the game and may pause
+it. Let go when you leave; don't hold it again to force a close while a save
+is being written.
+
+In Galleon, **A** (bottom) confirms, **B** (right) goes back and **LB/RB**
+change tabs. In a game those buttons go to the game. Follow its prompts for
+confirm and cancel: the two can be reversed, especially on Nintendo systems.
+Try the left and right bumpers for L and R, and the triggers for L2 and R2.
+On Dreamcast use the triggers for L and R. Galleon doesn't swap your layout.
+
+To open the **emulator's menu**, check which emulator is running under
+**Emulators → Platforms**. L3 and R3 mean pressing the sticks in, not tilting
+them. These are the shortcuts for games started from Galleon:
+
+- **RetroArch:** click both sticks together. Follow the OK and Back hints in
+  the menu. Don't save RetroArch's configuration from here: that can keep
+  settings meant only for this game.
+- **Flycast:** click both sticks together. On a new pad the menu may still
+  be on Select, or unavailable if the stick buttons aren't recognised.
+  A game or controller-specific mapping can take priority. Single stick
+  clicks may lose their usual actions while the shortcut is active. To keep
+  changes, open **Emulators → Flycast → Run** without a game and edit them there.
+- **Dolphin, DuckStation, PPSSPP, melonDS, ARMSX2, Eden and shadPS4:**
+  no emulator menu shortcut on the pad by default during play. Use the
+  game's own pause menu. You can still hold Start to leave.
+- **RetroDECK:** click both sticks for RetroArch. Its standalone emulators
+  don't get RetroDECK's Steam shortcuts when launched from Galleon.
+- **EmuDeck:** click both sticks for RetroArch or Flycast. Select with R3
+  opens the menu in RetroArch, DuckStation, PCSX2, PPSSPP and BigPEmu.
+  RPCS3 uses Home if Steam passes it through. The other launchers have no
+  emulator menu shortcut here. In BigPEmu avoid holding Start with a trigger:
+  fast forward and rewind also hold the button that leaves the game.
+
+These are the usual layouts. Your own bindings, Steam Input templates or
+older EmuDeck installs can differ. In particular, don't use Select with
+Start to leave: some versions quit the emulator directly.
+
 ---
 
 ## 🧭 Using it
