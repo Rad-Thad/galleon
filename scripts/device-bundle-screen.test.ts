@@ -85,6 +85,28 @@ describe('device-bundle: screen, sound and start', () => {
     assert.ok(existsSync(release), 'the bridge was asked for the screen back')
   })
 
+  test('a shortcut without an app fails the run and cannot count as a dark-screen pass', () => {
+    const bundle = unpackLikeTheBridge(built())
+    // The shortcut has already marked its start when Linux refuses setup.
+    writeFileSync(
+      join(bundle, 'launched.py'),
+      'import sys\nif sys.argv[1] == "run": raise PermissionError\n'
+    )
+    const { run, results, testDir } = runHarness(bundle, SHA, true, {
+      GALLEON_FACTS_ROOT: drmRoot('Off').root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1'
+    })
+    assert.equal(run.status, 0, run.stderr)
+    assert.ok(existsSync(join(testDir, 'home/launch/started')))
+    assert.ok(!existsSync(join(testDir, 'home/launch/app.pid')))
+    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+    assert.equal(summary.checks[0].result, 'fail')
+    assert.equal(summary.checks[0].reason, 'the shortcut did not start the test app')
+    const check = screenCheck(results)
+    assert.deepEqual([check.result, check.reason], ['skip', 'app-not-started'])
+  })
+
   test('a TV lit during the signal grace period still counts against the run', () => {
     const { root, dpms } = drmRoot('Off')
     const app = `#!/bin/sh

@@ -369,8 +369,8 @@ export function runHarness(
   mkdirSync(join(results, 'logs'))
   const image = join(results, 'Galleon-arm64.AppImage')
   if (appimage !== false) {
-    // An empty file runs as an empty script: the app starts and quits.
-    writeFileSync(image, cannotExtract(appimage === true ? '' : appimage))
+    // The shortcut execs the image directly, without a shell fallback.
+    writeFileSync(image, cannotExtract(appimage === true ? '#!/bin/sh\nexit 0\n' : appimage))
     chmodSync(image, 0o755)
   }
   const path = env.PATH ?? process.env.PATH

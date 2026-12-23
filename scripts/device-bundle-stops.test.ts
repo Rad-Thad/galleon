@@ -21,22 +21,6 @@ import {
  * from device-bundle.test.ts and the test runner runs the two side by side.
  */
 describe('device-bundle: late starts and stops', () => {
-  test('a shortcut that cannot set up supervision fails the run before the app starts', () => {
-    const bundle = unpackLikeTheBridge(built())
-    // The shortcut has already marked its start when Linux refuses setup.
-    writeFileSync(
-      join(bundle, 'launched.py'),
-      'import sys\nif sys.argv[1] == "run": raise PermissionError\n'
-    )
-    const { run, results, testDir } = runHarness(bundle, SHA, true)
-    assert.equal(run.status, 0, run.stderr)
-    assert.ok(existsSync(join(testDir, 'home/launch/started')))
-    assert.ok(!existsSync(join(testDir, 'home/launch/app.pid')))
-    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
-    assert.equal(summary.checks[0].result, 'fail')
-    assert.equal(summary.checks[0].reason, 'the shortcut did not start the test app')
-  })
-
   test('run.sh stops a start it gave up on that happens before the request is withdrawn', () => {
     const session = fakeSession()
     // Steam starts the shortcut only after run.sh stops waiting for it, and

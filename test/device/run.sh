@@ -744,6 +744,10 @@ if [ -n "$started_by" ]; then
   fi
   screen_watch=
 fi
+# The shortcut marks its start before the launcher can set up supervision.
+# Only a successful exec of the app produces an app pid.
+app_started=
+if [ -n "$started_by" ] && [ -s "$launched/app.pid" ]; then app_started=1; fi
 
 # The request is withdrawn before the sound comes back, so a start Steam
 # acts on late finds nothing to start. Making launch.sh's own start mark
@@ -794,7 +798,7 @@ if [ "${GALLEON_DEVICE_PROFILE:-}" = deck ] || [ "${GALLEON_SCREEN_DARK:-}" = 1 
   screen_percent=null
   screen_woken=null
   if [ "${GALLEON_SCREEN_DARK:-}" = 1 ]; then
-    if [ -z "$started_by" ]; then
+    if [ -z "$app_started" ]; then
       screen_reason='"app-not-started"'
     elif [ "$screen_samples" -eq 0 ]; then
       screen_reason='"no-external-screen"'
@@ -958,7 +962,7 @@ elif [ -n "$stop_failed" ]; then
 elif [ -n "$start_failed" ]; then
   result=fail
   reason='"neither route started the app"'
-elif [ -n "$started_by" ] && [ ! -s "$launched/app.pid" ]; then
+elif [ -n "$started_by" ] && [ -z "$app_started" ]; then
   result=fail
   reason='"the shortcut did not start the test app"'
 elif [ -z "$request_gone" ]; then
