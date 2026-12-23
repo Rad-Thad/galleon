@@ -9430,3 +9430,9 @@ Lines the tooling reads (exact forms):
 - Both safety checks passed. No new regression, report or feature flip. Both grid checks passed: Balanced 11.6 ms p95 and 4.7% dropped, Performance 11.2 ms and 1.5%. Cold start still failed at 5948 ms against 4000 ms. The Deck could not read Argosy shapes (Nova decision).
 - M1-20 still lacks a DuckStation exit: both launch and exit skipped (`cannot-sandbox`, `no-recipe`). `install.script` and `gate1.summary` were absent. `multidisc.playlist` skipped (`needed-file-missing`).
 - M3-03 (#574) failed `focus.suspend` (`target.asleep-in-front`). Unlike the previous skip, gamescope showed Galleon (`target.before.gfx: galleon`) while naming Steam for focus. M3-03 had not passed, so this is not a regression of a passed feature.
+
+## 2026-12-23 15:36 UTC session local-20261223T150941Z-f2a8df (interactive)
+
+- Previous unit: #934 merged at e109152e947e970e5adec1b5d919a52da4d6f25f. Evaluator: PASS after correcting the focus result. CI: x64 9:33, arm64 1:10. Both [branch Nightly suites](https://github.com/Rad-Thad/galleon/actions/runs/51366295102) passed, including the online link check. No new device results at intake.
+- M3-03 (#574): `c218568@deck` showed Galleon with Steam holding input. The watch put the visible launcher to sleep. Check the displayed app when Steam holds input: keep drawing if it is Galleon, but leave the pad to Steam. An emulator Galleon started still puts the launcher to sleep.
+- READY-FOR-DEVICE M3-03. The Steam target must cover the launcher and input must return before its half can pass. Check `target.gfx` and `target.gfxAfter` when Steam holds input. The previous run did not record those readings. `passes` stays false.

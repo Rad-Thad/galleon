@@ -1,10 +1,18 @@
 import type { WebContents } from 'electron'
+import type { FocusState } from '@shared/api'
 import { SUSPENDED_POLL_MS } from '@shared/pad'
-import { FOCUS_POLL_MS, type FocusFacts, type FocusState } from './focusstate.ts'
+import {
+  FOCUS_POLL_MS,
+  STEAM_UI_APP,
+  gamescopeState,
+  type FocusedAppReader,
+  type FocusFacts
+} from './focusstate.ts'
 import { CAPTURE_MS, within } from './selftestchildstate.ts'
 import { log } from './log.ts'
 import { SKIP, type CheckResult, type Scenario } from './selftest.ts'
 import type { ShownCycle } from './selftestnowindow.ts'
+import type { SleepWatchDeps } from './sleepwatch.ts'
 
 /**
  * `focus.suspend`: while something else has the screen, Galleon's renderer
@@ -50,8 +58,8 @@ export interface Counts {
 export interface SuspendPage {
   /** Starts counting; false when the page cannot be asked. */
   install: () => Promise<boolean>
-  /** Null when the page cannot be asked this time. */
-  read: () => Promise<Counts | null>
+  /** For a Steam target the end sample stops at the first wake, even if the process lives on. */
+  read: (target?: 'start' | 'end') => Promise<(Counts & { uncovered?: boolean }) | null>
   /** Resolves once the page has drawn a frame. */
   drawn: () => Promise<void>
   /** What a capture of the window's frame shows; null when it cannot be taken. */
@@ -144,6 +152,8 @@ interface Away {
   awayMs: number
   /** The cycle stopped waiting before the count was over: the game went early. */
   cut: boolean
+  /** Steam gave the screen back before the full count. */
+  uncovered?: boolean
 }
 
 /** One half of the check: behind an emulator, or behind the Steam target. */
@@ -290,6 +300,7 @@ function judge(
   if (counts === null) return half('skip', 'page-unreadable')
   if (counts.frames > 0) return half('fail', 'frames-while-away')
   if (counts.intervals > 0 || counts.timeouts > 0) return half('fail', 'timers-while-away')
+  if (away.uncovered) return half('skip', 'not-in-front')
   if (!returned) return half('skip', 'not-returned')
   const verdict = backVerdict(back)
   return verdict === null ? half('pass', null) : half(verdict.result, verdict.reason)
@@ -302,8 +313,11 @@ function judge(
  */
 export type FocusedName = 'galleon' | 'target' | 'steam' | 'other' | 'none' | 'unreadable'
 
-/** The app gamescope names while Steam's own interface has the screen (docs/DEVICE-FACTS.md). */
-export const STEAM_UI_APP = 769
+interface FocusSample {
+  focused: FocusedName
+  gfx: FocusedName
+  overlay: boolean
+}
 
 export function nameFocused(
   focused: number | null,
@@ -347,10 +361,10 @@ export function namedFacts(
 }
 
 export interface TargetDeps {
-  watch: SuspendDeps['watch']
+  watch: (onState?: SleepWatchDeps['onState'], onPoll?: SleepWatchDeps['onPoll']) => () => void
   page: SuspendPage
   /** What gamescope names in front; null when it cannot be asked. */
-  focused: () => Promise<number | null>
+  focused: FocusedAppReader
   /** Galleon's own app ids (`ownSteamApps`). */
   ownApps: readonly number[]
   /** What else gamescope publishes about the screen, read with `focusedBefore`. */
@@ -375,15 +389,11 @@ export interface TargetDeps {
  * `focusedAfter`.
  *
  * `beforeLaunch` goes to `steam.launch` too: what gamescope names while
- * Galleon is in front, before the target starts, is `focusedBefore`. Another
- * app named there, Steam's interface included, when Galleon has app ids,
- * means gamescope names Galleon by none of them, so the watch would put
- * Galleon to sleep in front of the player: `asleep-in-front`. Unless
- * gamescope was showing another app then (`facts`' `gfx`): Galleon was not
- * in front at all, the watch was right, and the half is `not-in-front-before`,
- * a skip. The rest of
- * what gamescope publishes then (`facts`) goes with it as `before.<fact>`,
- * so a run that names another app also says why.
+ * Galleon is in front, before the target starts, is `focusedBefore`. Check
+ * the watch's decision, not just the input id. Steam can hold input while
+ * gamescope still shows Galleon. If another app was shown before launch,
+ * there was no transition to prove (`not-in-front-before`). The graphics
+ * reading taken with input comes first: `facts` is a later snapshot.
  *
  * After the target a pass needs gamescope to name Galleon again within
  * `RETURN_MS` (`returnMs`). Steam's own interface may come back instead, and
@@ -402,27 +412,50 @@ export function targetHalf(deps: TargetDeps): {
   let measured: Half | null = null
   let focusedBefore: FocusedName = 'unreadable'
   let before: CheckResult['metrics'] = {}
-  /** The app gamescope showed before the launch; null when not read. */
-  let shownBefore: number[] | null = null
-  const name = async (): Promise<FocusedName> =>
-    nameFocused(await deps.focused().catch(() => null), deps.ownApps, deps.targetApp)
-  /** How long gamescope took to name Galleon again, with the last name read; null past `RETURN_MS`. */
-  const returned = async (): Promise<{ returnMs: number | null; focusedAfter: FocusedName }> => {
+  let shownElsewhere = false
+  let overlayBefore = false
+  const sample = (reading: Awaited<ReturnType<FocusedAppReader>>): FocusSample => {
+    const focused = nameFocused(reading?.focusedApp ?? null, deps.ownApps, deps.targetApp)
+    const gfx = nameFocused(reading?.shownApp ?? null, deps.ownApps, deps.targetApp)
+    const overlay =
+      reading !== null && gamescopeState({ ...reading, ownApps: deps.ownApps }) === 'overlay'
+    return { focused, gfx, overlay }
+  }
+  const snapshot = async () => sample(await deps.focused().catch(() => null))
+  // Steam's own menu covers Galleon but is not evidence that the target
+  // did. An unreadable display under Steam proves neither.
+  const coverage = ({ focused, gfx }: FocusSample) => {
+    const shown = focused === 'steam' ? gfx : focused
+    if (shown === 'target' || shown === 'other') return 'target'
+    return shown === 'steam' ? 'menu' : 'unconfirmed'
+  }
+  // A visible page under Steam's overlay still does not have its input back.
+  const returned = async () => {
     const from = now()
     for (;;) {
-      const focusedAfter = await name()
-      if (focusedAfter === 'galleon') return { returnMs: now() - from, focusedAfter }
-      if (now() - from >= RETURN_MS) return { returnMs: null, focusedAfter }
+      const { focused: focusedAfter, gfx: gfxAfter } = await snapshot()
+      if (focusedAfter === 'galleon') return { returnMs: now() - from, focusedAfter, gfxAfter }
+      if (now() - from >= RETURN_MS) return { returnMs: null, focusedAfter, gfxAfter }
       await sleep(POLL_MS)
     }
   }
   return {
     beforeLaunch: async () => {
-      focusedBefore = await name()
+      const initial = await snapshot()
+      focusedBefore = initial.focused
+      overlayBefore = initial.overlay
       const facts = await deps.facts?.().catch(() => null)
       if (facts) {
         before = namedFacts(facts, deps.ownApps, deps.targetApp)
-        shownBefore = facts.gfx
+        shownElsewhere =
+          facts.gfx !== null &&
+          facts.gfx.some((id) => id !== 0) &&
+          !facts.gfx.some((id) => deps.ownApps.includes(id))
+      }
+      if (focusedBefore === 'steam') {
+        before['before.gfx'] = initial.gfx
+        shownElsewhere =
+          initial.gfx === 'steam' || initial.gfx === 'target' || initial.gfx === 'other'
       }
     },
     whileStarted: async (ended) => {
@@ -432,19 +465,47 @@ export function targetHalf(deps: TargetDeps): {
       }
       // The watch starts awake, as the page does.
       const watched: { state: FocusState } = { state: 'foreground' }
-      const stopWatch = deps.watch((state) => {
-        watched.state = state
-      })
+      let seen!: FocusSample
+      let last = sample(null)
+      let counting = false
+      let polls = 0
+      let startedCovered = false
+      let stayedCovered = true
+      let stayedOnTarget = true
+      let asleepUnderOverlay = false
+      const stopWatch = deps.watch(
+        (state) => {
+          watched.state = state
+        },
+        (signal, state) => {
+          last = sample(signal)
+          if (!counting || ended.aborted) return
+          polls++
+          const shown = coverage(last)
+          stayedOnTarget &&= shown === 'target'
+          stayedCovered &&= shown !== 'unconfirmed'
+          if (last.overlay && state === 'background') asleepUnderOverlay = true
+        }
+      )
       try {
-        const seen: { focused: FocusedName } = { focused: 'unreadable' }
         const away = await countAway(deps.page, ended, now, sleep, async () => {
-          seen.focused = await name()
+          seen = await snapshot()
+          // Corroborate the opening snapshot with the watch, then require
+          // every poll in the interval, even when the state never changes.
+          startedCovered = coverage(seen) !== 'unconfirmed' && coverage(last) !== 'unconfirmed'
+          stayedOnTarget = coverage(seen) === 'target' && coverage(last) === 'target'
+          counting = true
         })
-        const focused = seen.focused
+        counting = false
+        const { focused, gfx } = seen
+        const inFront = polls > 0 && stayedOnTarget && !away.uncovered
+        // A wake freezes the counts before callbacks can resume. A leak
+        // from the preceding covered interval must still fail.
+        const covered = startedCovered && ((polls > 0 && stayedCovered) || away.uncovered)
         // The count is over; the target may still be up. The redraw is timed
         // from its end, as a player's return is.
         while (!ended.aborted) await sleep(POLL_MS)
-        const { returnMs, focusedAfter } = await returned()
+        const { returnMs, focusedAfter, gfxAfter } = await returned()
         // A frame proves the return only once the watch has woken the page:
         // the page draws for a capture whether or not it is asleep. Without a
         // return there is no wake to wait for, and the half cannot pass.
@@ -459,43 +520,40 @@ export function targetHalf(deps: TargetDeps): {
         const judged = judge(
           away,
           back,
-          { focusedBefore, ...before, focused, focusedAfter, returnMs, wakeMs },
+          {
+            focusedBefore,
+            ...before,
+            focused,
+            gfx,
+            polls,
+            focusedAfter,
+            gfxAfter,
+            returnMs,
+            wakeMs
+          },
           'gone-early',
           returnMs !== null
         )
-        const inFront = focused === 'target' || focused === 'steam' || focused === 'other'
-        // Nothing counted says anything unless the target had the screen;
-        // a return that is not drawn fails either way.
         const failedBack = backVerdict(back)
         // Without an app id of its own the watch never asks gamescope, and
         // nothing in front leaves it to the window's own focus.
         const namedOther =
+          !overlayBefore &&
           deps.ownApps.length > 0 &&
           (focusedBefore === 'other' || focusedBefore === 'target' || focusedBefore === 'steam')
-        // Gamescope showing another app means Galleon was not in front to
-        // begin with, and the watch is right to sleep: that is no fail, and
-        // a clean count after it proves nothing. Callbacks counted behind the
-        // target, or a return not drawn or drawn blank, still fail, as for
-        // `not-in-front`. Unread, or showing nothing, the name for the input
-        // decides.
-        const shownElsewhere =
-          shownBefore !== null &&
-          shownBefore.some((id) => id !== 0) &&
-          !shownBefore.some((id) => deps.ownApps.includes(id))
-        const asleepInFront = namedOther && !shownElsewhere
-        measured = asleepInFront
-          ? { ...judged, result: 'fail', reason: 'asleep-in-front' }
-          : namedOther && judged.result !== 'fail'
-            ? !inFront && failedBack?.result === 'fail'
-              ? { ...judged, ...failedBack }
-              : { ...judged, result: 'skip', reason: 'not-in-front-before' }
-            : judged.result === 'skip' && judged.reason !== 'not-returned'
-              ? judged
-              : inFront
-                ? judged
-                : failedBack?.result === 'fail'
-                  ? { ...judged, ...failedBack }
-                  : { ...judged, result: 'skip', reason: 'not-in-front' }
+        if ((!away.cut && asleepUnderOverlay) || (namedOther && !shownElsewhere)) {
+          measured = { ...judged, result: 'fail', reason: 'asleep-in-front' }
+        } else if (covered && judged.result === 'fail') {
+          measured = judged
+        } else if (!inFront && failedBack?.result === 'fail') {
+          measured = { ...judged, ...failedBack }
+        } else if (namedOther) {
+          measured = { ...judged, result: 'skip', reason: 'not-in-front-before' }
+        } else if (inFront || (judged.result === 'skip' && judged.reason !== 'not-returned')) {
+          measured = judged
+        } else {
+          measured = { ...judged, result: 'skip', reason: 'not-in-front' }
+        }
       } finally {
         stopWatch()
       }
@@ -527,15 +585,18 @@ async function countAway(
     while (!shown.aborted && now() < until) await sleep(Math.min(POLL_MS, until - now()))
   }
   await wait(SETTLE_MS)
-  const first = await page.read()
-  await atStart?.()
+  // The display read may span a change of focus. A callback that ran
+  // before it established coverage is not a callback behind the target.
+  if (atStart) await atStart()
+  const first = await page.read(atStart ? 'start' : undefined)
   const from = now()
   await wait(AWAY_MS)
-  const last = await page.read()
+  const last = await page.read(atStart ? 'end' : undefined)
   const awayMs = now() - from
   const cut = shown.aborted
   if (first === null || last === null) return { counts: null, awayMs, cut }
   return {
+    uncovered: last.uncovered,
     counts: {
       frames: last.frames - first.frames,
       intervals: last.intervals - first.intervals,
@@ -599,7 +660,9 @@ function result(
  * Wraps the page's frame and timer globals so each callback they run is
  * counted. Run once; a second install changes nothing. The page's own
  * `requestAnimationFrame` is kept aside for `drawn`, so asking whether the
- * page draws is not itself a frame counted.
+ * page draws is not itself a frame counted. Steam may give the screen back
+ * while its target is still running. Freeze the count in that same renderer
+ * event, before the resumed loops can run, not on a later main-process poll.
  */
 export const COUNT_SCRIPT = `(() => {
   if (window.__galleonSuspend) return true
@@ -607,7 +670,23 @@ export const COUNT_SCRIPT = `(() => {
   const frame = window.requestAnimationFrame.bind(window)
   const interval = window.setInterval.bind(window)
   const timeout = window.setTimeout.bind(window)
-  window.__galleonSuspend = { counts, frame }
+  let unsubscribe
+  let atWake
+  const read = (target) => {
+    if (target === 'start') {
+      unsubscribe?.()
+      atWake = null
+      unsubscribe = window.rommix.focus.onState((state) => {
+        if (state !== 'background' && !atWake) atWake = { ...counts, uncovered: true }
+      })
+    } else if (target === 'end') {
+      unsubscribe?.()
+      unsubscribe = undefined
+      if (atWake) return atWake
+    }
+    return { ...counts }
+  }
+  window.__galleonSuspend = { counts, frame, read }
   window.requestAnimationFrame = (callback) =>
     frame((at) => { counts.frames += 1; callback(at) })
   window.setInterval = (callback, ms, ...rest) =>
@@ -637,11 +716,10 @@ export function suspendPage(
     )
   return {
     install: () => ask<unknown>(COUNT_SCRIPT, false).then((done) => done === true),
-    read: () =>
-      ask<unknown>(
-        'window.__galleonSuspend ? { ...window.__galleonSuspend.counts } : null',
-        null
-      ).then((counts) => (isCounts(counts) ? counts : null)),
+    read: (target) =>
+      ask<unknown>(`window.__galleonSuspend?.read(${JSON.stringify(target)}) ?? null`, null).then(
+        (counts) => (isCounts(counts) ? counts : null)
+      ),
     drawn: () =>
       contents
         .executeJavaScript(

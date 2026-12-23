@@ -19,7 +19,7 @@ const {
   useGamepad,
   useGamepadName
 } = await import('./gamepad.ts')
-const { setAsleep } = await import('../sleep.ts')
+const { setFocusState } = await import('../sleep.ts')
 
 /**
  * What a pad does to the interface, one polled frame at a time.
@@ -125,6 +125,9 @@ const DOWN = 13
 const L3 = 10
 const R3 = 11
 
+/** Every button the interface answers to, the performance chord, and a stick pushed right. */
+const EVERYTHING = { pressed: [A, B, X, Y, LB, RB, START, DOWN, L3, R3], axes: [0.9, 0] }
+
 /** Everything the hook reported, in order. */
 interface Heard {
   moves: Direction[]
@@ -134,6 +137,9 @@ interface Heard {
   activations: number
   kinds: InputKind[]
 }
+
+/** What is heard when no press reaches the interface. */
+const NOTHING: Heard = { moves: [], held: [], actions: [], activations: 0, kinds: [] }
 
 const roots: Root[] = []
 let heard: Heard
@@ -175,7 +181,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  setAsleep(false)
+  setFocusState('foreground')
   for (const root of roots.splice(0)) act(() => root.unmount())
 })
 
@@ -477,7 +483,7 @@ describe('the poll', () => {
   test('asks for nothing at all while another app has the screen, and reads again on its return', () => {
     pads = [pad()]
     step()
-    setAsleep(true)
+    setFocusState('background')
     step(3)
     assert.equal(frames.length, 0, 'no frame should be waiting')
     assert.equal(timers.size, 0, 'no read should be waiting on the timer')
@@ -486,7 +492,7 @@ describe('the poll', () => {
     hold(IDLE_POLL_MS * 2)
     assert.deepEqual(heard.moves, [], 'nothing is read while asleep')
 
-    setAsleep(false)
+    setFocusState('foreground')
     assert.deepEqual(heard.moves, ['down'], 'the pad is read at once on waking')
     step()
     assert.equal(frames.length, 1, 'then on every frame again')
@@ -495,7 +501,7 @@ describe('the poll', () => {
   test("keeps reading on the timer while asleep with a game of Galleon's in front, for the way back", () => {
     setSuspended(true)
     step()
-    setAsleep(true)
+    setFocusState('background')
     step(SUSPENDED_POLL_MS / FRAME_MS + 2)
     assert.equal(frames.length, 0)
     assert.equal(timers.size, 1, 'the held-Start read stays on its timer')
@@ -503,7 +509,7 @@ describe('the poll', () => {
 
   test("starts the held-Start read when a game of Galleon's starts after it fell asleep", () => {
     step()
-    setAsleep(true)
+    setFocusState('background')
     step()
     assert.equal(timers.size, 0)
     setSuspended(true)
@@ -513,10 +519,10 @@ describe('the poll', () => {
 
   test('leaves nothing waiting once unmounted asleep', () => {
     step()
-    setAsleep(true)
+    setFocusState('background')
     step()
     for (const root of roots.splice(0)) act(() => root.unmount())
-    setAsleep(false)
+    setFocusState('foreground')
     assert.equal(frames.length, 0, 'the wake should not start a read')
   })
 
@@ -529,6 +535,162 @@ describe('the poll', () => {
     step(2)
     for (const root of roots.splice(0)) act(() => root.unmount())
     assert.equal(timers.size, 0, 'the timed read should be cancelled')
+  })
+})
+
+describe('while Steam has the pad and Galleon is still shown', () => {
+  test('the read waiting on a frame is dropped at once, and none follows it', () => {
+    pads = [pad()]
+    step()
+    assert.equal(frames.length, 1, 'a read should be waiting on a frame')
+
+    pads = [pad(EVERYTHING)]
+    setFocusState('overlay')
+    assert.equal(frames.length, 0, 'it should not be left to read once more')
+    hold(PERF_CHORD_MS * 2)
+    assert.deepEqual(heard, NOTHING)
+    assert.equal(frames.length, 0, 'no frame should be waiting')
+    assert.equal(timers.size, 0, 'no read should be waiting on the timer')
+  })
+
+  test("a quiet pad's read waiting on the timer is dropped as well", () => {
+    pads = [pad()]
+    hold(IDLE_AFTER_MS)
+    assert.equal(timers.size, 1, 'a read should be waiting on the timer')
+
+    pads = [pad(EVERYTHING)]
+    setFocusState('overlay')
+    assert.equal(timers.size, 0, 'it should not be left to read once more')
+    hold(IDLE_POLL_MS * 2)
+    assert.deepEqual(heard, NOTHING)
+  })
+
+  test('what is still down when Steam is done is no press until it has been let go', () => {
+    setFocusState('overlay')
+    pads = [pad(EVERYTHING)]
+    setFocusState('foreground')
+    hold(PERF_CHORD_MS * 2)
+    assert.deepEqual(heard, NOTHING, 'no press, no repeat and no chord')
+
+    pads = [pad()]
+    step()
+    pads = [pad({ pressed: [A, DOWN] })]
+    hold(1000)
+    assert.equal(heard.activations, 1)
+    assert.equal(heard.held[0], false, 'a direction pressed again is a press')
+    assert.ok(heard.held.length > 3, 'and it repeats while held')
+  })
+
+  test('a hold begun before Steam took the pad does not carry on after it', () => {
+    pads = [pad({ pressed: [DOWN, L3, R3] })]
+    step()
+    setFocusState('overlay')
+    hold(PERF_CHORD_MS)
+    setFocusState('foreground')
+    hold(PERF_CHORD_MS * 2)
+    assert.deepEqual(heard.moves, ['down'], 'the press from before, and no repeat of it')
+    assert.deepEqual(heard.actions, [], 'the chord should not be timed from before')
+
+    pads = [pad()]
+    step()
+    pads = [pad({ pressed: [L3, R3] })]
+    hold(PERF_CHORD_MS * 2)
+    assert.deepEqual(heard.actions, ['perfOverlay'], 'held again, it is asked for')
+  })
+
+  test('another control answers while one pressed for Steam is still down', () => {
+    setFocusState('overlay')
+    pads = [pad({ pressed: [B] })]
+    setFocusState('foreground')
+    pads = [pad({ pressed: [B, DOWN] })]
+    step()
+    assert.deepEqual(heard.moves, ['down'])
+    assert.deepEqual(heard.actions, [])
+  })
+
+  test('uncovered from behind another app, the page wakes but the pad stays with Steam', () => {
+    setFocusState('background')
+    pads = [pad({ pressed: [A] })]
+    setFocusState('overlay')
+    hold(1000)
+    assert.equal(frames.length, 0, 'the wake should not start a read')
+    assert.equal(timers.size, 0)
+
+    setFocusState('foreground')
+    step()
+    assert.equal(heard.activations, 0, 'A was pressed for Steam')
+    assert.equal(frames.length, 1, 'the pad is read on every frame again')
+
+    pads = [pad()]
+    step()
+    pads = [pad({ pressed: [A] })]
+    step()
+    assert.equal(heard.activations, 1)
+  })
+
+  test('an app that takes the screen next leaves an ordinary wake, read at once', () => {
+    setFocusState('overlay')
+    setFocusState('background')
+    step()
+    assert.equal(frames.length, 0)
+    assert.equal(timers.size, 0)
+
+    pads = [pad({ pressed: [DOWN] })]
+    setFocusState('foreground')
+    assert.deepEqual(heard.moves, ['down'])
+  })
+
+  test("held Start is Steam's too, and counts again once it has been let go", () => {
+    setSuspended(true)
+    pads = [pad({ pressed: [START] })]
+    setFocusState('overlay')
+    assert.equal(timers.size, 0, 'the held-Start read is dropped')
+    hold(5000)
+    setFocusState('foreground')
+    hold(5000)
+    assert.deepEqual(heard, NOTHING)
+
+    pads = [pad()]
+    hold(SUSPENDED_POLL_MS)
+    pads = [pad({ pressed: [START] })]
+    hold(5000)
+    assert.deepEqual(heard.actions, ['menu'])
+  })
+
+  test("a game of Galleon's that starts then has held Start read, however the news arrives", () => {
+    // The page hears of the screen and of the game in two messages.
+    for (const first of ['the screen', 'the game']) {
+      setSuspended(false)
+      setFocusState('overlay')
+      if (first === 'the game') setSuspended(true)
+      setFocusState('background')
+      setSuspended(true)
+      assert.equal(timers.size, 1, `told of ${first} first, the read should be on its timer`)
+    }
+
+    pads = [pad({ pressed: [START] })]
+    hold(5000)
+    assert.deepEqual(heard.actions, ['menu'])
+  })
+
+  test('once unmounted, nothing reads when Steam is done', () => {
+    setFocusState('overlay')
+    for (const root of roots.splice(0)) act(() => root.unmount())
+    setFocusState('foreground')
+    assert.equal(frames.length, 0)
+    assert.equal(timers.size, 0)
+  })
+
+  test('an interface mounted then waits for the pad, and takes no press left from Steam', () => {
+    for (const root of roots.splice(0)) act(() => root.unmount())
+    setFocusState('overlay')
+    mount(<Pad suspended={false} />)
+    assert.equal(frames.length, 0)
+
+    pads = [pad({ pressed: [A] })]
+    setFocusState('foreground')
+    assert.equal(heard.activations, 0)
+    assert.equal(frames.length, 1)
   })
 })
 

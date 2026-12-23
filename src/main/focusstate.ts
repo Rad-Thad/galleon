@@ -1,3 +1,4 @@
+import type { FocusState } from '@shared/api'
 import { openDisplay, type X11 } from './x11.ts'
 
 /**
@@ -6,9 +7,10 @@ import { openDisplay, type X11 } from './x11.ts'
  *
  * Two signals. The window's own focus and visibility come from Electron and
  * exist everywhere, but under gamescope a window behind a game is not always
- * told it lost the screen. Gamescope says outright which Steam app is in front,
- * as `GAMESCOPE_FOCUSED_APP` on its root window, and Galleon knows its own app
- * ids from Steam (`ownSteamApps`). Where both are known gamescope's word decides;
+ * told it lost the screen. Gamescope names the app holding input in
+ * `GAMESCOPE_FOCUSED_APP`. When Steam takes input, the graphics property
+ * tells us whether the launcher is still visible beneath the overlay.
+ * Where both the focus and Galleon's own ids are known gamescope decides;
  * where either is missing (no gamescope, no display to ask, not started from
  * Steam) the window's signal does.
  *
@@ -22,7 +24,8 @@ import { openDisplay, type X11 } from './x11.ts'
  * spawned every poll is the background work this exists to avoid.
  */
 
-export type FocusState = 'foreground' | 'background'
+/** Steam's own interface, not a game launched from it (docs/DEVICE-FACTS.md). */
+export const STEAM_UI_APP = 769
 
 /** What the window says about itself. */
 export interface WindowSignal {
@@ -34,8 +37,13 @@ export interface WindowSignal {
  * What gamescope says, or null when it cannot be asked. `focusedApp` 0 is
  * gamescope having nothing in front, which says nothing about Galleon.
  */
-export interface GamescopeSignal {
+interface FocusReading {
   focusedApp: number
+  /** Only queried while Steam's own interface holds input. */
+  shownApp?: number | null
+}
+
+export interface GamescopeSignal extends FocusReading {
   ownApps: readonly number[]
 }
 
@@ -46,10 +54,15 @@ export function focusState(
   playing = false
 ): FocusState {
   if (playing) return 'background'
-  if (gamescope && gamescope.focusedApp !== 0) {
-    return gamescope.ownApps.includes(gamescope.focusedApp) ? 'foreground' : 'background'
-  }
+  if (gamescope && gamescope.focusedApp !== 0) return gamescopeState(gamescope)
   return window.focused && window.visible ? 'foreground' : 'background'
+}
+
+/** What the watch should do when gamescope names an app for input. */
+export function gamescopeState({ focusedApp, shownApp, ownApps }: GamescopeSignal): FocusState {
+  if (ownApps.includes(focusedApp)) return 'foreground'
+  if (focusedApp === STEAM_UI_APP && shownApp && ownApps.includes(shownApp)) return 'overlay'
+  return 'background'
 }
 
 /**
@@ -86,7 +99,7 @@ export function shortcutApp(gameid: string): number | null {
 export const FOCUSED_APP_ATOM = 'GAMESCOPE_FOCUSED_APP'
 
 /** Reads gamescope's focused app; null when it cannot be read this time. */
-export type FocusedAppReader = () => Promise<number | null>
+export type FocusedAppReader = () => Promise<FocusReading | null>
 
 /**
  * The display gamescope publishes `GAMESCOPE_FOCUSED_APP` on: its first
@@ -122,6 +135,7 @@ export function gamescopeReader(
   open: (env: NodeJS.ProcessEnv) => Promise<X11 | null> = openDisplay
 ): { read: FocusedAppReader; close: () => void; unavailable: () => boolean } {
   let display: Promise<{ x11: X11; atom: number } | null> | null = null
+  let gfxAtom: number | null = null
   let gone = false
   const connect = async (): Promise<{ x11: X11; atom: number } | null> => {
     let fallback: { x11: X11; atom: number } | null = null
@@ -151,7 +165,15 @@ export function gamescopeReader(
         gone = true
         return null
       }
-      return focusedOf(await opened.x11.getProperty(opened.x11.root, opened.atom))
+      const { x11, atom } = opened
+      const focusedApp = focusedOf(await x11.getProperty(x11.root, atom))
+      if (focusedApp === null) return null
+      if (focusedApp !== STEAM_UI_APP) return { focusedApp }
+      // Keep the atom, not the app: the overlay can come and go without
+      // giving up input, and a missing property must not keep us awake.
+      gfxAtom ??= await x11.internAtom(FOCUS_FACT_ATOMS.gfx, true)
+      const shownApp = gfxAtom === null ? null : focusedOf(await x11.getProperty(x11.root, gfxAtom))
+      return { focusedApp, shownApp }
     },
     close: () => {
       gone = true
@@ -192,6 +214,8 @@ export class FocusWatch {
       ownApps: readonly number[]
       reader: { read: FocusedAppReader; unavailable: () => boolean } | null
       pollMs?: number
+      /** The reading and the decision it produced, even if the state stayed the same. */
+      onPoll?: (signal: GamescopeSignal | null, state: FocusState) => void
     }
   ) {}
 
@@ -228,10 +252,11 @@ export class FocusWatch {
     const reader = this.deps.reader
     const ownApps = this.deps.ownApps
     if (this.stopped || !reader || ownApps.length === 0) return
-    const focusedApp = await reader.read()
+    const reading = await reader.read()
     if (this.stopped) return
-    this.gamescope = focusedApp === null ? null : { focusedApp, ownApps }
+    this.gamescope = reading && { ...reading, ownApps }
     this.settle()
+    this.deps.onPoll?.(this.gamescope, this.current)
     if (reader.unavailable()) return
     this.timer = setTimeout(() => void this.poll(), this.deps.pollMs ?? FOCUS_POLL_MS)
     // Housekeeping: it must never be the reason a quit waits.

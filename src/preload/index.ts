@@ -3,6 +3,7 @@ import type { PairingStarted } from '@shared/pairing'
 import type {
   BiosProgress,
   ConnectPayload,
+  FocusState,
   KeyboardPreview,
   RunningState,
   RomMixBridge,
@@ -154,8 +155,8 @@ const bridge: RomMixBridge = {
       subscribe<RunningState>('running:state', listener)
   },
   focus: {
-    onState: (listener: (state: 'foreground' | 'background') => void) =>
-      subscribe<'foreground' | 'background'>('focus:state', listener)
+    onState: (listener: (state: FocusState) => void) =>
+      subscribe<FocusState>('focus:state', listener)
   },
   updates: {
     status: () => ipcRenderer.invoke('update:status'),

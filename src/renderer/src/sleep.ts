@@ -1,3 +1,5 @@
+import type { FocusState } from '@shared/api'
+
 /**
  * The renderer's repeating work, owned in one place so that all of it stops
  * while something else has the screen and starts again when Galleon has it
@@ -11,24 +13,32 @@
  * `eachFrame`, never with `setInterval` or a self-rescheduling
  * `requestAnimationFrame` of its own.
  *
- * The main process says when to sleep (`setAsleep`). Waking runs each
- * interval's callback once straight away, so what it shows is current on the
- * first frame back rather than one period later.
+ * The main process says who has the screen (`setFocusState`), and only
+ * `background` is a sleep. While Steam's own interface has the input and
+ * Galleon is still shown (`overlay`), every loop here goes on, so what the
+ * player sees stays current; only the pad is left to Steam (`useGamepad`).
+ * Waking runs each interval's callback once straight away, so what it shows is
+ * current on the first frame back rather than one period later.
  */
 
-type Listener = (asleep: boolean) => void
+type Listener = (state: FocusState) => void
 
-let asleep = false
+let state: FocusState = 'foreground'
 const listeners = new Set<Listener>()
 
-export function isAsleep(): boolean {
-  return asleep
+/** Who has the screen and the pad, as the main process last said. */
+export function focusState(): FocusState {
+  return state
 }
 
-/** Sleep or wake. Saying the same thing twice changes nothing. */
-export function setAsleep(next: boolean): void {
-  if (next === asleep) return
-  asleep = next
+export function isAsleep(): boolean {
+  return state === 'background'
+}
+
+/** Take the main process's word for it. Saying the same thing twice changes nothing. */
+export function setFocusState(next: FocusState): void {
+  if (next === state) return
+  state = next
   // A copy, so a listener that starts a loop does not have that loop told about
   // the change that started it; and each still registered when its turn comes,
   // so a loop stopped by an earlier listener is not started again by its own.
@@ -38,11 +48,21 @@ export function setAsleep(next: boolean): void {
 }
 
 /** Told on every change from then on; the returned function stops it. */
-export function onSleepChange(listener: Listener): () => void {
+export function onFocusState(listener: Listener): () => void {
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
   }
+}
+
+/** Told only when a sleep begins or ends; the returned function stops it. */
+export function onSleepChange(listener: (asleep: boolean) => void): () => void {
+  let asleep = isAsleep()
+  return onFocusState(() => {
+    if (isAsleep() === asleep) return
+    asleep = !asleep
+    listener(asleep)
+  })
 }
 
 /** Runs `fn` every `ms` while awake. The returned function stops it for good. */
@@ -55,7 +75,7 @@ export function every(ms: number, fn: () => void): () => void {
     if (timer !== null) clearInterval(timer)
     timer = null
   }
-  if (!asleep) arm()
+  if (!isAsleep()) arm()
   const off = onSleepChange((now) => {
     if (now) return disarm()
     // Armed first, so a callback that throws still leaves its interval running.
@@ -86,29 +106,12 @@ export function eachFrame(fn: (timestamp: number) => void): () => void {
     if (frame !== null) cancelAnimationFrame(frame)
     frame = null
   }
-  if (!asleep) arm()
+  if (!isAsleep()) arm()
   const off = onSleepChange((now) => (now ? disarm() : arm()))
   return () => {
     off()
     disarm()
   }
-}
-
-/**
- * Runs `fn` at once while awake, or else on waking, for a loop that schedules
- * itself one step at a time. The returned function cancels a run still waiting.
- */
-export function whenAwake(fn: () => void): () => void {
-  if (!asleep) {
-    fn()
-    return () => {}
-  }
-  const off = onSleepChange((now) => {
-    if (now) return
-    off()
-    fn()
-  })
-  return off
 }
 
 /**
@@ -129,7 +132,7 @@ export function after(ms: number, fn: () => void): () => void {
       fn()
     }, left)
   }
-  if (!asleep) arm()
+  if (!isAsleep()) arm()
   off = onSleepChange((now) => {
     if (!now) return arm()
     if (timer === null) return

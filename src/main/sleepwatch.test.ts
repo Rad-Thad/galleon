@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { describe, test } from 'node:test'
-import type { RunningState } from '@shared/api'
-import type { FocusState } from './focusstate.ts'
+import type { FocusState, RunningState } from '@shared/api'
+import { STEAM_UI_APP } from './focusstate.ts'
 import { playingOwnGame, watchSleep, type SleepWindow } from './sleepwatch.ts'
 
 const OWN = 3141592653
@@ -145,6 +145,26 @@ describe('the sleep watch', () => {
     stop()
   })
 
+  test('a reload keeps the pad with Steam, and an emulator still puts the page to sleep', async () => {
+    const window = fakeWindow()
+    const feed = runningFeed()
+    const stop = watchSleep(window, {
+      ownApps: [OWN],
+      reader: {
+        read: async () => ({ focusedApp: STEAM_UI_APP, shownApp: OWN }),
+        unavailable: () => false,
+        close: () => {}
+      },
+      onRunning: feed.onRunning
+    })
+    await tick()
+    window.load()
+    feed.tell({ running: true, romId: 3 })
+    feed.tell({ running: false, romId: null })
+    stop()
+    assert.deepEqual(window.sent, ['overlay', 'overlay', 'background', 'overlay'])
+  })
+
   test("follows gamescope's focused app, and closing the window ends it all", async () => {
     const window = fakeWindow()
     const feed = runningFeed()
@@ -158,7 +178,7 @@ describe('the sleep watch', () => {
       reader: {
         read: async () => {
           reads += 1
-          return focused
+          return { focusedApp: focused }
         },
         unavailable: () => false,
         close: () => {

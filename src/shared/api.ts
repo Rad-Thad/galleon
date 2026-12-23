@@ -65,6 +65,9 @@ export interface ConnectPayload {
   token?: string
 }
 
+/** Under a Steam overlay Galleon is visible, but the pad belongs to Steam. */
+export type FocusState = 'foreground' | 'overlay' | 'background'
+
 /**
  * What has the screen, emitted on `running:state` so the UI can put an overlay
  * in front of it.
@@ -430,7 +433,7 @@ export interface RomMixBridge {
      * Whether Galleon has the screen. Told on each change only: until the
      * first, it has. While another app has it the renderer's loops sleep.
      */
-    onState(listener: (state: 'foreground' | 'background') => void): () => void
+    onState(listener: (state: FocusState) => void): () => void
   }
   updates: {
     /** What RomMix knows about its own version right now. */

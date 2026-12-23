@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
+import type { FocusState } from '@shared/api'
 import { SUSPENDED_POLL_MS } from '@shared/pad'
 import { SKIP, type CheckResult, type ScenarioContext } from './selftest.ts'
 import type { ShownCycle } from './selftestnowindow.ts'
@@ -11,10 +12,10 @@ import {
   COUNT_SCRIPT,
   FOCUS_SUSPEND_CHECK,
   REDRAW_MS,
+  SETTLE_MS,
   focusSuspendScenario,
   frameOf,
   nameFocused,
-  STEAM_UI_APP,
   suspendPage,
   targetHalf,
   RETURN_MS,
@@ -22,7 +23,8 @@ import {
   type Frame,
   type SuspendDeps
 } from './selftestsuspend.ts'
-import type { FocusFacts } from './focusstate.ts'
+import { FOCUS_POLL_MS, STEAM_UI_APP, type FocusFacts } from './focusstate.ts'
+import type { SleepWatchDeps } from './sleepwatch.ts'
 
 function pass(id: string): CheckResult {
   return { id, result: 'pass', metrics: {}, thresholds: {}, reason: null, evidence: [] }
@@ -279,6 +281,44 @@ describe('the page probe', () => {
     assert.deepEqual(counts, { frames: 1, intervals: 1, timeouts: 1, heldStart: 1 })
   })
 
+  test('Steam gives the page back mid-count: keep only callbacks before that event', async () => {
+    const p = page()
+    let focus: ((state: FocusState) => void) | undefined
+    p.window.rommix = {
+      focus: {
+        onState: (listener: (state: FocusState) => void) => {
+          focus = listener
+          return () => {
+            focus = undefined
+          }
+        }
+      }
+    }
+    const probe = suspendPage({
+      executeJavaScript: async (code) => new Function('window', `return ${code}`)(p.window),
+      capturePage: async () => {
+        throw new Error('unused')
+      }
+    })
+    const w = p.window as Record<string, (fn: () => void, ms?: number) => void>
+    w.requestAnimationFrame(() => {})
+    w.setTimeout(() => {}, 30)
+    for (const state of ['foreground', 'overlay'] as const) {
+      const first = await probe.read('start')
+      assert.ok(first)
+      focus?.('background')
+      p.frames[0](0)
+      focus?.(state)
+      p.frames[0](0)
+      p.timers[0].fn()
+      const end = await probe.read('end')
+      assert.ok(end?.uncovered)
+      assert.equal(end.frames - first.frames, 1)
+      assert.equal(end.timeouts - first.timeouts, 0)
+      assert.equal(focus, undefined)
+    }
+  })
+
   test('a second install changes nothing', () => {
     const p = page()
     const wrapped = p.window.requestAnimationFrame
@@ -356,12 +396,17 @@ describe('focus.suspend behind the Steam target', () => {
     launched: boolean
     /** How long after gamescope names Galleon again the watch wakes the page. */
     wakesAfterMs: number
-    onState: ((state: 'foreground' | 'background') => void) | null
+    onState: ((state: FocusState) => void) | null
     /** How long after the target ends gamescope still names something else. */
     returnsAfterMs: number
     endedAt: number | null
     ownApps: number[]
     focused: number | null
+    shown: number | null
+    countState: FocusState
+    nextPollState?: FocusState
+    pollShown?: (at: number) => number | null
+    uncovered?: boolean
     focusedAfter: number | null
     ended: AbortController
     /** Ticks of the fake clock until the target ends. */
@@ -369,7 +414,9 @@ describe('focus.suspend behind the Steam target', () => {
     clock: { at: number }
   }
 
-  function targetFake(): TargetFake & { half: ReturnType<typeof targetHalf> } {
+  function targetFake(
+    duringOpening?: (f: TargetFake) => void
+  ): TargetFake & { half: ReturnType<typeof targetHalf> } {
     const f: TargetFake = {
       log: [],
       counts: { frames: 0, intervals: 0, timeouts: 0, heldStart: 0 },
@@ -385,6 +432,8 @@ describe('focus.suspend behind the Steam target', () => {
       endedAt: null,
       ownApps: [OWN],
       focused: TARGET,
+      shown: null,
+      countState: 'background',
       focusedAfter: OWN,
       wakesAfterMs: 0,
       onState: null,
@@ -392,17 +441,27 @@ describe('focus.suspend behind the Steam target', () => {
       holdMs: 10_000,
       clock: { at: 0 }
     }
+    let poll: SleepWatchDeps['onPoll']
+    const observe = (state: FocusState): void => {
+      f.onState?.(state)
+      const shownApp = f.pollShown ? f.pollShown(f.clock.at) : f.shown
+      poll?.(
+        f.focused === null ? null : { focusedApp: f.focused, shownApp, ownApps: f.ownApps },
+        state
+      )
+    }
     const half = targetHalf({
-      watch: (onState) => {
+      watch: (onState, onPoll) => {
+        poll = onPoll
         f.log.push('watch')
-        // Asleep behind the target, as gamescope names it in front.
+        // What the real watch reports when the count starts.
         f.onState = onState ?? null
-        f.onState?.('background')
+        observe(f.countState)
         return () => f.log.push('unwatch')
       },
       page: {
         install: async () => f.installs,
-        read: async () => ({ ...f.counts }),
+        read: async (target) => ({ ...f.counts, uncovered: target === 'end' && f.uncovered }),
         drawn: () => {
           if (!f.draws) return new Promise<void>(() => {})
           f.clock.at += f.drawsAfterMs
@@ -410,14 +469,23 @@ describe('focus.suspend behind the Steam target', () => {
         },
         shot: async () => f.frame
       },
-      focused: async () =>
-        !f.launched
+      focused: async () => {
+        const before = !f.launched
+        if (!before && !f.ended.signal.aborted && duringOpening) {
+          duringOpening(f)
+          observe(f.countState)
+        }
+        const focusedApp = before
           ? f.focusedBefore
           : !f.ended.signal.aborted
             ? f.focused
             : f.clock.at - (f.endedAt ?? 0) < f.returnsAfterMs
               ? 444
-              : f.focusedAfter,
+              : f.focusedAfter
+        if (focusedApp === null) return null
+        if (focusedApp !== STEAM_UI_APP) return { focusedApp }
+        return { focusedApp, shownApp: before ? (f.facts?.gfx?.[0] ?? null) : f.shown }
+      },
       get ownApps() {
         return f.ownApps
       },
@@ -438,6 +506,8 @@ describe('focus.suspend behind the Steam target', () => {
           if (f.clock.at >= f.holdMs) {
             f.endedAt = f.clock.at
             f.ended.abort()
+          } else if (f.clock.at > SETTLE_MS && f.clock.at % FOCUS_POLL_MS === 0) {
+            observe(f.nextPollState ?? f.countState)
           }
         } else if (
           f.focusedAfter !== null &&
@@ -465,6 +535,23 @@ describe('focus.suspend behind the Steam target', () => {
       f.half.half
     )(context())) as CheckResult
   }
+
+  test('a visible frame while the opening read waits for the target is outside the count', async () => {
+    const f = targetFake((page) => {
+      page.clock.at += 50
+      page.counts.frames++
+      page.clock.at += 450
+      page.focused = TARGET
+      page.countState = 'background'
+    })
+    f.focused = STEAM_UI_APP
+    f.shown = OWN
+    f.countState = 'overlay'
+    const result = await measure(f)
+    assert.equal(result.result, 'pass', JSON.stringify(result))
+    assert.equal(result.metrics['target.frames'], 0)
+    assert.equal(result.metrics['target.awayMs'], AWAY_MS)
+  })
 
   test('passes when both halves do, with the target half under target.', async () => {
     const f = targetFake()
@@ -526,6 +613,33 @@ describe('focus.suspend behind the Steam target', () => {
     }
   })
 
+  test('losing the target for even one watch poll invalidates the count without a wake', async () => {
+    for (const shown of [STEAM_UI_APP, null]) {
+      const f = targetFake()
+      f.focused = STEAM_UI_APP
+      f.shown = TARGET
+      f.pollShown = (at) => (at === 4 * FOCUS_POLL_MS ? shown : TARGET)
+      const result = await measure(f)
+      assert.equal(result.result, 'skip')
+      assert.equal(result.reason, 'target.not-in-front')
+    }
+  })
+
+  test('Steam input and an unreadable graphics snapshot cannot indict a visible page', async () => {
+    const f = targetFake()
+    f.focused = STEAM_UI_APP
+    f.shown = null
+    f.pollShown = () => OWN
+    f.countState = 'overlay'
+    f.away = { frames: 1 }
+    assert.equal((await measure(f)).reason, 'target.not-in-front')
+    const menu = targetFake()
+    menu.focused = STEAM_UI_APP
+    menu.shown = STEAM_UI_APP
+    menu.away = { frames: 1 }
+    assert.equal((await measure(menu)).reason, 'target.frames-while-away')
+  })
+
   test('anything but Galleon named in front counts as the target having the screen', async () => {
     const f = targetFake()
     f.focused = 333
@@ -581,11 +695,11 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal(result.result, 'fail', JSON.stringify(result))
     assert.equal(result.reason, 'target.asleep-in-front')
     assert.equal(result.metrics['target.focusedBefore'], 'other')
-    // Steam's own interface named while Galleon should be in front is no better.
+    // Steam can own input while the launcher remains visible.
     const steam = targetFake()
     steam.focusedBefore = STEAM_UI_APP
     const behindSteam = await measure(steam)
-    assert.equal(behindSteam.reason, 'target.asleep-in-front', JSON.stringify(behindSteam))
+    assert.equal(behindSteam.result, 'pass', JSON.stringify(behindSteam))
     assert.equal(behindSteam.metrics['target.focusedBefore'], 'steam')
     // Named by its shortcut's id rather than SteamAppId, Galleon is still in front.
     const byShortcut = targetFake()
@@ -613,6 +727,89 @@ describe('focus.suspend behind the Steam target', () => {
     const unknown = await measure(unread)
     assert.equal(unknown.result, 'pass', JSON.stringify(unknown))
     assert.equal(unknown.metrics['target.focusedBefore'], 'unreadable')
+  })
+
+  test('Steam input alone cannot prove the target covered Galleon or that input returned', async () => {
+    const f = targetFake()
+    f.focusedBefore = f.focused = f.focusedAfter = STEAM_UI_APP
+    f.shown = OWN
+    f.countState = 'overlay'
+    f.away = { frames: 1 }
+    const overlay = await measure(f)
+    assert.equal(overlay.result, 'skip')
+    assert.equal(overlay.reason, 'target.not-in-front')
+    assert.equal(overlay.metrics['target.gfx'], 'galleon')
+    assert.equal(overlay.metrics['target.gfxAfter'], 'galleon')
+    const unseen = targetFake()
+    unseen.focused = STEAM_UI_APP
+    unseen.shown = OWN
+    assert.equal((await measure(unseen)).reason, 'target.asleep-in-front')
+    for (const shown of [null, 0, STEAM_UI_APP]) {
+      const menu = targetFake()
+      menu.focused = STEAM_UI_APP
+      menu.shown = shown
+      assert.equal((await measure(menu)).reason, 'target.not-in-front')
+    }
+    const noInput = targetFake()
+    noInput.focusedAfter = STEAM_UI_APP
+    noInput.shown = OWN
+    assert.equal((await measure(noInput)).reason, 'target.not-returned')
+    const covered = targetFake()
+    covered.focused = STEAM_UI_APP
+    covered.shown = TARGET
+    covered.away = { frames: 1 }
+    assert.equal((await measure(covered)).reason, 'target.frames-while-away')
+  })
+
+  test('a return during the count cannot pass or excuse callbacks from before the return', async () => {
+    for (const shown of [STEAM_UI_APP, TARGET]) {
+      const f = targetFake()
+      f.focused = STEAM_UI_APP
+      f.shown = shown
+      f.nextPollState = 'foreground'
+      f.uncovered = true
+      assert.equal((await measure(f)).reason, 'target.not-in-front')
+      const leaking = targetFake()
+      leaking.focused = STEAM_UI_APP
+      leaking.shown = shown
+      leaking.away = { intervals: 1 }
+      leaking.uncovered = true
+      assert.equal((await measure(leaking)).reason, 'target.timers-while-away')
+    }
+  })
+
+  test('Steam exposes Galleon between polls, before the watch wakes it', async () => {
+    const f = targetFake()
+    f.focused = STEAM_UI_APP
+    f.shown = OWN
+    f.nextPollState = 'overlay'
+    f.away = { frames: 1 }
+    const result = await measure(f)
+    assert.equal(result.result, 'skip')
+    assert.equal(result.reason, 'target.not-in-front')
+  })
+
+  test('a split reading after the target exited is not an asleep verdict', async () => {
+    const f = targetFake()
+    f.holdMs = SETTLE_MS - 500
+    f.focusedAfter = STEAM_UI_APP
+    f.shown = OWN
+    assert.equal((await measure(f)).reason, 'target.gone-early')
+  })
+
+  test('Steam covered the launcher before launch, not while its callbacks ran', async () => {
+    for (const focused of [OWN, STEAM_UI_APP]) {
+      const f = targetFake()
+      f.focusedBefore = STEAM_UI_APP
+      f.facts = { gfx: [STEAM_UI_APP], baselayer: [], focusable: [], window: [] }
+      f.focused = focused
+      f.shown = OWN
+      f.countState = focused === OWN ? 'foreground' : 'overlay'
+      f.away = { frames: 1, timeouts: 1 }
+      const result = await measure(f)
+      assert.equal(result.result, 'skip')
+      assert.equal(result.reason, 'target.not-in-front-before')
+    }
   })
 
   test('skips not-in-front-before when gamescope showed another app before the launch', async () => {
@@ -650,9 +847,8 @@ describe('focus.suspend behind the Steam target', () => {
       const result = await measure(unseen)
       assert.equal(result.reason, reason, JSON.stringify(result))
     }
-    // Galleon shown, or nothing shown, or not read: the name for the input decides.
+    // Without a displayed app, the name for the input decides.
     for (const facts of [
-      { gfx: [OWN], baselayer: [], focusable: [], window: [] },
       { gfx: [0], baselayer: [], focusable: [], window: [] },
       { gfx: [], baselayer: [], focusable: [], window: [] },
       { gfx: null, baselayer: null, focusable: null, window: null },
@@ -671,8 +867,7 @@ describe('focus.suspend behind the Steam target', () => {
     f.focusedBefore = STEAM_UI_APP
     f.facts = { gfx: [OWN], baselayer: [TARGET, OWN, 444], focusable: [], window: null }
     const result = await measure(f)
-    // The facts explain the verdict; they never change it.
-    assert.equal(result.reason, 'target.asleep-in-front')
+    assert.equal(result.result, 'pass')
     assert.equal(result.metrics['target.before.gfx'], 'galleon')
     assert.equal(result.metrics['target.before.baselayer'], 'target galleon other')
     assert.equal(result.metrics['target.before.focusable'], 'none')

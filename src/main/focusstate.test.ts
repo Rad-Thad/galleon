@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
+import type { FocusState } from '@shared/api'
 import {
   FOCUSED_APP_ATOM,
   FocusWatch,
@@ -12,7 +13,7 @@ import {
   shortcutApp,
   WINDOW_APP_ATOM,
   x11Window,
-  type FocusState
+  STEAM_UI_APP
 } from './focusstate.ts'
 import type { X11 } from './x11.ts'
 
@@ -34,6 +35,16 @@ describe('the focus decision', () => {
       focusState({ focused: false, visible: true }, { focusedApp: OWN, ownApps: [OWN] }),
       'foreground'
     )
+  })
+
+  test('Steam can take input without covering the launcher', () => {
+    const split = { focusedApp: STEAM_UI_APP, shownApp: OWN, ownApps: [GAME, OWN] }
+    assert.equal(focusState({ focused: false, visible: true }, split), 'overlay')
+    assert.equal(focusState(shown, split, true), 'background')
+    for (const shownApp of [STEAM_UI_APP, 0, 42, null]) {
+      assert.equal(focusState(shown, { ...split, shownApp }), 'background')
+    }
+    assert.equal(focusState(shown, { ...split, focusedApp: 42 }), 'background')
   })
 
   test("a game of Galleon's own is in front whatever the window and gamescope say", () => {
@@ -136,9 +147,9 @@ describe("gamescope's focused app, read without xprop", () => {
       opens += 1
       return x11
     })
-    assert.equal(await reader.read(), GAME)
+    assert.deepEqual(await reader.read(), { focusedApp: GAME })
     value = cardinal(OWN)
-    assert.equal(await reader.read(), OWN)
+    assert.deepEqual(await reader.read(), { focusedApp: OWN })
     assert.equal(opens, 1)
     assert.equal(reader.unavailable(), false)
     reader.close()
@@ -170,7 +181,7 @@ describe("gamescope's focused app, read without xprop", () => {
       asked.push(env.DISPLAY)
       return env.DISPLAY === GAMESCOPE_DISPLAY ? steam : own
     })
-    assert.equal(await reader.read(), GAME)
+    assert.deepEqual(await reader.read(), { focusedApp: GAME })
     assert.deepEqual(asked, [':1', GAMESCOPE_DISPLAY])
     assert.equal(own.closed, 1)
     assert.equal(steam.closed, 0)
@@ -182,7 +193,7 @@ describe("gamescope's focused app, read without xprop", () => {
       asked.push(env.DISPLAY)
       return fakeX11(() => cardinal(OWN))
     })
-    assert.equal(await reader.read(), OWN)
+    assert.deepEqual(await reader.read(), { focusedApp: OWN })
     assert.deepEqual(asked, [':1'])
   })
 
@@ -198,7 +209,7 @@ describe("gamescope's focused app, read without xprop", () => {
     assert.equal(steam.closed, 0)
     assert.equal(reader.unavailable(), false)
     value = cardinal(GAME)
-    assert.equal(await reader.read(), GAME)
+    assert.deepEqual(await reader.read(), { focusedApp: GAME })
   })
 
   test("keeps its own display when gamescope's has no atom", async () => {
@@ -211,7 +222,7 @@ describe("gamescope's focused app, read without xprop", () => {
     assert.equal(await reader.read(), null)
     assert.equal(desktop.closed, 1)
     value = cardinal(OWN)
-    assert.equal(await reader.read(), OWN)
+    assert.deepEqual(await reader.read(), { focusedApp: OWN })
   })
 
   test("asks one display when Galleon is on gamescope's first", () => {
@@ -239,6 +250,8 @@ describe("gamescope's focused app, read without xprop", () => {
     assert.equal(await reader.read(), null)
     value = Buffer.from([1, 2])
     assert.equal(await reader.read(), null)
+    value = cardinal(GAME)
+    assert.deepEqual(await reader.read(), { focusedApp: GAME })
     assert.equal(reader.unavailable(), false)
   })
 })
@@ -262,14 +275,17 @@ describe('the watch', () => {
   test('follows gamescope while it answers, and says each change once', async () => {
     const answers = [GAME, GAME, OWN, OWN, GAME]
     let unavailable = false
+    const polls: [number | undefined, FocusState][] = []
     const seen: FocusState[] = []
     const watch = new FocusWatch((state) => seen.push(state), {
       ownApps: [OWN],
       pollMs: 1,
+      onPoll: (signal, state) => polls.push([signal?.focusedApp, state]),
       reader: {
         read: async () => {
           if (answers.length === 0) unavailable = true
-          return answers.shift() ?? null
+          const focusedApp = answers.shift()
+          return focusedApp === undefined ? null : { focusedApp }
         },
         unavailable: () => unavailable
       }
@@ -282,6 +298,14 @@ describe('the watch', () => {
     assert.equal(unavailable, true, 'it asked until the reader gave up')
     // The last answer was none, so the window, still focused, decides.
     assert.deepEqual(seen, ['background', 'foreground', 'background', 'foreground'])
+    assert.deepEqual(polls, [
+      [GAME, 'background'],
+      [GAME, 'background'],
+      [OWN, 'foreground'],
+      [OWN, 'foreground'],
+      [GAME, 'background'],
+      [undefined, 'foreground']
+    ])
     watch.stop()
   })
 
@@ -319,7 +343,7 @@ describe('the watch', () => {
       reader: {
         read: async () => {
           reads += 1
-          return GAME
+          return { focusedApp: GAME }
         },
         unavailable: () => false
       }
@@ -377,6 +401,24 @@ function factsX11(
 
 describe('the rest of what gamescope publishes about the screen', () => {
   const WINDOW = 0x2a00004
+
+  test('reads the displayed app on the same root only while Steam holds input', async () => {
+    const props = {
+      '7:GAMESCOPE_FOCUSED_APP': [STEAM_UI_APP],
+      '7:GAMESCOPE_FOCUSED_APP_GFX': [OWN]
+    }
+    const steam = factsX11(props)
+    const reader = gamescopeReader(OWN_DISPLAY, async (env) =>
+      env.DISPLAY === GAMESCOPE_DISPLAY ? steam : factsX11({})
+    )
+    assert.deepEqual(await reader.read(), { focusedApp: STEAM_UI_APP, shownApp: OWN })
+    props['7:GAMESCOPE_FOCUSED_APP_GFX'] = []
+    assert.deepEqual(await reader.read(), { focusedApp: STEAM_UI_APP, shownApp: null })
+    props['7:GAMESCOPE_FOCUSED_APP'] = [GAME]
+    assert.deepEqual(await reader.read(), { focusedApp: GAME })
+    assert.equal(steam.asked.filter((key) => key.endsWith('_GFX')).length, 2)
+    reader.close()
+  })
 
   test("reads the root's facts on gamescope's display and the window's on Galleon's own", async () => {
     const steam = factsX11({
