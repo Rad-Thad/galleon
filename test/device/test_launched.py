@@ -168,6 +168,39 @@ class LaunchedTest(unittest.TestCase):
         self.assertEqual(self.written("exit"), "0\n")
         self.assertEqual(self.written("app.log"), "stopped\n")
 
+    def test_interrupted_shortcut_reaps_detached_descendants_before_exit(self):
+        other = self.start("exec sleep 30")
+        ready = os.path.join(self.tmp.name, "ready")
+        # A stubborn AppImage and two generations of helpers in another
+        # session. The last helper is adopted only after the first dies.
+        child = self.launch(f"""exec python3 -I - <<'PY'
+import os, signal, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+if not os.fork():
+    os.setsid()
+    if not os.fork():
+        with open({ready!r} + '.tmp', 'w') as output:
+            print(os.getppid(), os.getpid(), file=output)
+        os.rename({ready!r} + '.tmp', {ready!r})
+time.sleep(20)
+PY
+""", wait_for=ready)
+        self.keep("launch", child.pid)
+        with open(ready, encoding="utf-8") as handle:
+            helper, detached = map(int, handle.read().split())
+        self.assertEqual(self.stop(), 0)
+        self.assertEqual(child.wait(timeout=5), 137)
+        self.assertEqual(self.written("exit"), "137\n")
+        for pid in (helper, detached):
+            self.assertFalse(os.path.exists(f"/proc/{pid}"))
+        self.assertIsNone(other.poll())
+
+    def test_normal_exit_preserves_status_and_reaps_a_leftover_helper(self):
+        child = self.launch("sleep 20 & echo $!; exit 7\n")
+        self.assertEqual(child.wait(timeout=5), 7)
+        self.assertEqual(self.written("exit"), "7\n")
+        self.assertFalse(os.path.exists(f"/proc/{int(self.written('app.log'))}"))
+
     def test_run_gives_an_app_ended_by_a_signal_as_a_shell_does(self):
         child = self.launch("kill -TERM $$\n")
         self.assertEqual(child.wait(timeout=10), 143)

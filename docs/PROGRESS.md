@@ -9452,3 +9452,10 @@ Lines the tooling reads (exact forms):
 - Both safety checks passed. No feature flips. Performance 11.2 ms p95, 1.5% dropped. Balanced 22.2 ms and 6%: newly over M4-34's tighter threshold (not a previously passed feature), still within G1-4's 25 ms. Cold start 5823 ms; Argosy shapes unreadable. Before #936, the playlist still failed `no-disc-logged`. M3-03 skipped `target.not-in-front`: Steam, not the target, was displayed.
 - M1-11 (#938): the official DuckStation x64 AppImage with [OpenBIOS](https://pcsx-redux.consoledev.net/openbios/) opened fullscreen and focused in 1515 ms but needed SIGKILL. On the Deck's isolated Xvfb display SIGTERM opened Confirm Exit. With `[Main] ConfirmPowerOff = false`, the same launch exited 0 in 215 ms. See [the signal handler](https://github.com/stenzek/duckstation/blob/9630c98eec86f97291a03e15ad54621c19151bc6/src/duckstation-qt/qthost.cpp#L3214) and [the prompt](https://github.com/stenzek/duckstation/blob/9630c98eec86f97291a03e15ad54621c19151bc6/src/duckstation-qt/mainwindow.cpp#L3260).
 - READY-FOR-DEVICE M1-11. Check `exit.duckstation` on a fresh run. No changes to signals, exit thresholds or save requirements. ARMSX2 still waits for the Nova.
+
+## 2026-12-23 18:07 UTC session local-20261223T172551Z-b286ee (interactive)
+
+- Previous unit: #939 merged at 2d869db2de01348ae5c94592bd775a380acec502. Evaluator: PASS. CI: x64 11:07 (over target; address after regressions), arm64 1:57.
+- DEVICE-RESULTS c882e38d8373fbd7cbb1cb1dc274fb1fd06f3912@deck complete
+- M0-22 and M9-01 back to false (#940, #941). After an input abort, both routes waited for Steam's previous process and failed with `AppError_16`. The owner manifest matched. The app never started, so there was no server safety result or new playlist or Balanced measurement. Stopped only seven verified test processes left under Steam's reaper; Steam released the shortcut.
+- READY-FOR-DEVICE M0-22, M9-01. The test shortcut now adopts its own detached helpers and waits for them before recording exit. Check the next start after an interrupted run, both safety results and the bridge's return to the library.

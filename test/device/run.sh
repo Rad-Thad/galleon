@@ -539,9 +539,9 @@ fact_steamosctl() {
 
 # The start (PLAN.md section 5.3, steps 8 and 9): only this build, only with
 # both requests written and the sound off. Steam starts the shortcut, which
-# runs launch.sh; launch.sh marks the start and records the only pids this
-# run ever signals. Steam's own route goes first, and RunGame through the
-# debugger only when that has not marked a start. Tests shorten the waits.
+# runs launch.sh; launch.sh marks the start and records the app and
+# launcher for identity-checked stops. Steam's own route goes first, and
+# RunGame through the debugger only if that has not marked a start.
 START_WAIT_SECONDS=${GALLEON_START_WAIT_SECONDS:-60}
 STOP_WAIT_SECONDS=${GALLEON_STOP_WAIT_SECONDS:-30}
 LIBRARY_WAIT_SECONDS=${GALLEON_LIBRARY_WAIT_SECONDS:-60}
@@ -558,13 +558,14 @@ app_ran=
 app_note='not started'
 start_failed=
 stopped=
+stop_failed=
 marked_by() {
   until [ -e "$launched/started" ]; do
     [ "$(date +%s)" -lt "$1" ] || return 1
     sleep "$POLL_SECONDS"
   done
 }
-# A pid launch.sh wrote, digits only, so nothing else can be signalled.
+# Only used for a liveness check, never to send a stop.
 recorded() {
   pid=$(sed -n '1{/^[0-9][0-9]*$/p;}' "$launched/$1" 2>/dev/null)
   [ -n "$pid" ] && printf '%s' "$pid"
@@ -699,23 +700,20 @@ elif [ -n "$ready" ] &&
     start_failed=1
   fi
 fi
-# Past the wait the app is asked to stop, then launch.sh is signalled (it
-# passes the signal on to the app alone), then both recorded pids are killed.
+# Use the same identity checks and escalation order as --cleanup. The
+# launcher must outlive the AppImage to reap its detached helpers.
 stop_app() {
   : >"$handshake/stop" 2>>"$log"
   if gone_by $(($(date +%s) + STOP_WAIT_SECONDS)); then
     app_note='stopped when asked'
     return
   fi
-  if pid=$(recorded launch.pid); then kill -TERM "$pid" 2>>"$log"; fi
-  if gone_by $(($(date +%s) + STOP_WAIT_SECONDS)); then
-    app_note='stopped by a signal'
-    return
+  if ! outcome=$(python3 "$here/launched.py" stop --state "$launched" --wait "$STOP_WAIT_SECONDS" 2>>"$log"); then
+    app_note='could not stop'
+    stop_failed=1
+  else
+    app_note=${outcome:-stopped by a signal}
   fi
-  for name in app.pid launch.pid; do
-    if pid=$(recorded "$name"); then kill -KILL "$pid" 2>>"$log"; fi
-  done
-  app_note='killed'
 }
 if [ -n "$started_by" ]; then
   app_ran=1
@@ -942,6 +940,9 @@ elif [ -z "$request_ok" ]; then
 elif [ -z "$muted" ]; then
   result=fail
   reason='"the sound could not be muted, so the app was not started"'
+elif [ -n "$stop_failed" ]; then
+  result=fail
+  reason='"the test app could not be stopped"'
 elif [ -n "$start_failed" ]; then
   result=fail
   reason='"neither route started the app"'
