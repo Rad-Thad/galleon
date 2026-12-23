@@ -9421,3 +9421,12 @@ Lines the tooling reads (exact forms):
 - PASSES M9-04 device:a098e143690ed6bc0b9c6adec8e06ee7e8526b83@deck
 - M1-11: `launch.duckstation` and `exit.duckstation` both skipped (`cannot-sandbox`, `no-recipe`). M1-20 remains blocked. `install.script` and `gate1.summary` were absent. `multidisc.playlist` skipped (`needed-file-missing`), `focus.suspend` skipped (`target.not-in-front-before`, Steam shown).
 - `grid.scroll@performance` passed but Balanced failed (22.2 ms p95, 8.1% dropped). `startup.cold` failed at 7105 ms on powersave against 4000 ms. `argosy.shapes` could not read the server; only the Nova can decide M2-02. No new regression or report.
+
+## 2026-12-23 15:10 UTC session local-20261223T150941Z-f2a8df (interactive)
+
+- Previous unit: #932 merged at c218568c7c0d9f2eaaf179ce0240cdbbf600d485. Evaluator: PASS. CI: x64 8:19, arm64 1:14.
+- M8-05 (#933): [Nightly on x64](https://github.com/Rad-Thad/galleon/actions/runs/51309827861/job/158505937985) stopped at the README check. Buy Me a Coffee returned 403. Link to the support section Benjamin Leclerc maintains in RomMix instead of duplicating his payment link. The online check still requires a successful response.
+- DEVICE-RESULTS c218568c7c0d9f2eaaf179ce0240cdbbf600d485@deck complete
+- Both safety checks passed. No new regression, report or feature flip. Both grid checks passed: Balanced 11.6 ms p95 and 4.7% dropped, Performance 11.2 ms and 1.5%. Cold start still failed at 5948 ms against 4000 ms. The Deck could not read Argosy shapes (Nova decision).
+- M1-20 still lacks a DuckStation exit: both launch and exit skipped (`cannot-sandbox`, `no-recipe`). `install.script` and `gate1.summary` were absent. `multidisc.playlist` skipped (`needed-file-missing`).
+- M3-03 (#574) failed `focus.suspend` (`target.asleep-in-front`). Unlike the previous skip, gamescope showed Galleon (`target.before.gfx: galleon`) while naming Steam for focus. M3-03 had not passed, so this is not a regression of a passed feature.
