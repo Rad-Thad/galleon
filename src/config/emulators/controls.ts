@@ -42,6 +42,8 @@ export type PadAction = 'menu' | 'quit'
 export interface PadBinding extends PadCombo {
   action: PadAction
   setBy: 'session' | 'emulator'
+  /** For a manager whose menus differ by launcher, the scripts this row covers. */
+  scripts?: readonly string[]
 }
 
 /**
@@ -94,6 +96,14 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
   { buttons: ['l2', 'r2'], hold: false }
 ]
 
+/** RetroArch and Flycast use the same session menu, including under EmuDeck. */
+const stickMenu: PadBinding = {
+  action: 'menu',
+  buttons: ['l3', 'r3'],
+  hold: false,
+  setBy: 'session'
+}
+
 /**
  * Each emulator's controls, by descriptor id.
  *
@@ -106,10 +116,10 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  *
  * Dolphin, DuckStation, ARMSX2 and shadPS4 bind their menu and quit hotkeys
  * to the keyboard only, and melonDS leaves every pad binding unset, so a pad
- * has neither. PPSSPP binds its pause screen on a pad to codes
- * its SDL input never sends on Linux, so a pad has neither there too. Nothing
- * a pad presses in them can leave a game behind Galleon's back, which is what
- * an empty quit records. Where each was read is `CONTROLS_READ_AT`.
+ * has neither. PPSSPP's SDL driver sends Guide as Back, which opens Pause
+ * if unmapped, including with either manager's controls. As of v2.0.2 it
+ * also sends the left trigger on the axis bound to Pause by default. Both
+ * managers replace that default. See `CONTROLS_READ_AT` for the readings.
  *
  * Flycast opens its menu on Select, which an exit presses on its way, and
  * binds its own exit (`btn_escape`) only where a player's mapping does. A
@@ -122,16 +132,13 @@ export const RETROARCH_COMBOS: readonly (PadCombo | null)[] = [
  * leave the game themselves (`EDEN_SESSION_CLEARED`), and the pad has neither.
  *
  * RetroDECK and EmuDeck run these emulators with settings of their own
- * (ADR 0020). RetroDECK's standalone emulators bind their hotkeys to the
- * keyboard only; its RetroArch opens its menu on both sticks pressed in, as
- * Galleon's RetroArch session does, and quits on Start with Select, which the
- * session turns off in RetroDECK's `retroarch.cfg`.
+ * (ADR 0020). RetroDECK's RetroArch opens its menu on both sticks pressed in
+ * and quits on Start with Select, which the session turns off in RetroDECK's
+ * `retroarch.cfg`. Its Xbox and PS3 menus still conflict with the exit;
+ * their bindings are unresolved (#931), not covered by the RetroArch session.
  */
 export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> = {
-  retroarch: [
-    { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'session' },
-    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
-  ],
+  retroarch: [stickMenu, { action: 'quit', buttons: [], hold: false, setBy: 'session' }],
   dolphin: [
     { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
@@ -141,7 +148,8 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ],
   ppsspp: [
-    { action: 'menu', buttons: [], hold: false, setBy: 'emulator' },
+    { action: 'menu', buttons: ['l2'], hold: false, setBy: 'emulator' },
+    { action: 'menu', buttons: ['home'], hold: false, setBy: 'emulator' },
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ],
   melonds: [
@@ -157,10 +165,7 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
     { action: 'quit', buttons: [], hold: false, setBy: 'emulator' }
   ],
   // The session's mapping folder moves its menu off Select (ADR 0019).
-  flycast: [
-    { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'session' },
-    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
-  ],
+  flycast: [stickMenu, { action: 'quit', buttons: [], hold: false, setBy: 'session' }],
   // Its pause and its ways out are cleared for the session; see `EDEN_SESSION_CLEARED`.
   eden: [
     { action: 'menu', buttons: [], hold: false, setBy: 'session' },
@@ -170,6 +175,27 @@ export const EMULATOR_CONTROLS: Readonly<Record<string, readonly PadBinding[]>> 
   // turned off for the session (ADR 0020).
   retrodeck: [
     { action: 'menu', buttons: ['l3', 'r3'], hold: false, setBy: 'emulator' },
+    { action: 'menu', buttons: ['home'], hold: false, setBy: 'emulator' },
+    { action: 'quit', buttons: [], hold: false, setBy: 'session' }
+  ],
+  // The menus left after the sessions in ADRs 0020–0026. RetroArch also
+  // keeps EmuDeck's Select + R3 alongside the session's two-stick combo.
+  emudeck: [
+    { ...stickMenu, scripts: ['retroarch.sh', 'flycast.sh'] },
+    {
+      action: 'menu',
+      buttons: ['select', 'r3'],
+      hold: false,
+      setBy: 'emulator',
+      scripts: ['retroarch.sh', 'duckstation.sh', 'pcsx2-qt.sh', 'ppsspp.sh', 'bigpemu.sh']
+    },
+    {
+      action: 'menu',
+      buttons: ['home'],
+      hold: false,
+      setBy: 'emulator',
+      scripts: ['rpcs3.sh', 'ppsspp.sh']
+    },
     { action: 'quit', buttons: [], hold: false, setBy: 'session' }
   ]
 }
@@ -185,8 +211,9 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
     dolphin: { tag: '2609a', files: ['Source/Core/Core/HotkeyManager.cpp'] },
     duckstation: { tag: 'v0.1-12870', files: ['src/core/hotkeys.cpp'] },
     ppsspp: {
-      tag: 'v1.19.3',
+      tag: 'v2.0.2 (Flathub), v1.19.3 (Guide fallback)',
       files: [
+        'Core/ControlMapper.cpp',
         'Core/KeyMapDefaults.cpp',
         'Core/KeyMap.cpp',
         'SDL/SDLJoystick.cpp',
@@ -209,6 +236,25 @@ export const CONTROLS_READ_AT: Readonly<Record<string, { tag: string; files: rea
         'pcsx2/rd_assets/rd_config/PCSX2.ini',
         'ppsspp/rd_assets/rd_config/controls.ini',
         'melonds/rd_assets/rd_config/melonDS.toml'
+      ]
+    },
+    emudeck: {
+      tag: 'EmuDeck d181675, BigPEmu Linux 1.221',
+      files: [
+        'configs/org.libretro.RetroArch/config/retroarch/retroarch.cfg',
+        'configs/org.DolphinEmu.dolphin-emu/config/dolphin-emu/Hotkeys.ini',
+        'configs/duckstation/settings.ini',
+        'configs/pcsx2qt/.config/PCSX2/inis/PCSX2.ini',
+        'configs/eden/config/qt-config.ini',
+        'configs/citron/config/qt-config.ini',
+        'configs/org.yuzu_emu.yuzu/config/yuzu/qt-config.ini',
+        'configs/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini',
+        'configs/com.github.Rosalie241.RMG/config/RMG/mupen64plus.cfg',
+        'configs/org.scummvm.ScummVM/config/scummvm/scummvm.ini',
+        'configs/org.flycast.Flycast/config/flycast/mappings/SDL_controller_neptune.cfg',
+        'configs/rpcs3/input_configs/global/Default.yml',
+        'configs/bigpemu/BigPEmuConfig.bigpcfg',
+        'bigpemu/Strings/strings_en.txt'
       ]
     },
     eden: {

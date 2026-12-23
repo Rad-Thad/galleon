@@ -21,6 +21,7 @@ import { retrodeck } from './retrodeck/index.ts'
 import {
   EMUDECK_DOLPHIN_HOTKEYS,
   EMUDECK_FLYCAST_CONFIG,
+  EMUDECK_LAUNCHERS,
   EMUDECK_RETROARCH_APPEND,
   emuDeckLaunchers,
   emudeck
@@ -38,17 +39,8 @@ test('no emulator binding collides with the exit combo', () => {
   }
 })
 
-test('the table names only emulators Galleon offers', () => {
-  const ids = new Set(EMULATORS.map((descriptor) => descriptor.id))
-  for (const id of Object.keys(EMULATOR_CONTROLS)) assert.ok(ids.has(id), id)
-})
-
-test('every emulator Galleon offers has an entry, but for EmuDeck, which is still to come', () => {
-  // EmuDeck's entry lands once each of its launchers with a pad exit is
-  // cleared for the session (ADR 0020, point 1); BigPEmu is left (ADR 0026),
-  // and xemu is not offered (ADR 0031).
-  const missing = EMULATORS.map(({ id }) => id).filter((id) => !(id in EMULATOR_CONTROLS))
-  assert.deepEqual(missing, ['emudeck'])
+test('the bindings cover exactly the emulators Galleon offers', () => {
+  assert.deepEqual(Object.keys(EMULATOR_CONTROLS).sort(), EMULATORS.map(({ id }) => id).sort())
 })
 
 test('every entry says where it was read, and every reading has an entry', () => {
@@ -59,19 +51,27 @@ test('every entry says where it was read, and every reading has an entry', () =>
   }
 })
 
-test('each entry gives a menu and a quit, and only RetroArch, Eden, Flycast and RetroDECK set them for the session', () => {
+test('each entry gives its menus and one quit, including when unbound', () => {
   for (const [id, bindings] of Object.entries(EMULATOR_CONTROLS)) {
-    assert.deepEqual(bindings.map(({ action }) => action).sort(), ['menu', 'quit'], id)
+    assert.ok(
+      bindings.some(({ action }) => action === 'menu'),
+      id
+    )
+    assert.deepEqual(
+      bindings.filter(({ action }) => action === 'quit').map(({ buttons }) => buttons),
+      [[]],
+      id
+    )
     // Only their sessions carry the table's controls (see each sessionSettings,
     // and Flycast's launchFiles).
-    if (!['retroarch', 'eden', 'flycast', 'retrodeck'].includes(id))
+    if (!['retroarch', 'eden', 'flycast', 'retrodeck', 'emudeck'].includes(id))
       assert.ok(
         bindings.every(({ setBy }) => setBy === 'emulator'),
         id
       )
   }
   // A pad gets no hotkey of its own in these on Linux.
-  for (const id of ['dolphin', 'duckstation', 'ppsspp', 'melonds', 'armsx2', 'shadps4', 'eden']) {
+  for (const id of ['dolphin', 'duckstation', 'melonds', 'armsx2', 'shadps4', 'eden']) {
     assert.ok(
       EMULATOR_CONTROLS[id].every(({ buttons }) => buttons.length === 0),
       id
@@ -125,6 +125,16 @@ test("RetroArch's session sets its menu and quit combos from the table", () => {
   }) ?? [{ content: '' }]
   assert.ok(append.content.includes('input_menu_toggle_gamepad_combo = "2"\n'))
   assert.ok(append.content.includes('input_quit_gamepad_combo = "0"\n'))
+})
+
+test('PPSSPP keeps the Guide fallback when a manager replaces its left-trigger pause', () => {
+  const menus = (id: string, script?: string) =>
+    EMULATOR_CONTROLS[id]
+      .filter(({ action, scripts }) => action === 'menu' && (!script || scripts?.includes(script)))
+      .map(({ buttons }) => buttons)
+  assert.deepEqual(menus('ppsspp'), [['l2'], ['home']])
+  assert.ok(menus('retrodeck').some((buttons) => buttons.length === 1 && buttons[0] === 'home'))
+  assert.deepEqual(menus('emudeck', 'ppsspp.sh'), [['select', 'r3'], ['home']])
 })
 
 test("RetroDECK's session turns its RetroArch's quit combo off in RetroDECK's own file", () => {
@@ -444,6 +454,57 @@ test("EmuDeck's Azahar, Lime3DS, Citra and Xenia launchers take no session: a pa
     assert.deepEqual(emudeck.sessionSettings?.({ system, variant }), [], variant)
     assert.equal(emudeck.sessionIni?.({ system, variant }), null, variant)
   }
+})
+
+test("EmuDeck's menu bindings cover the launchers that have one, including both RetroArch routes", () => {
+  const menus = EMULATOR_CONTROLS.emudeck.filter(({ action }) => action === 'menu')
+  const buttons = (script: string) =>
+    menus.filter((menu) => menu.scripts?.includes(script)).map((menu) => menu.buttons)
+  const scripts = new Set(
+    Object.values(EMUDECK_LAUNCHERS)
+      .flat()
+      .map(({ script }) => script)
+  )
+  // An added launcher needs its hotkeys read even when it has no pad menu.
+  const without = [
+    'azahar.sh',
+    'cemu.sh',
+    'citra.sh',
+    'citron.sh',
+    'dolphin-emu.sh',
+    'eden.sh',
+    'lime3ds.sh',
+    'melonds.sh',
+    'mgba.sh',
+    'rosaliesmupengui.sh',
+    'ryujinx.sh',
+    'scummvm.sh',
+    'supermodel.sh',
+    'xenia.sh',
+    'yuzu.sh'
+  ]
+  assert.deepEqual([...scripts].filter((script) => !buttons(script).length).sort(), without)
+  for (const menu of menus) {
+    for (const script of menu.scripts ?? []) assert.ok(scripts.has(script), script)
+  }
+  assert.deepEqual(buttons('retroarch.sh'), [
+    ['l3', 'r3'],
+    ['select', 'r3']
+  ])
+  assert.deepEqual(buttons('flycast.sh'), [['l3', 'r3']])
+  assert.deepEqual(buttons('rpcs3.sh'), [['home']])
+  for (const script of ['duckstation.sh', 'pcsx2-qt.sh', 'bigpemu.sh']) {
+    assert.deepEqual(buttons(script), [['select', 'r3']], script)
+  }
+})
+
+test("EmuDeck's BigPEmu needs no quit overlay and keeps its own menu", () => {
+  const choice = { system: 'atarijaguar', variant: 'bigpemu' }
+  const launcher = emuDeckLaunchers(choice.system).find(({ id }) => id === choice.variant)
+  assert.equal(launcher?.script, 'bigpemu.sh')
+  assert.deepEqual(emudeck.sessionSettings?.(choice), [])
+  assert.equal(emudeck.sessionIni?.(choice), null)
+  assert.deepEqual(emudeck.launchFiles?.({ ...choice, launcherDir: '/galleon/launch' }), [])
 })
 
 /** Steam's SDL mapping for its virtual pad, with Back (Select) on button 6. */

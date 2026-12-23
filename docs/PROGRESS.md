@@ -9411,3 +9411,10 @@ Lines the tooling reads (exact forms):
 - M1-27 (#368): on 9ed426a and f261656 the Deck read back Balanced at 10 W, yet `idle.cpu` skipped with `profileAnswer: set` and `profileObserved: unknown`. Use the grid's off-Armada rule for a confirmed switch. Failed reads, conflicting Armada readings and an unchanged limit still do not start the measurement.
 - #929 first review: FAIL. Steam could undo the switch before the journal read. Confirm the level with that final read before publishing the answer, so a reversal to 6 W or a lost reading cannot start a Balanced measurement. The journal still shows both limits.
 - READY-FOR-DEVICE M1-27. The CPU and input budgets are unchanged. The last Deck run (24e562c) held at 6 W, not a Balanced measurement; `passes` stays false.
+
+## 2026-12-23 04:42 UTC session local-20261223T034941Z-0789e7 (interactive)
+
+- Previous unit: #929 merged at a098e143690ed6bc0b9c6adec8e06ee7e8526b83. Evaluator: PASS after the readback fix. CI: x64 9:42, arm64 1:38. No new device results.
+- M7-12 (#660): BigPEmu 1.221 names the positions in EmuDeck d181675 (ADR 0026, reading completed). Its menu is Select with R3 and Exit has no triggers. No new overlay. The table now has an entry for every offered descriptor; that does not yet cover every launch.
+- #930 first review: FAIL. Platforms is below the list, not a tab. The guide and round allow for the first input poll before the hold is timed. An observed failure must be recorded even if it ends the round early.
+- #930 second review: FAIL. PPSSPP's left-trigger menu and Guide fallback corrected. RetroDECK's xemu and RPCS3 still open menus on Select with Start. #931 asks which routes to keep. Parked at the owner's request without changing either route. Do not merge or schedule the drafted controls round until those collisions are resolved and the full table is reviewed. `passes` stays false.

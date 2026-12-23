@@ -67,7 +67,15 @@
       "feature": "M7-12",
       "place": "nova",
       "minutes": 12,
-      "passWhen": "In every emulator, confirm, cancel, the shoulders, the emulator's own menu and holding Start to leave do what Galleon's guide says, and they feel right in the hand."
+      "passWhen": "In every emulator, confirm, cancel, the shoulders, the emulator's own menu and holding Start to leave do what Galleon's guide says, and they feel right in the hand.",
+      "steps": [
+        "Choose Emulators in the top bar with A. Press Down on the D-pad past the emulator list to Platforms. Read the emulator beside each platform without selecting it. The Mac will read the [controls guide](../README.md#while-a-game-is-running) for each one. Use one backed-up, downloaded game per emulator. Don't change assignments or install anything.",
+        "Open Library and choose the game with A. If Platforms showed EmuDeck, open Run with using A. Read the highlighted name and whether it says RetroArch or Standalone. Press B to back out without changing anything. If Run with is missing or you can't identify the launcher, record it as untested and move on without trying a shortcut.",
+        "Press A on Play. If asked how to run the game, the earlier highlight was only a suggestion. Press B, note the missing choice and move on without setting a new default. Otherwise, in the game's own menu, open an option and back out without changing it. Use the buttons shown for confirm and cancel. Try both shoulders in play, including the triggers for Dreamcast.",
+        "For RetroArch and Flycast, click both sticks together. In standalone PPSSPP 2.0.2 with the default layout, squeeze the left trigger. With a manager, use the shortcut in the guide for that launcher. Check the emulator menu opens, then choose Resume or the equivalent, without saving settings. Where the guide lists no shortcut, check the game's buttons didn't open an emulator menu.",
+        "Once the game has finished saving, hold Start alone until the emulator starts closing (allow about two seconds), then release. Galleon should come back without a second hold. If it doesn't, release Start, stop and report the failure rather than forcing it.",
+        "Repeat for the other emulators. Record a fail if any button feels wrong, opens the wrong menu, interferes with play or doesn't work as described, even if the round stopped early. Note any untested emulator. Skip an incomplete round only if nothing failed."
+      ]
     },
     {
       "feature": "M3-08",
