@@ -58,8 +58,8 @@ export interface Counts {
 export interface SuspendPage {
   /** Starts counting; false when the page cannot be asked. */
   install: () => Promise<boolean>
-  /** Null when the page cannot be asked this time. */
-  read: () => Promise<Counts | null>
+  /** For a Steam target the end sample stops at the first wake, even if the process lives on. */
+  read: (target?: 'start' | 'end') => Promise<(Counts & { uncovered?: boolean }) | null>
   /** Resolves once the page has drawn a frame. */
   drawn: () => Promise<void>
   /** What a capture of the window's frame shows; null when it cannot be taken. */
@@ -152,6 +152,8 @@ interface Away {
   awayMs: number
   /** The cycle stopped waiting before the count was over: the game went early. */
   cut: boolean
+  /** Steam gave the screen back before the full count. */
+  uncovered?: boolean
 }
 
 /** One half of the check: behind an emulator, or behind the Steam target. */
@@ -298,6 +300,7 @@ function judge(
   if (counts === null) return half('skip', 'page-unreadable')
   if (counts.frames > 0) return half('fail', 'frames-while-away')
   if (counts.intervals > 0 || counts.timeouts > 0) return half('fail', 'timers-while-away')
+  if (away.uncovered) return half('skip', 'not-in-front')
   if (!returned) return half('skip', 'not-returned')
   const verdict = backVerdict(back)
   return verdict === null ? half('pass', null) : half(verdict.result, verdict.reason)
@@ -519,7 +522,7 @@ export function targetHalf(deps: TargetDeps): {
           measured = { ...judged, result: 'fail', reason: 'asleep-in-front' }
         } else if (judged.result === 'fail' && (covered || (namedOther && !overlay))) {
           measured = judged
-        } else if (!inFront && failedBack?.result === 'fail') {
+        } else if ((!inFront || away.uncovered) && failedBack?.result === 'fail') {
           measured = { ...judged, ...failedBack }
         } else if (namedOther) {
           measured = { ...judged, result: 'skip', reason: 'not-in-front-before' }
@@ -559,15 +562,16 @@ async function countAway(
     while (!shown.aborted && now() < until) await sleep(Math.min(POLL_MS, until - now()))
   }
   await wait(SETTLE_MS)
-  const first = await page.read()
+  const first = await page.read(atStart ? 'start' : undefined)
   await atStart?.()
   const from = now()
   await wait(AWAY_MS)
-  const last = await page.read()
+  const last = await page.read(atStart ? 'end' : undefined)
   const awayMs = now() - from
   const cut = shown.aborted
   if (first === null || last === null) return { counts: null, awayMs, cut }
   return {
+    uncovered: last.uncovered,
     counts: {
       frames: last.frames - first.frames,
       intervals: last.intervals - first.intervals,
@@ -631,7 +635,9 @@ function result(
  * Wraps the page's frame and timer globals so each callback they run is
  * counted. Run once; a second install changes nothing. The page's own
  * `requestAnimationFrame` is kept aside for `drawn`, so asking whether the
- * page draws is not itself a frame counted.
+ * page draws is not itself a frame counted. Steam may give the screen back
+ * while its target is still running. Freeze the count in that same renderer
+ * event, before the resumed loops can run, not on a later main-process poll.
  */
 export const COUNT_SCRIPT = `(() => {
   if (window.__galleonSuspend) return true
@@ -639,7 +645,23 @@ export const COUNT_SCRIPT = `(() => {
   const frame = window.requestAnimationFrame.bind(window)
   const interval = window.setInterval.bind(window)
   const timeout = window.setTimeout.bind(window)
-  window.__galleonSuspend = { counts, frame }
+  let unsubscribe
+  let atWake
+  const read = (target) => {
+    if (target === 'start') {
+      unsubscribe?.()
+      atWake = null
+      unsubscribe = window.rommix.focus.onState((state) => {
+        if (state !== 'background' && !atWake) atWake = { ...counts, uncovered: true }
+      })
+    } else if (target === 'end') {
+      unsubscribe?.()
+      unsubscribe = undefined
+      if (atWake) return atWake
+    }
+    return { ...counts }
+  }
+  window.__galleonSuspend = { counts, frame, read }
   window.requestAnimationFrame = (callback) =>
     frame((at) => { counts.frames += 1; callback(at) })
   window.setInterval = (callback, ms, ...rest) =>
@@ -669,11 +691,10 @@ export function suspendPage(
     )
   return {
     install: () => ask<unknown>(COUNT_SCRIPT, false).then((done) => done === true),
-    read: () =>
-      ask<unknown>(
-        'window.__galleonSuspend ? { ...window.__galleonSuspend.counts } : null',
-        null
-      ).then((counts) => (isCounts(counts) ? counts : null)),
+    read: (target) =>
+      ask<unknown>(`window.__galleonSuspend?.read(${JSON.stringify(target)}) ?? null`, null).then(
+        (counts) => (isCounts(counts) ? counts : null)
+      ),
     drawn: () =>
       contents
         .executeJavaScript(

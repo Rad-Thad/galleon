@@ -281,6 +281,44 @@ describe('the page probe', () => {
     assert.deepEqual(counts, { frames: 1, intervals: 1, timeouts: 1, heldStart: 1 })
   })
 
+  test('Steam gives the page back mid-count: keep only callbacks before that event', async () => {
+    const p = page()
+    let focus: ((state: FocusState) => void) | undefined
+    p.window.rommix = {
+      focus: {
+        onState: (listener: (state: FocusState) => void) => {
+          focus = listener
+          return () => {
+            focus = undefined
+          }
+        }
+      }
+    }
+    const probe = suspendPage({
+      executeJavaScript: async (code) => new Function('window', `return ${code}`)(p.window),
+      capturePage: async () => {
+        throw new Error('unused')
+      }
+    })
+    const w = p.window as Record<string, (fn: () => void, ms?: number) => void>
+    w.requestAnimationFrame(() => {})
+    w.setTimeout(() => {}, 30)
+    for (const state of ['foreground', 'overlay'] as const) {
+      const first = await probe.read('start')
+      assert.ok(first)
+      focus?.('background')
+      p.frames[0](0)
+      focus?.(state)
+      p.frames[0](0)
+      p.timers[0].fn()
+      const end = await probe.read('end')
+      assert.ok(end?.uncovered)
+      assert.equal(end.frames - first.frames, 1)
+      assert.equal(end.timeouts - first.timeouts, 0)
+      assert.equal(focus, undefined)
+    }
+  })
+
   test('a second install changes nothing', () => {
     const p = page()
     const wrapped = p.window.requestAnimationFrame
@@ -367,6 +405,7 @@ describe('focus.suspend behind the Steam target', () => {
     shown: number | null
     countState: FocusState
     nextPollState?: FocusState
+    uncovered?: boolean
     focusedAfter: number | null
     ended: AbortController
     /** Ticks of the fake clock until the target ends. */
@@ -411,7 +450,7 @@ describe('focus.suspend behind the Steam target', () => {
       },
       page: {
         install: async () => f.installs,
-        read: async () => ({ ...f.counts }),
+        read: async (target) => ({ ...f.counts, uncovered: target === 'end' && f.uncovered }),
         drawn: () => {
           if (!f.draws) return new Promise<void>(() => {})
           f.clock.at += f.drawsAfterMs
@@ -672,6 +711,23 @@ describe('focus.suspend behind the Steam target', () => {
     covered.shown = TARGET
     covered.away = { frames: 1 }
     assert.equal((await measure(covered)).reason, 'target.frames-while-away')
+  })
+
+  test('a return during the count cannot pass or excuse callbacks from before the return', async () => {
+    for (const shown of [STEAM_UI_APP, TARGET]) {
+      const f = targetFake()
+      f.focused = STEAM_UI_APP
+      f.shown = shown
+      f.nextPollState = 'foreground'
+      f.uncovered = true
+      assert.equal((await measure(f)).reason, 'target.not-in-front')
+      const leaking = targetFake()
+      leaking.focused = STEAM_UI_APP
+      leaking.shown = shown
+      leaking.away = { intervals: 1 }
+      leaking.uncovered = true
+      assert.equal((await measure(leaking)).reason, 'target.timers-while-away')
+    }
   })
 
   test('Steam exposes Galleon between polls, before the watch wakes it', async () => {
