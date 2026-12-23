@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { FOCUS_FACT_ATOMS, FOCUSED_APP_ATOM } from '../../src/main/focusstate.ts'
+import { FOCUS_FACT_ATOMS, FOCUSED_APP_ATOM, STEAM_UI_APP } from '../../src/main/focusstate.ts'
 import { SUMMARY_FILE, type Summary } from '../../src/main/selftest.ts'
 import {
   STEAM_LAUNCHED,
@@ -19,9 +19,10 @@ import { startFakeRomm } from './server.ts'
 /**
  * M3-03: `focus.suspend`'s half behind the Steam target, through the real
  * `steam.launch`. This test marks the target's start and end, as `target.sh`
- * does, answers as run.sh does, and stands in for gamescope on the run's own display, naming the
- * target in front while it is up and Galleon once it has ended (see
- * `sleep.test.ts`).
+ * does, answers as run.sh does, and stands in for gamescope on the run's own
+ * display (see `sleep.test.ts`). Before the launch Steam's interface has the
+ * input with Galleon still the app shown, as on the Deck; the target has both
+ * while it is up, and Galleon once it has ended.
  */
 
 const OWN_APP = 3141592653
@@ -33,8 +34,11 @@ const HOLD_MS = 10_000
 
 let display: X11
 let atom: number
+let gfx: number
 
-const inFront = async (appId: number): Promise<void> => {
+/** Says, as gamescope does, which app has the input and which one is shown. */
+const inFront = async (appId: number, shown = appId): Promise<void> => {
+  assert.equal(await display.setProperty32(display.root, gfx, CARDINAL, [shown]), true)
   assert.equal(await display.setProperty32(display.root, atom, CARDINAL, [appId]), true)
 }
 
@@ -45,19 +49,17 @@ before(async () => {
   const interned = await display.internAtom(FOCUSED_APP_ATOM)
   assert.ok(interned)
   atom = interned
+  const shown = await display.internAtom(FOCUS_FACT_ATOMS.gfx)
+  assert.ok(shown)
+  gfx = shown
   // Before the app starts: its reader gives up for good on a display where
   // gamescope never set the property.
-  await inFront(OWN_APP)
-  const gfx = await display.internAtom(FOCUS_FACT_ATOMS.gfx)
-  assert.ok(gfx)
-  assert.equal(await display.setProperty32(display.root, gfx, CARDINAL, [OWN_APP]), true)
+  await inFront(STEAM_UI_APP, OWN_APP)
 })
 
 after(async () => {
   if (display) {
-    await display.setProperty32(display.root, atom, CARDINAL, [0])
-    const gfx = await display.internAtom(FOCUS_FACT_ATOMS.gfx)
-    if (gfx) await display.setProperty32(display.root, gfx, CARDINAL, [0])
+    await inFront(0)
     display.close()
   }
 })
@@ -116,12 +118,15 @@ test('nothing runs behind a Steam target gamescope names in front, and Galleon d
     const suspend = checks.get('focus.suspend')
     assert.ok(suspend, 'focus.suspend reported')
     const m = suspend.metrics
-    // No emulator was asked for, so the check is a skip on that half alone.
+    // No emulator was asked for, so the check is a skip on that half alone: a
+    // fail in the target's, `asleep-in-front` included, would be named instead.
+    assert.equal(suspend.result, 'skip', JSON.stringify(suspend))
     assert.equal(suspend.reason, 'no-game-shown', JSON.stringify(suspend))
     assert.equal(m['target.focused'], 'target', JSON.stringify(m))
-    assert.equal(m['target.focusedBefore'], 'galleon')
-    // The rest, read off the real display and the app's own window.
+    // The split as it was read before the launch, off the real display.
+    assert.equal(m['target.focusedBefore'], 'steam', JSON.stringify(m))
     assert.equal(m['target.before.gfx'], 'galleon', JSON.stringify(m))
+    // The rest, read off the real display and the app's own window.
     // Nothing here ties the app's window to an app: the app is at the launch
     // too soon after its window appears for a harness to do it first. Read
     // off a real window id from Electron's handle, unset; without one it

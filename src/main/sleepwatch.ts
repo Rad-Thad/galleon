@@ -1,5 +1,5 @@
-import type { RunningState } from '@shared/api'
-import { FocusWatch, type FocusState, type FocusedAppReader } from './focusstate.ts'
+import type { FocusState, RunningState } from '@shared/api'
+import { FocusWatch, type FocusedAppReader } from './focusstate.ts'
 import { log } from './log.ts'
 
 /**
@@ -63,9 +63,9 @@ export function watchSleep(window: SleepWindow, deps: SleepWatchDeps): () => voi
   for (const event of ['show', 'hide', 'minimize', 'restore'] as const) {
     window.on(event, () => watch.setWindow({ visible: visible() }))
   }
-  // A page loaded again starts awake, so it is told where things stand.
+  // A page loaded again starts awake with input enabled.
   window.webContents.on('did-finish-load', () => {
-    if (watch.state === 'background') send('background')
+    if (watch.state !== 'foreground') send(watch.state)
   })
   const offRunning = deps.onRunning((state) => watch.setPlaying(playingOwnGame(state)))
   watch.start()

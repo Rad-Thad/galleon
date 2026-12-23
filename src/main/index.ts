@@ -2,13 +2,13 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { BrowserWindow, app, powerMonitor, protocol, safeStorage, screen } from 'electron'
+import type { FocusState } from '@shared/api'
 import {
   gamescopeReader,
   ownSteamApps,
   readFocusFacts,
   shortcutApp,
-  x11Window,
-  type FocusState
+  x11Window
 } from './focusstate.ts'
 import { watchSleep } from './sleepwatch.ts'
 import { IMAGE_SCHEME, RomMixApp } from './app.ts'

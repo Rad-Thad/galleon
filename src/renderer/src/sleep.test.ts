@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, mock, test } from 'node:test'
-import { after, eachFrame, every, isAsleep, onSleepChange, setAsleep, whenAwake } from './sleep.ts'
+import { after, eachFrame, every, isAsleep, onSleepChange, setFocusState } from './sleep.ts'
 
 /**
  * The renderer's repeating work stops while another app has the screen and
@@ -39,12 +39,12 @@ function installFrames(): { step: (timestamp: number) => void; pending: () => nu
 }
 
 beforeEach(() => {
-  setAsleep(false)
+  setFocusState('foreground')
   mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] })
 })
 
 afterEach(() => {
-  setAsleep(false)
+  setFocusState('foreground')
   mock.timers.reset()
 })
 
@@ -52,11 +52,11 @@ describe('sleep state', () => {
   test('tells listeners each change once, and not a repeat of the same state', () => {
     const heard: boolean[] = []
     const off = onSleepChange((asleep) => heard.push(asleep))
-    setAsleep(true)
-    setAsleep(true)
-    setAsleep(false)
+    setFocusState('background')
+    setFocusState('background')
+    setFocusState('foreground')
     off()
-    setAsleep(true)
+    setFocusState('background')
     assert.deepEqual(heard, [true, false])
     assert.equal(isAsleep(), true)
   })
@@ -69,29 +69,29 @@ describe('every', () => {
     mock.timers.tick(300)
     assert.equal(runs, 3)
 
-    setAsleep(true)
+    setFocusState('background')
     mock.timers.tick(1000)
     assert.equal(runs, 3, 'no run while asleep')
 
-    setAsleep(false)
+    setFocusState('foreground')
     assert.equal(runs, 4, 'what it shows is current on waking')
     mock.timers.tick(100)
     assert.equal(runs, 5)
 
     stop()
     mock.timers.tick(1000)
-    setAsleep(true)
-    setAsleep(false)
+    setFocusState('background')
+    setFocusState('foreground')
     assert.equal(runs, 5, 'stopped for good')
   })
 
   test('started while asleep, it waits for the wake', () => {
-    setAsleep(true)
+    setFocusState('background')
     let runs = 0
     const stop = every(100, () => runs++)
     mock.timers.tick(500)
     assert.equal(runs, 0)
-    setAsleep(false)
+    setFocusState('foreground')
     mock.timers.tick(100)
     assert.equal(runs, 2)
     stop()
@@ -107,19 +107,19 @@ describe('eachFrame', () => {
     frames.step(32)
     assert.deepEqual(seen, [16, 32])
 
-    setAsleep(true)
+    setFocusState('background')
     assert.equal(frames.pending(), 0, 'no frame callback while asleep')
     frames.step(48)
     assert.deepEqual(seen, [16, 32])
 
-    setAsleep(false)
+    setFocusState('foreground')
     frames.step(5000)
     assert.deepEqual(seen, [16, 32, 5000])
 
     stop()
     assert.equal(frames.pending(), 0)
-    setAsleep(true)
-    setAsleep(false)
+    setFocusState('background')
+    setFocusState('foreground')
     assert.equal(frames.pending(), 0, 'stopped for good')
   })
 
@@ -132,36 +132,15 @@ describe('eachFrame', () => {
   })
 })
 
-describe('whenAwake', () => {
-  test('runs at once while awake', () => {
-    let runs = 0
-    whenAwake(() => runs++)
-    assert.equal(runs, 1)
-  })
-
-  test('waits for the wake while asleep, runs once, and can be cancelled', () => {
-    setAsleep(true)
-    let runs = 0
-    whenAwake(() => runs++)
-    const cancel = whenAwake(() => runs++)
-    cancel()
-    assert.equal(runs, 0)
-    setAsleep(false)
-    setAsleep(true)
-    setAsleep(false)
-    assert.equal(runs, 1)
-  })
-})
-
 describe('a loop started by a wake', () => {
   test('is not told about the wake that started it', () => {
-    setAsleep(true)
+    setFocusState('background')
     let runs = 0
     let stop = (): void => {}
     const off = onSleepChange((asleep) => {
       if (!asleep) stop = every(100, () => runs++)
     })
-    setAsleep(false)
+    setFocusState('foreground')
     assert.equal(runs, 0, 'started awake, so it waits its period')
     mock.timers.tick(100)
     assert.equal(runs, 1, 'one interval, not two')
@@ -173,7 +152,7 @@ describe('a loop started by a wake', () => {
 describe('a loop stopped during a wake', () => {
   test('by an earlier listener stays stopped', () => {
     const frames = installFrames()
-    setAsleep(true)
+    setFocusState('background')
     let runs = 0
     let stopInterval = (): void => {}
     let stopFrames = (): void => {}
@@ -184,7 +163,7 @@ describe('a loop stopped during a wake', () => {
     })
     stopInterval = every(100, () => runs++)
     stopFrames = eachFrame(() => runs++)
-    setAsleep(false)
+    setFocusState('foreground')
     mock.timers.tick(1000)
     frames.step(16)
     assert.equal(runs, 0)
@@ -195,13 +174,13 @@ describe('a loop stopped during a wake', () => {
 
 describe('an interval whose callback throws on waking', () => {
   test('is still running afterwards', () => {
-    setAsleep(true)
+    setFocusState('background')
     let runs = 0
     const stop = every(100, () => {
       runs++
       if (runs === 1) throw new Error('first run')
     })
-    assert.throws(() => setAsleep(false), /first run/)
+    assert.throws(() => setFocusState('foreground'), /first run/)
     mock.timers.tick(100)
     assert.equal(runs, 2)
     stop()
@@ -213,27 +192,27 @@ describe('after', () => {
     let runs = 0
     after(500, () => runs++)
     mock.timers.tick(300)
-    setAsleep(true)
+    setFocusState('background')
     mock.timers.tick(10_000)
     assert.equal(runs, 0, 'not while asleep')
-    setAsleep(false)
+    setFocusState('foreground')
     mock.timers.tick(199)
     assert.equal(runs, 0, 'only the time left once awake')
     mock.timers.tick(1)
     assert.equal(runs, 1)
-    setAsleep(true)
-    setAsleep(false)
+    setFocusState('background')
+    setFocusState('foreground')
     mock.timers.tick(1000)
     assert.equal(runs, 1, 'once only')
   })
 
   test('started while asleep, it starts counting on the wake', () => {
-    setAsleep(true)
+    setFocusState('background')
     let runs = 0
     after(100, () => runs++)
     mock.timers.tick(1000)
     assert.equal(runs, 0)
-    setAsleep(false)
+    setFocusState('foreground')
     mock.timers.tick(100)
     assert.equal(runs, 1)
   })
@@ -241,10 +220,50 @@ describe('after', () => {
   test('cancelled, it never runs, asleep or awake', () => {
     let runs = 0
     const cancel = after(100, () => runs++)
-    setAsleep(true)
+    setFocusState('background')
     cancel()
-    setAsleep(false)
+    setFocusState('foreground')
     mock.timers.tick(1000)
     assert.equal(runs, 0)
+  })
+})
+
+describe('while Steam has the input and Galleon is still shown', () => {
+  test('every loop goes on as it was, neither stopped nor started twice', () => {
+    const frames = installFrames()
+    let runs = 0
+    let drawn = 0
+    let ended = 0
+    const stopInterval = every(100, () => runs++)
+    const stopFrames = eachFrame(() => drawn++)
+    after(250, () => ended++)
+
+    setFocusState('overlay')
+    frames.step(16)
+    mock.timers.tick(200)
+    assert.deepEqual({ runs, drawn, ended }, { runs: 2, drawn: 1, ended: 0 })
+
+    setFocusState('foreground')
+    frames.step(32)
+    mock.timers.tick(100)
+    assert.deepEqual({ runs, drawn, ended }, { runs: 3, drawn: 2, ended: 1 })
+    assert.equal(frames.pending(), 1, 'one frame loop, not two')
+    stopInterval()
+    stopFrames()
+  })
+
+  test('a loop asleep behind another app wakes for it, and sleeps again behind the next', () => {
+    setFocusState('background')
+    let runs = 0
+    const stop = every(100, () => runs++)
+    setFocusState('overlay')
+    assert.equal(runs, 1, 'what it shows is current as soon as Galleon is seen')
+    mock.timers.tick(100)
+    assert.equal(runs, 2)
+
+    setFocusState('background')
+    mock.timers.tick(1000)
+    assert.equal(runs, 2, 'no run while asleep')
+    stop()
   })
 })

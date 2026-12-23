@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Action, Direction, InputKind } from './types'
-import { every, isAsleep, whenAwake } from '../sleep'
+import { every, focusState, isAsleep, onFocusState } from '../sleep'
 import { SUSPENDED_POLL_MS } from '@shared/pad'
 
 /**
@@ -151,13 +151,12 @@ export function useGamepad(
   activateRef.current = activate
   noteRef.current = noteInput
   suspendedRef.current = suspended
-  /** Set while the poll waits for a wake; see the effect on `suspended` below. */
-  const parkedRef = useRef<(() => void) | null>(null)
+  /** Drops the read that is waiting and plans it afresh; see the effect on `suspended` below. */
+  const replanRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     let frame = 0
     let timer = 0
-    let cancelWake = (): void => {}
     // Per-control state so a held stick repeats but a tap fires once.
     const held = new Map<string, { since: number; last: number }>()
     /** When Start went down while suspended, and whether the hold has fired. */
@@ -168,6 +167,13 @@ export function useGamepad(
     let chordFired = false
     /** When any control was last seen in use, which decides how soon the pad is read again. */
     let lastPress = performance.now()
+    /**
+     * Set from when Steam takes the pad to the first read after it. What that
+     * read finds down was pressed for Steam, to close its menu as likely as
+     * not, so it is no press here until it has been let go. Not kept through a
+     * sleep: a wake takes what is down for a press, whatever came before it.
+     */
+    let steamHadPad = focusState() === 'overlay'
 
     const edge = (
       key: string,
@@ -190,8 +196,9 @@ export function useGamepad(
         return
       }
       if (!state) {
-        held.set(key, { since: now, last: now })
-        fire(false)
+        // One pressed for Steam is never old enough to repeat here, either.
+        held.set(key, { since: steamHadPad ? Infinity : now, last: now })
+        if (!steamHadPad) fire(false)
         return
       }
       if (!repeats) return
@@ -243,8 +250,10 @@ export function useGamepad(
             holdFired = false
           } else {
             const now = performance.now()
-            if (holdSince === null) holdSince = now
-            else if (!holdFired && now - holdSince >= SUSPENDED_HOLD_MS) {
+            if (holdSince === null) {
+              holdSince = now
+              holdFired = steamHadPad
+            } else if (!holdFired && now - holdSince >= SUSPENDED_HOLD_MS) {
               holdFired = true
               noteRef.current('gamepad')
               actionRef.current('menu')
@@ -262,8 +271,10 @@ export function useGamepad(
         // menu on its way to the overlay.
         if (mapped && button(BUTTON.L3) && button(BUTTON.R3)) {
           const now = performance.now()
-          if (chordSince === null) chordSince = now
-          else if (!chordFired && now - chordSince >= PERF_CHORD_MS) {
+          if (chordSince === null) {
+            chordSince = now
+            chordFired = steamHadPad
+          } else if (!chordFired && now - chordSince >= PERF_CHORD_MS) {
             chordFired = true
             noteRef.current('gamepad')
             actionRef.current('perfOverlay')
@@ -309,39 +320,58 @@ export function useGamepad(
         // One connected pad drives the UI; a second would double every input.
         break
       }
+      steamHadPad = false
       next()
     }
 
     /**
      * The next read: on the next frame while someone is using the interface,
      * on a timer while nobody has pressed for a while or a game has the pad.
+     * None while the pad is somebody else's: `onFocusState` says when it is back.
      */
     const next = (): void => {
+      // Steam's own interface has the pad, held Start included: Galleon is
+      // shown under it, so no game of Galleon's is in front to come back from.
+      if (focusState() === 'overlay') return
       if (suspendedRef.current) timer = window.setTimeout(poll, SUSPENDED_POLL_MS)
       // Another app has the screen and nothing of Galleon's is running under
       // it: there is no press to read until Galleon is back.
-      else if (isAsleep()) {
-        const cancel = whenAwake(() => {
-          parkedRef.current = null
-          poll()
-        })
-        cancelWake = cancel
-        parkedRef.current = () => {
-          parkedRef.current = null
-          cancel()
-          next()
-        }
-      } else if (performance.now() - lastPress >= IDLE_AFTER_MS)
+      else if (isAsleep()) return
+      else if (performance.now() - lastPress >= IDLE_AFTER_MS)
         timer = window.setTimeout(poll, IDLE_POLL_MS)
       else frame = requestAnimationFrame(poll)
     }
 
-    next()
-    return () => {
+    const cancel = (): void => {
       cancelAnimationFrame(frame)
       window.clearTimeout(timer)
-      cancelWake()
-      parkedRef.current = null
+    }
+    replanRef.current = () => {
+      cancel()
+      next()
+    }
+    const offFocus = onFocusState((state) => {
+      // The read still waiting was planned for whoever had the pad until now.
+      cancel()
+      // Read at once, so that a press does not wait for a frame, and what is
+      // still down from Steam is known before anything new can go down.
+      if (state === 'foreground') return poll()
+      steamHadPad = state === 'overlay'
+      if (steamHadPad) {
+        // Nothing is read from here on, so a hold under way could not be told
+        // from a new one afterwards.
+        held.clear()
+        holdSince = null
+        chordSince = null
+      }
+      next()
+    })
+
+    next()
+    return () => {
+      offFocus()
+      cancel()
+      replanRef.current = null
     }
   }, [])
 
@@ -349,6 +379,6 @@ export function useGamepad(
   // then has to leave its wait for the timer that reads held Start, or the way
   // back from that game would not be read until Galleon woke.
   useEffect(() => {
-    if (suspended) parkedRef.current?.()
+    if (suspended) replanRef.current?.()
   }, [suspended])
 }
