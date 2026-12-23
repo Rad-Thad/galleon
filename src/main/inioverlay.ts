@@ -1,4 +1,6 @@
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { lstatSync } from 'node:fs'
+import { mkdir, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
   editSetting,
@@ -91,11 +93,27 @@ async function writeJournal(path: string, journal: Journal): Promise<void> {
   await rename(partial, path)
 }
 
+/** Renaming over a link would disconnect the player's managed profile. */
+export function overlayMode(path: string): number | null {
+  const stat = lstatSync(path, { throwIfNoEntry: false })
+  return stat?.isFile() && stat.nlink === 1 ? stat.mode & 0o777 : null
+}
+
 /** `text` written over the emulator's file, the one it replaces kept first. */
 async function replaceIni(path: string, text: string, backups: string): Promise<void> {
-  const staged = await stageBeside(path)
+  const mode = overlayMode(path)
+  if (mode === null) return
+  // Never follow or reuse an existing .part file. A restrictive umask must
+  // not silently discard the player's group permissions on restoration.
+  const staged = await stageBeside(`${path}.${randomUUID()}`)
+  const file = await open(staged, 'wx', 0o600)
   try {
-    await writeFile(staged, text)
+    try {
+      await file.writeFile(text)
+      await file.chmod(mode)
+    } finally {
+      await file.close()
+    }
     await replaceSave(path, staged, backups)
   } catch (cause) {
     await discardStaged(staged)
@@ -137,6 +155,10 @@ export async function restoreOverlay(
   let kept = 0
   if (journal) {
     for (const file of journal.files) {
+      // A directory remains a recovery error; a profile the player has
+      // replaced with a link belongs to its manager now.
+      const stat = lstatSync(file.path, { throwIfNoEntry: false })
+      if (stat && !stat.isDirectory() && (!stat.isFile() || stat.nlink !== 1)) continue
       const text = await readText(file.path)
       // The file has gone since: there is nothing of the player's left to
       // put back into, and writing one fresh would be Galleon's, not theirs.
@@ -180,6 +202,7 @@ export async function applyOverlay(
 
   const planned: { path: string; text: string; next: string; keys: JournalKey[] }[] = []
   for (const file of files) {
+    if (overlayMode(file.path) === null) continue
     const text = await readText(file.path)
     if (text === null) {
       log.info('launch', 'settings file not there yet, no overlay for it', { path: file.path })

@@ -1,12 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
-import { writeFileSync } from 'node:fs'
+import { lstatSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ppsspp, type EmulatorDescriptor, type SessionSetting } from '@config/emulators'
+import {
+  duckstation,
+  ppsspp,
+  type EmulatorDescriptor,
+  type SessionSetting
+} from '@config/emulators'
 import type { EmulatorState, RommRom } from '@shared/types'
 import { overlayJournal } from './inioverlay.ts'
+import { launchPlayer } from './launchfiles.ts'
+import { appliedSettings } from './ipc/game.ts'
 import { Launcher, type SandboxedStart } from './launcher.ts'
 import type { PlayReporter } from './playtime.ts'
 import type { RommClient } from './romm/index.ts'
@@ -115,6 +122,42 @@ test("the session's settings are in the emulator's file while it runs, and gone 
       rmSync(m.root, { recursive: true, force: true })
     }
   })
+})
+
+test('a managed DuckStation settings link stays out of the game page and the launch', async () => {
+  const m = made()
+  try {
+    const emulator: EmulatorState = {
+      ...EMULATOR(m.root),
+      id: 'duckstation',
+      name: 'DuckStation',
+      install: { kind: 'flatpak', ref: 'org.duckstation.DuckStation' }
+    }
+    const path = join(m.root, 'config', 'duckstation', 'settings.ini')
+    mkdirSync(join(path, '..'), { recursive: true })
+    const original = '[Main]\nConfirmPowerOff = true\n'
+    writeFileSync(m.ini, original)
+    symlinkSync(m.ini, path)
+    const romPath = join(m.root, 'Game.m3u')
+    assert.deepEqual(
+      appliedSettings(duckstation, 'psx', undefined, launchPlayer(emulator, romPath)),
+      []
+    )
+    const seen = join(m.root, 'seen')
+    m.launcher.buildCommand = () => ['/bin/sh', '-c', `cp "${path}" "${seen}"`]
+    await m.launcher.launch({
+      rom: { id: 7, fs_name: 'Game.m3u' } as RommRom,
+      romPath,
+      system: 'psx',
+      emulator
+    })
+    assert.equal(readFileSync(seen, 'utf8'), original)
+    assert.ok(lstatSync(path).isSymbolicLink())
+    assert.equal(readFileSync(m.ini, 'utf8'), original)
+  } finally {
+    delete process.env.GALLEON_HOME
+    rmSync(m.root, { recursive: true, force: true })
+  }
 })
 
 test('only the active DuckStation profile skips exit confirmation, and only during play', async () => {

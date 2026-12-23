@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs'
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { EmulatorState, LaunchFile, LaunchFilesContext } from '@config/emulators'
+import { overlayMode } from './inioverlay.ts'
 import { fileSystemEnvironment } from './saveenv.ts'
 import { realHome } from './xdg.ts'
 import { rootPaths } from './root.ts'
@@ -17,6 +18,7 @@ export function launchPlayer(
     home: realHome(),
     configDir,
     env: fileSystemEnvironment(),
+    canOverlay: (path) => overlayMode(path) !== null,
     romPath,
     install,
     configHomeSet:

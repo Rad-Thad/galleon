@@ -44,6 +44,7 @@ test('the game page only lists the exit choice for an existing, non-portable pro
     install: { kind: 'appimage' as const, ref: '/apps/game.AppImage' },
     installTarget: '/real/game.AppImage',
     env: { ...fileSystemEnvironment(), exists: (path: string) => files.has(path) },
+    canOverlay: (path: string) => files.has(path),
     romPath: '/roms/game.cue'
   }
   const applied = () => appliedSettings(duckstation, 'psx', undefined, player)

@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import {
+  chmodSync,
   existsSync,
+  linkSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -79,6 +83,42 @@ test('a session’s keys are set, then the player’s file comes back byte for b
   assert.deepEqual(await restoreOverlay(journal, backups), { restored: 2, kept: 0 })
   assert.equal(read(), PLAYER)
   assert.equal(existsSync(journal), false)
+})
+
+test('a private profile stays private while the emulator runs and after recovery', async () => {
+  chmodSync(ini, 0o600)
+  await applyOverlay(journal, overlay(), backups)
+  assert.match(read(), /InternalResolution = 3/)
+  assert.equal(lstatSync(ini).mode & 0o777, 0o600)
+  await recoverOverlays(overlayJournals(join(root, 'saves')), () => backups)
+  assert.equal(read(), PLAYER)
+  assert.equal(lstatSync(ini).mode & 0o777, 0o600)
+})
+
+test('a linked profile is neither replaced nor journalled', async () => {
+  const target = join(root, 'managed.ini')
+  writeFileSync(target, PLAYER)
+  for (const link of [symlinkSync, linkSync]) {
+    rmSync(ini)
+    link(target, ini)
+    const original = lstatSync(ini)
+    await applyOverlay(journal, overlay(), backups)
+    assert.equal(existsSync(journal), false)
+    assert.equal(lstatSync(ini).ino, original.ino)
+    assert.equal(readFileSync(target, 'utf8'), PLAYER)
+  }
+})
+
+test('a link installed during play survives restoration, even if its value matches', async () => {
+  await applyOverlay(journal, overlay(), backups)
+  const target = join(root, 'other.ini')
+  const other = read()
+  writeFileSync(target, other)
+  rmSync(ini)
+  symlinkSync(target, ini)
+  await restoreOverlay(journal, backups)
+  assert.ok(lstatSync(ini).isSymbolicLink())
+  assert.equal(readFileSync(target, 'utf8'), other)
 })
 
 test('a key the player changed during the session is theirs and stays', async () => {

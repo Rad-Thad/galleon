@@ -40,7 +40,7 @@ function session(player?: LaunchFilesContext['player']) {
       return []
   }
   const root = player.configHomeSet ? player.configDir : joinPath(player.home, '.local/share')
-  return root && env.exists(joinPath(root, INI)) ? SESSION : []
+  return root && player.canOverlay?.(joinPath(root, INI)) ? SESSION : []
 }
 
 /**
