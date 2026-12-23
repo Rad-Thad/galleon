@@ -618,13 +618,25 @@ class DeckProfileTest(unittest.TestCase):
         self.set_world(tdp=6)
         self.run_cli("record", "--state", self.state, "--journal", journal)
         self.set_world(tdp=6, undo=6)
-        self.ask("performance\n")
-        self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
-                     "--journal", journal, "--allow", "performance")
+        for name in ("performance", "balanced"):
+            self.ask(f"{name}\n")
+            self.run_cli("answer", "--state", self.state, "--handshake", self.handshake,
+                         "--journal", journal, "--allow", name)
+            self.assertEqual(self.said(), "unchanged:6W\n")
+            for left in ("want-profile", "profile-set"):
+                os.unlink(os.path.join(self.handshake, left))
         self.run_cli("restore", "--state", self.state, "--journal", journal)
         check = self.check(journal)
         self.assertEqual(check["reason"], "level-not-applied")
-        self.assertEqual(check["metrics"]["seenWatts"], "performance:15>6")
+        self.assertEqual(check["metrics"]["levelsApplied"], 0)
+        self.assertEqual(check["metrics"]["seenWatts"], "performance:15>6 balanced:10>6")
+
+    def test_an_unreadable_final_limit_never_confirms_balanced(self):
+        power_profile.record(self.power, self.state)
+        self.ask("balanced\n")
+        with unittest.mock.patch.object(self.power, "limit", side_effect=[
+                12, 10, power_profile.ProfileError("limit unavailable")]):
+            self.assertEqual(self.answer(), "unchanged:unknown")
 
     def test_seen_watts_carries_only_level_names_and_numbers(self):
         asked = [
