@@ -520,7 +520,7 @@ export function targetHalf(deps: TargetDeps): {
           (focusedBefore === 'other' || focusedBefore === 'target' || focusedBefore === 'steam')
         if ((!away.cut && asleepUnderOverlay) || (namedOther && !shownElsewhere)) {
           measured = { ...judged, result: 'fail', reason: 'asleep-in-front' }
-        } else if (judged.result === 'fail' && (covered || (namedOther && !overlay))) {
+        } else if (covered && judged.result === 'fail') {
           measured = judged
         } else if ((!inFront || away.uncovered) && failedBack?.result === 'fail') {
           measured = { ...judged, ...failedBack }

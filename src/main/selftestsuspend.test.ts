@@ -749,6 +749,21 @@ describe('focus.suspend behind the Steam target', () => {
     assert.equal((await measure(f)).reason, 'target.gone-early')
   })
 
+  test('Steam covered the launcher before launch, not while its callbacks ran', async () => {
+    for (const focused of [OWN, STEAM_UI_APP]) {
+      const f = targetFake()
+      f.focusedBefore = STEAM_UI_APP
+      f.facts = { gfx: [STEAM_UI_APP], baselayer: [], focusable: [], window: [] }
+      f.focused = focused
+      f.shown = OWN
+      f.countState = focused === OWN ? 'foreground' : 'overlay'
+      f.away = { frames: 1, timeouts: 1 }
+      const result = await measure(f)
+      assert.equal(result.result, 'skip')
+      assert.equal(result.reason, 'target.not-in-front-before')
+    }
+  })
+
   test('skips not-in-front-before when gamescope showed another app before the launch', async () => {
     // As the Deck's run of 0cde21a: Steam's interface shown and named, Galleon behind it.
     const behind = targetFake()
