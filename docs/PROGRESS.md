@@ -9404,3 +9404,10 @@ Lines the tooling reads (exact forms):
 - M1-11 (#299): request `launch.duckstation` and `exit.duckstation` with the copied PS1 playlist. The same discs still exercise RetroArch's `multidisc.playlist` independently. Only the SNES cartridge asks for a save. The bundle tests cover a full copy, no payloads and a bad SNES file after the playlist was copied.
 - READY-FOR-DEVICE M1-11 (DuckStation measurement). `passes` stays false. The Deck's last `bios.targets` reported `duckstation.sandbox: no-recipe`; an explicit skip is possible and would leave the measurement outstanding. This request does not prove the player's automatic exit escalation.
 - M1-20 still needs `exit.duckstation`; only `exit.armsx2` of the six exits is Nova-only. `install.script` and `gate1.summary` remain unmeasured. The last held scroll does not settle #747.
+
+## 2026-12-23 04:17 UTC session local-20261223T034941Z-0789e7 (interactive)
+
+- Previous unit: #928 merged at c8bbf6fa5b41a133d7ec7816c84bcaff3e8dbb4f. Evaluator: PASS for the DuckStation measurement. CI: x64 8:55, arm64 1:41. No new device results.
+- M1-27 (#368): on 9ed426a and f261656 the Deck read back Balanced at 10 W, yet `idle.cpu` skipped with `profileAnswer: set` and `profileObserved: unknown`. Use the grid's off-Armada rule for a confirmed switch. Failed reads, conflicting Armada readings and an unchanged limit still do not start the measurement.
+- #929 first review: FAIL. Steam could undo the switch before the journal read. Confirm the level with that final read before publishing the answer, so a reversal to 6 W or a lost reading cannot start a Balanced measurement. The journal still shows both limits.
+- READY-FOR-DEVICE M1-27. The CPU and input budgets are unchanged. The last Deck run (24e562c) held at 6 W, not a Balanced measurement; `passes` stays false.

@@ -53,6 +53,8 @@ interface Script {
   profile?: string
   /** The profile after the switch is asked for. */
   switchesTo?: string
+  /** What the app can read independently of the harness's answer. */
+  power?: IdleScenarioDeps['power']
   processes?: AppProcess[]
   /** Ticks each process spends over the window. */
   used?: Record<number, number>
@@ -77,7 +79,7 @@ async function run(
       press: async () =>
         script.timing === undefined ? { latencyMs: 20, frameMs: 8.3 } : script.timing
     },
-    power: async () => power(profile),
+    power: script.power ?? (async () => power(profile)),
     askForProfile: async (wanted): Promise<ProfileAnswer> => {
       asked.push(wanted)
       profile = script.switchesTo ?? wanted
@@ -188,6 +190,39 @@ describe('idleScenario', () => {
     assert.equal(result.reason, 'profile-not-set')
     assert.equal(result.metrics.profileAnswer, 'unchanged')
     assert.deepEqual(waits, [])
+  })
+
+  test('on the Deck, a confirmed Balanced limit starts the full idle measurement', async () => {
+    const deck = async () => ({ ...power('unknown'), defaultProfile: 'unknown' })
+    const { result, asked, waits } = await run({ power: deck, used: { 12: 50 } })
+    assert.deepEqual(asked, ['balanced'])
+    assert.ok(waits.includes(IDLE_MS))
+    assert.equal(result.result, 'pass')
+    assert.equal(result.metrics.profileSource, 'harness')
+    assert.equal(result.metrics.profileObserved, 'unknown')
+    assert.equal(result.metrics.cpuSeconds, 0.5)
+    assert.equal(result.metrics.latencyMs, 20)
+
+    const held = await run({ power: deck, switchesTo: 'unknown' })
+    assert.equal(held.result.reason, 'profile-not-set')
+    assert.equal(held.result.metrics.profileAnswer, 'unchanged')
+    assert.deepEqual(held.waits, [])
+  })
+
+  test('a set answer cannot override an Armada reading or a failed power read', async () => {
+    for (const read of [
+      async () => power('performance'),
+      async () => power('unknown'),
+      async () => {
+        throw new Error('unreadable')
+      }
+    ]) {
+      const { result, waits } = await run({ power: read })
+      assert.deepEqual([result.result, result.reason], ['skip', 'profile-not-set'])
+      assert.equal(result.metrics.profileAnswer, 'set')
+      assert.equal(result.metrics.profileSource, undefined)
+      assert.deepEqual(waits, [])
+    }
   })
 
   test('a count without the renderer is an error, not a pass', async () => {

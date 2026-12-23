@@ -162,9 +162,13 @@ class Power:
         wanted = self.definitions().get(name, {}).get("governor")
         return not wanted or self.governor() in (None, wanted)
 
-    def describe(self):
-        """What an answer that switched nothing names: the profile in force."""
-        return self.current()
+    def reply(self, name, switched):
+        if switched:
+            return name
+        try:
+            return f"unchanged:{self.current() or 'unknown'}"
+        except ProfileError:
+            return "unchanged:unknown"
 
     def switch(self, name):
         """Switch to `name`; whether it is in force within SETTLE_SECONDS."""
@@ -194,8 +198,8 @@ class DeckPower:
 
     There is no armada-power on the Deck, so a profile the app asks for is a
     TDP limit: Performance the Deck's full default, Balanced a lower cap that
-    stands in for Armada's underclock (see LEVELS). steamos-manager answers
-    once the limit is set, so read back is enough to count it in force.
+    stands in for Armada's underclock (see LEVELS). Steam can undo a switch
+    just after it settles, so the app and the journal use the same final read.
     """
 
     LEVELS = {"performance": 15, "balanced": 10}
@@ -204,6 +208,7 @@ class DeckPower:
         self.steamosctl = steamosctl
         # The limits read during the last switch (see switch).
         self.seen = []
+        self.answered_watts = None
         # The limit something else held over the last put-back (see put_back).
         self.held = None
         # The handles on the low-power download mode the last read found (see download_handles).
@@ -243,11 +248,14 @@ class DeckPower:
     def in_force(self, name):
         return name in self.LEVELS and self.limit() == self.LEVELS[name]
 
-    def describe(self):
-        """The limit in force as `<watts>W`: what an answer that switched nothing
-        names, so the self-test can record the limit it measures at when no level
-        takes (ADR 0017)."""
-        return f"{self.limit()}W"
+    def reply(self, name, switched):
+        """Confirm the limit just before publishing the answer, even without a journal."""
+        self.answered_watts = _limit_or_none(self)
+        if self.answered_watts is None:
+            return "unchanged:unknown"
+        if switched and self.answered_watts == self.LEVELS[name]:
+            return name
+        return f"unchanged:{self.answered_watts}W"
 
     def _set(self, watts):
         _run(self.steamosctl, ["set-tdp-limit", str(watts)])
@@ -412,13 +420,7 @@ def answer(power, state_file, handshake, allowed):
             switched = power.switches(kept) and (power.in_force(name) or power.switch(name))
         except (ProfileError, OSError, ValueError) as error:
             print(f"powerprofile.py: {error}", file=sys.stderr)
-    if switched:
-        said = name
-    else:
-        try:
-            said = f"unchanged:{power.describe() or 'unknown'}"
-        except ProfileError:
-            said = "unchanged:unknown"
+    said = power.reply(name, switched)
     _write(os.path.join(handshake, PROFILE_SET), said + "\n")
     return said
 
@@ -629,9 +631,8 @@ def main(argv=None):
                 print(f"steamos-manager's low-power download mode is held ({power.handles}"
                       f" handle(s)), so no level was set")
             if journal and said and wanted:
-                now = _limit_or_none(power)
-                # The limit once answered ends what was seen, so a level that
-                # took and was undone straight after shows as both.
+                now = power.answered_watts
+                # Keep both readings when Steam undid a switch before the reply.
                 seen = list(power.seen)
                 if isinstance(now, int) and (not seen or seen[-1] != now):
                     seen.append(now)

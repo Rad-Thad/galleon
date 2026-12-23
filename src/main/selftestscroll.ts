@@ -419,6 +419,15 @@ function isScrollRun(value: unknown): value is ScrollRun {
 /** How the profile switch went. */
 export type ProfileAnswer = 'set' | 'unchanged' | 'no-handshake' | 'no-answer'
 
+/**
+ * Only off Armada (the Deck) can the harness name a profile the app cannot:
+ * DeckPower reads the requested limit back before answering `set`. A failed
+ * read or one that names an Armada profile must never be overruled.
+ */
+export function offArmada(read: PowerState | null): boolean {
+  return read?.defaultProfile === UNKNOWN && read.profileId.toLowerCase() === UNKNOWN
+}
+
 /** How the switch went, with the power limit the harness named when it switched nothing. */
 export interface ProfileReply {
   answer: ProfileAnswer
@@ -565,17 +574,12 @@ export function scrollScenario(deps: ScrollScenarioDeps): Scenario {
           typeof reply === 'string' ? { answer: reply, heldWatts: null } : reply
         const read = await deps.power().catch(() => null)
         let after = read?.profileId.toLowerCase() ?? UNKNOWN
-        // Off Armada (the Deck), nothing the app reads names a profile. The
-        // harness sets the level the name stands for and reads it back before
-        // it answers (powerprofile.py's DeckPower), so its `set` is the word
-        // for what is in force. A read that failed, or Armada's that names
-        // another profile, is never overruled.
-        const offArmada = read !== null && after === UNKNOWN && read.defaultProfile === UNKNOWN
-        if (offArmada && answer === 'set') {
+        const deck = offArmada(read)
+        if (deck && answer === 'set') {
           after = profile
           metrics.profileSource = 'harness'
         }
-        if (offArmada && answer === 'unchanged' && leftAt !== null) held.push(leftAt)
+        if (deck && answer === 'unchanged' && leftAt !== null) held.push(leftAt)
         // Measured only on the profile it is named for: numbers taken on
         // another would be filed under the wrong threshold.
         if (after !== profile) {
