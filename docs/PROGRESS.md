@@ -9387,3 +9387,13 @@ Lines the tooling reads (exact forms):
   - ELECTRON 45.7.0 device:bf2ffd5fd07ac145f46b438393ab971fdb5b5af3 no new failures
 - Checks: docs-only change; prettier clean.
 - Stopped: the reason is the same as the 2026-12-11 16:30 UTC entry's (M9-04 waits on a Deck run with no low-power download handle held). The Deck's bridge last skipped `no new nightly` (last seen 2026-12-17 06:17 UTC). Nothing was notified.
+
+## 2026-12-23 03:51 UTC session local-20261223T034941Z-0789e7 (interactive)
+
+- #926: resumed after the previous run's Mac pre-commit stalled in the Linux suite. AGENTS.md describes the single coordinator, read-only Deck and queue scouts and independent evaluator. The Mac hook runs portable suites; Linux keeps the full suite. CI for the previous unit (#925): x64 8:00, arm64 1:13.
+- Device results: both `safety.owner-state` and `safety.server-readonly` passed. No regressions, new reports or changes to `passes`.
+  - DEVICE-RESULTS 24e562cab0cf83fe4f45f0e6627be65034cf8cde@deck complete
+  - `power.deck-profile` failed (`download-mode`, one handle, 0 of 3 levels applied, 6 W before and after). Both requested scroll profiles skipped. `grid.scroll@held` passed at 6 W (p95 16.8 ms, 1.3% dropped), fallback evidence for G1-4, not a two-level pass for M9-04 (#747).
+  - `startup.cold` failed at 6289 ms on `powersave` (limit 4000 ms). `argosy.shapes` failed because the server could not be read; only the Nova can decide M2-02 (ADR 0014).
+  - `pads.flycast` passed. `focus.suspend` skipped with `target.not-in-front-before` (Steam shown, #574); `multidisc.playlist` skipped with `cannot-sandbox` / `needed-file-missing` (#639). The result does not identify the missing file.
+- M9-02 still needs scenarios from M1-23, M6-07 and M3-08. M1-20 is not ready: M1-11 lacks `exit.duckstation`, a check the Deck can decide. `install.script` is absent for G1-5, as is `gate1.summary`. Next: request DuckStation launch and exit with the bundled PS1 playlist. The bridge last reported `no new nightly` at 2026-12-22 13:09 UTC.

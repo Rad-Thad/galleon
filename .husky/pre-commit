@@ -1,14 +1,25 @@
-# The four CI checks, plus the build, before anything is committed.
-#
-# Same order as the pull request runs them in, cheapest first, so a missing
-# semicolon is reported straight away rather than after a bundle. The build is
-# here as well because it is the one step CI runs that `npm test` does not
-# exercise at all: a renderer that fails to bundle typechecks perfectly — and it
-# goes last, being the slowest, so a failing test is not waited on behind it.
-#
-# Fast enough to sit through. A hook slower than that is a hook people pass
-# `--no-verify` to, which is the same as not having one.
+# A Git client need not inherit the shell's Homebrew PATH.
+platform=$(uname -s)
+if [ "$platform" = Darwin ] && command -v brew >/dev/null 2>&1; then
+  if prefix=$(brew --prefix node@24 2>/dev/null) && [ -x "$prefix/bin/node" ]; then
+    export PATH="$prefix/bin:$PATH"
+  fi
+fi
+
 npm run format:check
 npm run lint
-npm test
+if [ "$platform" = Darwin ]; then
+  # The agent tests read refs in scratch repositories, not the one committing.
+  unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE
+
+  # The full suite needs Linux socket credentials and the device harness.
+  # CI runs it under coverage on the PR head, including for Mac commits.
+  node --import ./scripts/test-resolve.mjs --experimental-transform-types --test \
+    'scripts/agent/*.test.ts' 'src/config/**/*.test.ts' 'src/shared/**/*.test.ts' \
+    'src/renderer/**/*.test.ts' 'src/renderer/**/*.test.tsx' \
+    src/main/selftestemulators.test.ts src/main/selftestlaunch.test.ts
+else
+  npm test
+fi
+# The build includes typechecking and catches bundling failures it cannot see.
 npm run build

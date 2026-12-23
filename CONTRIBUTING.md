@@ -45,11 +45,13 @@ npm test
 CI runs exactly these four, in this order, on every pull request. `npm run
 format` fixes the first one for you.
 
-`npm install` also installs a pre-commit hook that runs them — plus `npm run
-build`, which is the one thing CI does that the tests do not, a renderer being
-perfectly capable of typechecking and then failing to bundle. `git commit
---no-verify` skips it, which is the right answer for a work-in-progress commit
-on a branch and the wrong one for anything you are about to push.
+`npm install` also installs a pre-commit hook. It checks formatting and lint,
+runs the tests, then typechecks and bundles with `npm run build`.
+On macOS, use Node 24 (`brew --prefix node@24` locates it with Homebrew).
+The hook runs the agent, configuration, shared, renderer and emulator
+launch and exit suites there instead of `npm test`: the full suite uses
+Linux socket credentials and the device harness. Both Linux CI legs must
+pass before merge, including the full suite under coverage on x64.
 
 `npm run test:app` is the other suite: the built application, driven from
 outside against a fake RomM, covering what the unit tests deliberately leave
@@ -128,8 +130,8 @@ npm run appimage       # build dist/Galleon-<arch>.AppImage
 ```
 
 Those four checks are what CI runs, in that order, and what `npm run release`
-refuses to prepare a release without. `npm install` installs a pre-commit hook that runs
-them too, plus `npm run build`. The rest of this file covers the
+refuses to prepare a release without. For the local hook, see
+[Before you open a pull request](#before-you-open-a-pull-request). The rest of this file covers the
 layout, the house style and how to add an emulator — which, like adding a system
 or a BIOS requirement, is a change in `src/config/` and nowhere else.
 
