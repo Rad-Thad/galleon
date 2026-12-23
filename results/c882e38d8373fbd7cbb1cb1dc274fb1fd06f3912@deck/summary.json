@@ -1,0 +1,82 @@
+{
+  "checks": [
+    {
+      "evidence": [
+        "logs/harness.log",
+        "logs/power-facts.txt"
+      ],
+      "id": "harness.run",
+      "metrics": {},
+      "reason": "neither route started the app",
+      "result": "fail",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "logs/owner-state.txt"
+      ],
+      "id": "safety.owner-state",
+      "metrics": {},
+      "reason": null,
+      "result": "pass",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "logs/harness.log"
+      ],
+      "id": "deck.screen-dark",
+      "metrics": {
+        "darkPercent": null,
+        "samples": 0,
+        "woken": null
+      },
+      "reason": "app-not-started",
+      "result": "skip",
+      "thresholds": {
+        "darkPercentMin": 90
+      }
+    },
+    {
+      "evidence": [
+        "logs/harness.log"
+      ],
+      "id": "power.deck-profile",
+      "metrics": {
+        "afterWatts": 15,
+        "beforeWatts": 15,
+        "downloadHandles": 0,
+        "levelsApplied": 0,
+        "levelsAsked": 0,
+        "seenWatts": null,
+        "steamLimit": "not-held"
+      },
+      "reason": "no-level-asked",
+      "result": "skip",
+      "thresholds": {}
+    },
+    {
+      "evidence": [
+        "logs/argosy-shapes.json"
+      ],
+      "id": "argosy.shapes",
+      "metrics": {},
+      "reason": "the server could not be read",
+      "result": "fail",
+      "thresholds": {}
+    }
+  ],
+  "finishedAt": "2026-12-23T17:46:45Z",
+  "notes": [
+    "harness checks: harness.run and safety.owner-state; the app's follow once it has started",
+    "sign-in: bridge-readonly-token",
+    "audio: muted and put back",
+    "app: not started"
+  ],
+  "reason": null,
+  "schema": 1,
+  "sha": "c882e38d8373fbd7cbb1cb1dc274fb1fd06f3912",
+  "startedAt": "2026-12-23T17:44:40Z",
+  "status": "complete",
+  "version": "0.20.0"
+}

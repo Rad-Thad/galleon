@@ -1,0 +1,17 @@
+shortcut: {"appid": 2377115461, "gameid": 10209633163844517888, "source": "record", "reason": null}
+target shortcut: {"appid": 3012914934, "gameid": 12940371107193552896, "source": "record", "reason": null}
+sign-in: bridge-readonly-token
+fake RomM: http://127.0.0.1:41933
+argosy.shapes: fail
+muted sink 87
+recorded profile performance
+Steam's profile in force: game 769, limit off (15 W)
+Steam's TDP limit: not-held
+{"gameid": 10209633163844517888, "reason": null}
+app: not started
+restored profile performance
+restored sink 87
+owner state: pass
+fake-romm: SIGTERM to 3712150
+audio: muted and put back
+minimal harness: version 0.20.0, harness.run fail
