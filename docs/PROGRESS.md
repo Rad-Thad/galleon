@@ -9411,3 +9411,13 @@ Lines the tooling reads (exact forms):
 - M1-27 (#368): on 9ed426a and f261656 the Deck read back Balanced at 10 W, yet `idle.cpu` skipped with `profileAnswer: set` and `profileObserved: unknown`. Use the grid's off-Armada rule for a confirmed switch. Failed reads, conflicting Armada readings and an unchanged limit still do not start the measurement.
 - #929 first review: FAIL. Steam could undo the switch before the journal read. Confirm the level with that final read before publishing the answer, so a reversal to 6 W or a lost reading cannot start a Balanced measurement. The journal still shows both limits.
 - READY-FOR-DEVICE M1-27. The CPU and input budgets are unchanged. The last Deck run (24e562c) held at 6 W, not a Balanced measurement; `passes` stays false.
+
+## 2026-12-23 05:24 UTC session local-20261223T034941Z-0789e7 (interactive)
+
+- Previous unit: #929 merged at a098e143690ed6bc0b9c6adec8e06ee7e8526b83. Evaluator: PASS after the readback fix. CI: x64 9:42, arm64 1:38. #930 is parked pending #931, not merged or ready for acceptance. Evaluator: FAIL on the RetroDECK conflicts despite green CI (x64 8:33, arm64 1:38).
+- DEVICE-RESULTS a098e143690ed6bc0b9c6adec8e06ee7e8526b83@deck complete
+- Both safety checks and `harness.run` passed. `power.deck-profile` (#747) passed with no download handle: 15 W before, all three requests confirmed (15, 10, 10 W), 15 W after. `idle.cpu` measured Balanced through the harness: 1.90 CPU seconds across five processes in a minute (budget 3), first press 24.4 ms (11.1 ms frame plus 50 ms allowed).
+- PASSES M1-27 device:a098e143690ed6bc0b9c6adec8e06ee7e8526b83@deck
+- PASSES M9-04 device:a098e143690ed6bc0b9c6adec8e06ee7e8526b83@deck
+- M1-11: `launch.duckstation` and `exit.duckstation` both skipped (`cannot-sandbox`, `no-recipe`). M1-20 remains blocked. `install.script` and `gate1.summary` were absent. `multidisc.playlist` skipped (`needed-file-missing`), `focus.suspend` skipped (`target.not-in-front-before`, Steam shown).
+- `grid.scroll@performance` passed but Balanced failed (22.2 ms p95, 8.1% dropped). `startup.cold` failed at 7105 ms on powersave against 4000 ms. `argosy.shapes` could not read the server; only the Nova can decide M2-02. No new regression or report.
