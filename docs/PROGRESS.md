@@ -9397,3 +9397,10 @@ Lines the tooling reads (exact forms):
   - `startup.cold` failed at 6289 ms on `powersave` (limit 4000 ms). `argosy.shapes` failed because the server could not be read; only the Nova can decide M2-02 (ADR 0014).
   - `pads.flycast` passed. `focus.suspend` skipped with `target.not-in-front-before` (Steam shown, #574); `multidisc.playlist` skipped with `cannot-sandbox` / `needed-file-missing` (#639). The result does not identify the missing file.
 - M9-02 still needs scenarios from M1-23, M6-07 and M3-08. M1-20 is not ready: M1-11 lacks `exit.duckstation`, a check the Deck can decide. `install.script` is absent for G1-5, as is `gate1.summary`. Next: request DuckStation launch and exit with the bundled PS1 playlist. The bridge last reported `no new nightly` at 2026-12-22 13:09 UTC.
+
+## 2026-12-23 04:05 UTC session local-20261223T034941Z-0789e7 (interactive)
+
+- Previous unit: #927 merged at bc25e4a7c16c657fd683332764c79de2ca0d83df. Evaluator: PASS. CI: x64 9:07, arm64 1:26. No new device results.
+- M1-11 (#299): request `launch.duckstation` and `exit.duckstation` with the copied PS1 playlist. The same discs still exercise RetroArch's `multidisc.playlist` independently. Only the SNES cartridge asks for a save. The bundle tests cover a full copy, no payloads and a bad SNES file after the playlist was copied.
+- READY-FOR-DEVICE M1-11 (DuckStation measurement). `passes` stays false. The Deck's last `bios.targets` reported `duckstation.sandbox: no-recipe`; an explicit skip is possible and would leave the measurement outstanding. This request does not prove the player's automatic exit escalation.
+- M1-20 still needs `exit.duckstation`; only `exit.armsx2` of the six exits is Nova-only. `install.script` and `gate1.summary` remain unmeasured. The last held scroll does not settle #747.

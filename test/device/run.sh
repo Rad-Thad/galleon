@@ -366,6 +366,7 @@ playlist_payload='roms/psx/galleon-ps1-twodisc.m3u'
 if [ -n "$payloads_ok" ] && printf '%s\n' "$payload_list" | grep -qxF "$playlist_payload"; then
   set -- "$@" --playlist "retroarch=$playlist_payload" --playlist-variant pcsx_rearmed \
     --check multidisc.playlist
+  set -- "$@" --payload "duckstation=$playlist_payload" --check launch.duckstation --check exit.duckstation
 fi
 if [ -n "$target_gameid" ]; then
   set -- "$@" --check steam.launch --steam-target "$target_gameid"

@@ -327,6 +327,14 @@ describe('device-bundle: requests and payloads', () => {
     }
   })
 
+  const ps1Files = [
+    'roms/psx/galleon-ps1-disc1.bin',
+    'roms/psx/galleon-ps1-disc1.cue',
+    'roms/psx/galleon-ps1-disc2.bin',
+    'roms/psx/galleon-ps1-disc2.cue',
+    'roms/psx/galleon-ps1-twodisc.m3u'
+  ]
+
   test('run.sh copies the payloads into the test home, names each emulator its own, and empties the ROM folder', () => {
     const { from, manifest, entries } = fetchedPayloads([
       'roms/gba/gba-tests hello.gba',
@@ -336,11 +344,7 @@ describe('device-bundle: requests and payloads', () => {
       'roms/psp/galleon-psp-hello.pbp',
       'roms/dreamcast/galleon-dc-hello.elf',
       'roms/nds/galleon-nds-hello.nds',
-      'roms/psx/galleon-ps1-disc1.bin',
-      'roms/psx/galleon-ps1-disc1.cue',
-      'roms/psx/galleon-ps1-disc2.bin',
-      'roms/psx/galleon-ps1-disc2.cue',
-      'roms/psx/galleon-ps1-twodisc.m3u'
+      ...ps1Files
     ])
     const out = mkdtempSync(join(tmpdir(), 'bundle-out-'))
     writeBundle({ root: ROOT, out, sha: SHA, builtAt: BUILT_AT, payloads: from, manifest })
@@ -356,7 +360,8 @@ describe('device-bundle: requests and payloads', () => {
       dolphin: 'roms/gc/galleon-gc-hello.dol',
       ppsspp: 'roms/psp/galleon-psp-hello.pbp',
       flycast: 'roms/dreamcast/galleon-dc-hello.elf',
-      melonds: 'roms/nds/galleon-nds-hello.nds'
+      melonds: 'roms/nds/galleon-nds-hello.nds',
+      duckstation: 'roms/psx/galleon-ps1-twodisc.m3u'
     })
     for (const id of [
       'launch.retroarch',
@@ -371,7 +376,9 @@ describe('device-bundle: requests and payloads', () => {
       'exit.flycast',
       'pads.flycast',
       'launch.melonds',
-      'exit.melonds'
+      'exit.melonds',
+      'launch.duckstation',
+      'exit.duckstation'
     ]) {
       assert.ok(request.checks.includes(id), id)
     }
@@ -394,7 +401,8 @@ describe('device-bundle: requests and payloads', () => {
   })
 
   test('run.sh names no payload, and fails harness.run, when a payload is not the pinned bytes', () => {
-    const { from, manifest } = fetchedPayloads(['roms/snes/galleon-snes-save.sfc'])
+    // The playlist is already on disk when the last file fails verification.
+    const { from, manifest } = fetchedPayloads([...ps1Files, 'roms/snes/galleon-snes-save.sfc'])
     const out = mkdtempSync(join(tmpdir(), 'bundle-out-'))
     writeBundle({ root: ROOT, out, sha: SHA, builtAt: BUILT_AT, payloads: from, manifest })
     const bundle = unpackLikeTheBridge(out)
@@ -405,8 +413,12 @@ describe('device-bundle: requests and payloads', () => {
     })
     assert.equal(run.status, 0, run.stderr)
     const request = JSON.parse(readFileSync(join(seen, 'request.json'), 'utf8'))
+    const held = JSON.parse(readFileSync(join(seen, 'roms.json'), 'utf8'))
+    assert.ok(held['roms/psx/galleon-ps1-twodisc.m3u'])
     assert.deepEqual(request.payloads, {})
     assert.ok(!request.checks.includes('launch.retroarch'))
+    assert.ok(!request.checks.includes('launch.duckstation'))
+    assert.ok(!request.checks.includes('exit.duckstation'))
     assert.equal(request.playlist, undefined)
     assert.ok(!request.checks.includes('multidisc.playlist'))
     assert.ok(!existsSync(join(testDir, 'home', 'roms')))
@@ -426,6 +438,7 @@ describe('device-bundle: requests and payloads', () => {
     const request = JSON.parse(readFileSync(join(seen, 'request.json'), 'utf8'))
     assert.deepEqual(request.payloads, {})
     assert.ok(!request.checks.some((id: string) => id.startsWith('launch.')))
+    assert.ok(!request.checks.some((id: string) => id.startsWith('exit.')))
     assert.deepEqual(readFileSync(join(seen, 'roms.json'), 'utf8'), '{}')
     const check = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8')).checks[0]
     assert.equal(check.result, 'pass')
