@@ -9415,6 +9415,6 @@ Lines the tooling reads (exact forms):
 ## 2026-12-23 04:42 UTC session local-20261223T034941Z-0789e7 (interactive)
 
 - Previous unit: #929 merged at a098e143690ed6bc0b9c6adec8e06ee7e8526b83. Evaluator: PASS after the readback fix. CI: x64 9:42, arm64 1:38. No new device results.
-- M7-12 (#660): BigPEmu 1.221 names the positions in EmuDeck d181675 (ADR 0026, reading completed). Its menu is Select with R3 and Exit has no triggers. No new overlay. The menu and quit collision test now covers every offered descriptor, including EmuDeck's different menus by launcher.
+- M7-12 (#660): BigPEmu 1.221 names the positions in EmuDeck d181675 (ADR 0026, reading completed). Its menu is Select with R3 and Exit has no triggers. No new overlay. The table now has an entry for every offered descriptor; that does not yet cover every launch.
 - #930 first review: FAIL. Platforms is below the list, not a tab. The guide and round allow for the first input poll before the hold is timed. An observed failure must be recorded even if it ends the round early.
-- READY-FOR-ACCEPTANCE M7-12. README's controls guide and the 12-minute Nova round cover the buttons, menu and return to Galleon. `pads.flycast` passed on the Deck, not evidence of how the Nova feels. Neither manager is installed on the devices. `passes` stays false.
+- #930 second review: FAIL. PPSSPP's left-trigger menu and Guide fallback corrected. RetroDECK's xemu and RPCS3 still open menus on Select with Start. #931 asks which routes to keep. Parked at the owner's request without changing either route. Do not merge or schedule the drafted controls round until those collisions are resolved and the full table is reviewed. `passes` stays false.

@@ -4,25 +4,13 @@
 
 Build: **Galleon 0.20.0**. Settings → About shows this version; if it shows another, stop and tell the local Claude session.
 
-About 46 minutes in all, never more than 150 minutes. The local Claude session on the Mac reads each step to you, does every terminal and GitHub step, and fills in the results table at the end. You hold the Nova or the Deck's controller (and your phone where a step says so) and say what you see.
+About 34 minutes in all, never more than 150 minutes. The local Claude session on the Mac reads each step to you, does every terminal and GitHub step, and fills in the results table at the end. You hold the Nova or the Deck's controller (and your phone where a step says so) and say what you see.
 
 ### Back up the saves first (about 10 min)
 
 The local Claude session copies the server's saves for the games this session uses to the Mac, by reading only (GET). Nothing is written to the server. You do nothing but wait for it to say the copy is complete.
 
-## The Nova in Game Mode (about 31 min)
-
-### M7-12: Controls that make sense on the Nova in every emulator (about 12 min)
-
-On Galleon 0.20.0; decides M7-12.
-
-1. Choose Emulators in the top bar with A. Press Down on the D-pad past the emulator list to Platforms. Read the emulator beside each platform without selecting it. The Mac will read the [controls guide](../README.md#while-a-game-is-running) for each one. Use one backed-up, downloaded game per emulator. Don't change assignments or install anything.
-2. Open Library, choose the game with A, then press A on Play. In the game's own menu, open an option and back out without changing it. Use the buttons it shows for confirm and cancel. Try both shoulders in play, including the triggers for Dreamcast.
-3. For RetroArch and Flycast, click both sticks together. With a manager, use the shortcut in the guide for that launcher. Check the emulator menu opens, then choose Resume or the equivalent, without saving settings. Where the guide lists no shortcut, check the game's buttons didn't open an emulator menu.
-4. Once the game has finished saving, hold Start alone until the emulator starts closing (allow about two seconds), then release. Galleon should come back without a second hold. If it doesn't, release Start, stop and report the failure rather than forcing it.
-5. Repeat for the other emulators. Record a fail if any button feels wrong, opens the wrong menu, interferes with play or doesn't work as described, even if the round stopped early. Note any untested emulator. Skip an incomplete round only if nothing failed.
-
-It passes when: In every emulator, confirm, cancel, the shoulders, the emulator's own menu and holding Start to leave do what Galleon's guide says, and they feel right in the hand.
+## The Nova in Game Mode (about 19 min)
 
 ### M3-04: Downloads survive sleep and Wi-Fi drops (about 3 min)
 
@@ -75,7 +63,6 @@ Result is pass, fail or skip. Notes are in your words, with no addresses or acco
 
 | Feature | Item | Result | Notes |
 | ------- | ---- | ------ | ----- |
-| M7-12 | Controls that make sense on the Nova in every emulator |  |  |
 | M3-04 | Downloads survive sleep and Wi-Fi drops (informational) |  |  |
 | M3-01 | Decky companion: QAM status and a quit button |  |  |
 | M3-02 | Start in the launcher when the Nova boots (opt-in) |  |  |

@@ -45,5 +45,6 @@ Read as specification only, counting from zero:
   Slots 40 to 43 save state, load state, take a screenshot and toggle the overlay.
   ADR 0020 point 4 leaves those hotkeys alone. No BigPEmu file is overlaid.
 
-That completes the menu and quit table for the shipped layouts. Neither
-manager is installed on the two devices; a reading is not a play test.
+That settles BigPEmu's menu and quit bindings only. RetroDECK's separate
+Xbox and PS3 menu conflicts are tracked in #931. Neither manager is installed
+on the two devices; a reading is not a play test.

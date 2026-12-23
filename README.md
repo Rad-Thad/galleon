@@ -322,11 +322,16 @@ them. These are the shortcuts for games started from Galleon:
   A game or controller-specific mapping can take priority. Single stick
   clicks may lose their usual actions while the shortcut is active. To keep
   changes, open **Emulators → Flycast → Run** without a game and edit them there.
-- **Dolphin, DuckStation, PPSSPP, melonDS, ARMSX2, Eden and shadPS4:**
+- **PPSSPP:** on a fresh 2.0.2 install, the left trigger opens the pause
+  menu. Older layouts may not have that shortcut. Check the PSP's L and R
+  in your button mapping. Home can also open Pause if Steam passes it through
+  and you haven't assigned it, including under RetroDECK and EmuDeck.
+- **Dolphin, DuckStation, melonDS, ARMSX2, Eden and shadPS4:**
   no emulator menu shortcut on the pad by default during play. Use the
   game's own pause menu. You can still hold Start to leave.
-- **RetroDECK:** click both sticks for RetroArch. Its standalone emulators
-  don't get RetroDECK's Steam shortcuts when launched from Galleon.
+- **RetroDECK:** click both sticks for RetroArch. For Xbox and PS3, avoid
+  Select with Start: it opens the emulator menu and holding it can also
+  leave the game. Use Home for that menu if Steam passes it through.
 - **EmuDeck:** click both sticks for RetroArch or Flycast. Select with R3
   opens the menu in RetroArch, DuckStation, PCSX2, PPSSPP and BigPEmu.
   RPCS3 uses Home if Steam passes it through. The other launchers have no

@@ -71,7 +71,7 @@ test('each entry gives its menus and one quit, including when unbound', () => {
       )
   }
   // A pad gets no hotkey of its own in these on Linux.
-  for (const id of ['dolphin', 'duckstation', 'ppsspp', 'melonds', 'armsx2', 'shadps4', 'eden']) {
+  for (const id of ['dolphin', 'duckstation', 'melonds', 'armsx2', 'shadps4', 'eden']) {
     assert.ok(
       EMULATOR_CONTROLS[id].every(({ buttons }) => buttons.length === 0),
       id
@@ -125,6 +125,16 @@ test("RetroArch's session sets its menu and quit combos from the table", () => {
   }) ?? [{ content: '' }]
   assert.ok(append.content.includes('input_menu_toggle_gamepad_combo = "2"\n'))
   assert.ok(append.content.includes('input_quit_gamepad_combo = "0"\n'))
+})
+
+test('PPSSPP keeps the Guide fallback when a manager replaces its left-trigger pause', () => {
+  const menus = (id: string, script?: string) =>
+    EMULATOR_CONTROLS[id]
+      .filter(({ action, scripts }) => action === 'menu' && (!script || scripts?.includes(script)))
+      .map(({ buttons }) => buttons)
+  assert.deepEqual(menus('ppsspp'), [['l2'], ['home']])
+  assert.ok(menus('retrodeck').some((buttons) => buttons.length === 1 && buttons[0] === 'home'))
+  assert.deepEqual(menus('emudeck', 'ppsspp.sh'), [['select', 'r3'], ['home']])
 })
 
 test("RetroDECK's session turns its RetroArch's quit combo off in RetroDECK's own file", () => {
@@ -483,7 +493,7 @@ test("EmuDeck's menu bindings cover the launchers that have one, including both 
   ])
   assert.deepEqual(buttons('flycast.sh'), [['l3', 'r3']])
   assert.deepEqual(buttons('rpcs3.sh'), [['home']])
-  for (const script of ['duckstation.sh', 'pcsx2-qt.sh', 'ppsspp.sh', 'bigpemu.sh']) {
+  for (const script of ['duckstation.sh', 'pcsx2-qt.sh', 'bigpemu.sh']) {
     assert.deepEqual(buttons(script), [['select', 'r3']], script)
   }
 })
