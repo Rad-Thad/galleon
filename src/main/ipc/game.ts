@@ -4,8 +4,7 @@ import type { LaunchChoice, LaunchResult, RommRom } from '@shared/types'
 import type { RomMixApp } from '../app.ts'
 import { i18n, t } from '../i18n.ts'
 import { log } from '../log.ts'
-import { fileSystemEnvironment } from '../saveenv.ts'
-import { realHome } from '../xdg.ts'
+import { launchPlayer, launchSession } from '../launchfiles.ts'
 import { RommError } from '../romm/index.ts'
 import { shouldRefreshAchievements } from '../retroachievements.ts'
 import { launchContext, launcherKey, launchOptions, romFor } from '../gamecontext.ts'
@@ -18,12 +17,15 @@ import type { Handle } from './handler.ts'
  * crosses IPC as plain data.
  */
 export function appliedSettings(
-  descriptor: Pick<EmulatorDescriptor, 'sessionSettings' | 'sessionHeldBack'> | null | undefined,
+  descriptor:
+    | Partial<Pick<EmulatorDescriptor, 'sessionSettings' | 'sessionHeldBack' | 'sessionIni'>>
+    | null
+    | undefined,
   system: string,
   variant: string | undefined,
   player?: LaunchFilesContext['player']
 ): LaunchChoice['applied'] {
-  const settings = descriptor?.sessionSettings?.({ system, variant }) ?? []
+  const { session: settings = [] } = launchSession(descriptor, system, variant, player)
   // What the player's own install would have the launch leave out is not
   // applied, so the page does not list it.
   const held =
@@ -66,14 +68,16 @@ export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
       setupNotes: (descriptor?.setupNotes ?? []).map((note) => localize(note, i18n())),
       options: options.map((option) => ({ ...option })),
       chosen,
-      applied: appliedSettings(descriptor, installed.system, effective, {
-        home: realHome(),
-        configDir: emulator.configDir,
-        env: fileSystemEnvironment(),
-        // The file a launch would be given; the game's folder when none can
-        // be named yet, since the page is asked before the launch checks it.
-        romPath: await rommix.library.launchTarget(installed).catch(() => installed.path)
-      })
+      applied: appliedSettings(
+        descriptor,
+        installed.system,
+        effective,
+        // The game's folder stands in until the launch file can be named.
+        launchPlayer(
+          emulator,
+          await rommix.library.launchTarget(installed).catch(() => installed.path)
+        )
+      )
     }
   })
 

@@ -1,12 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
-import { writeFileSync } from 'node:fs'
+import { lstatSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ppsspp, type EmulatorDescriptor, type SessionSetting } from '@config/emulators'
+import {
+  duckstation,
+  ppsspp,
+  type EmulatorDescriptor,
+  type SessionSetting
+} from '@config/emulators'
 import type { EmulatorState, RommRom } from '@shared/types'
 import { overlayJournal } from './inioverlay.ts'
+import { launchPlayer } from './launchfiles.ts'
+import { appliedSettings } from './ipc/game.ts'
 import { Launcher, type SandboxedStart } from './launcher.ts'
 import type { PlayReporter } from './playtime.ts'
 import type { RommClient } from './romm/index.ts'
@@ -115,6 +122,104 @@ test("the session's settings are in the emulator's file while it runs, and gone 
       rmSync(m.root, { recursive: true, force: true })
     }
   })
+})
+
+test('a managed DuckStation settings link stays out of the game page and the launch', async () => {
+  const m = made()
+  try {
+    const emulator: EmulatorState = {
+      ...EMULATOR(m.root),
+      id: 'duckstation',
+      name: 'DuckStation',
+      install: { kind: 'flatpak', ref: 'org.duckstation.DuckStation' }
+    }
+    const path = join(m.root, 'config', 'duckstation', 'settings.ini')
+    mkdirSync(join(path, '..'), { recursive: true })
+    const original = '[Main]\nConfirmPowerOff = true\n'
+    writeFileSync(m.ini, original)
+    symlinkSync(m.ini, path)
+    const romPath = join(m.root, 'Game.m3u')
+    assert.deepEqual(
+      appliedSettings(duckstation, 'psx', undefined, launchPlayer(emulator, romPath)),
+      []
+    )
+    const seen = join(m.root, 'seen')
+    m.launcher.buildCommand = () => ['/bin/sh', '-c', `cp "${path}" "${seen}"`]
+    await m.launcher.launch({
+      rom: { id: 7, fs_name: 'Game.m3u' } as RommRom,
+      romPath,
+      system: 'psx',
+      emulator
+    })
+    assert.equal(readFileSync(seen, 'utf8'), original)
+    assert.ok(lstatSync(path).isSymbolicLink())
+    assert.equal(readFileSync(m.ini, 'utf8'), original)
+  } finally {
+    delete process.env.GALLEON_HOME
+    rmSync(m.root, { recursive: true, force: true })
+  }
+})
+
+test('only the active DuckStation profile skips exit confirmation, and only during play', async () => {
+  const before = process.env
+  process.env = { ...before }
+  const m = made()
+  try {
+    process.env.HOME = m.root
+    const config = join(m.root, 'config')
+    const local = join(m.root, '.local', 'share')
+    const data = join(m.root, 'other-data')
+    process.env.XDG_DATA_HOME = data
+    const image = join(m.root, 'DuckStation.AppImage')
+    writeFileSync(image, '')
+    for (const [kind, xdg, folder] of [
+      ['appimage', undefined, local],
+      ['appimage', config, config],
+      ['appimage', 'relative', local],
+      ['flatpak', undefined, config],
+      ['appimage', undefined, null]
+    ] as const) {
+      if (xdg) process.env.XDG_CONFIG_HOME = xdg
+      else delete process.env.XDG_CONFIG_HOME
+      if (!folder) writeFileSync(join(m.root, 'portable.txt'), '')
+      const player = '[Main]\nConfirmPowerOff = true\nLanguage = en\n'
+      const file = (base: string) => join(base, 'duckstation', 'settings.ini')
+      for (const base of [config, local, data]) {
+        mkdirSync(join(base, 'duckstation'), { recursive: true })
+        writeFileSync(file(base), player)
+      }
+      const seen = join(m.root, 'during')
+      // The child just snapshots all three files and exits immediately.
+      rmSync(seen, { force: true })
+      m.launcher.buildCommand = () => [
+        '/bin/sh',
+        '-c',
+        `cat "${file(config)}" "${file(local)}" "${file(data)}" > "${seen}"`
+      ]
+      await m.launcher.launch({
+        rom: { id: 7, fs_name: 'Game.m3u' } as RommRom,
+        romPath: join(m.root, 'Game.m3u'),
+        system: 'psx',
+        emulator: {
+          ...EMULATOR(m.root),
+          id: 'duckstation',
+          name: 'DuckStation',
+          install: { kind, ref: kind === 'flatpak' ? 'org.duckstation.DuckStation' : image },
+          configDir: config,
+          dataDir: data
+        }
+      })
+      const expected = [config, local, data].map((base) =>
+        base === folder ? player.replace('true', 'false') : player
+      )
+      assert.equal(readFileSync(seen, 'utf8'), expected.join(''))
+      for (const base of [config, local, data])
+        assert.equal(readFileSync(file(base), 'utf8'), player)
+    }
+  } finally {
+    process.env = before
+    rmSync(m.root, { recursive: true, force: true })
+  }
 })
 
 test('a launch stopped before its emulator started puts the settings back too', async () => {

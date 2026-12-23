@@ -869,13 +869,14 @@ describe("DuckStation's recipe", () => {
     ])
   })
 
-  test('finds BIOS files, memory cards and states in the sandbox and asks nothing on start', () => {
+  test('finds BIOS files, memory cards and states without prompting at startup or on SIGTERM', () => {
     const result = duckPlan()
     assert.equal(result.kind, 'run')
     if (result.kind !== 'run') return
     assert.deepEqual(settings(result.files, result.folders.root), {
       'Main/SetupWizardIncomplete': 'false',
       'Main/NoDesktopFile': 'true',
+      'Main/ConfirmPowerOff': 'false',
       'BIOS/SearchDirectory': result.folders.bios,
       'MemoryCards/Directory': result.folders.saves,
       'Folders/SaveStates': result.folders.states

@@ -295,6 +295,7 @@ test('a session ini lies under its base, never climbing out of it', () => {
         assert.ok(
           ini.base === 'config' ||
             ini.base === 'data' ||
+            ini.base === 'localShare' ||
             (ini.base === 'home' && ini.path.startsWith('.var/app/')),
           where
         )

@@ -265,6 +265,7 @@ export type {
   SandboxFolders,
   SandboxRecipe,
   SaveFileConventions,
+  SessionIniSpec,
   SessionSetting,
   SettingsEdit,
   SettingsFolder

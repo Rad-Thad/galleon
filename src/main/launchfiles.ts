@@ -1,8 +1,65 @@
+import { realpathSync } from 'node:fs'
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import type { LaunchFile } from '@config/emulators'
+import type {
+  EmulatorDescriptor,
+  EmulatorState,
+  LaunchFile,
+  LaunchFilesContext,
+  SessionSetting
+} from '@config/emulators'
+import { overlayMode, sessionIniPath } from './inioverlay.ts'
+import { fileSystemEnvironment } from './saveenv.ts'
+import { realHome } from './xdg.ts'
 import { rootPaths } from './root.ts'
 import { t } from './i18n.ts'
+/** Advertise an INI setting only when this launch can actually overlay its file. */
+export function launchSession(
+  descriptor:
+    Partial<Pick<EmulatorDescriptor, 'sessionSettings' | 'sessionIni'>> | null | undefined,
+  system: string,
+  variant: string | undefined,
+  player?: LaunchFilesContext['player']
+): { session: readonly SessionSetting[] | undefined; ini: string | null } {
+  const session = descriptor?.sessionSettings?.({ system, variant }, player)
+  const spec =
+    session?.length &&
+    descriptor?.sessionIni?.({ system, variant, configHomeSet: player?.configHomeSet })
+  if (!spec) return { session, ini: null }
+  const ini = player?.overlayPath?.(spec) ?? null
+  return { session: ini ? session : undefined, ini }
+}
+
+/** The game page and the launcher must agree about which settings will apply. */
+export function launchPlayer(
+  emulator: EmulatorState,
+  romPath: string
+): NonNullable<LaunchFilesContext['player']> {
+  const { install, configDir } = emulator
+  const home = realHome()
+  return {
+    home,
+    configDir,
+    env: fileSystemEnvironment(),
+    overlayPath(spec) {
+      const path = sessionIniPath(spec, emulator, home)
+      return path && overlayMode(path) !== null ? path : null
+    },
+    romPath,
+    install,
+    configHomeSet:
+      install?.kind === 'flatpak' || process.env.XDG_CONFIG_HOME?.startsWith('/') === true,
+    // Only a descriptor that checks for a portable install needs to resolve links.
+    get installTarget() {
+      if (!install?.ref.startsWith('/')) return null
+      try {
+        return realpathSync(install.ref)
+      } catch {
+        return null
+      }
+    }
+  }
+}
 
 /** The folder of RomMix's own an emulator's launch files live in. */
 export function launcherDir(emulatorId: string, root = rootPaths().config): string {

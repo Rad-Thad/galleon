@@ -2,9 +2,9 @@
   "psx": {
     "argv": ["/run/emulator", "-batch", "-fullscreen", "-nogui", "--", "/roms/psx/game.bin"],
     "launchFiles": [],
-    "session": [],
+    "session": [{ "section": "Main", "key": "ConfirmPowerOff", "value": "false" }],
     "sessionIni": {
-      "base": "data",
+      "base": "localShare",
       "path": "duckstation/settings.ini"
     },
     "settingsEdits": []

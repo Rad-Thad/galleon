@@ -13,10 +13,10 @@ import { installCore, missingCore } from './cores.ts'
 import { complaint, readExit, stageFor, type ExitReport } from './emulatorexit.ts'
 import { processStart } from './emulatorsession.ts'
 import { extrasRoot, placeGameExtras } from './gameextras.ts'
-import { launcherDir, writeLaunchFiles } from './launchfiles.ts'
+import { launcherDir, launchPlayer, launchSession, writeLaunchFiles } from './launchfiles.ts'
 import { outputLines } from './outputlines.ts'
 import { applySettingsEdits, settingsBackups } from './settingsedits.ts'
-import { applyOverlay, overlayJournal, restoreOverlay, sessionIniPath } from './inioverlay.ts'
+import { applyOverlay, overlayJournal, restoreOverlay } from './inioverlay.ts'
 import { clearLaunchLog, readLaunchProblems } from './launchlog.ts'
 import {
   execPrefix,
@@ -25,7 +25,6 @@ import {
   signalProcessGroup,
   stopFlatpakApp
 } from './host.ts'
-import { fileSystemEnvironment } from './saveenv.ts'
 import { realHome } from './xdg.ts'
 import { log } from './log.ts'
 import { PlayReporter } from './playtime.ts'
@@ -856,18 +855,14 @@ export class Launcher {
     romPath: string
   ): Promise<readonly SessionSetting[]> {
     const descriptor = emulatorById(emulator.id)
-    const session = descriptor?.sessionSettings?.({ system, variant })
+    const player = launchPlayer(emulator, romPath)
+    const { session, ini } = launchSession(descriptor, system, variant, player)
     const context: LaunchFilesContext = {
       system,
       variant,
       session,
       launcherDir: launcherDir(emulator.id),
-      player: {
-        home: realHome(),
-        configDir: emulator.configDir,
-        env: fileSystemEnvironment(),
-        romPath
-      },
+      player,
       sdlControllerConfig: process.env.SDL_GAMECONTROLLERCONFIG,
       padNames: descriptor?.padNamesFromOutput ? this.store.padNames(emulator.id) : [],
       // Read only for an emulator that keeps a file per pad.
@@ -887,8 +882,6 @@ export class Launcher {
     // Also with nothing to set, or no file for this launch, so what an
     // earlier session left is put back before this one starts.
     if (descriptor?.sessionIni) {
-      const spec = descriptor.sessionIni({ system, variant })
-      const ini = spec ? sessionIniPath(spec, emulator, realHome()) : null
       await applyOverlay(
         overlayJournal(emulator.id),
         ini
