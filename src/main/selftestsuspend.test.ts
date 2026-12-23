@@ -405,6 +405,7 @@ describe('focus.suspend behind the Steam target', () => {
     shown: number | null
     countState: FocusState
     nextPollState?: FocusState
+    pollShown?: (at: number) => number | null
     uncovered?: boolean
     focusedAfter: number | null
     ended: AbortController
@@ -439,13 +440,21 @@ describe('focus.suspend behind the Steam target', () => {
       clock: { at: 0 }
     }
     let poll: SleepWatchDeps['onPoll']
+    const observe = (state: FocusState): void => {
+      f.onState?.(state)
+      const shownApp = f.pollShown ? f.pollShown(f.clock.at) : f.shown
+      poll?.(
+        f.focused === null ? null : { focusedApp: f.focused, shownApp, ownApps: f.ownApps },
+        state
+      )
+    }
     const half = targetHalf({
       watch: (onState, onPoll) => {
         poll = onPoll
         f.log.push('watch')
         // What the real watch reports when the count starts.
         f.onState = onState ?? null
-        f.onState?.(f.countState)
+        observe(f.countState)
         return () => f.log.push('unwatch')
       },
       page: {
@@ -492,18 +501,7 @@ describe('focus.suspend behind the Steam target', () => {
             f.endedAt = f.clock.at
             f.ended.abort()
           } else if (f.clock.at > SETTLE_MS && f.clock.at % FOCUS_POLL_MS === 0) {
-            const state = f.nextPollState ?? f.countState
-            f.onState?.(state)
-            poll?.(
-              f.focused === null
-                ? null
-                : {
-                    focusedApp: f.focused,
-                    shownApp: f.shown,
-                    ownApps: f.ownApps
-                  },
-              state
-            )
+            observe(f.nextPollState ?? f.countState)
           }
         } else if (
           f.focusedAfter !== null &&
@@ -590,6 +588,33 @@ describe('focus.suspend behind the Steam target', () => {
       assert.equal(result.result, 'fail', JSON.stringify(result))
       assert.equal(result.reason, reason)
     }
+  })
+
+  test('losing the target for even one watch poll invalidates the count without a wake', async () => {
+    for (const shown of [STEAM_UI_APP, null]) {
+      const f = targetFake()
+      f.focused = STEAM_UI_APP
+      f.shown = TARGET
+      f.pollShown = (at) => (at === 4 * FOCUS_POLL_MS ? shown : TARGET)
+      const result = await measure(f)
+      assert.equal(result.result, 'skip')
+      assert.equal(result.reason, 'target.not-in-front')
+    }
+  })
+
+  test('Steam input and an unreadable graphics snapshot cannot indict a visible page', async () => {
+    const f = targetFake()
+    f.focused = STEAM_UI_APP
+    f.shown = null
+    f.pollShown = () => OWN
+    f.countState = 'overlay'
+    f.away = { frames: 1 }
+    assert.equal((await measure(f)).reason, 'target.not-in-front')
+    const menu = targetFake()
+    menu.focused = STEAM_UI_APP
+    menu.shown = STEAM_UI_APP
+    menu.away = { frames: 1 }
+    assert.equal((await measure(menu)).reason, 'target.frames-while-away')
   })
 
   test('anything but Galleon named in front counts as the target having the screen', async () => {

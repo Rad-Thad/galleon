@@ -414,13 +414,20 @@ export function targetHalf(deps: TargetDeps): {
   let before: CheckResult['metrics'] = {}
   let shownElsewhere = false
   let overlayBefore = false
-  const snapshot = async (): Promise<FocusSample> => {
-    const reading = await deps.focused().catch(() => null)
+  const sample = (reading: Awaited<ReturnType<FocusedAppReader>>): FocusSample => {
     const focused = nameFocused(reading?.focusedApp ?? null, deps.ownApps, deps.targetApp)
     const gfx = nameFocused(reading?.shownApp ?? null, deps.ownApps, deps.targetApp)
     const overlay =
       reading !== null && gamescopeState({ ...reading, ownApps: deps.ownApps }) === 'overlay'
     return { focused, gfx, overlay }
+  }
+  const snapshot = async () => sample(await deps.focused().catch(() => null))
+  // Steam's own menu covers Galleon but is not evidence that the target
+  // did. An unreadable display under Steam proves neither.
+  const coverage = ({ focused, gfx }: FocusSample) => {
+    const shown = focused === 'steam' ? gfx : focused
+    if (shown === 'target' || shown === 'other') return 'target'
+    return shown === 'steam' ? 'menu' : 'unconfirmed'
   }
   // A visible page under Steam's overlay still does not have its input back.
   const returned = async () => {
@@ -459,29 +466,42 @@ export function targetHalf(deps: TargetDeps): {
       // The watch starts awake, as the page does.
       const watched: { state: FocusState } = { state: 'foreground' }
       let seen!: FocusSample
+      let last = sample(null)
+      let counting = false
+      let polls = 0
+      let startedCovered = false
+      let stayedCovered = true
+      let stayedOnTarget = true
       let asleepUnderOverlay = false
       const stopWatch = deps.watch(
         (state) => {
           watched.state = state
         },
         (signal, state) => {
-          // The count may start between polls. Only the watch's own reading
-          // can prove that it put a visible launcher to sleep.
-          if (
-            seen?.overlay &&
-            !ended.aborted &&
-            state === 'background' &&
-            signal &&
-            gamescopeState(signal) === 'overlay'
-          )
-            asleepUnderOverlay = true
+          last = sample(signal)
+          if (!counting || ended.aborted) return
+          polls++
+          const shown = coverage(last)
+          stayedOnTarget &&= shown === 'target'
+          stayedCovered &&= shown !== 'unconfirmed'
+          if (last.overlay && state === 'background') asleepUnderOverlay = true
         }
       )
       try {
         const away = await countAway(deps.page, ended, now, sleep, async () => {
           seen = await snapshot()
+          // Corroborate the opening snapshot with the watch, then require
+          // every poll in the interval, even when the state never changes.
+          startedCovered = coverage(seen) !== 'unconfirmed' && coverage(last) !== 'unconfirmed'
+          stayedOnTarget = coverage(seen) === 'target' && coverage(last) === 'target'
+          counting = true
         })
-        const { focused, gfx, overlay } = seen
+        counting = false
+        const { focused, gfx } = seen
+        const inFront = polls > 0 && stayedOnTarget && !away.uncovered
+        // A wake freezes the counts before callbacks can resume. A leak
+        // from the preceding covered interval must still fail.
+        const covered = startedCovered && ((polls > 0 && stayedCovered) || away.uncovered)
         // The count is over; the target may still be up. The redraw is timed
         // from its end, as a player's return is.
         while (!ended.aborted) await sleep(POLL_MS)
@@ -500,17 +520,20 @@ export function targetHalf(deps: TargetDeps): {
         const judged = judge(
           away,
           back,
-          { focusedBefore, ...before, focused, gfx, focusedAfter, gfxAfter, returnMs, wakeMs },
+          {
+            focusedBefore,
+            ...before,
+            focused,
+            gfx,
+            polls,
+            focusedAfter,
+            gfxAfter,
+            returnMs,
+            wakeMs
+          },
           'gone-early',
           returnMs !== null
         )
-        // A Steam menu alone is no proof of a target. When it covers the
-        // launcher, callbacks should still have stopped behind it.
-        const inFront =
-          focused === 'target' ||
-          focused === 'other' ||
-          (focused === 'steam' && (gfx === 'target' || gfx === 'other'))
-        const covered = inFront || (focused === 'steam' && !overlay)
         const failedBack = backVerdict(back)
         // Without an app id of its own the watch never asks gamescope, and
         // nothing in front leaves it to the window's own focus.
@@ -522,7 +545,7 @@ export function targetHalf(deps: TargetDeps): {
           measured = { ...judged, result: 'fail', reason: 'asleep-in-front' }
         } else if (covered && judged.result === 'fail') {
           measured = judged
-        } else if ((!inFront || away.uncovered) && failedBack?.result === 'fail') {
+        } else if (!inFront && failedBack?.result === 'fail') {
           measured = { ...judged, ...failedBack }
         } else if (namedOther) {
           measured = { ...judged, result: 'skip', reason: 'not-in-front-before' }
