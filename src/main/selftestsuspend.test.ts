@@ -12,6 +12,7 @@ import {
   COUNT_SCRIPT,
   FOCUS_SUSPEND_CHECK,
   REDRAW_MS,
+  SETTLE_MS,
   focusSuspendScenario,
   frameOf,
   nameFocused,
@@ -22,7 +23,8 @@ import {
   type Frame,
   type SuspendDeps
 } from './selftestsuspend.ts'
-import { STEAM_UI_APP, type FocusFacts } from './focusstate.ts'
+import { FOCUS_POLL_MS, STEAM_UI_APP, type FocusFacts } from './focusstate.ts'
+import type { SleepWatchDeps } from './sleepwatch.ts'
 
 function pass(id: string): CheckResult {
   return { id, result: 'pass', metrics: {}, thresholds: {}, reason: null, evidence: [] }
@@ -364,6 +366,7 @@ describe('focus.suspend behind the Steam target', () => {
     focused: number | null
     shown: number | null
     countState: FocusState
+    nextPollState?: FocusState
     focusedAfter: number | null
     ended: AbortController
     /** Ticks of the fake clock until the target ends. */
@@ -396,8 +399,10 @@ describe('focus.suspend behind the Steam target', () => {
       holdMs: 10_000,
       clock: { at: 0 }
     }
+    let poll: SleepWatchDeps['onPoll']
     const half = targetHalf({
-      watch: (onState) => {
+      watch: (onState, onPoll) => {
+        poll = onPoll
         f.log.push('watch')
         // What the real watch reports when the count starts.
         f.onState = onState ?? null
@@ -447,6 +452,19 @@ describe('focus.suspend behind the Steam target', () => {
           if (f.clock.at >= f.holdMs) {
             f.endedAt = f.clock.at
             f.ended.abort()
+          } else if (f.clock.at > SETTLE_MS && f.clock.at % FOCUS_POLL_MS === 0) {
+            const state = f.nextPollState ?? f.countState
+            f.onState?.(state)
+            poll?.(
+              f.focused === null
+                ? null
+                : {
+                    focusedApp: f.focused,
+                    shownApp: f.shown,
+                    ownApps: f.ownApps
+                  },
+              state
+            )
           }
         } else if (
           f.focusedAfter !== null &&
@@ -654,6 +672,25 @@ describe('focus.suspend behind the Steam target', () => {
     covered.shown = TARGET
     covered.away = { frames: 1 }
     assert.equal((await measure(covered)).reason, 'target.frames-while-away')
+  })
+
+  test('Steam exposes Galleon between polls, before the watch wakes it', async () => {
+    const f = targetFake()
+    f.focused = STEAM_UI_APP
+    f.shown = OWN
+    f.nextPollState = 'overlay'
+    f.away = { frames: 1 }
+    const result = await measure(f)
+    assert.equal(result.result, 'skip')
+    assert.equal(result.reason, 'target.not-in-front')
+  })
+
+  test('a split reading after the target exited is not an asleep verdict', async () => {
+    const f = targetFake()
+    f.holdMs = SETTLE_MS - 500
+    f.focusedAfter = STEAM_UI_APP
+    f.shown = OWN
+    assert.equal((await measure(f)).reason, 'target.gone-early')
   })
 
   test('skips not-in-front-before when gamescope showed another app before the launch', async () => {

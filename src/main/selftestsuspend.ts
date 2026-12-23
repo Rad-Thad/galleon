@@ -12,6 +12,7 @@ import { CAPTURE_MS, within } from './selftestchildstate.ts'
 import { log } from './log.ts'
 import { SKIP, type CheckResult, type Scenario } from './selftest.ts'
 import type { ShownCycle } from './selftestnowindow.ts'
+import type { SleepWatchDeps } from './sleepwatch.ts'
 
 /**
  * `focus.suspend`: while something else has the screen, Galleon's renderer
@@ -357,7 +358,7 @@ export function namedFacts(
 }
 
 export interface TargetDeps {
-  watch: SuspendDeps['watch']
+  watch: (onState?: SleepWatchDeps['onState'], onPoll?: SleepWatchDeps['onPoll']) => () => void
   page: SuspendPage
   /** What gamescope names in front; null when it cannot be asked. */
   focused: FocusedAppReader
@@ -454,15 +455,28 @@ export function targetHalf(deps: TargetDeps): {
       }
       // The watch starts awake, as the page does.
       const watched: { state: FocusState } = { state: 'foreground' }
-      const stopWatch = deps.watch((state) => {
-        watched.state = state
-      })
+      let seen!: FocusSample
+      let asleepUnderOverlay = false
+      const stopWatch = deps.watch(
+        (state) => {
+          watched.state = state
+        },
+        (signal, state) => {
+          // The count may start between polls. Only the watch's own reading
+          // can prove that it put a visible launcher to sleep.
+          if (
+            seen?.overlay &&
+            !ended.aborted &&
+            state === 'background' &&
+            signal &&
+            gamescopeState(signal) === 'overlay'
+          )
+            asleepUnderOverlay = true
+        }
+      )
       try {
-        let seen!: FocusSample
-        let asleepUnderOverlay = false
         const away = await countAway(deps.page, ended, now, sleep, async () => {
           seen = await snapshot()
-          asleepUnderOverlay = seen.overlay && watched.state === 'background'
         })
         const { focused, gfx, overlay } = seen
         // The count is over; the target may still be up. The redraw is timed
@@ -501,7 +515,7 @@ export function targetHalf(deps: TargetDeps): {
           !overlayBefore &&
           deps.ownApps.length > 0 &&
           (focusedBefore === 'other' || focusedBefore === 'target' || focusedBefore === 'steam')
-        if (asleepUnderOverlay || (namedOther && !shownElsewhere)) {
+        if ((!away.cut && asleepUnderOverlay) || (namedOther && !shownElsewhere)) {
           measured = { ...judged, result: 'fail', reason: 'asleep-in-front' }
         } else if (judged.result === 'fail' && (covered || (namedOther && !overlay))) {
           measured = judged

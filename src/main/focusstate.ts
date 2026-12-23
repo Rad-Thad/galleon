@@ -214,6 +214,8 @@ export class FocusWatch {
       ownApps: readonly number[]
       reader: { read: FocusedAppReader; unavailable: () => boolean } | null
       pollMs?: number
+      /** The reading and the decision it produced, even if the state stayed the same. */
+      onPoll?: (signal: GamescopeSignal | null, state: FocusState) => void
     }
   ) {}
 
@@ -254,6 +256,7 @@ export class FocusWatch {
     if (this.stopped) return
     this.gamescope = reading && { ...reading, ownApps }
     this.settle()
+    this.deps.onPoll?.(this.gamescope, this.current)
     if (reader.unavailable()) return
     this.timer = setTimeout(() => void this.poll(), this.deps.pollMs ?? FOCUS_POLL_MS)
     // Housekeeping: it must never be the reason a quit waits.

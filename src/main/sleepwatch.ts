@@ -1,5 +1,5 @@
 import type { FocusState, RunningState } from '@shared/api'
-import { FocusWatch, type FocusedAppReader } from './focusstate.ts'
+import { FocusWatch, type FocusedAppReader, type GamescopeSignal } from './focusstate.ts'
 import { log } from './log.ts'
 
 /**
@@ -37,6 +37,8 @@ export interface SleepWatchDeps {
   onRunning: (listener: (state: RunningState) => void) => () => void
   /** Told each state the page is sent, for a check that times the wake. */
   onState?: (state: FocusState) => void
+  /** Used by the suspend probe to compare the decision with that poll's input. */
+  onPoll?: (signal: GamescopeSignal | null, state: FocusState) => void
   pollMs?: number
 }
 
@@ -52,6 +54,7 @@ export function watchSleep(window: SleepWindow, deps: SleepWatchDeps): () => voi
   const watch = new FocusWatch(send, {
     ownApps: deps.ownApps,
     reader: deps.reader,
+    onPoll: deps.onPoll,
     pollMs: deps.pollMs
   })
   const visible = (): boolean => window.isVisible() && !window.isMinimized()

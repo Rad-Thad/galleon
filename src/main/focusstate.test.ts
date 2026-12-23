@@ -275,10 +275,12 @@ describe('the watch', () => {
   test('follows gamescope while it answers, and says each change once', async () => {
     const answers = [GAME, GAME, OWN, OWN, GAME]
     let unavailable = false
+    const polls: [number | undefined, FocusState][] = []
     const seen: FocusState[] = []
     const watch = new FocusWatch((state) => seen.push(state), {
       ownApps: [OWN],
       pollMs: 1,
+      onPoll: (signal, state) => polls.push([signal?.focusedApp, state]),
       reader: {
         read: async () => {
           if (answers.length === 0) unavailable = true
@@ -296,6 +298,14 @@ describe('the watch', () => {
     assert.equal(unavailable, true, 'it asked until the reader gave up')
     // The last answer was none, so the window, still focused, decides.
     assert.deepEqual(seen, ['background', 'foreground', 'background', 'foreground'])
+    assert.deepEqual(polls, [
+      [GAME, 'background'],
+      [GAME, 'background'],
+      [OWN, 'foreground'],
+      [OWN, 'foreground'],
+      [GAME, 'background'],
+      [undefined, 'foreground']
+    ])
     watch.stop()
   })
 

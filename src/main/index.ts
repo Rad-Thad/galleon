@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { BrowserWindow, app, powerMonitor, protocol, safeStorage, screen } from 'electron'
-import type { FocusState } from '@shared/api'
 import {
   gamescopeReader,
   ownSteamApps,
@@ -68,7 +67,7 @@ import {
 } from './selfteststeam.ts'
 import { watchInput } from './selftestinput.ts'
 import { takeScreenshots } from './selftestshots.ts'
-import { suspendPage, targetHalf } from './selftestsuspend.ts'
+import { suspendPage, targetHalf, type TargetDeps } from './selftestsuspend.ts'
 import {
   GRID_CHECK,
   askForProfile,
@@ -267,11 +266,12 @@ if (process.argv.includes(ADD_TO_STEAM_FLAG)) {
       // harness, not this app, decides what the run may touch.
       // Galleon's sleep (`watchSleep`) for `focus.suspend` alone: a self-test
       // run otherwise keeps it off.
-      const sleepForCheck = (onState?: (state: FocusState) => void): (() => void) => {
+      const sleepForCheck: TargetDeps['watch'] = (onState, onPoll) => {
         const stopSleep = watchSleep(window, {
           ownApps: ownSteamApps(),
           reader: gamescopeReader(),
           onRunning: (listener) => rommix.onRunning(listener),
+          onPoll,
           onState
         })
         return () => {
