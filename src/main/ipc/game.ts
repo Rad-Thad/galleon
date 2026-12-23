@@ -4,7 +4,7 @@ import type { LaunchChoice, LaunchResult, RommRom } from '@shared/types'
 import type { RomMixApp } from '../app.ts'
 import { i18n, t } from '../i18n.ts'
 import { log } from '../log.ts'
-import { launchPlayer } from '../launchfiles.ts'
+import { launchPlayer, launchSession } from '../launchfiles.ts'
 import { RommError } from '../romm/index.ts'
 import { shouldRefreshAchievements } from '../retroachievements.ts'
 import { launchContext, launcherKey, launchOptions, romFor } from '../gamecontext.ts'
@@ -17,12 +17,15 @@ import type { Handle } from './handler.ts'
  * crosses IPC as plain data.
  */
 export function appliedSettings(
-  descriptor: Pick<EmulatorDescriptor, 'sessionSettings' | 'sessionHeldBack'> | null | undefined,
+  descriptor:
+    | Partial<Pick<EmulatorDescriptor, 'sessionSettings' | 'sessionHeldBack' | 'sessionIni'>>
+    | null
+    | undefined,
   system: string,
   variant: string | undefined,
   player?: LaunchFilesContext['player']
 ): LaunchChoice['applied'] {
-  const settings = descriptor?.sessionSettings?.({ system, variant }, player) ?? []
+  const { session: settings = [] } = launchSession(descriptor, system, variant, player)
   // What the player's own install would have the launch leave out is not
   // applied, so the page does not list it.
   const held =

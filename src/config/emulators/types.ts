@@ -342,7 +342,7 @@ export type LaunchFilesContext = Pick<
     readonly installTarget?: string | null
     configHomeSet?: boolean
     /** Only ordinary, unlinked files can be replaced for a session. */
-    canOverlay?: (path: string) => boolean
+    overlayPath?: (spec: SessionIniSpec) => string | null
   }
   /**
    * The SDL controller mappings Galleon's environment hands to the programs

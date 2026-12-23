@@ -13,10 +13,10 @@ import { installCore, missingCore } from './cores.ts'
 import { complaint, readExit, stageFor, type ExitReport } from './emulatorexit.ts'
 import { processStart } from './emulatorsession.ts'
 import { extrasRoot, placeGameExtras } from './gameextras.ts'
-import { launcherDir, launchPlayer, writeLaunchFiles } from './launchfiles.ts'
+import { launcherDir, launchPlayer, launchSession, writeLaunchFiles } from './launchfiles.ts'
 import { outputLines } from './outputlines.ts'
 import { applySettingsEdits, settingsBackups } from './settingsedits.ts'
-import { applyOverlay, overlayJournal, restoreOverlay, sessionIniPath } from './inioverlay.ts'
+import { applyOverlay, overlayJournal, restoreOverlay } from './inioverlay.ts'
 import { clearLaunchLog, readLaunchProblems } from './launchlog.ts'
 import {
   execPrefix,
@@ -856,7 +856,7 @@ export class Launcher {
   ): Promise<readonly SessionSetting[]> {
     const descriptor = emulatorById(emulator.id)
     const player = launchPlayer(emulator, romPath)
-    const session = descriptor?.sessionSettings?.({ system, variant }, player)
+    const { session, ini } = launchSession(descriptor, system, variant, player)
     const context: LaunchFilesContext = {
       system,
       variant,
@@ -882,12 +882,6 @@ export class Launcher {
     // Also with nothing to set, or no file for this launch, so what an
     // earlier session left is put back before this one starts.
     if (descriptor?.sessionIni) {
-      const spec = descriptor.sessionIni({
-        system,
-        variant,
-        configHomeSet: player.configHomeSet
-      })
-      const ini = spec && session?.length ? sessionIniPath(spec, emulator, player.home) : null
       await applyOverlay(
         overlayJournal(emulator.id),
         ini

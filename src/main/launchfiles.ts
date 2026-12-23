@@ -1,12 +1,34 @@
 import { realpathSync } from 'node:fs'
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import type { EmulatorState, LaunchFile, LaunchFilesContext } from '@config/emulators'
-import { overlayMode } from './inioverlay.ts'
+import type {
+  EmulatorDescriptor,
+  EmulatorState,
+  LaunchFile,
+  LaunchFilesContext,
+  SessionSetting
+} from '@config/emulators'
+import { overlayMode, sessionIniPath } from './inioverlay.ts'
 import { fileSystemEnvironment } from './saveenv.ts'
 import { realHome } from './xdg.ts'
 import { rootPaths } from './root.ts'
 import { t } from './i18n.ts'
+/** Advertise an INI setting only when this launch can actually overlay its file. */
+export function launchSession(
+  descriptor:
+    Partial<Pick<EmulatorDescriptor, 'sessionSettings' | 'sessionIni'>> | null | undefined,
+  system: string,
+  variant: string | undefined,
+  player?: LaunchFilesContext['player']
+): { session: readonly SessionSetting[] | undefined; ini: string | null } {
+  const session = descriptor?.sessionSettings?.({ system, variant }, player)
+  const spec =
+    session?.length &&
+    descriptor?.sessionIni?.({ system, variant, configHomeSet: player?.configHomeSet })
+  if (!spec) return { session, ini: null }
+  const ini = player?.overlayPath?.(spec) ?? null
+  return { session: ini ? session : undefined, ini }
+}
 
 /** The game page and the launcher must agree about which settings will apply. */
 export function launchPlayer(
@@ -14,11 +36,15 @@ export function launchPlayer(
   romPath: string
 ): NonNullable<LaunchFilesContext['player']> {
   const { install, configDir } = emulator
+  const home = realHome()
   return {
-    home: realHome(),
+    home,
     configDir,
     env: fileSystemEnvironment(),
-    canOverlay: (path) => overlayMode(path) !== null,
+    overlayPath(spec) {
+      const path = sessionIniPath(spec, emulator, home)
+      return path && overlayMode(path) !== null ? path : null
+    },
     romPath,
     install,
     configHomeSet:
