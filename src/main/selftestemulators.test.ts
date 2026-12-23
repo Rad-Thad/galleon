@@ -371,7 +371,7 @@ describe('focus.no-new-window among the emulator scenarios', () => {
     const shown: boolean[] = []
     h.deps.cycle = async (emulator, _plan, _state, _signal, _expectSave, whileShown) => {
       shown.push(whileShown !== undefined)
-      await whileShown?.(new AbortController().signal)
+      await whileShown?.(new AbortController().signal, 4242)
       return [pass(`launch.${emulator}`), pass(`exit.${emulator}`)]
     }
     const checks = ['launch.retroarch', NO_NEW_WINDOW_CHECK]
@@ -399,7 +399,7 @@ describe('focus.suspend among the emulator scenarios', () => {
     const shown: boolean[] = []
     h.deps.cycle = async (emulator, _plan, _state, _signal, _expectSave, whileShown) => {
       shown.push(whileShown !== undefined)
-      await whileShown?.(new AbortController().signal)
+      await whileShown?.(new AbortController().signal, 4242)
       return [pass(`launch.${emulator}`), pass(`exit.${emulator}`)]
     }
     const checks = ['launch.retroarch', FOCUS_SUSPEND_CHECK]

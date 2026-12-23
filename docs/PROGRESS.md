@@ -9436,3 +9436,11 @@ Lines the tooling reads (exact forms):
 - Previous unit: #934 merged at e109152e947e970e5adec1b5d919a52da4d6f25f. Evaluator: PASS after correcting the focus result. CI: x64 9:33, arm64 1:10. Both [branch Nightly suites](https://github.com/Rad-Thad/galleon/actions/runs/51366295102) passed, including the online link check. No new device results at intake.
 - M3-03 (#574): `c218568@deck` showed Galleon with Steam holding input. The watch put the visible launcher to sleep. Check the displayed app when Steam holds input: keep drawing if it is Galleon, but leave the pad to Steam. An emulator Galleon started still puts the launcher to sleep.
 - READY-FOR-DEVICE M3-03. The Steam target must cover the launcher and input must return before its half can pass. Check `target.gfx` and `target.gfxAfter` when Steam holds input. The previous run did not record those readings. `passes` stays false.
+
+## 2026-12-23 17:01 UTC session local-20261223T150941Z-f2a8df (interactive)
+
+- Previous unit: #935 merged at cf7e1e62cdeea72607c59a42941ecf31d3214d7f. Evaluator: PASS after correcting how the probe times and confirms coverage. CI: x64 7:49, arm64 1:36.
+- DEVICE-RESULTS e109152e947e970e5adec1b5d919a52da4d6f25f@deck complete
+- Both safety checks and both grid profiles passed. No regressions, new reports or feature flips. Before #935, `focus.suspend` skipped (`target.not-in-front-before`, Steam shown). Cold start failed at 5570 ms. Argosy shapes were unreadable. DuckStation still lacked a Flatpak sandbox recipe. The nightly installer passed a separate throw-away HOME check on the Deck; the bridge did not record `install.script`, so it does not count for Gate 1.
+- M6-08 (#639): with the signed PCSX ReARMed core installed, the playlist opened in 525 ms but failed `no-disc-logged`. The sandbox has its own loopback. In a separate offscreen Deck run, sending through the launched Flatpak's pid changed disc 1 to disc 2, with the tray line `[Disc] Setting disc in tray: 2/2`. Keep the private network and read that wording as well as `[Disc]:`.
+- READY-FOR-DEVICE M6-08. A fresh line naming disc 2 in the bridge run is still required.
