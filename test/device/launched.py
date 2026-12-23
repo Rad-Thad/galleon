@@ -10,9 +10,10 @@ the boot id and the process's start time; `stop` signals a recorded pid only
 while both still match.
 
 `run` is where launch.sh hands over: it starts the app, records it, passes a
-stop on to it alone, and writes the app's exit. A shell cannot do the last
-part reliably: a trapped signal interrupts its `wait`, and a shell that reaps
-the app meanwhile may no longer report the app's status, leaving only the
+stop on to it alone, reaps leftover helpers and writes the app's exit.
+A shell cannot do the last part reliably: a trapped signal interrupts its
+`wait`, and a shell that reaps the app meanwhile may no longer report the
+app's status, leaving only the
 stop's own.
 
   launched.py record --state DIR --name NAME --pid PID
@@ -21,6 +22,7 @@ stop's own.
 """
 
 import argparse
+import ctypes
 import os
 import signal
 import subprocess
@@ -35,6 +37,9 @@ NAMES = ("app", "launch")
 STOP_WAIT_SECONDS = 10
 POLL_SECONDS = 0.2
 BOOT_ID = "/proc/sys/kernel/random/boot_id"
+CHILDREN = "/proc/thread-self/children"
+PR_SET_CHILD_SUBREAPER = 36
+HELPER_GRACE = 1
 
 
 def _read(path):
@@ -92,6 +97,46 @@ def _write(path, text):
     os.replace(tmp, path)
 
 
+def _adopt_helpers():
+    # Steam's own reaper otherwise inherits detached Electron processes and
+    # refuses to start the shortcut again. Only the shortcut uses this flag.
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+    with open(CHILDREN, encoding="ascii") as handle:
+        handle.read()
+
+
+def _reap_helpers():
+    # Only this single-threaded launcher waits for its children. A listed
+    # pid cannot be reused before our next waitpid, even if the child exits.
+    # Revisit the list as each orphan's children become ours in turn.
+    term_at = time.monotonic() + POLL_SECONDS
+    sent = set()
+    while True:
+        try:
+            pid, _ = os.waitpid(-1, os.WNOHANG)
+        except ChildProcessError:
+            return
+        if pid:
+            sent.discard(pid)
+            continue
+        now = time.monotonic()
+        if now >= term_at:
+            force = now >= term_at + HELPER_GRACE
+            with open(CHILDREN, encoding="ascii") as handle:
+                children = handle.read().split()
+            for pid in map(int, children):
+                if force or pid not in sent:
+                    try:
+                        os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)
+                    except ProcessLookupError:
+                        pass
+                    sent.add(pid)
+        time.sleep(0.05)
+
+
 def run(state, argv):
     """Start `argv` as the app and wait for it; its exit as a shell gives it."""
     app = None
@@ -132,6 +177,7 @@ def run(state, argv):
     signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
     code = app.wait()
     reaped = True
+    _reap_helpers()
     code = 128 - code if code < 0 else code
     _write(os.path.join(state, "exit"), f"{code}\n")
     return code
@@ -148,16 +194,26 @@ def _gone_by(state, deadline):
 def stop(state, wait=STOP_WAIT_SECONDS):
     if not os.path.isdir(state) or os.path.islink(state):
         return 0
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        for name in NAMES:
+    killed = False
+    for sig, names, grace in (
+        (signal.SIGTERM, NAMES, wait),
+        # Keep the subreaper alive across a forced AppImage exit.
+        (signal.SIGKILL, ("app",), HELPER_GRACE + 2),
+        (signal.SIGKILL, ("launch",), wait),
+    ):
+        for name in names:
             pid = recorded(state, name)
             if pid is not None:
                 print(f"{name}: {sig.name} to {pid}", file=sys.stderr)
                 try:
                     os.kill(pid, sig)
+                    if sig == signal.SIGKILL:
+                        killed = True
                 except ProcessLookupError:
                     pass
-        if _gone_by(state, time.monotonic() + wait):
+        if _gone_by(state, time.monotonic() + grace):
+            if killed:
+                print("killed")
             return 0
     return 1
 
@@ -174,6 +230,7 @@ def main(argv=None):
     rn.add_argument("app", nargs=argparse.REMAINDER)
     stp = sub.add_parser("stop")
     stp.add_argument("--state", required=True)
+    stp.add_argument("--wait", type=int, default=STOP_WAIT_SECONDS)
     args = parser.parse_args(argv)
     if args.command == "record":
         return record(args.state, args.name, args.pid)
@@ -181,8 +238,9 @@ def main(argv=None):
         app = args.app[1:] if args.app[:1] == ["--"] else args.app
         if not app:
             parser.error("run needs the app to start")
+        _adopt_helpers()
         return run(args.state, app)
-    return stop(args.state)
+    return stop(args.state, wait=args.wait)
 
 
 if __name__ == "__main__":

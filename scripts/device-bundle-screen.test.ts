@@ -85,6 +85,47 @@ describe('device-bundle: screen, sound and start', () => {
     assert.ok(existsSync(release), 'the bridge was asked for the screen back')
   })
 
+  test('a shortcut without an app fails the run and cannot count as a dark-screen pass', () => {
+    const bundle = unpackLikeTheBridge(built())
+    // The shortcut has already marked its start when Linux refuses setup.
+    writeFileSync(
+      join(bundle, 'launched.py'),
+      'import sys\nif sys.argv[1] == "run": raise PermissionError\n'
+    )
+    const { run, results, testDir } = runHarness(bundle, SHA, true, {
+      GALLEON_FACTS_ROOT: drmRoot('Off').root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1'
+    })
+    assert.equal(run.status, 0, run.stderr)
+    assert.ok(existsSync(join(testDir, 'home/launch/started')))
+    assert.ok(!existsSync(join(testDir, 'home/launch/app.pid')))
+    const summary = JSON.parse(readFileSync(join(results, 'summary.json'), 'utf8'))
+    assert.equal(summary.checks[0].result, 'fail')
+    assert.equal(summary.checks[0].reason, 'the shortcut did not start the test app')
+    const check = screenCheck(results)
+    assert.deepEqual([check.result, check.reason], ['skip', 'app-not-started'])
+  })
+
+  test('a TV lit during the signal grace period still counts against the run', () => {
+    const { root, dpms } = drmRoot('Off')
+    const app = `#!/bin/sh
+trap 'trap "" TERM; echo On >"${dpms}"; sleep 2; exit 0' TERM
+while :; do sleep 0.05; done
+`
+    const { run, results } = runHarness(unpackLikeTheBridge(built()), SHA, app, {
+      DEVICE_TEST_BUDGET_SECONDS: '124',
+      GALLEON_STOP_WAIT_SECONDS: '3',
+      GALLEON_FACTS_ROOT: root,
+      GALLEON_DEVICE_PROFILE: 'deck',
+      GALLEON_SCREEN_DARK: '1'
+    })
+    assert.equal(run.status, 0, run.stderr)
+    const check = screenCheck(results)
+    assert.equal(check.result, 'fail')
+    assert.equal(check.reason, 'the screen was awake while the app ran')
+  })
+
   test('run.sh fails deck.screen-dark when the TV was on while the app ran, or never woke', () => {
     const bundle = unpackLikeTheBridge(built())
     const lit = drmRoot('On')

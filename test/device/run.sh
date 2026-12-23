@@ -539,9 +539,9 @@ fact_steamosctl() {
 
 # The start (PLAN.md section 5.3, steps 8 and 9): only this build, only with
 # both requests written and the sound off. Steam starts the shortcut, which
-# runs launch.sh; launch.sh marks the start and records the only pids this
-# run ever signals. Steam's own route goes first, and RunGame through the
-# debugger only when that has not marked a start. Tests shorten the waits.
+# runs launch.sh; launch.sh marks the start and records the app and
+# launcher for identity-checked stops. Steam's own route goes first, and
+# RunGame through the debugger only if that has not marked a start.
 START_WAIT_SECONDS=${GALLEON_START_WAIT_SECONDS:-60}
 STOP_WAIT_SECONDS=${GALLEON_STOP_WAIT_SECONDS:-30}
 LIBRARY_WAIT_SECONDS=${GALLEON_LIBRARY_WAIT_SECONDS:-60}
@@ -558,13 +558,14 @@ app_ran=
 app_note='not started'
 start_failed=
 stopped=
+stop_failed=
 marked_by() {
   until [ -e "$launched/started" ]; do
     [ "$(date +%s)" -lt "$1" ] || return 1
     sleep "$POLL_SECONDS"
   done
 }
-# A pid launch.sh wrote, digits only, so nothing else can be signalled.
+# Only used for a liveness check, never to send a stop.
 recorded() {
   pid=$(sed -n '1{/^[0-9][0-9]*$/p;}' "$launched/$1" 2>/dev/null)
   [ -n "$pid" ] && printf '%s' "$pid"
@@ -636,13 +637,16 @@ sample_screen() {
     on) screen_samples=$((screen_samples + 1)) ;;
   esac
 }
+watch_app() {
+  serve_profile
+  serve_prompt
+  sample_screen
+  sleep "$POLL_SECONDS"
+}
 gone_by() {
   until app_gone; do
     [ "$(date +%s)" -lt "$1" ] || return 1
-    serve_profile
-    serve_prompt
-    sample_screen
-    sleep "$POLL_SECONDS"
+    watch_app
   done
 }
 # The owner may have picked the device up since the first check. Nothing has
@@ -699,23 +703,29 @@ elif [ -n "$ready" ] &&
     start_failed=1
   fi
 fi
-# Past the wait the app is asked to stop, then launch.sh is signalled (it
-# passes the signal on to the app alone), then both recorded pids are killed.
+# Use the same identity checks and escalation order as --cleanup. The
+# launcher must outlive the AppImage to reap its detached helpers.
 stop_app() {
   : >"$handshake/stop" 2>>"$log"
   if gone_by $(($(date +%s) + STOP_WAIT_SECONDS)); then
     app_note='stopped when asked'
     return
   fi
-  if pid=$(recorded launch.pid); then kill -TERM "$pid" 2>>"$log"; fi
-  if gone_by $(($(date +%s) + STOP_WAIT_SECONDS)); then
-    app_note='stopped by a signal'
-    return
-  fi
-  for name in app.pid launch.pid; do
-    if pid=$(recorded "$name"); then kill -KILL "$pid" 2>>"$log"; fi
+  # Keep servicing the app and measuring the TV through its signal grace.
+  outcome="$RESULTS_DIR/.stop-result"
+  python3 "$here/launched.py" stop --state "$launched" --wait "$STOP_WAIT_SECONDS" >"$outcome" 2>>"$log" &
+  stopper=$!
+  while kill -0 "$stopper" 2>/dev/null && ! app_gone; do
+    watch_app
   done
-  app_note='killed'
+  if ! wait "$stopper"; then
+    app_note='could not stop'
+    stop_failed=1
+  else
+    app_note=$(cat "$outcome")
+    app_note=${app_note:-stopped by a signal}
+  fi
+  rm -f -- "$outcome"
 }
 if [ -n "$started_by" ]; then
   app_ran=1
@@ -734,6 +744,10 @@ if [ -n "$started_by" ]; then
   fi
   screen_watch=
 fi
+# The shortcut marks its start before the launcher can set up supervision.
+# Only a successful exec of the app produces an app pid.
+app_started=
+if [ -n "$started_by" ] && [ -s "$launched/app.pid" ]; then app_started=1; fi
 
 # The request is withdrawn before the sound comes back, so a start Steam
 # acts on late finds nothing to start. Making launch.sh's own start mark
@@ -784,7 +798,7 @@ if [ "${GALLEON_DEVICE_PROFILE:-}" = deck ] || [ "${GALLEON_SCREEN_DARK:-}" = 1 
   screen_percent=null
   screen_woken=null
   if [ "${GALLEON_SCREEN_DARK:-}" = 1 ]; then
-    if [ -z "$started_by" ]; then
+    if [ -z "$app_started" ]; then
       screen_reason='"app-not-started"'
     elif [ "$screen_samples" -eq 0 ]; then
       screen_reason='"no-external-screen"'
@@ -942,9 +956,15 @@ elif [ -z "$request_ok" ]; then
 elif [ -z "$muted" ]; then
   result=fail
   reason='"the sound could not be muted, so the app was not started"'
+elif [ -n "$stop_failed" ]; then
+  result=fail
+  reason='"the test app could not be stopped"'
 elif [ -n "$start_failed" ]; then
   result=fail
   reason='"neither route started the app"'
+elif [ -n "$started_by" ] && [ -z "$app_started" ]; then
+  result=fail
+  reason='"the shortcut did not start the test app"'
 elif [ -z "$request_gone" ]; then
   result=fail
   reason='"the launch or self-test request could not be removed"'
