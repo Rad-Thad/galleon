@@ -71,7 +71,7 @@ async function rig(afterNext: string | null, overrides: Partial<MultidiscDeps> =
     // The cycle as a shown emulator gives it: the work runs, and the cycle
     // waits for it.
     cycle: async (emulator, _plan, _state, _signal, _expectSave, whileShown) => {
-      await whileShown?.(new AbortController().signal)
+      await whileShown?.(new AbortController().signal, 4242)
       return [launched(emulator, 'pass'), launched(emulator, 'pass')]
     },
     send: (commands: EmulatorCommands, action) => sendAction(commands, action, { port, gapMs: 1 }),
@@ -135,6 +135,70 @@ test('the second disc logged after the command passes, with the variant asked fo
       system: 'psx',
       romPath: join(r.home, PLAYLIST),
       variant: 'pcsx_rearmed'
+    })
+  } finally {
+    r.close()
+  }
+})
+
+test('the Flatpak switches discs over its own loopback and reports the Deck’s tray line', async () => {
+  const r = await rig(null, fastClock())
+  try {
+    const [installed] = await r.deps.emulators()
+    const heard: string[][] = []
+    const checked = await run({
+      ...r.deps,
+      emulators: async () => [
+        { ...installed, install: { kind: 'flatpak', ref: 'org.libretro.RetroArch' } }
+      ],
+      send: (commands, action, options) =>
+        sendAction(commands, action, {
+          ...options,
+          gapMs: 0,
+          enter: async (args) => {
+            heard.push(args)
+            if (heard.length === 3)
+              appendFileSync(
+                r.logFile,
+                '[INFO] [Disc] Setting disc in tray: 2/2 - galleon-ps1-disc2\n'
+              )
+          }
+        })
+    })
+    assert.equal(checked.result, 'pass', checked.reason ?? '')
+    assert.equal(checked.metrics.disc, 2)
+    assert.deepEqual(
+      heard,
+      ['DISK_EJECT_TOGGLE', 'DISK_NEXT', 'DISK_EJECT_TOGGLE'].map((command) => [
+        'enter',
+        '4242',
+        '/app/bin/retroarch',
+        '--command',
+        `${command};127.0.0.1;55355`
+      ])
+    )
+  } finally {
+    r.close()
+  }
+})
+
+test('a missing core reports the file and whether the folder exists, without the home path', async () => {
+  const r = await rig(null)
+  try {
+    const checked = await run({
+      ...r.deps,
+      plan: () => ({
+        kind: 'skip',
+        reason: 'cannot-sandbox',
+        detail: 'needed-file-missing',
+        facts: { missingFile: 'pcsx_rearmed_libretro.so', folderFound: 1 }
+      })
+    })
+    assert.equal(checked.result, 'skip')
+    assert.deepEqual(checked.metrics, {
+      detail: 'needed-file-missing',
+      missingFile: 'pcsx_rearmed_libretro.so',
+      folderFound: 1
     })
   } finally {
     r.close()

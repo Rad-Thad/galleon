@@ -83,9 +83,10 @@ export interface LaunchDeps {
    * window is kept up until the task has settled, as well as for the
    * settle, up to `WHILE_SHOWN_MS`. Its signal is aborted when the stop is
    * asked, and what it found is the caller's to keep: the cycle's checks say
-   * nothing about it.
+   * nothing about it. The pid is the leader this cycle started, so a command
+   * can enter this Flatpak instance without looking it up by application id.
    */
-  whileShown?: (signal: AbortSignal) => Promise<unknown>
+  whileShown?: (signal: AbortSignal, pid: number) => Promise<unknown>
   /** Signals the group the cycle started, and nothing else. */
   signalGroup: (group: number, signal: NodeJS.Signals) => void
   /**
@@ -163,7 +164,7 @@ export async function launchCycle(
   const launch = await watchForWindow(started.pid, deps, signal, now, sleep, exit)
   const launchMs = now() - startedAt
   if (launch.sighting && !launch.early) {
-    const shown = runWhileShown(deps, signal)
+    const shown = runWhileShown(deps, signal, started.pid)
     // In steps, so the player's abort is still answered within a second.
     const settleUntil = now() + SETTLE_MS
     const shownUntil = settleUntil + WHILE_SHOWN_MS
@@ -248,7 +249,7 @@ interface Shown {
 }
 
 /** Starts `whileShown`, if any. Never throws; a task that fails has settled. */
-function runWhileShown(deps: LaunchDeps, signal: AbortSignal): Shown {
+function runWhileShown(deps: LaunchDeps, signal: AbortSignal, pid: number): Shown {
   const controller = new AbortController()
   const stop = (): void => controller.abort()
   signal.addEventListener('abort', stop, { once: true })
@@ -256,7 +257,7 @@ function runWhileShown(deps: LaunchDeps, signal: AbortSignal): Shown {
   if (deps.whileShown) {
     let task: Promise<unknown>
     try {
-      task = Promise.resolve(deps.whileShown(controller.signal))
+      task = Promise.resolve(deps.whileShown(controller.signal, pid))
     } catch (cause) {
       task = Promise.reject(cause)
     }

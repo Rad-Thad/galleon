@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { emulatorById, type EmulatorCommands, type EmulatorState } from '@config/emulators'
-import { sendAction } from './emulatorcommands.ts'
+import { sendAction, type SendOptions } from './emulatorcommands.ts'
 import { log } from './log.ts'
 import type { CheckResult, Scenario } from './selftest.ts'
 import { SKIP } from './selftest.ts'
@@ -34,7 +34,7 @@ export interface MultidiscDeps {
   plan: (state: EmulatorState, system: string, romPath: string, variant?: string) => SandboxPlan
   cycle: EmulatorScenarioDeps['cycle']
   /** See `sendAction`. */
-  send?: (commands: EmulatorCommands, action: 'next-disc') => Promise<boolean>
+  send?: typeof sendAction
   /** A file's text, or null when it cannot be read. */
   readText?: (path: string) => string | null
   /** See `payloadFor`. */
@@ -71,13 +71,22 @@ export function multidiscScenario(deps: MultidiscDeps): Scenario {
     const state = (await deps.emulators()).find((e) => e.id === emulator)
     if (!state?.available || !state.install) return result('skip', LAUNCH_SKIP.notInstalled)
     const plan = deps.plan(state, payload.system, payload.path, variant ?? undefined)
-    if (plan.kind === 'skip') return result('skip', plan.reason, { detail: plan.detail ?? null })
+    if (plan.kind === 'skip')
+      return result('skip', plan.reason, { detail: plan.detail, ...plan.facts })
+    const flatpak = state.install.kind === 'flatpak'
 
     const logFile = join(plan.folders.root, commands.log.file)
     const confirms = new RegExp(pattern, 'g')
     const held: { task: Promise<Changed> | null } = { task: null }
-    const [launch] = await deps.cycle(emulator, plan, state, signal, false, (shown) => {
-      held.task = changeDisc(commands, logFile, confirms, shown, { send, readText, now, sleep })
+    const [launch] = await deps.cycle(emulator, plan, state, signal, false, (shown, pid) => {
+      const options = flatpak ? { flatpak: { pid, signal: shown } } : undefined
+      held.task = changeDisc(commands, logFile, confirms, shown, {
+        send,
+        options,
+        readText,
+        now,
+        sleep
+      })
       return held.task
     })
     // The cycle stops waiting on the work past its limit, and the work is
@@ -116,6 +125,7 @@ async function changeDisc(
   signal: AbortSignal,
   io: {
     send: NonNullable<MultidiscDeps['send']>
+    options?: SendOptions
     readText: NonNullable<MultidiscDeps['readText']>
     now: () => number
     sleep: (ms: number) => Promise<void>
@@ -124,7 +134,7 @@ async function changeDisc(
   const before = io.readText(logFile)?.length ?? 0
   let sent = false
   try {
-    sent = await io.send(commands, 'next-disc')
+    sent = await io.send(commands, 'next-disc', io.options)
   } catch (cause) {
     log.warn('selftest', 'the next-disc command could not be sent', { cause })
   }

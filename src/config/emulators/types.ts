@@ -911,6 +911,8 @@ export type EmulatorAction = 'next-disc'
 export interface EmulatorCommands {
   readonly port: number
   readonly actions: Readonly<Partial<Record<EmulatorAction, readonly string[]>>>
+  /** Send one datagram from inside a Flatpak's private network namespace. */
+  readonly flatpakCommand?: (datagram: string, host: string, port: number) => string[]
   /**
    * Where the sandboxed emulator says what an action did, for the self-test
    * to read: its log file, relative to the sandbox's root, which its sandbox

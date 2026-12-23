@@ -334,12 +334,18 @@ const STARTUP_TEMP = '/tmp/retroarch-tmp'
 const COMMANDS: EmulatorCommands = {
   port: 55355,
   actions: { 'next-disc': ['DISK_EJECT_TOGGLE', 'DISK_NEXT', 'DISK_EJECT_TOGGLE'] },
+  // command_network_send in command.c accepts command;host;port. Name the
+  // packaged executable directly: the sender runs inside the same Flatpak.
+  flatpakCommand: (datagram, host, port) => [
+    '/app/bin/retroarch',
+    '--command',
+    `${datagram};${host};${port}`
+  ],
   log: {
     file: `data/logs/${LOG_FILE}`,
-    // `disk_control_set_index` in `disk_control_interface.c` logs the disc it
-    // put in the tray as `[Disc]: Setting disc in tray: <n>/<count>`, with
-    // the image's label after it when the core has one.
-    confirms: { 'next-disc': String.raw`\[Disc\]: Setting disc in tray: (\d+)/(\d+)` }
+    // The Deck's 1.22.2 logs `[Disc] Setting disc in tray: 2/2`; other
+    // builds add a colon after the tag. The image label may follow.
+    confirms: { 'next-disc': String.raw`\[Disc\]:? Setting disc in tray: (\d+)/(\d+)` }
   }
 }
 

@@ -89,6 +89,40 @@ test('a send that cannot go is an error', async () => {
   await assert.rejects(() => sendAction(COMMANDS, 'next-disc', { port: 70000 }))
 })
 
+test('a missing or stopped Flatpak never falls back to the host listener', async () => {
+  const controller = new AbortController()
+  const flatpak = { pid: 4242, signal: controller.signal }
+  assert.equal(await sendAction(COMMANDS, 'next-disc', { flatpak }), false)
+  const commands = emulatorById('retroarch')!.commands!
+  const sent: string[] = []
+  const result = await sendAction(commands, 'next-disc', {
+    flatpak,
+    gapMs: 0,
+    enter: async (args) => {
+      sent.push(args.at(-1)!)
+      controller.abort()
+    }
+  })
+  assert.equal(result, false)
+  assert.deepEqual(sent, ['DISK_EJECT_TOGGLE;127.0.0.1;55355'])
+})
+
+test('a failed Flatpak command stops the sequence', async () => {
+  const commands = emulatorById('retroarch')!.commands!
+  let attempts = 0
+  await assert.rejects(
+    sendAction(commands, 'next-disc', {
+      flatpak: { pid: 4242, signal: new AbortController().signal },
+      enter: async () => {
+        attempts++
+        throw new Error('instance gone')
+      }
+    }),
+    /instance gone/
+  )
+  assert.equal(attempts, 1)
+})
+
 test('RetroArch changes disc with the tray open, as its network commands spell it', () => {
   const commands = emulatorById('retroarch')?.commands
   assert.deepEqual(commands?.actions['next-disc'], [

@@ -342,7 +342,9 @@ describe('launchCycle', () => {
       stoppedAt = f.clock()
       signalGroup(group, sig)
     }
-    f.deps.whileShown = (signal) => {
+    let shownPid: number | undefined
+    f.deps.whileShown = (signal, pid) => {
+      shownPid = pid
       startedAt = f.clock()
       signal.addEventListener('abort', () => (abortedAtStop = stoppedAt === -1))
       return new Promise<void>((r) => (finish = r))
@@ -351,6 +353,7 @@ describe('launchCycle', () => {
     assert.equal(launch.result, 'pass', launch.reason ?? '')
     assert.equal(exit.result, 'pass', exit.reason ?? '')
     assert.equal(startedAt, 1000)
+    assert.equal(shownPid, 4242)
     assert.ok(stoppedAt >= 1000 + doneAt - 1000, `stopped at ${stoppedAt}`)
     assert.ok(stoppedAt < doneAt + 1000, `stopped at ${stoppedAt}`)
     assert.ok(abortedAtStop, 'its signal is aborted before the group is asked to stop')
