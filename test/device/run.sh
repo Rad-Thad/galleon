@@ -637,13 +637,16 @@ sample_screen() {
     on) screen_samples=$((screen_samples + 1)) ;;
   esac
 }
+watch_app() {
+  serve_profile
+  serve_prompt
+  sample_screen
+  sleep "$POLL_SECONDS"
+}
 gone_by() {
   until app_gone; do
     [ "$(date +%s)" -lt "$1" ] || return 1
-    serve_profile
-    serve_prompt
-    sample_screen
-    sleep "$POLL_SECONDS"
+    watch_app
   done
 }
 # The owner may have picked the device up since the first check. Nothing has
@@ -708,12 +711,21 @@ stop_app() {
     app_note='stopped when asked'
     return
   fi
-  if ! outcome=$(python3 "$here/launched.py" stop --state "$launched" --wait "$STOP_WAIT_SECONDS" 2>>"$log"); then
+  # Keep servicing the app and measuring the TV through its signal grace.
+  outcome="$RESULTS_DIR/.stop-result"
+  python3 "$here/launched.py" stop --state "$launched" --wait "$STOP_WAIT_SECONDS" >"$outcome" 2>>"$log" &
+  stopper=$!
+  while kill -0 "$stopper" 2>/dev/null && ! app_gone; do
+    watch_app
+  done
+  if ! wait "$stopper"; then
     app_note='could not stop'
     stop_failed=1
   else
-    app_note=${outcome:-stopped by a signal}
+    app_note=$(cat "$outcome")
+    app_note=${app_note:-stopped by a signal}
   fi
+  rm -f -- "$outcome"
 }
 if [ -n "$started_by" ]; then
   app_ran=1
@@ -946,6 +958,9 @@ elif [ -n "$stop_failed" ]; then
 elif [ -n "$start_failed" ]; then
   result=fail
   reason='"neither route started the app"'
+elif [ -n "$started_by" ] && [ ! -s "$launched/app.pid" ]; then
+  result=fail
+  reason='"the shortcut did not start the test app"'
 elif [ -z "$request_gone" ]; then
   result=fail
   reason='"the launch or self-test request could not be removed"'
