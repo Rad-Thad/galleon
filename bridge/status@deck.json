@@ -4,11 +4,17 @@
     "machine": "x86_64",
     "profile": "deck"
   },
-  "lastPublished": "2026-12-22T13:09:59Z",
-  "lastSeen": "2026-12-23T10:02:55Z",
-  "lastSkip": "no new nightly",
-  "lastTested": "c218568c7c0d9f2eaaf179ce0240cdbbf600d485",
+  "lastPublished": "2026-12-23T10:02:57Z",
+  "lastSeen": "2026-12-26T22:35:35Z",
+  "lastSkip": "not on the charger",
+  "lastTested": "6d315ab03f4c0463ff73b788baf8e9ff066596d0",
   "skipReasons": {
-    "no new nightly": 19
+    "aborted-by-user": 2,
+    "battery 16% is below 40%": 1,
+    "battery 24% is below 40%": 1,
+    "battery 33% is below 40%": 1,
+    "gamescope-session-plus@*.service is not active (Game Mode is not running)": 2,
+    "no new nightly": 4,
+    "not on the charger": 1
   }
 }

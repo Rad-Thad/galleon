@@ -5,6 +5,7 @@
   "lastSkip": "battery 34% is below 40%",
   "lastTested": "1ac4cb4aaa08b016305ea8f995e9d34eec610cfd",
   "skipReasons": {
+    "aborted-by-user@deck": 2,
     "battery 34% is below 40%": 1,
     "busy: reaper, retroarch running": 2,
     "not on the charger": 5
